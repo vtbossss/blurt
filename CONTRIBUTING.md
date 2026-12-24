@@ -8,17 +8,46 @@
 | `services/api` | To decide |
 | `packages/api-client`, `docs`, root files | Shared: tell each other before changing |
 
-Leading an area means you review changes to it. Either person can work anywhere.
+The lead makes the final call in their area. Either person can work anywhere, but
+tell the lead first.
 
 ## Making a change
 
-1. Pull the latest `main`.
-2. Create a short branch: `client/record-button`, `api/transcribe`, `docs/setup`.
+1. Pick or create a GitHub issue and assign it to yourself.
+2. Pull the latest `main` and create a short branch: `client/record-button`,
+   `api/transcribe`, `docs/setup`.
 3. Keep it small enough to merge the same day.
-4. Open a pull request and get a quick look from the other person.
-5. Merge, then delete the branch.
+4. Open a pull request and link the issue, for example `Closes #12`.
+5. Squash and merge. GitHub deletes the branch for you.
 
 `main` should always run. If it breaks, fixing it comes first.
+
+## When to ask for a review
+
+Ask the other person, and wait for them, when you change:
+
+- The API contract or `packages/api-client`
+- Shared or root files
+- Anything you are unsure about
+
+Otherwise, check your own work and merge it. Nobody should be stuck waiting.
+
+## Rules on `main`
+
+GitHub enforces these:
+
+- Every change goes through a pull request. No approval is required.
+- Squash merge only, so each pull request becomes one commit.
+- No force pushes, and `main` cannot be deleted.
+
+Automatic checks will be added with the first code, then required before merging.
+
+## Staying in sync
+
+- **Two short check-ins a day:** what is done, what is next, what is stuck.
+- **GitHub Issues** is the to-do list for code, with one owner per issue. The
+  whiteboard is for ideas.
+- **Merge something into `main` every day** during the hackathon.
 
 ## Changing the API
 
@@ -31,9 +60,9 @@ The API is where our work meets, so it changes in this order:
 
 Until an endpoint is ready, the app uses a fake response that matches the contract.
 
-## Commit messages
+## Commit messages and pull request titles
 
-Start with the area: `client: add record button`, `api: add transcribe endpoint`,
+The pull request title becomes the commit on `main`. Start with the area: `client: add record button`, `api: add transcribe endpoint`,
 `docs: update setup`.
 
 ## This repo is public
