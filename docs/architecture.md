@@ -7,7 +7,7 @@ flowchart LR
     client["apps/client<br/>Expo app"] --> pkg["packages/api-client<br/>typed API calls"]
     pkg -- HTTP --> api["services/api<br/>FastAPI"]
     api --> sarvam["Sarvam AI"]
-    api --> store[("Journal storage")]
+    api --> store[("Postgres")]
 ```
 
 ## Rules
@@ -63,8 +63,14 @@ sequenceDiagram
     API-->>App: Recap text and audio
 ```
 
+## Storage and hosting
+
+Postgres runs in Docker, on our laptops and on one VM next to the backend. The
+reasons and the VM checklist are in
+[decision 2](decisions/0002-postgres-in-docker.md).
+
 ## Still open
 
-- Where the journal is stored
 - Whether people need accounts for the demo
-- Where the app and backend are hosted
+- Which VM and domain we use for the backend
+- Where the web version of the app is hosted

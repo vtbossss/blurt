@@ -22,6 +22,8 @@ api/
 - Read settings from environment variables, in `core` only.
 - Tests use fake Sarvam responses, so they are free and work offline.
 - Do not log recordings, transcripts or keys.
+- Find the database only through `DATABASE_URL`, and use it only in `repositories`.
+- Do not store recordings in the database.
 
 ## Setup
 

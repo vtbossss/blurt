@@ -26,6 +26,7 @@ Built for the Sarvam AI Year-End Hackathon.
 |---|---|
 | App for Android, iOS and web | TypeScript, Expo (React Native) |
 | Backend | Python, FastAPI |
+| Database | Postgres in Docker |
 | Speech to text | Sarvam Saaras |
 | Notes and recap writing | Sarvam 105B |
 | Recap voice | Sarvam text to speech |
