@@ -2,17 +2,40 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.jks
+*.keystore
 
-# Dependencies and builds
+# TypeScript and Expo
 node_modules/
-.next/
+.expo/
 dist/
-build/
+web-build/
+*.tsbuildinfo
+expo-env.d.ts
+/apps/client/android/
+/apps/client/ios/
+
+# Python
 .venv/
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
 
-# OS and editor
+# Local data: databases and recordings
+*.db
+*.sqlite3
+/services/api/data/
+
+# General builds and logs
+build/
+*.log
+
+# OS, editor and local tools
 .DS_Store
 .idea/
 .vscode/
-*.log
+.claude/settings.local.json

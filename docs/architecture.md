@@ -1,0 +1,70 @@
+# Architecture
+
+## The big picture
+
+```mermaid
+flowchart LR
+    client["apps/client<br/>Expo app"] --> pkg["packages/api-client<br/>typed API calls"]
+    pkg -- HTTP --> api["services/api<br/>FastAPI"]
+    api --> sarvam["Sarvam AI"]
+    api --> store[("Journal storage")]
+```
+
+## Rules
+
+1. **The app never calls Sarvam.** Only the backend holds the API key.
+2. **Modules meet only at the API.** The app does not import backend code, or the
+   other way round.
+3. **The backend defines the API types.** The TypeScript types are generated from
+   it, so the two sides cannot drift apart.
+4. **Sarvam code lives in one place**, `services/api/app/clients`. Swapping a
+   model should not touch anything else.
+
+## Backend layers
+
+A request goes down through the layers. A layer never imports from one above it.
+
+| Layer | Folder | Job |
+|---|---|---|
+| Routes | `app/api/routes` | Receive the request, return the response. No logic |
+| Services | `app/services` | The product rules, such as how a recap is made |
+| Clients | `app/clients` | Talk to Sarvam |
+| Repositories | `app/repositories` | Save and load data |
+
+`app/schemas` (request and response shapes), `app/prompts` (text sent to the
+model) and `app/core` (settings, errors, logging) support these layers.
+
+## App layout
+
+Code is grouped by feature, so two people can work without editing the same files.
+
+- `src/app`: screens and navigation only
+- `src/features`: one folder per feature, holding its own components and logic
+- `src/components`: pieces used by two or more features
+- `src/lib`: general helpers, such as the API setup
+
+A feature does not import from another feature. Shared code moves to
+`src/components` or `src/lib`.
+
+## The main flow
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant API as Backend
+    participant S as Sarvam AI
+    App->>API: Voice recording
+    API->>S: Speech to text
+    API->>S: Write short notes
+    API-->>App: Journal entry
+    Note over App,API: Next reading session
+    App->>API: Ask for the recap
+    API->>S: Write the recap, then speak it
+    API-->>App: Recap text and audio
+```
+
+## Still open
+
+- Where the journal is stored
+- Whether people need accounts for the demo
+- Where the app and backend are hosted
