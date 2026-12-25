@@ -1,4 +1,4 @@
-# Bookswarm
+# Blurt
 
 > Working name.
 
@@ -26,6 +26,7 @@ Built for the Sarvam AI Year-End Hackathon.
 |---|---|
 | App for Android, iOS and web | TypeScript, Expo (React Native) |
 | Backend | Python, FastAPI |
+| Database | Postgres in Docker |
 | Speech to text | Sarvam Saaras |
 | Notes and recap writing | Sarvam 105B |
 | Recap voice | Sarvam text to speech |
@@ -35,7 +36,7 @@ Built for the Sarvam AI Year-End Hackathon.
 One repo, three modules. Each has its own README.
 
 ```text
-bookswarm/
+blurt/
 ├── apps/
 │   └── client/          Expo app: screens, recording, playback
 ├── services/
