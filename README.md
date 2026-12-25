@@ -1,4 +1,4 @@
-# Bookswarm
+# Blurt
 
 > Working name.
 
@@ -36,7 +36,7 @@ Built for the Sarvam AI Year-End Hackathon.
 One repo, three modules. Each has its own README.
 
 ```text
-bookswarm/
+blurt/
 ├── apps/
 │   └── client/          Expo app: screens, recording, playback
 ├── services/
