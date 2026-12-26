@@ -2,12 +2,16 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
 from app.core.errors import ApiError, add_error_handlers
+from app.core.logs import SafeFormatter
 from app.main import app as real_app
+
+PRIVATE = "my private words"
 
 
 class Note(BaseModel):
@@ -32,6 +36,22 @@ def client() -> Iterator[TestClient]:
     @app.get("/private")
     async def private() -> None:
         raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
+
+    @app.get("/broken")
+    async def broken() -> None:
+        raise ValueError(PRIVATE)
+
+    @app.get("/half-sent")
+    async def half_sent() -> StreamingResponse:
+        def parts() -> Iterator[str]:
+            yield "half"
+            raise ValueError(PRIVATE)
+
+        return StreamingResponse(parts())
+
+    @app.get("/busy")
+    async def busy() -> None:
+        raise HTTPException(503)
 
     @app.post("/notes")
     async def add_note(note: Note) -> None: ...
@@ -93,6 +113,48 @@ def test_broken_json_is_invalid_input(client: TestClient) -> None:
         "message": "Something is missing or wrong.",
         "retry": False,
     }
+
+
+@pytest.mark.parametrize(("path", "status"), [("/broken", 500), ("/busy", 503)])
+def test_our_own_failure_uses_the_format(client: TestClient, path: str, status: int) -> None:
+    response = client.get(path)
+
+    assert response.status_code == status
+    assert response.json() == {
+        "error": {
+            "code": "server_error",
+            "message": "Something went wrong. Try again.",
+            "retry": True,
+        }
+    }
+
+
+def test_a_crash_is_logged(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    client.get("/broken")
+
+    crash = next(record for record in caplog.records if record.name == "app.core.errors")
+    assert crash.exc_info is not None
+    assert PRIVATE not in SafeFormatter().format(crash)
+
+
+def test_a_crash_halfway_through_an_answer_is_not_hidden(client: TestClient) -> None:
+    with pytest.raises(ValueError, match=PRIVATE):
+        client.get("/half-sent")
+
+
+def test_a_browser_can_read_a_crash_in_the_real_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def broken(*_: object) -> None:
+        raise ValueError
+
+    monkeypatch.setattr("app.services.readers.create", broken)
+    origin = "http://localhost:8081"
+
+    with TestClient(real_app) as client:
+        response = client.post("/v1/readers", headers={"Origin": origin})
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "server_error"
+    assert response.headers["access-control-allow-origin"] == origin
 
 
 def test_the_real_app_uses_the_format_for_unknown_addresses() -> None:

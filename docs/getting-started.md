@@ -15,7 +15,7 @@ browser, with a placeholder for each screen.
 |---|---|---|
 | Git | Downloads and saves the code | [git-scm.com](https://git-scm.com/downloads) |
 | Docker Desktop | Runs the backend and the database | [docker.com](https://docs.docker.com/get-started/get-docker/) |
-| Node (the LTS version) | Runs the app | [nodejs.org](https://nodejs.org) |
+| Node (the LTS version, at least 22.13) | Runs the app | [nodejs.org](https://nodejs.org) |
 
 - **Mac:** also open Terminal, type `xcode-select --install`, and press Enter. That gives
   you `make`. If it says the tools are already installed, you are fine.
@@ -49,7 +49,8 @@ says, then run it again.
 make setup
 ```
 
-It asks for a Sarvam key. Paste yours, or press Enter to skip. Nothing uses the key yet.
+It asks for a Sarvam key. Paste yours, or press Enter to skip. You do not need it to build: the backend uses a free, fake Sarvam unless you run
+`make api-real`.
 What you paste stays hidden, and is saved only on your laptop.
 
 You should see `Setup is done.` The first time takes a few minutes.

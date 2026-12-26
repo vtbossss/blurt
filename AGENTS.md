@@ -35,3 +35,5 @@
   calling. Do not rely on memory for model names, limits or parameters.
 - `docs/sarvam/all-pages.md` lists every Sarvam docs page by service. It is long, so
   search it instead of reading it all.
+- Credits are limited. Use the fake Sarvam, and ask the person you are working with before
+  making any real call.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds and checks the local .env files. Never prints a key or password.
-#   config.sh build | check | phone | laptop
+#   config.sh build | check | phone | laptop | dashboard
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -43,6 +43,8 @@ free_port() { # first port to try
   echo "$port"
 }
 
+made_up_password() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
+
 laptop_address() {
   local interface
   if command -v ipconfig > /dev/null && command -v route > /dev/null; then
@@ -60,7 +62,7 @@ build() {
   copy_example "$APP_ENV"
 
   if [ -z "$(get $ROOT_ENV POSTGRES_PASSWORD)" ]; then
-    put $ROOT_ENV POSTGRES_PASSWORD "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+    put $ROOT_ENV POSTGRES_PASSWORD "$(made_up_password)"
     echo "  made up a database password"
     if docker volume inspect "${COMPOSE_PROJECT_NAME:-blurt}_postgres-data" > /dev/null 2>&1; then
       echo "  NOTE: an older Blurt database exists, with a different password."
@@ -80,6 +82,8 @@ build() {
     put $ROOT_ENV DB_PORT "$(free_port 5432)"
     echo "  picked port $(get $ROOT_ENV DB_PORT) for the database"
   fi
+
+  dashboard
 
   if [ -z "$(get $API_ENV SARVAM_API_KEY)" ]; then
     # An AI agent or GitHub has no keyboard here, so it is never asked for a key
@@ -120,11 +124,27 @@ check() {
     http://*:"$(get $ROOT_ENV API_PORT)" | https://*) ;;
     *) bad "EXPO_PUBLIC_API_URL in $APP_ENV does not match the backend. Run: make config-laptop" ;;
   esac
-  [ -n "$(get $API_ENV SARVAM_API_KEY)" ] || echo "  note  SARVAM_API_KEY is empty. Fine until we call Sarvam"
+  [ -n "$(get $API_ENV SARVAM_API_KEY)" ] || echo "  note  SARVAM_API_KEY is empty. Fine unless you run: make api-real"
   [ -n "$(get $API_ENV SARVAM_TTS_MODEL)" ] || echo "  note  SARVAM_TTS_MODEL is empty. Fine until we make recaps"
 
   [ "$problems" = 0 ] || return 1
   echo "Config looks good."
+}
+
+# `make dashboard` runs this too, for people who made their config before it existed
+dashboard() {
+  if [ ! -f $ROOT_ENV ]; then
+    echo "Run this first: make config"
+    exit 1
+  fi
+  if [ -z "$(get $ROOT_ENV DASHBOARD_PASSWORD)" ]; then
+    put $ROOT_ENV DASHBOARD_PASSWORD "$(made_up_password)"
+    echo "  made up a password for the dashboard"
+  fi
+  if [ -z "$(get $ROOT_ENV DASHBOARD_PORT)" ]; then
+    put $ROOT_ENV DASHBOARD_PORT "$(free_port 3000)"
+    echo "  picked port $(get $ROOT_ENV DASHBOARD_PORT) for the dashboard"
+  fi
 }
 
 need_config() {
@@ -158,6 +178,6 @@ laptop() {
 }
 
 case "${1:-}" in
-  build | check | phone | laptop) "$1" ;;
+  build | check | phone | laptop | dashboard) "$1" ;;
   *) echo "Use: make config, make config-check, make config-phone or make config-laptop"; exit 2 ;;
 esac

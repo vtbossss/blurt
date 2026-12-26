@@ -1,0 +1,8 @@
+# Tells Grafana to show the dashboard in blurt.json
+apiVersion: 1
+providers:
+  - name: Blurt
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/blurt

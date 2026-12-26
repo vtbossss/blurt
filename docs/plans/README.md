@@ -59,9 +59,9 @@ never has to install Python or Postgres.
 
 - Copies each `.env.example`, and fills in what it can by itself: a random database
   password, and ports that are free on your laptop.
-- Asks you to type the Sarvam key, without showing it. **You can skip it.** Once we
-  call Sarvam, the backend will use ready-made fake answers when there is no key, so the
-  app can be built without one.
+- Asks you to type the Sarvam key, without showing it. **You can skip it.** The
+  backend uses ready-made fake answers on a laptop, with or without a key. Only
+  `make api-real` calls the real Sarvam.
 - Never replaces a value you already set. Run it again at any time.
 - `make config-check` says what is missing or wrong, by name only. It never prints a value.
 - `make config-phone` lets a phone on your Wi-Fi reach the backend. `make config-laptop`
@@ -139,11 +139,11 @@ work together.
 | 1. Speak | Record, and see their own words | Dec 26 to 27 |
 | 2. Books and journal | Add a book, and keep takeaways for it | Dec 27 |
 | 3. Recap | Come back and hear the recap | Dec 27 |
-| 4. Reading and first time | Read without distraction, and learn the app with a sample story | Dec 28 |
+| 4. First time | Learn the app with a sample story | Dec 28 |
 | 5. Ready to submit | Use it from a public link and an Android app | Dec 29, by 8 PM |
 | 6. Sharing card | Share a line they loved | If there is time |
 | 7. More ways in | Type instead of speaking, or be asked a question first | If there is time |
-| 8. Pages | Check a chapter summary from a photo, read a PDF in the app | If there is time |
+| 8. Pages | Check a chapter summary from a photo | If there is time |
 | 9. The reader's profile | See how their ideas connect across books | After the hackathon |
 | 10. Community | Reading circles, status and more | Last phase |
 | 11. Later ideas | See each plan | Not planned yet |

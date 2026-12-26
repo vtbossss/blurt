@@ -27,10 +27,12 @@ if ! command -v node > /dev/null || ! command -v npm > /dev/null; then
   bad "Node is not installed" "Get the LTS version: https://nodejs.org"
 else
   version=$(node --version)
-  major=${version#v}
-  major=${major%%.*}
-  if [ "$major" -lt 20 ]; then
-    bad "Node $version is too old" "Get the LTS version: https://nodejs.org"
+  IFS=. read -r major minor _ <<< "${version#v}"
+  # Expo, which runs the app, supports 22.13 and up, 24.3 and up, and 26 and up
+  if [ "$major" -lt 22 ] || { [ "$major" = 22 ] && [ "$minor" -lt 13 ]; }; then
+    bad "Node $version is too old. The app needs 22.13 or newer" "Get the LTS version: https://nodejs.org"
+  elif [ "$major" = 23 ] || [ "$major" = 25 ] || { [ "$major" = 24 ] && [ "$minor" -lt 3 ]; }; then
+    note "Node $version may work, but Expo does not support it. The LTS version is safer: https://nodejs.org"
   else
     good "Node $version"
   fi

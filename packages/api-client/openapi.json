@@ -43,10 +43,98 @@
           }
         }
       }
+    },
+    "/v1/readers": {
+      "post": {
+        "summary": "Create Reader",
+        "description": "Start as a guest. The token is shown only this once, so the app must keep it.",
+        "operationId": "create_reader_v1_readers_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewReaderResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/transcripts": {
+      "post": {
+        "summary": "Create Transcript",
+        "description": "Turn a recording into text. The recording is not saved.",
+        "operationId": "create_transcript_v1_transcripts_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_transcript_v1_transcripts_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "Body_create_transcript_v1_transcripts_post": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_create_transcript_v1_transcripts_post"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -61,7 +149,8 @@
               "language_not_supported",
               "nothing_to_recap",
               "daily_limit",
-              "sarvam_unavailable"
+              "sarvam_unavailable",
+              "server_error"
             ],
             "title": "Code"
           },
@@ -119,6 +208,57 @@
           "database"
         ],
         "title": "Health"
+      },
+      "NewReaderResponse": {
+        "properties": {
+          "reader_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reader Id"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reader_id",
+          "token"
+        ],
+        "title": "NewReaderResponse"
+      },
+      "TranscriptResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "language"
+        ],
+        "title": "TranscriptResponse"
+      }
+    },
+    "securitySchemes": {
+      "Reader token": {
+        "type": "http",
+        "description": "From POST /v1/readers",
+        "scheme": "bearer"
       }
     }
   }

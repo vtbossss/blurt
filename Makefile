@@ -12,10 +12,10 @@ APP := $(MAKE) -C apps/client
 # Empty until the app has its own Makefile
 HAS_APP := $(wildcard apps/client/Makefile)
 
-COMPOSE := docker compose --profile check
+COMPOSE := docker compose --profile check --profile dashboard
 
 .PHONY: help doctor setup config config-check config-phone config-laptop \
-	dev stop status logs check fix test reset FORCE
+	dev dashboard stop status logs check fix test reset FORCE
 
 ##@ Start here
 help: ## List every command
@@ -37,6 +37,9 @@ setup: doctor config ## Install everything and prepare the database
 dev: ## Start the database, the backend and the app
 	@$(API) api-dev
 	@$(if $(HAS_APP),$(APP) app-dev,true)
+
+dashboard: ## Open our private dashboard. Only this laptop can see it
+	@$(API) dashboard
 
 stop: ## Stop everything. Your data stays
 	@$(COMPOSE) down

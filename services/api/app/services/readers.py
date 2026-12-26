@@ -1,0 +1,39 @@
+"""Guests: a new reader gets a private token, and the token finds them again."""
+
+import hashlib
+import secrets
+from dataclasses import dataclass, field
+from uuid import UUID
+
+from app.core import usage
+from app.repositories import readers
+from app.repositories.database import Sessions
+from app.repositories.tables import Reader
+
+TOKEN_BYTES = 32
+
+
+@dataclass(frozen=True)
+class NewReader:
+    reader_id: UUID
+    # Hidden if it is ever printed
+    token: str = field(repr=False)
+
+
+async def create(sessions: Sessions) -> NewReader:
+    token = secrets.token_urlsafe(TOKEN_BYTES)
+    reader = await readers.add(sessions, _hash(token))
+    usage.current().reader_id = reader.id
+    return NewReader(reader_id=reader.id, token=token)
+
+
+async def find(sessions: Sessions, token: str) -> Reader | None:
+    reader = await readers.find_by_token_hash(sessions, _hash(token))
+    if reader:
+        usage.current().reader_id = reader.id
+    return reader
+
+
+def _hash(token: str) -> str:
+    # A fast hash is enough: the token is long and random, so nobody can guess it
+    return hashlib.sha256(token.encode()).hexdigest()
