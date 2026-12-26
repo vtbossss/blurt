@@ -13,7 +13,8 @@
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
 - **Working on:** phase 1. Recordings up to 3 minutes work with the fake Sarvam. Next:
-  record what each call used (1.11), and let the fake Sarvam fail (1.2)
+  record requests and what each Sarvam call used (1.11, 1.12), and let the fake Sarvam
+  fail (1.2). Then our private dashboard (1.13)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
   QuickTime recordings from a Mac. That was before we converted and split recordings, so
@@ -100,6 +101,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-client` | Generate `packages/api-client` from the API | 0 |
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
 | `make api-samples` | Run the sample transcripts through the real prompts. Uses credits | 2 |
+| `make dashboard` | Open our private dashboard: on your laptop, or `make dashboard on=server` for live numbers | 1 |
 | `make deploy` | Put the current `main` on the server | 1 |
 | `make rollback` | Go back to the last version | 5 |
 | `make backup`, `make restore file=...` | Back up or restore the live database. Restore asks first | 5 |
@@ -134,7 +136,33 @@ Our credits are limited, so every call has to earn its place. Prices are on
 - **Know where credits go.** Record how much each call used, never what was in it.
 - **Limits before links.** No public link calls Sarvam until the daily limits work.
 
-The tasks are 0.8, 1.6, 1.11, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
+The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
+
+## Seeing how Blurt is doing
+
+A private dashboard, only for the two leads. It answers four questions:
+
+| Question | What it shows |
+|---|---|
+| Are we running out of credits? | Estimated rupees, today and over the last 30 days, for speech, takeaways and recaps |
+| Is anything broken? | Errors by code, and how often Sarvam is busy, slow or down |
+| Is it fast enough? | How long each step takes: the usual time and the slowest |
+| Is anyone using it? | New guests, active readers, recordings and recaps each day, and which languages |
+
+- **How:** the backend saves one small row for each request and each Sarvam call. Grafana, in
+  Docker next to the database, draws the charts, so we build no pages. The charts are files in
+  this repo, so they never name an unreleased model.
+- **Only for us:** it has no public address, and its port is open only inside the server.
+  `make dashboard` reaches it through your own login to the server.
+- **Never what readers said:** Grafana gets its own database login, which can only read the
+  usage rows. It cannot open journals or books.
+- **Not kept for long:** rows are deleted after 30 days.
+- **Never in the way:** if saving a row fails, the reader still gets their answer.
+- **Limits:** rupees are our own estimate, and Sarvam's dashboard has the real balance. It does
+  not show crashes inside the app.
+
+The tasks are 1.11 to 1.13, 5.5 and 5.13. If time is short, do 1.11 and 1.12 and leave the
+rest: numbers we do not record now are lost, but charts can come any time.
 
 ## Database
 
@@ -145,11 +173,16 @@ The tasks are 0.8, 1.6, 1.11, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 | `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `takeaways` (JSON), `mood`, `source` (voice or typed), `created_at`, `edited_at` |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio_path`, `seconds`, `made_from` (entry IDs), `created_at` |
 | `usage` | `reader_id`, `day`, `ai_calls` |
+| `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
+| `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways or recap), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
 
 - One book per `catalogue_id` for each reader, and one entry per `client_id` for each book.
 - Voice recordings are never saved. They are deleted as soon as the text is ready.
 - Recap audio is a file on the server's disk, not in the database.
 - Changing or deleting an entry deletes the recaps made from it.
+- `requests` and `sarvam_calls` hold numbers and names of things, never content. Only the
+  dashboard reads them. `endpoint` is the pattern, such as `/v1/books/{id}`, not the real
+  address.
 
 ---
 
@@ -229,7 +262,14 @@ This is the riskiest part, so it comes before anything that depends on it.
       needs this to test
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
       and write it in the log
-- [ ] 1.11 Record how much each Sarvam call used: seconds, characters or tokens. Never the content
+- [ ] 1.11 Record each Sarvam call: how much it used (seconds, characters or tokens), how long
+      it took and whether it worked. Never the content. Mark calls to the fake, so they never
+      count as spending
+- [ ] 1.12 Record each request: the endpoint, the status, the error code and how long it took.
+      Delete these rows and the ones from 1.11 after 30 days
+- [ ] 1.13 `make dashboard`: Grafana on a laptop first, with its own database login that can only
+      read those two tables. A test fails if that login can open anything else. After 1.9, the
+      same dashboard on the server, reached only through a server login
 
 **Watch out:** cutting at a fixed 30 seconds chops words in half, so always cut at a pause.
 
@@ -319,9 +359,11 @@ is slow.
 - [ ] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
 - [ ] 5.3 Daily backup copied off the server, and one test restore
 - [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real
-- [ ] 5.5 An uptime check that alerts us
+- [ ] 5.5 An uptime check that alerts us. It runs somewhere else, because the dashboard goes
+      down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
-- [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs
+- [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs, and take their ID off the
+      `requests` and `sarvam_calls` rows
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match
 - [ ] 5.9 Set `SARVAM_TTS_MODEL` to a public Bulbul model on the live server, and play a
       recap in every demo language
@@ -329,6 +371,8 @@ is slow.
 - [ ] 5.11 README setup steps that work on a clean laptop
 - [ ] 5.12 Review every Sarvam call together, using the numbers from 1.11, and remove or shrink
       what we can
+- [ ] 5.13 Dashboard alerts to our private Discord: too many errors, Sarvam failing, or credits
+      running low. The Discord address is a secret, so it stays on the server
 
 # Phase 6: Sharing card
 
@@ -435,6 +479,9 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** We will have a private dashboard for credits, errors, speed and use. We chose
+  Grafana on our own server, so no usage data goes to another company. It never shows what
+  readers said.
 - **Dec 27:** Every recording becomes one standard format before Sarvam sees it, so it matters
   less what a phone or browser records. Longer ones are cut at pauses into parts under 30
   seconds. If one part fails, the whole recording fails, so nobody gets text with a hole in it.
