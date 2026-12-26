@@ -13,7 +13,10 @@ async def transcribe(sarvam: Sarvam, recording: bytes, max_seconds: int) -> Tran
     try:
         # If one part fails, the group stops the others, so they do not try again for nothing
         async with asyncio.TaskGroup() as group:
-            tasks = [group.create_task(sarvam.transcribe(audio.to_wav(part))) for part in parts]
+            tasks = [
+                group.create_task(sarvam.transcribe(audio.to_wav(part), audio.seconds(part)))
+                for part in parts
+            ]
     except ExceptionGroup as errors:
         raise errors.exceptions[0] from None
 

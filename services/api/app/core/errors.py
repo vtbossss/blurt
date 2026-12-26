@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core import usage
 from app.schemas.errors import ErrorCode, ErrorDetail, ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -110,5 +111,6 @@ def _answer(
     retry: bool = False,
     headers: Mapping[str, str] | None = None,
 ) -> Response:
+    usage.current().error_code = code
     body = ErrorResponse(error=ErrorDetail(code=code, message=message, retry=retry))
     return JSONResponse(body.model_dump(), status_code=status_code, headers=headers)

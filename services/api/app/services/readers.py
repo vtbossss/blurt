@@ -5,6 +5,7 @@ import secrets
 from dataclasses import dataclass, field
 from uuid import UUID
 
+from app.core import usage
 from app.repositories import readers
 from app.repositories.database import Sessions
 from app.repositories.tables import Reader
@@ -22,11 +23,15 @@ class NewReader:
 async def create(sessions: Sessions) -> NewReader:
     token = secrets.token_urlsafe(TOKEN_BYTES)
     reader = await readers.add(sessions, _hash(token))
+    usage.current().reader_id = reader.id
     return NewReader(reader_id=reader.id, token=token)
 
 
 async def find(sessions: Sessions, token: str) -> Reader | None:
-    return await readers.find_by_token_hash(sessions, _hash(token))
+    reader = await readers.find_by_token_hash(sessions, _hash(token))
+    if reader:
+        usage.current().reader_id = reader.id
+    return reader
 
 
 def _hash(token: str) -> str:

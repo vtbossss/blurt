@@ -26,6 +26,9 @@ api/
   error messages and searches, because they can hold these.
 - Find the database only through `DATABASE_URL`, and use it only in `repositories`.
 - Do not store recordings in the database.
+- Each `/v1` request and each Sarvam call leaves a row of numbers in the database, for our
+  private dashboard. Never add content to them. A new kind of Sarvam call goes through `_post`
+  in `clients/sarvam.py`, which notes it by itself.
 - `MAX_RECORDING_SECONDS` sets the longest recording we take. Change it together with the
   [API contract](../../docs/api-contract.md) and the app.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
@@ -41,6 +44,7 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 | `make setup` | Build everything, once |
 | `make api-dev` | Start the backend and database |
 | `make api-real` | The same, with the real Sarvam. Uses credits |
+| `make api-fake answer=busy` | The fake Sarvam fails on purpose. Run it without `answer` to see the choices |
 | `make api-check` | Style, types and tests |
 | `make api-fix` | Fix style |
 | `make api-add name=httpx` | Add a Python library |

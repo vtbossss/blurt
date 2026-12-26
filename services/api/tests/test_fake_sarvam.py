@@ -1,6 +1,8 @@
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from app.clients import fake_sarvam, sarvam
 from app.clients.fake_sarvam import SPEECH
 from app.core.settings import Settings, load_settings
 from app.main import app
@@ -70,3 +72,32 @@ def test_a_wrong_mode_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(RuntimeError, match="SARVAM_MODE"):
         load_settings()
+
+
+@pytest.mark.parametrize(
+    ("answer", "status", "code"),
+    [
+        ("silence", 422, "no_speech"),
+        ("busy", 503, "sarvam_unavailable"),
+        ("slow", 503, "sarvam_unavailable"),
+        ("unreachable", 503, "sarvam_unavailable"),
+        ("no_credits", 503, "sarvam_unavailable"),
+    ],
+)
+def test_it_can_fail_on_purpose(
+    monkeypatch: pytest.MonkeyPatch, answer: str, status: int, code: str
+) -> None:
+    monkeypatch.setenv("FAKE_SARVAM", answer)
+    monkeypatch.setattr(sarvam, "RETRY_AFTER_SECONDS", 0)
+    monkeypatch.setattr(fake_sarvam, "TIMEOUT", httpx2.Timeout(0.01))
+
+    with TestClient(app) as client:
+        token = client.post("/v1/readers").json()["token"]
+        response = client.post(
+            "/v1/transcripts",
+            files={"audio": ("a.wav", recording(), "audio/wav")},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+    assert response.status_code == status
+    assert response.json()["error"]["code"] == code

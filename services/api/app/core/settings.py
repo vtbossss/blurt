@@ -5,6 +5,9 @@ from typing import Literal
 from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings
 
+# "speech" is normal. The others let us see what the app does when something goes wrong
+type FakeAnswer = Literal["speech", "silence", "busy", "slow", "unreachable", "no_credits"]
+
 
 class Settings(BaseSettings):
     database_url: str
@@ -12,6 +15,7 @@ class Settings(BaseSettings):
     sarvam_api_key: SecretStr = SecretStr("")
     # Laptops use the fake. The live server must never put made-up words in a journal
     sarvam_mode: Literal["fake", "real"] = "real"
+    fake_sarvam: FakeAnswer = "speech"
     # Web addresses that may call us from a browser, with commas between. None by default
     web_origins: str = ""
     # Agreed in docs/api-contract.md. The app stops recording at the same time

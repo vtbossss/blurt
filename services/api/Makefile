@@ -13,7 +13,7 @@ QUIET := docker compose --progress quiet --project-directory $(ROOT) -f $(ROOT)/
 TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 
-.PHONY: api-setup api-dev api-real api-check api-lint api-fix api-test api-add api-lock api-build api-client \
+.PHONY: api-setup api-dev api-real api-fake api-check api-lint api-fix api-test api-add api-lock api-build api-client \
 	db-up db-down db-migrate db-migration db-shell
 
 ##@ Backend
@@ -36,10 +36,19 @@ api-dev: ## Start the database and backend. Reloads when code changes
 			echo "It uses the REAL Sarvam, which costs credits. Go back to the fake: make dev"; \
 		else \
 			echo "It uses a fake Sarvam with ready-made answers, so it is free."; \
+			if [ "$${FAKE_SARVAM:-speech}" != speech ]; then \
+				echo "The fake now pretends: $$FAKE_SARVAM. Go back to normal: make dev"; \
+			fi; \
 		fi
 
 api-real: ## Start the backend with the real Sarvam. Uses credits
 	@SARVAM_MODE=real $(MAKE) api-dev
+
+api-fake: ## See what happens when Sarvam fails: make api-fake answer=busy
+	@case "$(answer)" in \
+		silence|busy|slow|unreachable|no_credits) FAKE_SARVAM=$(answer) $(MAKE) api-dev;; \
+		*) echo "Say how: make api-fake answer=silence, busy, slow, unreachable or no_credits"; exit 1;; \
+	esac
 
 api-check: api-lint api-test ## Backend style, types and tests
 

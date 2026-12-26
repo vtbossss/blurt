@@ -71,6 +71,10 @@ def split(sound: Sound) -> list[Sound]:
     return parts
 
 
+def seconds(sound: Sound) -> float:
+    return len(sound) / RATE
+
+
 def to_wav(sound: Sound) -> bytes:
     file = io.BytesIO()
     with wave.open(file, "wb") as wav:
