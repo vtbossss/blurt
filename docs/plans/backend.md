@@ -236,7 +236,8 @@ rest: numbers we do not record now are lost, but charts can come any time.
 **Checks and guides**
 
 - [x] 0.17 GitHub Actions workflow with the backend, API client and setup checks. The app
-      check joins when the app side has `make app-check`
+      check joins when the app side has `make app-check`. GitHub remembers the `ffmpeg` install,
+      because it is slow. On `main`, the setup check still installs everything from scratch
 - [x] 0.18 `docs/getting-started.md`, `docs/troubleshooting.md`, `docs/ask-your-ai.md` and
       `docs/words.md`. The frontend side adds the app steps
 - [x] 0.19 Setup steps in `services/api/README.md`, using only `make` commands
