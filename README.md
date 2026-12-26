@@ -48,6 +48,8 @@ blurt/
 The app never calls Sarvam directly. It talks only to our backend, which keeps
 the API key off people's devices. See [the architecture](docs/architecture.md).
 
+Building with Sarvam? Start with the [Sarvam docs guide](docs/sarvam/README.md).
+
 ## Setup
 
 Install and run steps will be added with the first code in each module:
