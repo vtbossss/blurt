@@ -22,7 +22,7 @@ Fix anything marked `FIX`. If it still does not work, find what you see below.
 | `no space left on device` | Your disk is full | Free some space. In Docker Desktop you can also remove images you no longer use |
 | The phone cannot reach the backend | Different Wi-Fi, or your laptop's address changed | Join the same Wi-Fi, run `make config-phone`, then `make dev` |
 | `The app is not installed yet` | The app's packages are missing | `make app-setup` |
-| The app says it cannot reach the backend, but the health link works | The backend does not allow the web app's address yet (CORS) | Nothing to fix on your laptop. It is in the backend plan, 0.14 |
+| The app says it cannot reach the backend, but the health link works | The app does not run on the web address in `WEB_ORIGINS` | Open the app at `http://localhost:8081` |
 | The API client check fails on GitHub | The API changed but the client was not regenerated | `make api-client`, then commit the changes |
 | Style errors in `make check` | Code style | `make fix`, then `make check` |
 

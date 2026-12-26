@@ -49,4 +49,7 @@ Run these from the top folder. New here? Start with
 - **Change the look:** edit `src/lib/theme/themes.ts`. Every screen follows it.
 - **Add a screen:** add a file in `src/app`. Its name is its address.
 - **Add an icon:** add its path to `src/components/Icon.tsx`.
-- **Replace a fake response:** `src/lib/api/readers.ts` says what to do.
+- **Replace a stand-in:** books, entries and recaps are kept on the device by
+  `src/lib/api/standIn.ts`. When an endpoint exists, change only its file in `src/lib/api`
+  to call it, as `transcripts.ts` does. Delete `standIn.ts` when nothing uses it.
+- **Change the corners:** edit `radius` in `src/lib/theme/sizes.ts`.

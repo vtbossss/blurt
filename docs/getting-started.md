@@ -6,8 +6,9 @@ downloads.
 Rather have your AI do it? Go to [Ask your AI](ask-your-ai.md). Don't know a word? Look in
 [Words](words.md). Something went wrong? See [Troubleshooting](troubleshooting.md).
 
-**What works today:** the backend starts and says it is healthy. The app opens in your
-browser, with a placeholder for each screen.
+**What works today:** the backend starts and says it is healthy. In the app, you
+can add a book, talk, see your words and keep them. Takeaways are only your own sentences,
+and the recap has no sound yet.
 
 ## 1. Install the tools
 
@@ -71,7 +72,7 @@ should say:
 Blurt's backend is running on your laptop.
 
 The same command then starts the app and opens it in your browser. If it does not open by
-itself, go to [localhost:8081](http://localhost:8081). You should see `What stuck with you?`
+itself, go to [localhost:8081](http://localhost:8081). You should see `What are you reading?`
 
 The app keeps using this terminal window. Press Ctrl+C to stop the app. The backend goes on
 until you run `make stop`.
