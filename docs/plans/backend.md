@@ -47,6 +47,12 @@
 - [ ] A yes to `daily_limit` also meaning "too many new guests from this internet address
       today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
       today". The app shows the message either way.
+- [ ] A yes to Google sign-in before we submit, but only after the recap works. This changes what we
+      decided on Dec 26, when accounts waited for phase 10. Guests still try everything first, with
+      limits: 5 minutes of speech in total and 1 book. After that, the app asks them to sign in, and
+      they keep their journal. The app needs a Google button, a message at the limit and a sign out.
+      The API needs two endpoints and the error `sign_in_needed`. The steps are 5.14 to 5.18, and
+      the exact API goes into the [contract](../api-contract.md) after your yes.
 - [x] One more error code, `server_error`, for when the backend itself breaks. Agreed on
       Dec 26.
 - [ ] Lint, types and a `make` command for everything on the app side, in
@@ -421,6 +427,29 @@ is slow.
 - [ ] 5.13 Dashboard alerts to our private Discord: too many errors, Sarvam failing, or credits
       running low. The Discord address is a secret, so it stays on the server
 
+**Sign in with Google.** Start only once the recap works (phase 3) and the frontend lead agrees. If
+it is not solid by midday on Dec 29, submit with guests only.
+
+| | Guest | Signed in |
+|---|---|---|
+| Speech | 5 minutes in total | 10 minutes a day |
+| Books | 1 | No limit |
+| Recap | Yes | Yes |
+| On a new phone | The journal is lost | The journal comes back |
+
+The daily limit for everyone together stays, because a guest can start again by reinstalling. A
+guest must be able to finish one full story, since judges may not sign in.
+
+- [ ] 5.14 Database: a Google ID on `readers`, empty for guests. Move tokens to their own table, so
+      one reader can use two phones. Everyone's token keeps working
+- [ ] 5.15 `POST /v1/sign-in`: check Google's proof on the backend, and keep the guest's journal. We
+      never see or store a password. Save as little about the person as we can
+- [ ] 5.16 If that Google account already has a journal, move the guest's books into it, and join
+      the books that are the same. Nothing is lost
+- [ ] 5.17 Sign out: only this phone's token stops working
+- [ ] 5.18 Guest limits as settings, with `sign_in_needed` once a guest reaches one. Refuse before
+      calling Sarvam
+
 # Phase 6: Sharing card
 
 Cards are made on the phone, so there is little to do here.
@@ -472,8 +501,7 @@ Build in this order. Each step needs the one before it.
 
 **Accounts**
 
-- [ ] 10.1 Sign in, and move the guest's journal from this phone into the account. Signing in
-      stays optional: only community features need it
+- [ ] 10.1 Sign in. Moved to phase 5 (5.14 to 5.18). Here, community features start to need it
 - [ ] 10.2 Anonymous profiles: a made-up name, never the email or phone number
 
 **Reading circle**, 2 to 5 friends reading the same book
@@ -518,7 +546,6 @@ Build in this order. Each step needs the one before it.
 
 ## Still to decide
 
-- Which domain?
 - Which 2 or 3 languages do we show in the demo?
 - Which track do we submit to: Read More Books or Beta Testers?
 
@@ -526,6 +553,9 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** We want Google sign-in after the recap works, instead of in phase 10. Guests can still
+  try Blurt first, with limits. A journal belongs to its reader either way, so books, entries and
+  recaps are built the same. The frontend lead still has to agree.
 - **Dec 27:** The backend is online, on a VM in India that it shares with other apps. So it uses that
   server's shared Caddy proxy instead of its own, under `/api` on `blurt.vtbossss.com`. The live
   backend has a database login that cannot change the tables. Only updates and backups use the
