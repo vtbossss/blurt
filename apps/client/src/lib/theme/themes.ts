@@ -13,8 +13,6 @@ export type Theme = {
   line: string;
   accent: string;
   onAccent: string;
-  /** The solid edge under a button */
-  edge: string;
   tint: string;
 };
 
@@ -30,7 +28,6 @@ export const themes = {
     line: '#F3D3D8',
     accent: '#AC2161',
     onAccent: '#FFFFFF',
-    edge: '#74123F',
     tint: '#FDE3E8',
   },
   night: {
@@ -44,7 +41,6 @@ export const themes = {
     line: '#48292F',
     accent: '#EC7A9F',
     onAccent: '#2A0815',
-    edge: '#A33A63',
     tint: '#40202A',
   },
   monsoon: {
@@ -58,7 +54,6 @@ export const themes = {
     line: '#CDE3E0',
     accent: '#12615F',
     onAccent: '#FFFFFF',
-    edge: '#0A3D3C',
     tint: '#DDF0ED',
   },
   marigold: {
@@ -72,7 +67,6 @@ export const themes = {
     line: '#F3E0C2',
     accent: '#A8420F',
     onAccent: '#FFFFFF',
-    edge: '#6E2906',
     tint: '#FFEBCB',
   },
 } as const satisfies Record<string, Theme>;

@@ -49,6 +49,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - **Phone menu:** Home, Journal, the mic in the middle, Circle, You.
 - **Font:** Fredoka. It has no Indian letters, so each Indian script uses its Baloo font.
 - **Colours:** Fever Silk, and easy to change by theme. The gradient always means voice.
+- **Buttons are flat.** No shadow or edge under them.
 
 ## How it should feel
 
@@ -123,8 +124,7 @@ the backend is reachable.
       the agreed shapes
 - [ ] 0.8 On first open, call `POST /v1/readers` and keep the token: secure storage on
       Android, browser storage on web. Works with a fake token, until the endpoint is there
-- [ ] 0.9 GitHub check for types and style on every pull request. It runs `make app-check`.
-      Tick it when it passes on GitHub
+- [x] 0.9 GitHub check for types and style on every pull request. It runs `make app-check`
 - [x] 0.10 Setup steps in `apps/client/README.md`
 
 # Phase 1: Speak

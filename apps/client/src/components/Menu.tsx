@@ -67,16 +67,15 @@ function MenuTab({ icon, label, isFocused, ...rest }: MenuTabProps) {
 
 /** The one thing Blurt is for: tap and talk */
 export function TalkButton() {
-  const { theme } = useTheme();
   const wide = useIsWide();
   return (
     <Pressable
       role="button"
       aria-label="Tap and talk"
       onPress={() => router.push('/talk')}
-      style={[
+      style={({ pressed }) => [
         wide ? styles.wideTalk : styles.phoneTalk,
-        { boxShadow: `0px 4px 0px ${theme.silk[4]}` },
+        pressed && styles.pressed,
       ]}
     >
       <Silk
@@ -117,6 +116,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pressed: { opacity: 0.7 },
   phoneLabel: { fontSize: 13, lineHeight: 18 },
   wideTab: {
     minHeight: 48,

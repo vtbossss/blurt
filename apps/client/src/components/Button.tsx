@@ -15,9 +15,9 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
 export function Button({ label, icon, kind = 'solid', disabled, ...rest }: Props) {
   const { theme } = useTheme();
   const look = {
-    solid: { background: theme.accent, text: theme.onAccent, edge: theme.edge },
-    soft: { background: theme.tint, text: theme.accent, edge: theme.line },
-    plain: { background: 'transparent', text: theme.accent, edge: null },
+    solid: { background: theme.accent, text: theme.onAccent },
+    soft: { background: theme.tint, text: theme.accent },
+    plain: { background: 'transparent', text: theme.accent },
   }[kind];
 
   return (
@@ -29,9 +29,7 @@ export function Button({ label, icon, kind = 'solid', disabled, ...rest }: Props
         styles.button,
         {
           backgroundColor: look.background,
-          boxShadow: look.edge && !pressed ? `0px 4px 0px ${look.edge}` : undefined,
-          transform: [{ translateY: look.edge && pressed ? 4 : 0 }],
-          opacity: disabled ? 0.5 : 1,
+          opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
         },
       ]}
     >
