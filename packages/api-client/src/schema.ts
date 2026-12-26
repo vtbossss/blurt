@@ -88,6 +88,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/books/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Books
+         * @description Find a book by title, author or both, best match first.
+         *
+         *     The list is empty if nothing matches, and also if the catalogue is slow or down, so always
+         *     offer adding the book by hand.
+         */
+        get: operations["search_books_v1_books_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -99,6 +122,20 @@ export interface components {
              * Format: binary
              */
             audio: string;
+        };
+        /**
+         * BookMatch
+         * @description A book in the catalogue that the reader may mean. Not saved until they add it.
+         */
+        BookMatch: {
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Catalogue Id */
+            catalogue_id: string;
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -324,6 +361,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TranscriptResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_books_v1_books_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookMatch"][];
                 };
             };
             /** @description Error */

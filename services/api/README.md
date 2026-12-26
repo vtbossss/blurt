@@ -7,7 +7,7 @@ api/
 ├── app/
 │   ├── api/routes/     Endpoints. No logic
 │   ├── services/       Product rules: journal entries, recaps
-│   ├── clients/        Sarvam calls, and nowhere else
+│   ├── clients/        Sarvam and Open Library calls, and nowhere else
 │   ├── repositories/   Save and load data
 │   ├── schemas/        Request and response shapes
 │   ├── prompts/        Text sent to the model, kept apart from the code

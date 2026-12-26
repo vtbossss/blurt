@@ -13,7 +13,7 @@ compose() { docker compose --progress quiet --project-directory ../.. --file ../
 
 run=(docker run --rm)
 requests=$PWD/requests
-tries=(health.hurl guest.hurl refused.hurl)
+tries=(health.hurl guest.hurl refused.hurl books.hurl)
 recording=beep.wav
 free=no
 

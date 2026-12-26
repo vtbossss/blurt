@@ -192,6 +192,57 @@
           }
         ]
       }
+    },
+    "/v1/books/search": {
+      "get": {
+        "summary": "Search Books",
+        "description": "Find a book by title, author or both, best match first.\n\nThe list is empty if nothing matches, and also if the catalogue is slow or down, so always\noffer adding the book by hand.",
+        "operationId": "search_books_v1_books_search_get",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookMatch"
+                  },
+                  "title": "Response Search Books V1 Books Search Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -210,6 +261,42 @@
           "audio"
         ],
         "title": "Body_create_transcript_v1_transcripts_post"
+      },
+      "BookMatch": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "catalogue_id": {
+            "type": "string",
+            "title": "Catalogue Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "author",
+          "cover_url",
+          "catalogue_id"
+        ],
+        "title": "BookMatch",
+        "description": "A book in the catalogue that the reader may mean. Not saved until they add it."
       },
       "ErrorDetail": {
         "properties": {
