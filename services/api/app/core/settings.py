@@ -1,5 +1,7 @@
 """Settings, read from environment variables. Nothing else in the app reads them."""
 
+from typing import Literal
+
 from pydantic import SecretStr, ValidationError
 from pydantic_settings import BaseSettings
 
@@ -8,6 +10,8 @@ class Settings(BaseSettings):
     database_url: str
     # Hidden if it is ever printed. Empty until someone adds it with `make config`
     sarvam_api_key: SecretStr = SecretStr("")
+    # Laptops use the fake. The live server must never put made-up words in a journal
+    sarvam_mode: Literal["fake", "real"] = "real"
     # Web addresses that may call us from a browser, with commas between. None by default
     web_origins: str = ""
 

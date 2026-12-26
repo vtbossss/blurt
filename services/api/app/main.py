@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import health, readers, transcripts
+from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.sarvam import Sarvam
 from app.core.errors import add_error_handlers
 from app.core.settings import load_settings
@@ -17,7 +18,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
     app.state.engine = create_engine(settings.sqlalchemy_url)
     app.state.sessions = create_sessions(app.state.engine)
-    app.state.sarvam = Sarvam(settings.sarvam_api_key.get_secret_value())
+    if settings.sarvam_mode == "fake":
+        app.state.sarvam = create_fake_sarvam()
+    else:
+        app.state.sarvam = Sarvam(settings.sarvam_api_key.get_secret_value())
     yield
     await app.state.sarvam.close()
     await app.state.engine.dispose()

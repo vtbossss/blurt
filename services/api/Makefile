@@ -13,7 +13,7 @@ QUIET := docker compose --progress quiet --project-directory $(ROOT) -f $(ROOT)/
 TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 
-.PHONY: api-setup api-dev api-check api-lint api-fix api-test api-add api-lock api-build api-client \
+.PHONY: api-setup api-dev api-real api-check api-lint api-fix api-test api-add api-lock api-build api-client \
 	db-up db-down db-migrate db-migration db-shell
 
 ##@ Backend
@@ -31,7 +31,15 @@ api-dev: ## Start the database and backend. Reloads when code changes
 		echo "The backend is running:"; \
 		echo "  Health check   http://$$address/health"; \
 		echo "  Try the API    http://$$address/docs"; \
-		echo "See what it says: make logs    Stop it: make stop"
+		echo "See what it says: make logs    Stop it: make stop"; \
+		if [ "$$SARVAM_MODE" = real ]; then \
+			echo "It uses the REAL Sarvam, which costs credits. Go back to the fake: make dev"; \
+		else \
+			echo "It uses a fake Sarvam with ready-made answers, so it is free."; \
+		fi
+
+api-real: ## Start the backend with the real Sarvam. Uses credits
+	@SARVAM_MODE=real $(MAKE) api-dev
 
 api-check: api-lint api-test ## Backend style, types and tests
 

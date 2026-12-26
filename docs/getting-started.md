@@ -48,7 +48,8 @@ says, then run it again.
 make setup
 ```
 
-It asks for a Sarvam key. Paste yours, or press Enter to skip. Nothing uses the key yet.
+It asks for a Sarvam key. Paste yours, or press Enter to skip. You do not need it to build: the backend uses a free, fake Sarvam unless you run
+`make api-real`.
 What you paste stays hidden, and is saved only on your laptop.
 
 You should see `Setup is done.` The first time takes a few minutes.

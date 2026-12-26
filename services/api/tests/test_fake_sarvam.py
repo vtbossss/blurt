@@ -1,0 +1,71 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.clients.fake_sarvam import SPEECH
+from app.core.settings import Settings, load_settings
+from app.main import app
+
+pytestmark = pytest.mark.usefixtures("tables")
+
+
+def send(client: TestClient, audio: bytes) -> dict[str, str]:
+    token = client.post("/v1/readers").json()["token"]
+    response = client.post(
+        "/v1/transcripts",
+        files={"audio": ("a.m4a", audio, "audio/x-m4a")},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 200
+    body: dict[str, str] = response.json()
+    return body
+
+
+def test_the_same_recording_gets_the_same_answer() -> None:
+    with TestClient(app) as client:
+        first, second = send(client, b"one recording"), send(client, b"one recording")
+
+    assert first == second
+    assert (first["language"], first["text"]) in SPEECH
+
+
+def test_different_recordings_show_every_language() -> None:
+    with TestClient(app) as client:
+        languages = {send(client, bytes([number]))["language"] for number in range(60)}
+
+    assert languages == {language for language, _ in SPEECH}
+
+
+def test_a_laptop_with_a_key_still_uses_the_fake(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SARVAM_API_KEY", "a-real-key")
+
+    with TestClient(app) as client:
+        assert send(client, b"sound")["text"] in {text for _, text in SPEECH}
+
+
+def test_it_is_real_unless_we_ask_for_the_fake(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SARVAM_MODE")
+
+    assert Settings().sarvam_mode == "real"
+
+
+def test_real_without_a_key_never_gives_made_up_words(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SARVAM_MODE", "real")
+    monkeypatch.setenv("SARVAM_API_KEY", "")
+
+    with TestClient(app) as client:
+        token = client.post("/v1/readers").json()["token"]
+        response = client.post(
+            "/v1/transcripts",
+            files={"audio": ("a.m4a", b"sound", "audio/x-m4a")},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "sarvam_unavailable"
+
+
+def test_a_wrong_mode_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SARVAM_MODE", "maybe")
+
+    with pytest.raises(RuntimeError, match="SARVAM_MODE"):
+        load_settings()

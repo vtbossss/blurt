@@ -10,7 +10,8 @@
 
 - **Updated:** Dec 26, 2026
 - **Working on:** phase 0. Local setup is ready, the API is agreed, errors have one format,
-  guests can start, and the web app can call us. Next: the fake Sarvam and logs (0.8 and 0.15)
+  guests can start, and the web app can call us. A fake
+  Sarvam keeps daily work free. Next: safe logs (0.15)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It takes up to
   30 seconds, and needs a reader's token. It works with the real Sarvam on a computer-made
   Hindi M4A clip and on QuickTime recordings from a Mac. Recordings from a phone and from
@@ -43,7 +44,9 @@
 - `POST /v1/readers` gives a new guest a `reader_id` and a `token`, with status 201. The token
   is shown only once, so save it straight away. We cannot show it again.
 - `POST /v1/transcripts` turns a recording of up to 30 seconds into `text` and `language`. Send
-  it as a form file called `audio`, with the token. It calls the real Sarvam, so use it sparingly.
+  it as a form file called `audio`, with the token. On a
+  laptop it gives ready-made answers in five languages, so it is free. `make api-real` uses
+  the real Sarvam.
 - The web app can call us from `http://localhost:8081`, with the token. The live address goes
   into `WEB_ORIGINS` once we know it. If the backend crashes, a browser only sees a failed
   request until `server_error` is agreed.
@@ -81,6 +84,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-check` | Style, types and tests, the same as GitHub | 0 |
 | `make api-lint` | Style and types only | 0 |
 | `make api-fix` | Fix style automatically | 0 |
+| `make api-real` | Start the backend with the real Sarvam. Uses credits | 0 |
 | `make api-test` | Tests, with a fake Sarvam, so free and offline | 0 |
 | `make db-up`, `make db-down` | Start or stop Postgres. Data stays | 0 |
 | `make db-migrate` | Bring the database up to date | 0 |
@@ -162,8 +166,8 @@ The tasks are 0.8, 1.6, 1.11, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
       [shared setup rules](README.md#easy-setup-docker-make-and-one-config-step)
 - [x] 0.7 `make doctor`: Docker running, Node, and enough disk space. `make config` finds
       free ports
-- [ ] 0.8 Fake Sarvam with ready-made answers in a few languages, used when there is no key.
-      Make it the default for daily work too, so having a key does not spend credits by accident
+- [x] 0.8 Fake Sarvam with ready-made answers in a few languages. It is the default on laptops,
+      so having a key does not spend credits by accident. `make api-real` uses the real one
 
 **Backend base**
 
@@ -201,7 +205,8 @@ This is the riskiest part, so it comes before anything that depends on it.
 
 - [x] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
 - [ ] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors, for tests.
-      The transcript tests have their own small fake until then
+      It gives
+      transcripts now. Errors are still only in the transcript tests
 - [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works.
       Done: a computer-made M4A, and QuickTime recordings from a Mac. Left: WebM from Chrome
 - [ ] 1.4 Turn any recording into one standard format with `ffmpeg`
@@ -425,6 +430,8 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** Laptops use a fake Sarvam, even with a key. The live server never does, so made-up
+  words cannot reach a journal.
 - **Dec 26:** The web app can call the backend from a browser. Only listed addresses can.
 - **Dec 26:** Sarvam credits are limited, so we plan for few calls. A recording is no longer sent
   again when Sarvam is slow to answer. Both leads agreed, and the API contract says so.
