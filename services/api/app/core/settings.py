@@ -1,11 +1,13 @@
 """Settings, read from environment variables. Nothing else in the app reads them."""
 
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
     database_url: str
+    # Hidden if it is ever printed. Empty until someone adds it with `make config`
+    sarvam_api_key: SecretStr = SecretStr("")
 
     @property
     def sqlalchemy_url(self) -> str:

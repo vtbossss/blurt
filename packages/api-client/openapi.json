@@ -43,10 +43,64 @@
           }
         }
       }
+    },
+    "/v1/transcripts": {
+      "post": {
+        "summary": "Create Transcript",
+        "description": "Turn a recording of up to 30 seconds into text. The recording is not saved.",
+        "operationId": "create_transcript_v1_transcripts_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_transcript_v1_transcripts_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Body_create_transcript_v1_transcripts_post": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_create_transcript_v1_transcripts_post"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -119,6 +173,31 @@
           "database"
         ],
         "title": "Health"
+      },
+      "TranscriptResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "language"
+        ],
+        "title": "TranscriptResponse"
       }
     }
   }
