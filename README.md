@@ -68,7 +68,10 @@ These are the languages we are building for. Mixing them with English is fine to
 ## What Sarvam AI does
 
 <p align="center">
-  <img src="docs/images/sarvam-flow.svg" alt="After you read: your voice goes to Saaras, which turns speech into text. Sarvam 105B finds your takeaways and they go into your journal. Next time: Sarvam 105B writes a short recap from your journal, and Bulbul speaks it in your language." width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/sarvam-flow-dark.svg">
+    <img src="docs/images/sarvam-flow.svg" alt="After you read: your voice goes to Saaras, which turns speech into text. Sarvam 105B finds your takeaways and they go into your journal. Next time: Sarvam 105B writes a short recap from your journal, and Bulbul speaks it in your language." width="100%">
+  </picture>
 </p>
 
 The app never calls Sarvam directly. It talks to our backend, which keeps the API key off
