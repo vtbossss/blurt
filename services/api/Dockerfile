@@ -4,6 +4,17 @@
 
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
+# Opens every kind of recording a phone or browser can make. Installing it also brings graphics
+# tools we never use, so take only the files it needs. That makes the image about 300 MB smaller.
+FROM python:3.13-slim AS ffmpeg
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ffmpeg \
+    && mkdir /opt/ffmpeg \
+    && ldd /usr/bin/ffmpeg | grep -o '/[^ ]*' | xargs cp --dereference --target-directory /opt/ffmpeg \
+    && cp /usr/bin/ffmpeg /opt/ffmpeg/ \
+    && printf '#!/bin/sh\nLD_LIBRARY_PATH=/opt/ffmpeg exec /opt/ffmpeg/ffmpeg "$@"\n' > /opt/ffmpeg/run \
+    && chmod +x /opt/ffmpeg/run
+
 FROM python:3.13-slim AS base
 # Libraries live outside /app, so sharing your code folder does not hide them.
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
@@ -12,10 +23,8 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 COPY --from=uv /uv /usr/local/bin/uv
-# Opens every kind of recording a phone or browser can make
-RUN apt-get update \
-    && apt-get install --yes --no-install-recommends ffmpeg \
-    && rm -rf /var/lib/apt/lists/*
+COPY --from=ffmpeg /opt/ffmpeg /opt/ffmpeg
+RUN ln -s /opt/ffmpeg/run /usr/local/bin/ffmpeg && ffmpeg -version > /dev/null
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 

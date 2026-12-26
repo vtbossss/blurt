@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  DOCKER_BUILD_SUMMARY: false
+
 concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
@@ -20,6 +23,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      # Installing ffmpeg is slow, so GitHub remembers it until the Dockerfile or Python changes
+      - name: Reuse the saved ffmpeg
+        uses: docker/build-push-action@v7
+        with:
+          context: services/api
+          target: base
+          outputs: type=cacheonly
+          cache-from: type=gha
+          cache-to: type=gha,ignore-error=true
       - run: make config
       - run: make api-check
 
@@ -32,6 +44,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: Reuse the saved ffmpeg
+        uses: docker/build-push-action@v7
+        with:
+          context: services/api
+          target: base
+          outputs: type=cacheonly
+          cache-from: type=gha
       - run: make config
       - run: make api-client
       - name: Fail if the generated files were not committed
@@ -51,6 +70,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # Only on pull requests. On main, this job still installs everything from scratch
+      - name: Reuse the saved ffmpeg
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@v7
+        with:
+          context: services/api
+          target: base
+          outputs: type=cacheonly
+          cache-from: type=gha
       - run: make setup
       - run: make config-check
       - run: make api-dev
