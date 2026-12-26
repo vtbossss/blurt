@@ -6,7 +6,9 @@ downloads.
 Rather have your AI do it? Go to [Ask your AI](ask-your-ai.md). Don't know a word? Look in
 [Words](words.md). Something went wrong? See [Troubleshooting](troubleshooting.md).
 
-**What works today:** the backend starts and says it is healthy. The app has no screens yet.
+**What works today:** the backend starts and says it is healthy. In the app, you
+can add a book, talk, see your words and keep them. Takeaways are only your own sentences,
+and the recap has no sound yet.
 
 ## 1. Install the tools
 
@@ -67,7 +69,13 @@ should say:
 {"status":"ok","database":"ok"}
 ```
 
-That is it. Blurt's backend is running on your laptop.
+Blurt's backend is running on your laptop.
+
+The same command then starts the app and opens it in your browser. If it does not open by
+itself, go to [localhost:8081](http://localhost:8081). You should see `What are you reading?`
+
+The app keeps using this terminal window. Press Ctrl+C to stop the app. The backend goes on
+until you run `make stop`.
 
 The number in the link may differ from your friend's. Setup picks one that is free on
 your laptop.
@@ -78,13 +86,14 @@ your laptop.
 |---|---|
 | Get the latest code | `git pull` |
 | Start working | `make dev` |
+| Start only the app | `make app-web` |
 | See what the backend says | `make logs` |
 | Stop everything | `make stop` |
 | Check my work before a pull request | `make check` |
 | Fix style mistakes | `make fix` |
 | See every command | `make help` |
 
-Backend code reloads by itself when you save a file.
+App and backend code reload by themselves when you save a file.
 
 ## Using a real phone
 
@@ -94,7 +103,14 @@ The phone must be on the same Wi-Fi as your laptop.
 make config-phone
 ```
 
-Then run `make dev` again. This also lets others on that Wi-Fi reach your backend, so use a
+Then run `make api-dev`, and after it `make app-android`.
+
+- **Android emulator, or a phone connected by USB:** the app opens by itself. This needs
+  [Android Studio](https://docs.expo.dev/workflow/android-studio-emulator/).
+- **Phone on Wi-Fi:** install [Expo Go](https://expo.dev/go), then scan the code in the
+  terminal.
+
+`make config-phone` also lets others on that Wi-Fi reach your backend, so use a
 network you trust. `make config-laptop` undoes it.
 
 ## Where your settings live

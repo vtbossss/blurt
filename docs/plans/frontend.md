@@ -6,36 +6,61 @@
 **Covers:** `apps/client`: the UX, the UI, the web app and the Android app, all in
 TypeScript. iPhone comes later.
 
-This first version was written from the team whiteboard by the backend side. From here it
-belongs to the frontend lead. Change anything in it, including the design suggestions.
+**Blurt is a journaling app, not a reader.** People read somewhere else: on paper, on a
+Kindle or in another app. They come to Blurt to say what stuck, and to hear it again.
 
 ## Where we are
 
-- **Updated:** Dec 26, 2026
-- **Working on:** phase 0, not started
-- **Works on `main`:** nothing yet, only folders and docs
-- **Blocked by:** nothing. Use fake responses until an endpoint is ready
+- **Updated:** Dec 27, 2026
+- **Working on:** phases 1 to 3. The screens are built, and work in Chrome with the real
+  backend and the fake Sarvam. Nobody has tried them on an Android phone or in Safari
+- **Real today:** the reader's token, and turning a recording into words
+- **Kept on the device until its endpoint exists:** books, entries and recaps, in
+  `src/lib/api/standIn.ts`. Book search knows only 16 sample books, the takeaways are the
+  reader's own sentences with no AI, and the recap has text but no sound
+- **Blocked by:** nothing. Books (phase 2) are the next thing the app needs
 
 ## Need from the other side
 
-- [ ] The API agreed and moved into the [API contract](../api-contract.md). The proposal
-      is in the [backend plan](backend.md#api-proposal).
+- [x] The API agreed and moved into the [API contract](../api-contract.md).
+- [x] CORS (0.14), `POST /v1/readers` (0.12), `POST /v1/transcripts` (1.8) and Node 22.
+- [ ] **First: books and entries** (phase 2 of the contract), then recaps. The app already
+      uses the shapes in the contract, so only the files in `src/lib/api` change.
 - [ ] The backend's public HTTPS address, needed to test on a real phone.
-- [ ] Ready-made audio for the sample story, in each demo language.
+- [ ] Ready-made audio for the sample book, in each demo language.
+- [ ] Reading inside the app is dropped: no "Start reading", no zen mode, no PDF reader.
+      Please update the shared pages that still show it: the main `README.md`, phases 4
+      and 8 in [README.md](README.md), and 8.4 and 8.5 in the backend plan.
 
-## Decide first
+## Answers for the other side
 
-- [ ] **Expo:** say yes or no. This plan assumes yes, because one TypeScript codebase then
-      covers web and Android. If not, change phase 0 before starting.
-- [ ] **Screens:** the "UI Mockup with Flow" page on the whiteboard was empty when this
-      was written. Once it is ready, it wins over the layouts suggested here.
+The frontend lead still has to confirm these.
+
+- 1 minute for each recording: suggested yes. The app still stops at 3 minutes, as in the
+  contract. It is one number, `MAX_SECONDS` in `useRecorder.ts`. Change both sides together.
+- A new reading session after a gap of 3 hours: suggested yes. The app already does this.
+- No language question on first use: suggested yes. The app does not ask today.
+- `server_error` in the contract: in use, and the app shows it as "try again".
+- `apps/client/Makefile` has every command you asked for except `app-build-android`, which
+  comes in phase 5.
+- Test recordings from Android and Chrome (1.10): not made yet. They need a real voice.
+
+## Decided
+
+- **Expo:** yes. One codebase covers web and Android.
+- **Web first,** in landscape, because the hackathon needs a live link. The same screens
+  work on a phone.
+- **Phone menu:** Home, Journal, the mic in the middle, Circle, You.
+- **Font:** Fredoka. It has no Indian letters, so each Indian script uses its Baloo font.
+- **Colours:** Fever Silk, with Blue Dream as one of the extra themes. The gradient always
+  means voice.
+- **Buttons are flat.** No shadow or edge under them.
 
 ## How it should feel
 
 - **Very minimal, zero headache to start.** One main thing on each screen.
 - **The voice is the hero.** One tap starts talking.
 - **A conversation, not a performance.** No scores, streak pressure or "wrong answer".
-- **The phone stays out of the way** while someone reads.
 - **Their language first.** Whatever they speak is what they see and hear back.
 
 Inspiration from the whiteboard: **slice** makes payments very easy, **Fold** has simple
@@ -44,32 +69,33 @@ and intuitive flows, and **Clash Royale** puts its sections in a bottom bar.
 ## The main flow
 
 ```text
-Open the app
-  -> Hear the recap of your last book (if there is one)
-  -> Start reading: phone face down, dark and quiet
-  -> Finish: mic ready, small hint, just talk
+Open the app, on your last book
+  -> Hear the recap (if there is one)
+  -> Tap the mic, and just talk. As many times as you like while you read
   -> See your takeaways, fix anything wrong
-  -> Saved. Next time, the recap plays first
+  -> Saved in today's session. Next time, the recap plays first
 ```
+
+A book has reading sessions, and a session has entries, like chats in a chat app. The app
+asks for the chapter once in each session. The page is optional.
 
 ## Screens
 
 | Screen | What it does | Phase |
 |---|---|---|
-| Home | The book you are reading, its recap, and the main button | 1 to 3 |
+| Home | The last book, its chapter, its recap, and the mic | 1 to 3 |
 | Talk | Record, with a small hint. Shows time and sound level | 1 |
 | Add a book | Search, tap the right one, or "Add it myself" | 2 |
-| Takeaways | What was saved, with edit | 2 |
-| Journal | Every book, and the entries inside it | 2 |
+| Journal | Every book, and the sessions inside it | 2 |
+| Session | What was said and what was kept, with edit | 2 |
 | Recap | Plays "Previously in your book" with its text | 3 |
-| Reading | Zen mode: dark, quiet, one Finish button | 4 |
-| First time | The sample story, step by step | 4 |
-| Settings | Language, English letters or native script, delete my data | 4 to 5 |
+| First time | Language, then a sample book | 4 |
+| You | Theme, language, script, delete my data. Later, the reader's profile | 0 to 5 |
 | Card | Design and share a line | 6 |
+| Circle | Friends who read the same book | 10 |
 
-**Bottom bar.** The whiteboard asks for four sections: Read, Journal, Community and More.
-Community comes last, so suggest starting with Read and Journal, with settings under More.
-Do not show a section that does nothing.
+**Menu.** A bar at the bottom on a phone, and a side menu from 900 pixels wide. A top bar
+for the web is still open.
 
 ## Every screen needs these
 
@@ -92,18 +118,19 @@ Do not show a section that does nothing.
 **Done when:** the same screen opens on an Android phone and in a browser, and shows that
 the backend is reachable.
 
-- [ ] 0.1 Expo app in TypeScript, with strict type checks
-- [ ] 0.2 Folders as in `apps/client/README.md`: screens, features, components, lib
-- [ ] 0.3 Navigation, with one placeholder for each phase 1 to 3 screen
-- [ ] 0.4 Basic design pieces: colours, text sizes, spacing, button, card, sheet
-- [ ] 0.5 Fonts that cover all 10 Indian scripts on Android and web
-- [ ] 0.6 Backend address from `EXPO_PUBLIC_API_URL`. No secrets in the app
-- [ ] 0.7 Use `packages/api-client` for every call. Until it exists, use fake responses in
+- [x] 0.1 Expo app in TypeScript, with strict type checks
+- [x] 0.2 Folders as in `apps/client/README.md`: screens, features, components, lib
+- [x] 0.3 Navigation, with one placeholder for each phase 1 to 3 screen
+- [x] 0.4 Basic design pieces: colours, text sizes, spacing, button, card, sheet
+- [ ] 0.5 Fonts that cover all 10 Indian scripts on Android and web. Works on the web. Still
+      to check on Android
+- [x] 0.6 Backend address from `EXPO_PUBLIC_API_URL`. No secrets in the app
+- [x] 0.7 Use `packages/api-client` for every call. Until it exists, use fake responses in
       the agreed shapes
-- [ ] 0.8 On first open, call `POST /v1/readers` and keep the token: secure storage on
+- [x] 0.8 On first open, call `POST /v1/readers` and keep the token: secure storage on
       Android, browser storage on web
-- [ ] 0.9 GitHub check for types and style on every pull request
-- [ ] 0.10 Setup steps in `apps/client/README.md`
+- [x] 0.9 GitHub check for types and style on every pull request. It runs `make app-check`
+- [x] 0.10 Setup steps in `apps/client/README.md`
 
 # Phase 1: Speak
 
@@ -111,14 +138,17 @@ the backend is reachable.
 
 This is the riskiest part, so do it before designing more screens.
 
-- [ ] 1.1 Ask for the microphone only when someone first taps to talk, and say why
-- [ ] 1.2 Record with `expo-audio`. It makes M4A on Android and WebM on web
-- [ ] 1.3 Talk screen: big button, time, moving sound level, stop, cancel
-- [ ] 1.4 The small hint: "What stayed with you?" It fades once they start talking
-- [ ] 1.5 Stop at the 3 minute limit, with a warning 15 seconds before
-- [ ] 1.6 Send the recording and show the text
-- [ ] 1.7 Keep the recording on the phone until the backend confirms it is saved
-- [ ] 1.8 Handle: microphone refused, no speech, weak connection, app closed while recording
+- [x] 1.1 Ask for the microphone only when someone first taps to talk, and say why
+- [ ] 1.2 Record with `expo-audio`. It makes M4A on Android and WebM on web.
+      Works in Chrome. Still to check on Android
+- [x] 1.3 Talk screen: big button, time, moving sound level, stop, cancel
+- [x] 1.4 The small hint: "What stuck with you?" It fades once they start talking
+- [x] 1.5 Stop at the 3 minute limit, with a warning 15 seconds before
+- [x] 1.6 Send the recording and show the text
+- [x] 1.7 Keep the recording on the phone until the backend confirms it is saved.
+      On the web it stays in the browser
+- [ ] 1.8 Handle: microphone refused, no speech, weak connection, app closed while recording.
+      Built. Still to check: the app closed while recording, on Android
 - [ ] 1.9 Pick a language on first use. Offer only the 10 Indian languages and English
 - [ ] 1.10 Give the backend side test recordings from Android and Chrome, short and long
 
@@ -130,18 +160,23 @@ your laptop's address over plain HTTP will not record on the web.
 **Done when:** you can add a book, speak, close the app, and find it all again.
 
 - [ ] 2.1 Add a book: search as they type, with a short pause so it does not search on
-      every letter
-- [ ] 2.2 Results with cover, title and author. Tap the right one
-- [ ] 2.3 "Add it myself", always visible, with title and author
-- [ ] 2.4 A nice cover for books that have none
-- [ ] 2.5 Home opens on the last book read, with one tap to change it
-- [ ] 2.6 Ask for the chapter after talking. Suggest the next one, so it is one tap
-- [ ] 2.7 Takeaways screen: what the AI kept, with edit and delete for each
-- [ ] 2.8 Show the full transcript behind a tap
-- [ ] 2.9 Journal: books, then entries by date and chapter
-- [ ] 2.10 Delete an entry, with a check first
+      every letter.
+      Built with 16 sample books, until the endpoint is there
+- [x] 2.2 Results with cover, title and author. Tap the right one
+- [x] 2.3 "Add it myself", always visible, with title and author
+- [x] 2.4 A nice cover for books that have none
+- [x] 2.5 Home opens on the last book read, with one tap to change it
+- [x] 2.6 Ask for the chapter once in each session. If someone says "chapter 9", offer to move
+- [ ] 2.7 Session screen: what the AI kept, with edit and delete for each.
+      Built. The kept lines are the reader's own sentences, until the backend
+      makes takeaways
+- [x] 2.8 Show the full transcript behind a tap.
+      Long ones are cut to 4 lines
+- [x] 2.9 Journal: books, then sessions. Group entries that are close in time
+- [x] 2.10 Delete an entry, with a check first
 - [ ] 2.11 If the language cannot be spoken back, say so kindly. The entry is still saved
-- [ ] 2.12 Send a `client_id` with each recording, so a retry is not saved twice
+- [ ] 2.12 Send a `client_id` with each recording, so a retry is not saved twice.
+      The app makes the ID. It is sent when entries have an endpoint
 
 # Phase 3: Recap
 
@@ -149,33 +184,28 @@ your laptop's address over plain HTTP will not record on the web.
 
 This is the moment judges should remember.
 
-- [ ] 3.1 "Previously in your book" card on Home, ready to play in one tap
-- [ ] 3.2 Recap screen: play, pause, replay, progress, and the text as it speaks
+- [x] 3.1 "Previously in your book" card on Home, ready to play in one tap
+- [ ] 3.2 Recap screen: play, pause, replay, progress, and the text as it speaks.
+      Built with a silent timer, until there is audio
 - [ ] 3.3 Make it feel like the start of a series episode. Let the look follow the mood
-- [ ] 3.4 "Whole book so far", as a second choice under the main recap
-- [ ] 3.5 Go straight from the end of the recap to Start reading
+- [x] 3.4 "Whole book so far", as a second choice under the main recap
+- [x] 3.5 Go straight from the end of the recap to the mic
 - [ ] 3.6 A waiting state if the recap is not ready yet
 - [ ] 3.7 Handle silent mode, headphones, and a phone call in the middle
 - [ ] 3.8 Browsers block sound that starts by itself, so on web it always needs a tap
 
-# Phase 4: Reading and first time
+# Phase 4: First time
 
 **Done when:** someone who has never seen Blurt gets to their own recap in about a minute,
 without help.
 
-**Zen mode**
-
-- [ ] 4.1 Start reading: the screen goes dark and quiet. No timer
-- [ ] 4.2 Say "put your phone face down" once, then stay out of the way
-- [ ] 4.3 One Finish button, which opens the Talk screen with the mic ready
-- [ ] 4.4 Remember the session if the app closes, and offer to finish it
-- [ ] 4.5 Test: can turning the phone face up bring back the Finish button by itself?
+Items 4.1 to 4.5 were the reading mode, which is dropped.
 
 **First time**
 
 - [ ] 4.6 Pick a language
 - [ ] 4.7 Hear a ready recap straight away. The audio is inside the app, so it is instant
-- [ ] 4.8 Read about 5 lines of the sample story
+- [ ] 4.8 Open a sample book that already has entries
 - [ ] 4.9 Tap to talk, and say what stuck
 - [ ] 4.10 Hear your own recap, then "Now add your book"
 - [ ] 4.11 Skip on every step, and replay it later from Settings
@@ -235,11 +265,7 @@ Works with one user, with no account. Three samples are on the whiteboard.
 - [ ] 8.1 Take a photo of the chapter summary
 - [ ] 8.2 Show what they got and what they missed, as help and not as a grade
 
-**PDF in the app**
-
-- [ ] 8.3 Open a PDF from the phone, and remember the page
-- [ ] 8.4 Know the book and the page without asking
-- [ ] 8.5 Keep the same quiet feel as zen mode
+Items 8.3 to 8.5 were the PDF reader, which is dropped.
 
 # Phase 9: The reader's profile
 
@@ -292,10 +318,8 @@ Build in this order, together with the backend.
 
 ## Still to decide
 
-- What does the main button say: Start reading or Tap to talk? Suggestion: Start reading,
-  then Tap to talk once they finish
-- Which four sections go in the bottom bar?
-- What goes under More?
+- Side menu or top bar on the web? The side menu is built
+- The logo and app icon
 - Is the sample story The Monkey and the Crocodile?
 - Where is the web app hosted?
 
@@ -303,5 +327,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 27:** Talk, books, journal and recap screens built, with stand-ins on the device for
+  the endpoints that do not exist yet. The reader's token and the words are real.
+- **Dec 26:** Phase 0 built: Expo app, menu, themes, fonts, API client and `make` commands.
+  Plan changed to match the new direction: journaling only, web first.
 - **Dec 26:** First version, from the whiteboard, written by the backend side for the
   frontend lead to take over.

@@ -1,0 +1,56 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { radius, space, squareCorner } from '@/lib/theme';
+
+import { Icon } from './Icon';
+import { Silk } from './Silk';
+import { Text } from './Text';
+
+const BAR_SIZE = 80;
+
+type Props = {
+  /** `bar` is the square one in the phone menu, `row` has a word beside the mic */
+  kind: 'bar' | 'row';
+  onPress: () => void;
+};
+
+/** The one thing Blurt is for: tap and talk */
+export function TalkButton({ kind, onPress }: Props) {
+  const corner = { borderRadius: kind === 'bar' ? squareCorner(BAR_SIZE) : radius.md };
+  return (
+    <Pressable
+      role="button"
+      aria-label="Tap and talk"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        kind === 'bar' ? styles.bar : styles.row,
+        corner,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Silk style={[StyleSheet.absoluteFill, corner]} />
+      {/* The View keeps the icon above the gradient on the web */}
+      <View>
+        <Icon
+          name="mic"
+          color="#FFFFFF"
+          size={kind === 'bar' ? 38 : 22}
+          strokeWidth={2}
+        />
+      </View>
+      {kind === 'row' && (
+        <Text weight="semibold" color="#FFFFFF">
+          Talk
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { alignItems: 'center', justifyContent: 'center' },
+  bar: { width: BAR_SIZE, height: BAR_SIZE, marginTop: -40, marginHorizontal: space.xs },
+  row: { minHeight: 54, flexDirection: 'row', gap: space.sm },
+  pressed: { opacity: 0.7 },
+});

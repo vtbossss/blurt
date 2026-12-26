@@ -1,0 +1,73 @@
+import type { ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { radius, space, useTheme } from '@/lib/theme';
+import { useIsWide } from '@/lib/useIsWide';
+
+import { IconButton } from './IconButton';
+import { Text } from './Text';
+
+type Props = {
+  title: string;
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+/** One small choice on top of a screen. From the bottom on a phone, centred when wide */
+export function Sheet({ title, open, onClose, children }: Props) {
+  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const wide = useIsWide();
+
+  return (
+    <Modal
+      visible={open}
+      transparent
+      animationType={wide ? 'fade' : 'slide'}
+      onRequestClose={onClose}
+    >
+      <View style={[styles.fill, wide ? styles.centre : styles.bottom]}>
+        {/* The close button does the same job, so screen readers can skip this one */}
+        <Pressable
+          style={[StyleSheet.absoluteFill, styles.shade]}
+          onPress={onClose}
+          tabIndex={-1}
+          aria-hidden
+        />
+        <View
+          style={[
+            styles.sheet,
+            wide ? styles.wide : styles.narrow,
+            {
+              backgroundColor: theme.background,
+              paddingBottom: space.xl + (wide ? 0 : insets.bottom),
+            },
+          ]}
+        >
+          <View style={styles.header}>
+            <Text role="heading" size="heading" weight="medium" style={styles.title}>
+              {title}
+            </Text>
+            <IconButton icon="close" label="Close" onPress={onClose} />
+          </View>
+          <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  bottom: { justifyContent: 'flex-end' },
+  centre: { justifyContent: 'center', alignItems: 'center' },
+  shade: { backgroundColor: 'rgba(0, 0, 0, 0.45)' },
+  sheet: { padding: space.xl, gap: space.lg, maxHeight: '85%' },
+  narrow: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  wide: { width: 480, borderRadius: radius.xl },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  title: { flex: 1 },
+  content: { gap: space.md, paddingBottom: space.xs },
+});
