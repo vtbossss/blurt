@@ -1,0 +1,101 @@
+# The live server
+
+Blurt's backend runs at `https://blurt.vtbossss.com/api`. For example, its health check is
+[`/api/health`](https://blurt.vtbossss.com/api/health). The app uses that address, plus `/v1/...`.
+
+## Everyday use
+
+Run these on your laptop, from the top folder.
+
+| Command | What it does |
+|---|---|
+| `make deploy` | Put the current `main` online. Merge your pull request first. It shows what changes, and asks you to type `yes` |
+| `make server-status` | See the version, health, memory and disk space |
+| `make api-try on=live` | Send it real requests and check the answers. [More](../requests/README.md) |
+| `make server-logs` | Follow what the server says. Ctrl+C to leave |
+| `make server-db` | Look inside the live database, without a password. Read-only. It holds private journals, so open it only to fix a problem |
+| `make server-setup` | Prepare the server, or change the Sarvam key. Safe to run again |
+
+`make deploy` builds the new version, saves a backup, updates the database, then swaps the
+backend. People keep getting answers while it does, only a little slower. If the new version is
+broken, it shows you why, and the last working version stays or comes back by itself. Database
+changes are not undone, so see the rules below.
+
+**Before you deploy:** only from `main`, only after GitHub's checks pass, and not in the last hours
+before a deadline unless something is broken. One person deploys. AI agents ask every time.
+
+## Changing the database
+
+1. Change the tables in `app/repositories/tables.py`.
+2. Run `make db-migration name=add_books`. It writes a file with the change. Read it.
+3. Merge it, then run `make deploy`. Your data stays.
+
+- **If the change fails,** Postgres undoes all of it, and the old backend keeps running.
+- **Add first, remove later.** The old backend runs for a few seconds after the change, so it must
+  still work. Remove a column in a later deploy, once nothing uses it.
+- **Backups:** every deploy saves one in `/var/backups/blurt`, and deletes those over 14 days old.
+  They are on the same server, so they undo a bad change, but do not help if the server dies.
+
+## The first time
+
+You need a login to the server, and permission from whoever looks after it.
+
+1. **Tell Blurt how you log in.** Add a line to `.env` in the top folder, with the name you use
+   after `ssh`:
+
+   ```text
+   SERVER=name-of-your-ssh-login
+   ```
+
+   It stays on your laptop, because this repo is public.
+
+2. **Prepare the server:**
+
+   ```bash
+   make server-setup
+   ```
+
+   It copies Blurt to `/srv/blurt`, makes up the database passwords, and asks for the Sarvam key.
+   The key stays hidden while you paste it.
+
+3. **Put it online:**
+
+   ```bash
+   make deploy
+   ```
+
+   You should see `Blurt is online`.
+
+## How it fits together
+
+```text
+Internet -> shared Caddy proxy (HTTPS) -> blurt-api -> Postgres
+```
+
+- **Other apps use this server too.** One shared Caddy proxy, `edge-caddy`, owns ports 80 and 443
+  for all of them. It is not part of this repo. It must be running before the first deploy.
+- **We add one file to it:** `blurt.caddy`, which covers only our own address. If Caddy refuses it,
+  the old one goes back, so a mistake here cannot stop the other apps.
+- **The database is private.** It has no open port, and only the backend can reach it.
+- **The backend has its own login,** `blurt_api`. It can read, add, change and delete rows, but not
+  change the tables. The owner's login, `blurt`, is only for database updates and backups.
+- **Everything comes back by itself** after a crash or a server restart.
+- **Settings and secrets** are in `/srv/blurt/.env`, which only the server's login can read. The
+  choices are in [`.env.example`](.env.example). After changing one, run `make deploy`.
+
+## If something is wrong
+
+| What you see | What to do |
+|---|---|
+| `Tell Blurt how you log in to the server` | Do step 1 above |
+| `make deploy` waits, then says it timed out | Check your internet. If you use a VPN, turn it off |
+| `The shared proxy is not running` | Ask whoever looks after the server to start `edge-caddy` |
+| `is broken, so nothing was changed` or `Blurt is back on version` | People still have the old version. Read the lines above, fix the problem, merge, and deploy again |
+| `Blurt is DOWN` | Read `make server-logs`, and fix it now. People cannot use Blurt |
+| The app says `daily_limit` | Someone reached today's limit. It starts again at midnight in India |
+| The app says `sarvam_unavailable` | Look for the reason in `make server-logs`: the key, the credits, or Sarvam itself |
+
+## Not here yet
+
+Backups kept somewhere else, `make restore`, `make rollback`, alerts and the live dashboard. They are in the
+[backend plan](../../../docs/plans/backend.md), phase 5 and step 1.13.

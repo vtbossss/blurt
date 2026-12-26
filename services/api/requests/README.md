@@ -1,0 +1,32 @@
+# Try the API
+
+These files send real requests to a backend and check its answers. They are plain text, like
+`.http` files. The tool is [Hurl](https://hurl.dev), and it runs in Docker, so there is nothing to
+install.
+
+| Command | What it does |
+|---|---|
+| `make api-try` | Try the backend on your laptop. Start it first with `make dev` |
+| `make api-try on=live` | Try the live server |
+| `make api-try on=https://some-address` | Try any other backend |
+| `make api-try file=me.m4a` | Send your own recording |
+| `make api-try show=yes` | Also show every request and answer. Tokens stay hidden |
+
+You can combine them, such as `make api-try on=live file=me.m4a show=yes`.
+
+- **Credits:** on your laptop, the fake Sarvam is free. Anywhere else, speech is left out unless you
+  add `file=`, because it uses real credits.
+- **Tokens:** you never need one. Each file starts its own guest.
+- **On the live server,** each run leaves one or two empty guests behind, and one internet address
+  can start 100 a day.
+- **Your recording** is never saved in this repo. Keep it that way: the repo is public.
+
+| File | What it tries |
+|---|---|
+| [`health.hurl`](health.hurl) | The backend runs and reaches its database |
+| [`guest.hurl`](guest.hurl) | A new guest, and their settings |
+| [`refused.hurl`](refused.hurl) | What strangers must not be able to do |
+| [`speech.hurl`](speech.hurl) | A recording becomes text |
+
+**New endpoint?** Add its request to one of these files. A test fails until you do. To colour the
+files in your editor, install its Hurl extension.

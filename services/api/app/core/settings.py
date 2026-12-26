@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     web_origins: str = ""
     # For the dashboard's own database login. The backend itself never uses it
     dashboard_password: SecretStr = SecretStr("")
+    # The same for the live backend's login, which `make deploy` sets up
+    api_db_password: SecretStr = SecretStr("")
     # Agreed in docs/api-contract.md. The app stops recording at the same time
     max_recording_seconds: int = Field(default=180, gt=0)
     # Protect our Sarvam credits. The fake is free, so these two do not count it. 0 turns

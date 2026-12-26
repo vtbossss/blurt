@@ -15,7 +15,8 @@
 - **Working on:** phase 1. Recordings up to 3 minutes work with the fake Sarvam, which can
   also fail on purpose. Each request and Sarvam call leaves a row of numbers, and
   `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
-  now protect our Sarvam credits, so the backend can go online. Next: the server (1.9)
+  protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9).
+  Speech there waits for the Sarvam key. Next: search for books (2.1)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
   QuickTime recordings from a Mac. That was before we converted and split recordings, so
@@ -59,6 +60,14 @@
 
 ## Ready for the other side
 
+- **The live backend:** `https://blurt.vtbossss.com/api`. Use it as `EXPO_PUBLIC_API_URL` to test on
+  a real phone, for example `https://blurt.vtbossss.com/api/v1/readers`. The Android app can call it
+  now. A web page can only call it from `https://blurt.vtbossss.com`, until you tell us where the
+  web app lives. That address itself is free, so the web app could live there. Speech gives
+  `sarvam_unavailable` until the Sarvam key is on the server, and then uses real credits.
+- `make api-try` sends a request to every endpoint and checks the answers. Add `on=live` for the live
+  backend. The files in [`services/api/requests`](../../services/api/requests/README.md) also show
+  how to call each endpoint.
 - `GET /health`, and a typed client for it in `packages/api-client`.
 - `POST /v1/readers` gives a new guest a `reader_id` and a `token`, with status 201. The token
   is shown only once, so save it straight away. We cannot show it again.
@@ -77,8 +86,8 @@
   address in a day.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable` and `no_credits`. `make dev` goes back to normal.
-- The web app can call us from `http://localhost:8081`, with the token. The live address goes
-  into `WEB_ORIGINS` once we know it.
+- On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
+  address goes into `WEB_ORIGINS` on the server once we know it.
 - One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
   In the client it is the `ErrorResponse` type. If the backend itself breaks, the code is
   `server_error`, and `retry` is true.
@@ -98,7 +107,8 @@ App  ->  Caddy (HTTPS)  ->  FastAPI  ->  Postgres
 - Layers and rules: [architecture](../architecture.md)
 - Sarvam pages and limits: [Sarvam docs guide](../sarvam/README.md). Open the live page
   before writing each call.
-- Server: [decision 2](../decisions/0002-postgres-in-docker.md)
+- Server: [decision 2](../decisions/0002-postgres-in-docker.md), and
+  [how it runs](../../services/api/deploy/README.md)
 
 ## Commands
 
@@ -122,11 +132,14 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make db-shell` | Look inside the local database | 0 |
 | `make api-add name=...`, `make api-lock` | Add a Python library, or refresh the locked versions | 0 |
 | `make api-build` | Build the image the live server uses | 0 |
+| `make api-try` | Send real requests and check the answers. `on=live` or `on=https://...` tries another backend, `file=...` sends your own recording, `show=yes` shows the answers | 1 |
 | `make api-client` | Generate `packages/api-client` from the API | 0 |
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
 | `make api-samples` | Run the sample transcripts through the real prompts. Uses credits | 2 |
-| `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with 1.9 | 1 |
-| `make deploy` | Put the current `main` on the server | 1 |
+| `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with the rest of 1.13 | 1 |
+| `make deploy` | Put the current `main` on the server. Shows what changes and asks first | 1 |
+| `make server-setup` | Prepare the server, or change its Sarvam key | 1 |
+| `make server-db` | Look inside the live database, read-only | 1 |
 | `make rollback` | Go back to the last version | 5 |
 | `make backup`, `make restore file=...` | Back up or restore the live database. Restore asks first | 5 |
 | `make server-logs`, `make server-status` | See how the server is doing | 1 |
@@ -287,8 +300,8 @@ This is the riskiest part, so it comes before anything that depends on it.
       180, as in the contract. Left: change it to 60 after the frontend lead agrees
 - [x] 1.7 Find the language automatically. Handle silence with `no_speech`
 - [x] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
-- [ ] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
-      needs this to test
+- [x] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
+      needs this to test. The [server guide](../../services/api/deploy/README.md) says how it works
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
       and write it in the log
 - [x] 1.11 Record each Sarvam call: how much it used (seconds, characters or tokens), how long
@@ -388,10 +401,11 @@ is slow.
 **Done when:** a stranger can use the public link, and it keeps working after Dec 30.
 
 - [ ] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
-      themselves
-- [ ] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
+      themselves. Done, except a test: restart the whole server and see that everything comes back
+- [x] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
 - [ ] 5.3 Daily backup copied off the server, and one test restore
-- [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real
+- [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real. Done: a deploy
+      saves a backup first, and goes back by itself if the new version does not start
 - [ ] 5.5 An uptime check that alerts us. It runs somewhere else, because the dashboard goes
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
@@ -512,6 +526,10 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** The backend is online, on a VM in India that it shares with other apps. So it uses that
+  server's shared Caddy proxy instead of its own, under `/api` on `blurt.vtbossss.com`. The live
+  backend has a database login that cannot change the tables. Only updates and backups use the
+  owner's login.
 - **Dec 27:** Daily limits come before the server, so a public address cannot use up our credits:
   10 minutes of speech for each reader and 60 minutes for everyone. We count a recording before
   sending it, and give the time back if Sarvam did no work. Internet addresses are counted only

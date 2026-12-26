@@ -13,8 +13,9 @@ QUIET := docker compose --progress quiet --project-directory $(ROOT) -f $(ROOT)/
 TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 
-.PHONY: api-setup api-dev api-real api-fake api-check api-lint api-fix api-test api-add api-lock api-build api-client \
-	dashboard db-up db-down db-migrate db-migration db-shell
+.PHONY: api-setup api-dev api-real api-fake api-try api-check api-lint api-fix api-test api-add api-lock api-build api-client \
+	dashboard deploy server-setup server-logs server-status server-db \
+	db-up db-down db-migrate db-migration db-shell
 
 ##@ Backend
 api-setup: ## Build the backend image and prepare the database
@@ -65,6 +66,9 @@ dashboard:
 		echo "Stop it: make stop"; \
 		{ open "$$address/d/blurt?kiosk" || xdg-open "$$address/d/blurt?kiosk"; } > /dev/null 2>&1 || true
 
+api-try: ## Send real requests and check the answers. on=live file=... show=yes
+	@ON="$(on)" FILE="$(file)" SHOW="$(show)" scripts/try.sh
+
 api-check: api-lint api-test ## Backend style, types and tests
 
 api-lint: ## Backend style and types only
@@ -97,6 +101,22 @@ api-client: ## Generate the app's TypeScript client from the API
 	@mv $(CLIENT)/openapi.json.new $(CLIENT)/openapi.json
 	@cd $(CLIENT) && npm ci --silent --no-audit --no-fund && npm run --silent generate && npm run --silent check
 	@echo "packages/api-client is up to date. Commit any changes in it."
+
+##@ Live server
+server-setup: ## Prepare the live server, or change its Sarvam key. Safe to run again
+	@scripts/server.sh setup
+
+deploy: ## Put the current main on the live server. Asks first
+	@CONFIRMED=$(confirmed) scripts/server.sh deploy
+
+server-logs: ## Follow what the live server says. Ctrl+C to leave
+	@scripts/server.sh logs
+
+server-status: ## See how the live server is doing
+	@scripts/server.sh status
+
+server-db: ## Look inside the live database. Read-only
+	@scripts/server.sh db
 
 ##@ Database
 db-up: ## Start only the database
