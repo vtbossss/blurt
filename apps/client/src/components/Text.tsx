@@ -1,8 +1,8 @@
-import { Text as NativeText, type TextProps } from 'react-native';
+import { StyleSheet, Text as NativeText, type TextProps } from 'react-native';
 
 import { textSizes, useTheme, type Weight } from '@/lib/theme';
 import { useScriptFonts } from '@/lib/theme/fonts';
-import { splitByScript } from '@/lib/theme/scripts';
+import { splitByScript, type Script } from '@/lib/theme/scripts';
 
 type Props = Omit<TextProps, 'children'> & {
   children: string;
@@ -10,6 +10,12 @@ type Props = Omit<TextProps, 'children'> & {
   weight?: Weight;
   color?: string;
 };
+
+/**
+ * The Telugu and Odia letters sit high in their line and go far below it, so their lines
+ * need more height, as a part of the text size. If not, their tops are cut.
+ */
+const TALL_LINES: Partial<Record<Script, number>> = { telugu: 1.8, odia: 1.6 };
 
 /** All text in the app. Picks the right font for each script, also in mixed text */
 export function Text({
@@ -27,6 +33,11 @@ export function Text({
     weight,
   );
   const first = runs[0];
+  const { fontSize, lineHeight } = {
+    ...textSizes[size],
+    ...StyleSheet.flatten(style),
+  } as (typeof textSizes)['body'];
+  const tallest = Math.max(...runs.map(({ script }) => TALL_LINES[script] ?? 0), 0);
 
   return (
     <NativeText
@@ -35,6 +46,7 @@ export function Text({
         textSizes[size],
         { color: color ?? theme.ink, fontFamily: first && fontFor(first.script) },
         style,
+        { lineHeight: Math.max(lineHeight, Math.round(fontSize * tallest)) },
       ]}
     >
       {runs.length < 2

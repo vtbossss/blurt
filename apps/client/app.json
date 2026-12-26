@@ -39,7 +39,8 @@
           "recordAudioAndroid": true,
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "icon": "./assets/icon.png",
     "android": {

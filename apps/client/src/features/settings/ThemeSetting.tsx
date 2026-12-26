@@ -1,15 +1,17 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Option, OptionGroup } from '@/components/Option';
+import { useTranslation } from '@/lib/i18n';
 import { radius, themeIds, themes, useTheme } from '@/lib/theme';
 
 import { Setting } from './Setting';
 
 export function ThemeSetting() {
+  const { t } = useTranslation();
   const { theme, themeId, setThemeId } = useTheme();
   return (
-    <Setting title="Theme" value={theme.name}>
-      <OptionGroup label="Theme">
+    <Setting title={t('settings.theme')} value={theme.name}>
+      <OptionGroup label={t('settings.theme')}>
         {themeIds.map((id) => (
           <Option
             key={id}

@@ -1,6 +1,7 @@
 import { shareAsync } from 'expo-sharing';
 import type { HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
+import { t } from '@/lib/i18n';
 
 export const PICTURE_WIDTH = 1080;
 
@@ -14,6 +15,6 @@ export async function sharePicture(card: HostInstance, height: number): Promise<
     width: PICTURE_WIDTH,
     height,
   });
-  await shareAsync(picture, { mimeType: 'image/png', dialogTitle: 'Share your card' });
+  await shareAsync(picture, { mimeType: 'image/png', dialogTitle: t('share.dialog') });
   return 'shared';
 }

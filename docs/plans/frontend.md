@@ -31,7 +31,9 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
       backend saves an entry and before the answer arrives, the app then knows that it can drop
       the recording. Without it, the reader sees the same words twice until it is sent again.
 - [ ] The backend's public HTTPS address, needed to test on a real phone.
-- [ ] Ready-made audio for the sample book, in each demo language.
+- [ ] Ready-made audio for the sample book, in all 11 languages of the app. The words to
+      speak are `sample.spellingKept1` to `sample.confessionKept3` in each file of
+      `apps/client/src/locales`. Please wait until a native speaker has checked them.
 - [ ] Reading inside the app is dropped: no "Start reading", no zen mode, no PDF reader.
       Please update the shared pages that still show it: the main `README.md`, phases 4
       and 8 in [README.md](README.md), and 8.4 and 8.5 in the backend plan.
@@ -96,8 +98,8 @@ asks for the chapter once in each session. The page is optional.
 | Journal | Every book, and the sessions inside it | 2 |
 | Session | What was said and what was kept, with edit | 2 |
 | Recap | Plays "Previously in your book" with its text | 3 |
-| First time | Language, then a sample book | 4 |
-| You | Theme, language, script, delete my data. Later, the reader's profile | 0 to 5 |
+| First time | A sample book, in the language of the phone or browser | 4 |
+| You | App language, recap language, theme, script, delete my data. Later, the reader's profile | 0 to 5 |
 | Card | Design and share a line | 6 |
 | Circle | Friends who read the same book | 10 |
 
@@ -226,6 +228,11 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 
 - [x] 4.13 Recap language, and native script or English letters. Saved with `/v1/me`. The
       backend starts to use them in its phases 2 and 3, and the app says so
+- [x] 4.14 The app itself in 10 Indian languages and English. It follows the phone or browser,
+      and Settings can change it. One file for each language, in `src/locales`
+- [x] 4.15 The sample book in all 11 languages, so that each one can be tested and shown
+- [ ] 4.16 A native speaker reads each language once. An AI wrote them, and nobody has
+      checked them yet. Check the printed title of the sample book too
 
 # Phase 5: Ready to submit
 
@@ -339,14 +346,17 @@ Build in this order, together with the backend.
 
 - Side menu or top bar on the web? The side menu is built
 - The logo and app icon
-- Is the sample story The Monkey and the Crocodile? It is built with that story, in Hinglish,
-  in `src/lib/api/sample.ts`. Both leads still have to say yes
+- Is the sample book Gandhi's "My Experiments with Truth"? It is built with that book, because
+  it is in print in all 11 languages. It replaces The Monkey and the Crocodile. Both leads
+  still have to say yes
 - Where is the web app hosted?
 
 ## Log
 
 Newest first.
 
+- **Dec 27:** The app and its sample book speak 10 Indian languages and English. Tests fail if a
+  language misses a text, and `make app-check` refuses text written straight into a screen.
 - **Dec 27:** Screens for slow loading, a wrong link and a crash. Tests check that every theme
   is readable.
 - **Dec 27:** Sharing card: three looks, two shapes, and a picture to share or download.

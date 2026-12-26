@@ -4,26 +4,29 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import type { ErrorCode } from '@/lib/api/client';
+import { useTranslation } from '@/lib/i18n';
 import { canRetry, discard, send, type Unsent } from '@/lib/outbox';
 import { space, useTheme } from '@/lib/theme';
 import { clock, timeOf } from '@/lib/time';
 
 import { Bubble } from './Bubble';
 
-const SAFE = 'Your recording is safe here.';
-
 /** Plain words for each thing that can go wrong with a recording */
-const messages: Partial<Record<ErrorCode, string>> = {
-  offline: `Blurt could not send this. ${SAFE}`,
-  no_speech: 'I could not hear any words in this one.',
-  audio_too_long: 'This one is too long to use. Try a few shorter ones.',
-  audio_unreadable: 'This recording did not work. Please say it again.',
-  daily_limit: `That is all for today. ${SAFE} Try again tomorrow.`,
-  sarvam_unavailable: `Blurt could not listen to this just now. ${SAFE}`,
-};
+const messages = {
+  offline: 'unsent.offline',
+  no_speech: 'unsent.noSpeech',
+  audio_too_long: 'unsent.tooLong',
+  audio_unreadable: 'unsent.unreadable',
+  daily_limit: 'unsent.dailyLimit',
+  sarvam_unavailable: 'unsent.unavailable',
+} as const satisfies Partial<Record<ErrorCode, string>>;
+
+const messageFor = (problem: ErrorCode) =>
+  problem in messages ? messages[problem as keyof typeof messages] : 'unsent.other';
 
 /** A recording on its way, or one that needs help */
 export function UnsentView({ item, onTalk }: { item: Unsent; onTalk: () => void }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { problem } = item;
   return (
@@ -38,25 +41,27 @@ export function UnsentView({ item, onTalk }: { item: Unsent; onTalk: () => void 
       </Bubble>
       <Bubble side="question">
         <Text role="status" weight="semibold">
-          {problem === null
-            ? 'Writing down your words'
-            : (messages[problem] ?? `Something went wrong. ${SAFE}`)}
+          {problem === null ? t('unsent.writing') : t(messageFor(problem))}
         </Text>
         {problem !== null && (
           <View style={styles.actions}>
             {canRetry(problem) ? (
-              <Button label="Try again" onPress={() => void send(item.id)} />
+              <Button label={t('common.tryAgain')} onPress={() => void send(item.id)} />
             ) : (
               <Button
                 icon="mic"
-                label="Say it again"
+                label={t('unsent.sayAgain')}
                 onPress={() => {
                   void discard(item.id);
                   onTalk();
                 }}
               />
             )}
-            <Button kind="plain" label="Delete" onPress={() => void discard(item.id)} />
+            <Button
+              kind="plain"
+              label={t('unsent.delete')}
+              onPress={() => void discard(item.id)}
+            />
           </View>
         )}
       </Bubble>

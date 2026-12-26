@@ -7,9 +7,11 @@ import { Notice } from '@/components/Notice';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { deleteMyData } from '@/lib/deleteMyData';
+import { useTranslation } from '@/lib/i18n';
 import { space, useTheme } from '@/lib/theme';
 
 export function YourData({ onDeleted }: { onDeleted: () => void }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -27,23 +29,28 @@ export function YourData({ onDeleted }: { onDeleted: () => void }) {
 
   return (
     <Card>
-      <Text weight="semibold">Your voice and your data</Text>
-      <Text color={theme.muted}>
-        Blurt sends your recording to Sarvam AI, which turns it into words. When the words
-        are saved, Blurt deletes the recording. Your books and your journal stay on this
-        device.
-      </Text>
+      <Text weight="semibold">{t('settings.data')}</Text>
+      <Text color={theme.muted}>{t('settings.dataText')}</Text>
       <View style={styles.start}>
-        <Button kind="soft" label="Delete my data" onPress={() => setAsking(true)} />
+        <Button
+          kind="soft"
+          label={t('settings.delete')}
+          onPress={() => setAsking(true)}
+        />
       </View>
-      <Sheet title="Delete everything?" open={asking} onClose={() => setAsking(false)}>
-        <Text>
-          This deletes every book, entry and recording from this device. Nobody can bring
-          them back.
-        </Text>
-        {failed && <Notice>That did not work. Please try again.</Notice>}
-        <Button label="Delete everything" onPress={remove} />
-        <Button kind="plain" label="Keep my data" onPress={() => setAsking(false)} />
+      <Sheet
+        title={t('settings.deleteTitle')}
+        open={asking}
+        onClose={() => setAsking(false)}
+      >
+        <Text>{t('settings.deleteText')}</Text>
+        {failed && <Notice>{t('common.failed')}</Notice>}
+        <Button label={t('settings.deleteAll')} onPress={remove} />
+        <Button
+          kind="plain"
+          label={t('settings.keep')}
+          onPress={() => setAsking(false)}
+        />
       </Sheet>
     </Card>
   );

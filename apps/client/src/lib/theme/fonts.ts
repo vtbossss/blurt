@@ -102,6 +102,14 @@ export const loadMainFont = () =>
     load('latin', 'semibold'),
   ]);
 
+/** Gets the fonts for the language of the app early, so that its words do not change shape */
+export const loadFontsFor = (script: Script) =>
+  Promise.all([
+    load(script, 'regular'),
+    load(script, 'medium'),
+    load(script, 'semibold'),
+  ]);
+
 /**
  * Loads the fonts these scripts need, and draws again when they arrive.
  * Until then, and if one fails, the phone's own font shows the text.

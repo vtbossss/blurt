@@ -25,6 +25,7 @@ import { PlaceChip } from '@/features/reading-session';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
 import { currentBookId } from '@/lib/currentBook';
+import { useTranslation } from '@/lib/i18n';
 import { chapterLabel } from '@/lib/place';
 import { useAddSampleBook, useCurrentBook, useEntries } from '@/lib/queries';
 import { askToTalk, closeRecap, openRecap, useStage } from '@/lib/stage';
@@ -33,15 +34,18 @@ import { dayOf } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
 export default function Home() {
+  const { t } = useTranslation();
   const wide = useIsWide();
   const { book, books } = useCurrentBook();
 
-  if (books.isPending) return <Loading>Opening your books</Loading>;
+  if (books.isPending) return <Loading>{t('loading.books')}</Loading>;
   if (books.isError) {
     return (
       <Screen title="Blurt">
-        <Notice action={{ label: 'Try again', onPress: () => void books.refetch() }}>
-          Your books did not open. They are still safe.
+        <Notice
+          action={{ label: t('common.tryAgain'), onPress: () => void books.refetch() }}
+        >
+          {t('problem.booksFailed')}
         </Notice>
       </Screen>
     );
@@ -52,6 +56,7 @@ export default function Home() {
 
 /** Nobody can talk about a book before there is one, so ask for it first */
 function FirstBook() {
+  const { t } = useTranslation();
   const wide = useIsWide();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -86,15 +91,15 @@ function FirstBook() {
             color="#FFFFFF"
             style={styles.centred}
           >
-            What are you reading?
+            {t('home.question')}
           </Text>
           <Text color="#FFFFFF" style={styles.centred}>
-            Read anywhere. Then tell Blurt what stuck with you.
+            {t('home.intro')}
           </Text>
           <View style={styles.search}>
             <Field
-              aria-label="Title or author"
-              placeholder="Title or author"
+              aria-label={t('book.titleOrAuthor')}
+              placeholder={t('book.titleOrAuthor')}
               autoCorrect={false}
               returnKeyType="search"
               value={title}
@@ -105,11 +110,11 @@ function FirstBook() {
                 { backgroundColor: '#FFFFFF', color: '#2B1512', borderColor: '#FFFFFF' },
               ]}
             />
-            <GlassButton icon="find" label="Find" iconOnly onPress={find} />
+            <GlassButton icon="find" label={t('book.find')} iconOnly onPress={find} />
           </View>
           <GlassButton
             icon="play"
-            label="Try it with a short story"
+            label={t('home.trySample')}
             disabled={sample.isPending}
             // Hearing a recap shows what Blurt is for faster than words can
             onPress={() => sample.mutate(undefined, { onSuccess: () => openRecap(wide) })}
@@ -123,6 +128,7 @@ function FirstBook() {
 const ALSO_READING = 3;
 
 function WideHome({ book, books }: { book: Book; books: Book[] }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { mode } = useStage();
   const navigation = useNavigation();
@@ -148,7 +154,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
         </View>
         <View style={styles.also}>
           <Text size="small" weight="medium" color={theme.muted}>
-            {others.length > 0 ? 'Also reading' : 'Reading something else too?'}
+            {others.length > 0 ? t('home.alsoReading') : t('home.readingMore')}
           </Text>
           <View style={styles.others}>
             {others.map((other) => (
@@ -163,13 +169,17 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             ))}
             <IconButton
               icon="plus"
-              label="Add a book"
+              label={t('book.add')}
               onPress={() => router.push('/add-book')}
             />
           </View>
         </View>
       </ScrollView>
-      <SilkStage style={[styles.stage, styles.rounded]} aria-label="Voice" role="region">
+      <SilkStage
+        style={[styles.stage, styles.rounded]}
+        aria-label={t('talk.talk')}
+        role="region"
+      >
         {mode === 'recap' ? (
           <RecapPanel key={book.id} book={book} onClose={closeRecap} onTalk={askToTalk} />
         ) : (
@@ -185,7 +195,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
               book.entry_count > 0 && (
                 <GlassButton
                   icon="play"
-                  label="Last time, in 30 seconds"
+                  label={t('home.lastTime')}
                   onPress={() => openRecap(true)}
                 />
               )
@@ -198,6 +208,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
 }
 
 function PhoneHome({ book }: { book: Book }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const entries = useEntries(book.id);
@@ -221,7 +232,7 @@ function PhoneHome({ book }: { book: Book }) {
         <>
           <Pressable
             role="button"
-            aria-label="Last time, in 30 seconds"
+            aria-label={t('home.lastTime')}
             onPress={() => openRecap(false)}
             style={({ pressed }) => [styles.recap, pressed && styles.pressed]}
           >
@@ -230,11 +241,11 @@ function PhoneHome({ book }: { book: Book }) {
               <Icon name="play" color={theme.silk[3]} strokeWidth={2.6} />
             </View>
             <Text weight="medium" size="heading" color="#FFFFFF" style={styles.fill}>
-              Last time, in 30 seconds
+              {t('home.lastTime')}
             </Text>
           </Pressable>
           <Text role="heading" size="heading" weight="medium">
-            What you said last
+            {t('home.saidLast')}
           </Text>
           <Pressable
             role="button"
@@ -256,10 +267,10 @@ function PhoneHome({ book }: { book: Book }) {
       )}
       <View style={styles.ask}>
         <Text role="heading" size="title" weight="medium" style={styles.centred}>
-          What stuck with you?
+          {t('talk.question')}
         </Text>
         <Text color={theme.muted} style={styles.centred}>
-          Tap the mic and talk, in your language
+          {t('home.tapMic')}
         </Text>
       </View>
     </ScrollView>

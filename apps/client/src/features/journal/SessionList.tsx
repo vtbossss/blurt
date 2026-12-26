@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import { chosenButton } from '@/lib/chosen';
+import { useTranslation } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
 import { dayOf } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
@@ -17,6 +18,8 @@ type Props = {
 };
 
 export function SessionList({ sessions, selected, onOpen }: Props) {
+  // Days and chapters follow the language of the app
+  useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
   return (

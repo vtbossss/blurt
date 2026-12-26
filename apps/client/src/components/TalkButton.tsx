@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useTranslation } from '@/lib/i18n';
 import { radius, space, squareCorner } from '@/lib/theme';
 
 import { Icon } from './Icon';
@@ -16,11 +17,12 @@ type Props = {
 
 /** The one thing Blurt is for: tap and talk */
 export function TalkButton({ kind, onPress }: Props) {
+  const { t } = useTranslation();
   const corner = { borderRadius: kind === 'bar' ? squareCorner(BAR_SIZE) : radius.md };
   return (
     <Pressable
       role="button"
-      aria-label="Tap and talk"
+      aria-label={t('talk.tapAndTalk')}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -41,7 +43,7 @@ export function TalkButton({ kind, onPress }: Props) {
       </View>
       {kind === 'row' && (
         <Text weight="semibold" color="#FFFFFF">
-          Talk
+          {t('talk.talk')}
         </Text>
       )}
     </Pressable>

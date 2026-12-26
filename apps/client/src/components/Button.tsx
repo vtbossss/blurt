@@ -34,7 +34,7 @@ export function Button({ label, icon, kind = 'solid', disabled, ...rest }: Props
       ]}
     >
       {icon && <Icon name={icon} color={look.text} size={20} />}
-      <Text weight="semibold" color={look.text}>
+      <Text weight="semibold" color={look.text} style={styles.label}>
         {label}
       </Text>
     </Pressable>
@@ -42,8 +42,10 @@ export function Button({ label, icon, kind = 'solid', disabled, ...rest }: Props
 }
 
 const styles = StyleSheet.create({
+  label: { flexShrink: 1 },
   button: {
     minHeight: tapTarget,
+    maxWidth: '100%',
     paddingHorizontal: space.xl,
     paddingVertical: space.sm,
     borderRadius: radius.md,

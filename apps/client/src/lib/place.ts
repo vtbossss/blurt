@@ -1,4 +1,5 @@
 import type { Book } from '@/lib/api/types';
+import { t } from '@/lib/i18n';
 import { persisted, usePersisted } from '@/lib/persisted';
 import { SESSION_GAP_MS } from '@/lib/sessions';
 import { useNow } from '@/lib/useNow';
@@ -36,6 +37,14 @@ export function usePlace(book: Book): {
   };
 }
 
+const isNumber = (chapter: string) => /^\d+$/.test(chapter);
+
 /** "4" becomes "Chapter 4", and "Prologue" stays as it is */
 export const chapterLabel = (chapter: string) =>
-  /^\d+$/.test(chapter) ? `Chapter ${chapter}` : chapter;
+  isNumber(chapter) ? t('place.chapter', { number: chapter }) : chapter;
+
+/** "Still chapter 4?" */
+export const stillThere = (chapter: string) =>
+  isNumber(chapter)
+    ? t('place.still', { number: chapter })
+    : t('place.stillAt', { name: chapter });

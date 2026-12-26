@@ -5,7 +5,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 
-import { addBook, addSampleBook, listBooks } from '@/lib/api/books';
+import { addBook, addSampleBook, listBooks, translateSampleBook } from '@/lib/api/books';
 import {
   deleteEntry,
   listEntries,
@@ -60,6 +60,11 @@ export const useAddBook = () =>
 
 export const useAddSampleBook = () =>
   useMutation({ mutationFn: addSampleBook, onSuccess: refreshJournal });
+
+export async function translateSample() {
+  await translateSampleBook();
+  await refreshJournal();
+}
 
 export const useUpdateEntry = () =>
   useMutation({

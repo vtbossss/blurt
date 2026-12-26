@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 import { Notice } from '@/components/Notice';
 import { isSampleEntry, SAMPLE_ID } from '@/lib/api/sample';
 import type { Book, Entry } from '@/lib/api/types';
+import { useTranslation } from '@/lib/i18n';
 import { space } from '@/lib/theme';
 
 import { EditEntrySheet } from './EditEntrySheet';
@@ -16,6 +17,7 @@ type Props = { book: Book; session: Session; onTalk: () => void };
 
 /** One reading session as a chat: what they said, and what Blurt kept */
 export function SessionView({ book, session, onTalk }: Props) {
+  const { t } = useTranslation();
   const scroll = useRef<ScrollViewInstance>(null);
   // Go to the newest words when they arrive, but stay put when someone opens a long text
   const shown = useRef('');
@@ -53,10 +55,12 @@ export function SessionView({ book, session, onTalk }: Props) {
         )}
         {triedTheSample && (
           <Notice
-            action={{ label: 'Add my book', onPress: () => router.push('/add-book') }}
+            action={{
+              label: t('journal.addMyBook'),
+              onPress: () => router.push('/add-book'),
+            }}
           >
-            That is all there is to it. Next time you open the book, Blurt reminds you of
-            what you said. Now add the one you are reading.
+            {t('journal.sampleDone')}
           </Notice>
         )}
       </ScrollView>

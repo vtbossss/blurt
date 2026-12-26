@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import type { Book, Entry } from '@/lib/api/types';
+import { useTranslation } from '@/lib/i18n';
 import { chapterLabel, setPlace, usePlace } from '@/lib/place';
 import { useUpdateEntry } from '@/lib/queries';
 import { radius, space, tapTarget, useTheme } from '@/lib/theme';
@@ -20,6 +21,7 @@ type Props = { book: Book; entry: Entry; latest: boolean; onEdit: () => void };
 
 /** What someone said on the right, and what Blurt kept from it on the left */
 export function EntryView({ book, entry, latest, onEdit }: Props) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const long = entry.transcript_shown.length > LONG_TRANSCRIPT;
   const [open, setOpen] = useState(!long);
@@ -39,7 +41,7 @@ export function EntryView({ book, entry, latest, onEdit }: Props) {
           {long && (
             <Pressable role="button" hitSlop={12} onPress={() => setOpen(!open)}>
               <Text size="small" weight="semibold" color={theme.onAccent}>
-                {open ? 'Show less' : 'Show all'}
+                {open ? t('entry.showLess') : t('entry.showAll')}
               </Text>
             </Pressable>
           )}
@@ -49,11 +51,11 @@ export function EntryView({ book, entry, latest, onEdit }: Props) {
       <Bubble side="kept">
         <View style={styles.header}>
           <Text size="small" weight="semibold" color={theme.accent} style={styles.fill}>
-            Kept in your journal
+            {t('entry.kept')}
           </Text>
           <Pressable
             role="button"
-            aria-label="Share this entry"
+            aria-label={t('entry.share')}
             onPress={() =>
               router.push({ pathname: '/share', params: { entry: entry.id } })
             }
@@ -63,7 +65,7 @@ export function EntryView({ book, entry, latest, onEdit }: Props) {
           </Pressable>
           <Pressable
             role="button"
-            aria-label="Edit this entry"
+            aria-label={t('entry.edit')}
             onPress={onEdit}
             style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
           >
@@ -71,7 +73,7 @@ export function EntryView({ book, entry, latest, onEdit }: Props) {
           </Pressable>
         </View>
         {entry.takeaways.length === 0 && (
-          <Text color={theme.muted}>Only your words are kept for this one.</Text>
+          <Text color={theme.muted}>{t('entry.onlyWords')}</Text>
         )}
         {entry.takeaways.map((takeaway, index) => (
           <View key={index} style={styles.takeaway}>
@@ -81,7 +83,7 @@ export function EntryView({ book, entry, latest, onEdit }: Props) {
         ))}
         {!entry.recap_available && (
           <Text size="small" color={theme.muted}>
-            Blurt cannot speak this language yet, so it will not be in the recap.
+            {t('entry.notSpoken')}
           </Text>
         )}
       </Bubble>
@@ -93,6 +95,7 @@ export function EntryView({ book, entry, latest, onEdit }: Props) {
 
 /** Someone says "chapter 9" while Blurt has 7. Ask, never move by itself */
 function ChapterQuestion({ book, entry }: { book: Book; entry: Entry }) {
+  const { t } = useTranslation();
   const { chapter, confirmedAt } = usePlace(book);
   const update = useUpdateEntry();
   const hint = chapterHint(entry.transcript, chapter);
@@ -105,12 +108,14 @@ function ChapterQuestion({ book, entry }: { book: Book; entry: Entry }) {
   };
   return (
     <Bubble side="question">
-      <Text weight="semibold">{`Are you on chapter ${hint} now?`}</Text>
+      <Text weight="semibold">{t('entry.newChapter', { number: hint })}</Text>
       <View style={styles.answers}>
-        <Button label="Yes, move" onPress={move} />
+        <Button label={t('entry.move')} onPress={move} />
         <Button
           kind="plain"
-          label={chapter ? `Keep ${chapterLabel(chapter)}` : 'No'}
+          label={
+            chapter ? t('entry.keep', { place: chapterLabel(chapter) }) : t('entry.no')
+          }
           onPress={() => setPlace(book.id, chapter)}
         />
       </View>

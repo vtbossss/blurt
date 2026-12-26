@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 
+import { t } from '@/lib/i18n';
 import { Notice } from './Notice';
 import { Screen } from './Screen';
 
@@ -16,9 +17,9 @@ export class CatchCrash extends Component<{ children: ReactNode }, { broken: boo
   render() {
     if (!this.state.broken) return this.props.children;
     return (
-      <Screen title="Something broke">
-        <Notice action={{ label: 'Try again', onPress: this.retry }}>
-          That was our mistake. Everything you said is still safe.
+      <Screen title={t('problem.crashTitle')}>
+        <Notice action={{ label: t('common.tryAgain'), onPress: this.retry }}>
+          {t('problem.crashText')}
         </Notice>
       </Screen>
     );

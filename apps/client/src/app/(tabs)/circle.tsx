@@ -1,12 +1,12 @@
 import { ComingSoon } from '@/components/ComingSoon';
 import { Screen } from '@/components/Screen';
+import { useTranslation } from '@/lib/i18n';
 
 export default function Circle() {
+  const { t } = useTranslation();
   return (
-    <Screen title="Your circle">
-      <ComingSoon>
-        Read the same book with a few friends, and share the lines that stayed with you.
-      </ComingSoon>
+    <Screen title={t('circle.title')}>
+      <ComingSoon>{t('circle.text')}</ComingSoon>
     </Screen>
   );
 }

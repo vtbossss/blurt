@@ -9,6 +9,7 @@ import { Notice } from '@/components/Notice';
 import { Text } from '@/components/Text';
 import { searchBooks } from '@/lib/api/books';
 import type { BookMatch } from '@/lib/api/types';
+import { useTranslation } from '@/lib/i18n';
 import { useAddBook } from '@/lib/queries';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
@@ -28,6 +29,7 @@ function usePaused(text: string) {
 type Props = { initialQuery?: string; onAdded: () => void };
 
 export function AddBook({ initialQuery = '', onAdded }: Props) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
   const [query, setQuery] = useState(initialQuery);
@@ -53,8 +55,8 @@ export function AddBook({ initialQuery = '', onAdded }: Props) {
   return (
     <View style={styles.content}>
       <Field
-        aria-label="Title or author"
-        placeholder="Title or author"
+        aria-label={t('book.titleOrAuthor')}
+        placeholder={t('book.titleOrAuthor')}
         autoFocus
         autoCorrect={false}
         returnKeyType="search"
@@ -63,9 +65,7 @@ export function AddBook({ initialQuery = '', onAdded }: Props) {
       />
       {(nothing || search.isError) && (
         <Text role="status" color={theme.muted}>
-          {search.isError
-            ? 'The search is not working just now. You can still add it yourself.'
-            : 'Blurt did not find this one. You can add it yourself.'}
+          {search.isError ? t('book.searchFailed') : t('book.notFound')}
         </Text>
       )}
       <View style={wide ? styles.grid : styles.list}>
@@ -94,9 +94,9 @@ export function AddBook({ initialQuery = '', onAdded }: Props) {
           </Pressable>
         ))}
       </View>
-      {add.isError && <Notice>That did not work. Please try again.</Notice>}
+      {add.isError && <Notice>{t('common.failed')}</Notice>}
       <View style={wide && styles.start}>
-        <Button kind="soft" label="Add it myself" onPress={() => setByHand(true)} />
+        <Button kind="soft" label={t('book.byHand')} onPress={() => setByHand(true)} />
       </View>
     </View>
   );
@@ -109,6 +109,7 @@ type ByHandProps = {
 };
 
 function ByHand({ title: typed, saving, onSave }: ByHandProps) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const [title, setTitle] = useState(typed);
   const [author, setAuthor] = useState('');
@@ -124,19 +125,28 @@ function ByHand({ title: typed, saving, onSave }: ByHandProps) {
   return (
     <View style={styles.content}>
       <Text size="small" weight="semibold" color={theme.muted}>
-        Title
-      </Text>
-      <Field aria-label="Title" autoFocus value={title} onChangeText={setTitle} />
-      <Text size="small" weight="semibold" color={theme.muted}>
-        Author, if you know
+        {t('book.title')}
       </Text>
       <Field
-        aria-label="Author, if you know"
+        aria-label={t('book.title')}
+        autoFocus
+        value={title}
+        onChangeText={setTitle}
+      />
+      <Text size="small" weight="semibold" color={theme.muted}>
+        {t('book.author')}
+      </Text>
+      <Field
+        aria-label={t('book.author')}
         value={author}
         onChangeText={setAuthor}
         onSubmitEditing={save}
       />
-      <Button label="Add this book" disabled={saving || !title.trim()} onPress={save} />
+      <Button
+        label={t('book.addThis')}
+        disabled={saving || !title.trim()}
+        onPress={save}
+      />
     </View>
   );
 }

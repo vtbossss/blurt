@@ -1,10 +1,18 @@
 import { useMemo } from 'react';
 
+import { t } from '@/lib/i18n';
 import { useUnsent } from '@/lib/outbox';
 import { useCurrentBook, useEntries } from '@/lib/queries';
-import { dayOf } from '@/lib/time';
+import { dayOf, nearDay } from '@/lib/time';
 
 import { sessionKey, sessionsOf } from './journalItems';
+
+const sessionTitle = (startedAt: string) =>
+  ({
+    today: t('journal.sessionToday'),
+    yesterday: t('journal.sessionYesterday'),
+    earlier: t('journal.sessionOf', { day: dayOf(startedAt) }),
+  })[nearDay(startedAt)];
 
 /** The sessions of the current book. `at` picks the open one, or else it is the newest */
 export function useSessions(at?: string) {
@@ -16,13 +24,12 @@ export function useSessions(at?: string) {
     [entries.data, unsent],
   );
   const open = sessions.find((session) => sessionKey(session) === at) ?? sessions[0];
-  const day = open ? dayOf(sessionKey(open)) : '';
   return {
     book,
     books: books.data ?? [],
     sessions,
     open,
-    title: /^\d/.test(day) ? `Session of ${day}` : `${day}’s session`,
+    title: open ? sessionTitle(sessionKey(open)) : '',
     loading: books.isPending || (book !== undefined && entries.isPending),
     failed: books.isError || entries.isError,
     retry: () => {

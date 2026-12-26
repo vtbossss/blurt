@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { goBack } from '@/lib/goBack';
+import { useTranslation } from '@/lib/i18n';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function Screen({ title, back = false, children }: Props) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
@@ -34,7 +36,7 @@ export function Screen({ title, back = false, children }: Props) {
     >
       {/* A screen in the menu is already inside the main part of the page */}
       <View role={back ? 'main' : undefined} style={styles.column}>
-        {back && <IconButton icon="back" label="Back" onPress={goBack} />}
+        {back && <IconButton icon="back" label={t('common.back')} onPress={goBack} />}
         <Text role="heading" size={wide ? 'display' : 'title'} weight="medium">
           {title}
         </Text>

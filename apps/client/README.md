@@ -17,9 +17,11 @@ client/
     │   ├── recap/           Play "previously in your book"
     │   ├── settings/        Language, letters, theme and data
     │   └── sharing/         Sharing cards, only if there is time
+    ├── locales/             Every text in the app, one file for each language
     ├── testing/             Helpers for tests
     └── lib/                 General helpers
         ├── api/             Every call to the backend
+        ├── i18n/            Which language the app shows
         └── theme/           Colours, sizes and fonts
 ```
 
@@ -30,6 +32,7 @@ client/
 - Do not import one feature from another.
 - Never put a secret here. Everything in the app can be read by its users.
 - Show text with `components/Text`. It picks the right font for each script.
+- Never write words in a screen. Put them in `src/locales` and show them with `t('...')`.
 - Take colours from `useTheme()`. Never write a colour in a screen.
 - The gradient (`Silk`) always means voice. Do not use it for anything else.
 
@@ -62,6 +65,13 @@ merge to `main`. To start one by hand, use **Run workflow**.
 ## How to
 
 - **Change the look:** edit `src/lib/theme/themes.ts`. Every screen follows it.
+- **Change a text:** edit it in `src/locales`, in every language. The part in `{{ }}` is filled
+  in by the app, so keep it as it is.
+- **Add a text:** add its key to `en.json` and to every other file there, then use
+  `const { t } = useTranslation()` from `@/lib/i18n`. The tests name any language that misses it.
+- **Add a language:** add its file to `src/locales`, and one line in
+  `src/lib/i18n/languages.ts` and in `src/lib/i18n/index.ts`. A new script also needs a font in
+  `src/lib/theme`.
 - **Add a screen:** add a file in `src/app`. Its name is its address.
 - **Add an icon:** add its path to `src/components/Icon.tsx`.
 - **Replace a stand-in:** books, entries and recaps are kept on the device by

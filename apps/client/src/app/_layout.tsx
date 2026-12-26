@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { CatchCrash } from '@/components/Crash';
 import { getReaderToken } from '@/lib/api/reader';
+import { currentLanguage, languages, loadLanguage } from '@/lib/i18n';
 import { openOutbox } from '@/lib/outbox';
 import { loadPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
@@ -16,8 +17,19 @@ import {
   useTheme,
   type ThemeId,
 } from '@/lib/theme';
+import { loadFontsFor } from '@/lib/theme/fonts';
+import { splitByScript } from '@/lib/theme/scripts';
 
 SplashScreen.preventAutoHideAsync();
+
+async function loadLanguageAndFonts() {
+  await loadLanguage();
+  const scripts = splitByScript(languages[currentLanguage()].own).map(
+    (run) => run.script,
+  );
+  // Without them the text still shows, in the phone's own font
+  await Promise.all(scripts.map(loadFontsFor)).catch(() => {});
+}
 
 export default function RootLayout() {
   const [savedTheme, setSavedTheme] = useState<ThemeId | null>(null);
@@ -25,11 +37,13 @@ export default function RootLayout() {
   useEffect(() => {
     // Without the font the app still works, in the phone's own font
     const font = loadMainFont().catch(() => {});
-    Promise.all([loadSavedTheme(), font, loadPersisted()]).then(([themeId]) => {
-      setSavedTheme(themeId);
-      SplashScreen.hideAsync();
-      void openOutbox();
-    });
+    Promise.all([loadSavedTheme(), font, loadPersisted(), loadLanguageAndFonts()]).then(
+      ([themeId]) => {
+        setSavedTheme(themeId);
+        SplashScreen.hideAsync();
+        void openOutbox();
+      },
+    );
     // Get it early, so the first recording does not wait. If it fails, the next call tries
     getReaderToken().catch(() => {});
   }, []);

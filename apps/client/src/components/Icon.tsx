@@ -31,7 +31,15 @@ type Props = { name: IconName; color: string; size?: number; strokeWidth?: numbe
 /** Decoration only. The button around it carries the label for screen readers */
 export function Icon({ name, color, size = 24, strokeWidth = 2.2 }: Props) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden
+      // Long words next to it must not squeeze it
+      style={{ flexShrink: 0 }}
+    >
       <Path
         d={paths[name]}
         stroke={color}

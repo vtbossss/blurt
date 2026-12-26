@@ -1,4 +1,5 @@
 import type { Entry } from '@/lib/api/types';
+import { t } from '@/lib/i18n';
 import type { Unsent } from '@/lib/outbox';
 import { chapterLabel } from '@/lib/place';
 import { groupIntoSessions } from '@/lib/sessions';
@@ -24,10 +25,12 @@ export function chaptersOf(session: Session): string {
   if (chapters.length === 1) return chapterLabel(first);
   if (chapters.every((chapter) => /^\d+$/.test(chapter))) {
     const numbers = chapters.map(Number);
-    return `Chapters ${Math.min(...numbers)} to ${Math.max(...numbers)}`;
+    return t('place.chapters', {
+      first: Math.min(...numbers),
+      last: Math.max(...numbers),
+    });
   }
   return chapters.map(chapterLabel).join(', ');
 }
 
-export const countOf = (session: Session) =>
-  `${session.length} ${session.length === 1 ? 'entry' : 'entries'}`;
+export const countOf = (session: Session) => t('entry.count', { count: session.length });

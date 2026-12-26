@@ -38,6 +38,7 @@ export function GlassButton({ label, icon, iconOnly = false, ...rest }: Props) {
 const styles = StyleSheet.create({
   button: {
     minHeight: tapTarget,
+    maxWidth: '100%',
     paddingHorizontal: space.lg,
     paddingVertical: space.xs,
     borderRadius: radius.md,

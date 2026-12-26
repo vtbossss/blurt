@@ -9,6 +9,7 @@ import { Text } from '@/components/Text';
 import { ApiError } from '@/lib/api/client';
 import { createRecap } from '@/lib/api/recaps';
 import type { Book, Recap } from '@/lib/api/types';
+import { useTranslation } from '@/lib/i18n';
 import { space, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
@@ -20,6 +21,7 @@ type Props = { book: Book; onClose: () => void; onTalk: () => void };
 
 /** "Previously in your book", from their own words. Put it on a SilkStage */
 export function RecapPanel({ book, onClose, onTalk }: Props) {
+  const { t } = useTranslation();
   const wide = useIsWide();
   const [scope, setScope] = useState<Recap['scope']>('recent');
   const recap = useQuery({
@@ -32,21 +34,28 @@ export function RecapPanel({ book, onClose, onTalk }: Props) {
   return (
     <View style={styles.panel}>
       <View style={styles.top}>
-        <GlassButton icon="close" label="Close" iconOnly={!wide} onPress={onClose} />
         <GlassButton
-          label={other === 'whole_book' ? 'The whole book so far' : 'Only last time'}
+          icon="close"
+          label={t('common.close')}
+          iconOnly={!wide}
+          onPress={onClose}
+        />
+        <GlassButton
+          label={other === 'whole_book' ? t('recap.whole') : t('recap.recent')}
           onPress={() => setScope(other)}
         />
       </View>
-      {recap.isPending && <Message>Getting your recap ready</Message>}
+      {recap.isPending && <Message>{t('recap.preparing')}</Message>}
       {recap.isError &&
         (recap.error instanceof ApiError && recap.error.code === 'nothing_to_recap' ? (
-          <Message action={{ label: 'Start talking', onPress: onTalk }}>
-            There is nothing to recap yet. Say what stuck with you first.
+          <Message action={{ label: t('talk.start'), onPress: onTalk }}>
+            {t('recap.empty')}
           </Message>
         ) : (
-          <Message action={{ label: 'Try again', onPress: () => void recap.refetch() }}>
-            The recap did not work this time.
+          <Message
+            action={{ label: t('common.tryAgain'), onPress: () => void recap.refetch() }}
+          >
+            {t('recap.failed')}
           </Message>
         ))}
       {recap.data && <Player key={recap.data.id} recap={recap.data} onTalk={onTalk} />}
@@ -71,6 +80,7 @@ function Message({ children, action }: MessageProps): ReactNode {
 }
 
 function Player({ recap, onTalk }: { recap: Recap; onTalk: () => void }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
   const { position, playing, ended, toggle, replay } = usePlayback(recap.seconds);
@@ -81,7 +91,7 @@ function Player({ recap, onTalk }: { recap: Recap; onTalk: () => void }) {
     <View style={styles.player}>
       <ScrollView contentContainerStyle={styles.words}>
         <Text role="heading" weight="semibold" color="#FFFFFF">
-          Previously in your book
+          {t('recap.heading')}
         </Text>
         {splitForReading(recap.text_shown).map(({ text, startsAt }, index) => (
           <Text
@@ -96,7 +106,7 @@ function Player({ recap, onTalk }: { recap: Recap; onTalk: () => void }) {
         ))}
         {recap.audio_url === null && (
           <Text size="small" color="#FFFFFF">
-            No sound yet. The voice comes soon.
+            {t('recap.noSound')}
           </Text>
         )}
       </ScrollView>
@@ -106,7 +116,7 @@ function Player({ recap, onTalk }: { recap: Recap; onTalk: () => void }) {
         </Text>
         <View
           role="progressbar"
-          aria-label="Recap"
+          aria-label={t('recap.label')}
           aria-valuemin={0}
           aria-valuemax={recap.seconds}
           aria-valuenow={Math.round(position)}
@@ -119,8 +129,12 @@ function Player({ recap, onTalk }: { recap: Recap; onTalk: () => void }) {
         </Text>
       </View>
       <View style={styles.controls}>
-        <GlassButton icon="replay" label="Play again" iconOnly onPress={replay} />
-        <RoundButton label={playing ? 'Pause' : 'Play'} size={80} onPress={toggle}>
+        <GlassButton icon="replay" label={t('recap.again')} iconOnly onPress={replay} />
+        <RoundButton
+          label={playing ? t('recap.pause') : t('recap.play')}
+          size={80}
+          onPress={toggle}
+        >
           <Icon
             name={playing ? 'pause' : 'play'}
             size={34}
@@ -128,7 +142,7 @@ function Player({ recap, onTalk }: { recap: Recap; onTalk: () => void }) {
             color={theme.silk[3]}
           />
         </RoundButton>
-        <GlassButton icon="mic" label="Talk now" iconOnly onPress={onTalk} />
+        <GlassButton icon="mic" label={t('recap.talkNow')} iconOnly onPress={onTalk} />
       </View>
     </View>
   );

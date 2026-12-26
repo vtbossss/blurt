@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon';
 import { RoundButton } from '@/components/RoundButton';
 import { Text } from '@/components/Text';
 import type { Book } from '@/lib/api/types';
+import { useTranslation } from '@/lib/i18n';
 import { say } from '@/lib/outbox';
 import { chapterLabel, chapterOf } from '@/lib/place';
 import { startTaken, useStage } from '@/lib/stage';
@@ -32,6 +33,7 @@ type Props = {
 
 /** The words and buttons for talking. Put it on a SilkStage */
 export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
   const [tooShort, setTooShort] = useState(false);
@@ -83,7 +85,6 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
     !focused ? null : phase === 'recording' ? finish : phase === 'idle' ? begin : null,
   );
 
-  const tap = wide ? 'Click' : 'Tap';
   const stopTalking = () => {
     cancel();
     onCancel?.();
@@ -98,7 +99,7 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
         <View style={styles.top}>
           <GlassButton
             icon="close"
-            label="Cancel"
+            label={t('common.cancel')}
             iconOnly={!wide}
             onPress={stopTalking}
           />
@@ -118,7 +119,7 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
             color="#FFFFFF"
             style={[styles.centred, { opacity: recorder.seconds < 4 ? 1 : 0.55 }]}
           >
-            What stuck with you?
+            {t('talk.question')}
           </Text>
           <Levels levels={recorder.levels} />
           <Text
@@ -131,7 +132,7 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
             {clock(recorder.seconds)}
           </Text>
           <RoundButton
-            label="Stop and save"
+            label={t('talk.stop')}
             size={104}
             disabled={phase === 'saving'}
             onPress={finish}
@@ -140,8 +141,8 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
           </RoundButton>
           <Text weight="medium" color="#FFFFFF" aria-live="polite" style={styles.centred}>
             {recorder.secondsLeft !== null
-              ? `${recorder.secondsLeft} seconds left`
-              : `${tap} when you are done`}
+              ? t('talk.secondsLeft', { count: recorder.secondsLeft })
+              : t(wide ? 'talk.clickWhenDone' : 'talk.tapWhenDone')}
           </Text>
         </View>
       </View>
@@ -150,16 +151,13 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
 
   const message = {
     idle: tooShort
-      ? 'That was very short. Say a little more.'
+      ? t('talk.tooShort')
       : wide && Platform.OS === 'web'
-        ? 'Click to talk, or press Space'
-        : `${tap} and talk, in your language`,
-    asking: 'Please allow the microphone. Blurt listens only while you talk.',
-    refused:
-      Platform.OS === 'web'
-        ? 'Blurt cannot hear you. Allow the microphone in the address bar, then try again.'
-        : 'Blurt cannot hear you. Allow the microphone in Settings, then try again.',
-    broken: 'The microphone did not start. Check that it is connected, then try again.',
+        ? t('talk.pressSpace')
+        : t('talk.idle'),
+    asking: t('talk.asking'),
+    refused: Platform.OS === 'web' ? t('talk.refusedWeb') : t('talk.refusedPhone'),
+    broken: t('talk.broken'),
   }[phase];
 
   return (
@@ -168,7 +166,7 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
         {onCancel && (
           <GlassButton
             icon="close"
-            label="Close"
+            label={t('common.close')}
             iconOnly={!wide}
             onPress={stopTalking}
           />
@@ -183,10 +181,10 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
           color="#FFFFFF"
           style={styles.centred}
         >
-          What stuck with you?
+          {t('talk.question')}
         </Text>
         <RoundButton
-          label="Start talking"
+          label={t('talk.start')}
           size={wide ? 148 : 132}
           disabled={phase === 'asking'}
           onPress={begin}
@@ -197,7 +195,10 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
           {message}
         </Text>
         {phase === 'refused' && Platform.OS !== 'web' && (
-          <GlassButton label="Open Settings" onPress={() => Linking.openSettings()} />
+          <GlassButton
+            label={t('talk.openSettings')}
+            onPress={() => Linking.openSettings()}
+          />
         )}
       </View>
     </View>

@@ -39,9 +39,22 @@ export async function addSampleBook(): Promise<Book> {
     if (all.books.some((book) => book.id === SAMPLE_ID)) return all;
     const now = Date.now();
     return {
-      books: [...all.books, { ...sampleBook, created_at: new Date(now).toISOString() }],
+      books: [...all.books, { ...sampleBook(), created_at: new Date(now).toISOString() }],
       entries: [...sampleEntries(now), ...all.entries],
     };
   });
   return booksWithEntries().find((book) => book.id === SAMPLE_ID)!;
+}
+
+/** After a change of language. What they said themselves stays as it is */
+export async function translateSampleBook(): Promise<void> {
+  const book = sampleBook();
+  const entries = new Map(sampleEntries(0).map((entry) => [entry.id, entry]));
+  await saved.set((all) => ({
+    books: all.books.map((old) => (old.id === SAMPLE_ID ? { ...old, ...book } : old)),
+    entries: all.entries.map((old) => {
+      const entry = entries.get(old.id);
+      return entry ? { ...entry, created_at: old.created_at } : old;
+    }),
+  }));
 }

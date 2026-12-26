@@ -7,11 +7,13 @@ import { IconButton } from '@/components/IconButton';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import type { Book } from '@/lib/api/types';
-import { chapterLabel, setPlace, usePlace } from '@/lib/place';
+import { useTranslation } from '@/lib/i18n';
+import { chapterLabel, setPlace, stillThere, usePlace } from '@/lib/place';
 import { space } from '@/lib/theme';
 
 /** The chapter they are on. Asks once in each session, with one tap to say yes */
 export function PlaceChip({ book }: { book: Book }) {
+  const { t } = useTranslation();
   const { chapter, ask } = usePlace(book);
   const [open, setOpen] = useState(false);
   const label = chapterLabel(chapter);
@@ -20,13 +22,13 @@ export function PlaceChip({ book }: { book: Book }) {
     <View style={styles.row}>
       <Button
         kind="soft"
-        label={label ? (ask ? `Still ${label.toLowerCase()}?` : label) : 'Which chapter?'}
+        label={label ? (ask ? stillThere(chapter) : label) : t('place.which')}
         onPress={() => setOpen(true)}
       />
       {label !== '' && ask && (
         <IconButton
           icon="check"
-          label={`Yes, ${label}`}
+          label={t('place.yes', { place: label })}
           onPress={() => setPlace(book.id, chapter)}
         />
       )}
@@ -51,19 +53,20 @@ type SheetProps = {
 };
 
 function PlaceSheet({ chapter, onClose, onSave }: SheetProps) {
+  const { t } = useTranslation();
   const [value, setValue] = useState(chapter || '1');
   const number = /^\d+$/.test(value.trim()) ? Number(value) : null;
   return (
-    <Sheet title="Where are you now?" open onClose={onClose}>
+    <Sheet title={t('place.where')} open onClose={onClose}>
       <View style={styles.steps}>
         <IconButton
           icon="minus"
-          label="One chapter back"
+          label={t('place.back')}
           disabled={number === null || number <= 1}
           onPress={() => setValue(String((number ?? 2) - 1))}
         />
         <Field
-          aria-label="Chapter"
+          aria-label={t('place.label')}
           value={value}
           onChangeText={setValue}
           onSubmitEditing={() => onSave(value)}
@@ -72,13 +75,13 @@ function PlaceSheet({ chapter, onClose, onSave }: SheetProps) {
         />
         <IconButton
           icon="plus"
-          label="Next chapter"
+          label={t('place.next')}
           disabled={number === null}
           onPress={() => setValue(String((number ?? 0) + 1))}
         />
       </View>
-      <Text size="small">A number, or a name such as Prologue.</Text>
-      <Button label="Save" onPress={() => onSave(value)} />
+      <Text size="small">{t('place.hint')}</Text>
+      <Button label={t('common.save')} onPress={() => onSave(value)} />
     </Sheet>
   );
 }

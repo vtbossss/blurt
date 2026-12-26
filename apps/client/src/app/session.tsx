@@ -9,12 +9,14 @@ import { Text } from '@/components/Text';
 import { SessionView, useSessions } from '@/features/journal';
 import { PlaceChip } from '@/features/reading-session';
 import { goBack } from '@/lib/goBack';
+import { useTranslation } from '@/lib/i18n';
 import { startTalking } from '@/lib/stage';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 /** One session on a phone. On a wide screen, the journal shows it beside the list */
 export default function SessionScreen() {
+  const { t } = useTranslation();
   const { at } = useLocalSearchParams<{ at?: string }>();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -22,7 +24,7 @@ export default function SessionScreen() {
   const { book, open, title, loading } = useSessions(at);
 
   if (wide) return <Redirect href={{ pathname: '/journal', params: { at: at ?? '' } }} />;
-  if (loading) return <Loading>Opening your journal</Loading>;
+  if (loading) return <Loading>{t('loading.journal')}</Loading>;
   if (!book || !open) return <Redirect href="/journal" />;
   return (
     <View role="main" style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -33,7 +35,7 @@ export default function SessionScreen() {
         ]}
       >
         <View style={styles.row}>
-          <IconButton icon="back" label="Back" onPress={goBack} />
+          <IconButton icon="back" label={t('common.back')} onPress={goBack} />
           <View style={styles.words}>
             <Text role="heading" size="heading" weight="medium" numberOfLines={1}>
               {title}

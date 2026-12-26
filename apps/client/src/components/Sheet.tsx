@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTranslation } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -17,6 +18,7 @@ type Props = {
 
 /** One small choice on top of a screen. From the bottom on a phone, centred when wide */
 export function Sheet({ title, open, onClose, children }: Props) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
@@ -50,7 +52,7 @@ export function Sheet({ title, open, onClose, children }: Props) {
             <Text role="heading" size="heading" weight="medium" style={styles.title}>
               {title}
             </Text>
-            <IconButton icon="close" label="Close" onPress={onClose} />
+            <IconButton icon="close" label={t('common.close')} onPress={onClose} />
           </View>
           <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
         </View>

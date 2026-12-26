@@ -10,6 +10,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { SessionList, sessionKey, SessionView, useSessions } from '@/features/journal';
 import { BookShelf, PlaceChip } from '@/features/reading-session';
+import { useTranslation } from '@/lib/i18n';
 import { openRecap, startTalking } from '@/lib/stage';
 import { radius, space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
@@ -17,49 +18,50 @@ import { useIsWide } from '@/lib/useIsWide';
 const addBook = () => router.push('/add-book');
 
 export default function Journal() {
+  const { t } = useTranslation();
   const { at } = useLocalSearchParams<{ at?: string }>();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const { book, books, sessions, open, title, loading, failed, retry } = useSessions(at);
 
-  if (loading) return <Loading>Opening your journal</Loading>;
+  if (loading) return <Loading>{t('loading.journal')}</Loading>;
   if (failed) {
     return (
-      <Screen title="Journal">
-        <Notice action={{ label: 'Try again', onPress: retry }}>
-          Your journal did not open. It is still safe.
+      <Screen title={t('menu.journal')}>
+        <Notice action={{ label: t('common.tryAgain'), onPress: retry }}>
+          {t('problem.journalFailed')}
         </Notice>
       </Screen>
     );
   }
   if (!book) {
     return (
-      <Screen title="Journal">
-        <Notice action={{ label: 'Add a book', onPress: addBook }}>
-          Your books live here. Add the one you are reading now.
+      <Screen title={t('menu.journal')}>
+        <Notice action={{ label: t('book.add'), onPress: addBook }}>
+          {t('journal.noBooks')}
         </Notice>
       </Screen>
     );
   }
 
   const empty = (
-    <Notice action={{ label: 'Talk', onPress: () => startTalking(wide) }}>
-      Nothing here yet. Read a little, then say what stuck with you.
+    <Notice action={{ label: t('talk.talk'), onPress: () => startTalking(wide) }}>
+      {t('journal.nothing')}
     </Notice>
   );
   const list = (
     <>
       <View style={styles.header}>
         <Text role="heading" size={wide ? 'display' : 'title'} weight="medium">
-          Journal
+          {t('menu.journal')}
         </Text>
-        <IconButton icon="plus" label="Add a book" onPress={addBook} />
+        <IconButton icon="plus" label={t('book.add')} onPress={addBook} />
       </View>
       <BookShelf books={books} current={book} />
       {sessions.length > 0 && (
         <Text role="heading" size="heading" weight="medium">
-          Reading sessions
+          {t('journal.sessions')}
         </Text>
       )}
       <SessionList
@@ -111,7 +113,7 @@ export default function Journal() {
               <Button
                 kind="soft"
                 icon="play"
-                label="Last time, in 30 seconds"
+                label={t('home.lastTime')}
                 onPress={() => openRecap(true)}
               />
             </View>

@@ -7,6 +7,7 @@ import { IconButton } from '@/components/IconButton';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import type { Entry } from '@/lib/api/types';
+import { useTranslation } from '@/lib/i18n';
 import { useDeleteEntry, useUpdateEntry } from '@/lib/queries';
 import { space, useTheme } from '@/lib/theme';
 
@@ -14,6 +15,7 @@ type Props = { entry: Entry; onClose: () => void };
 
 /** Correct or remove what Blurt kept. Show it only while someone edits */
 export function EditEntrySheet({ entry, onClose }: Props) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const update = useUpdateEntry();
   const remove = useDeleteEntry();
@@ -35,31 +37,31 @@ export function EditEntrySheet({ entry, onClose }: Props) {
 
   if (sure) {
     return (
-      <Sheet title="Delete this entry?" open onClose={onClose}>
-        <Text>Your words and what Blurt kept from them will be gone for good.</Text>
+      <Sheet title={t('entry.deleteTitle')} open onClose={onClose}>
+        <Text>{t('entry.deleteText')}</Text>
         <Button
-          label="Delete it"
+          label={t('entry.deleteIt')}
           disabled={remove.isPending}
           onPress={() => remove.mutate(entry.id, { onSuccess: onClose })}
         />
-        <Button kind="soft" label="Keep it" onPress={() => setSure(false)} />
+        <Button kind="soft" label={t('entry.keepIt')} onPress={() => setSure(false)} />
       </Sheet>
     );
   }
 
   return (
-    <Sheet title="Edit this entry" open onClose={onClose}>
+    <Sheet title={t('entry.edit')} open onClose={onClose}>
       <Text size="small" weight="semibold" color={theme.muted}>
-        Chapter
+        {t('place.label')}
       </Text>
-      <Field aria-label="Chapter" value={chapter} onChangeText={setChapter} />
+      <Field aria-label={t('place.label')} value={chapter} onChangeText={setChapter} />
       <Text size="small" weight="semibold" color={theme.muted}>
-        What stayed with you
+        {t('entry.stayed')}
       </Text>
       {takeaways.map((text, index) => (
         <View key={index} style={styles.row}>
           <Field
-            aria-label={`Takeaway ${index + 1}`}
+            aria-label={t('entry.takeaway', { number: index + 1 })}
             multiline
             value={text}
             onChangeText={(value) =>
@@ -69,7 +71,7 @@ export function EditEntrySheet({ entry, onClose }: Props) {
           />
           <IconButton
             icon="bin"
-            label={`Remove takeaway ${index + 1}`}
+            label={t('entry.removeTakeaway', { number: index + 1 })}
             onPress={() => setTakeaways(takeaways.filter((_, at) => at !== index))}
           />
         </View>
@@ -77,14 +79,14 @@ export function EditEntrySheet({ entry, onClose }: Props) {
       <Button
         kind="plain"
         icon="plus"
-        label="Add one"
+        label={t('entry.addOne')}
         onPress={() => setTakeaways([...takeaways, ''])}
       />
       {(update.isError || remove.isError) && (
-        <Text role="alert">That did not work. Please try again.</Text>
+        <Text role="alert">{t('common.failed')}</Text>
       )}
-      <Button label="Save" disabled={update.isPending} onPress={save} />
-      <Button kind="plain" label="Delete this entry" onPress={() => setSure(true)} />
+      <Button label={t('common.save')} disabled={update.isPending} onPress={save} />
+      <Button kind="plain" label={t('entry.delete')} onPress={() => setSure(true)} />
     </Sheet>
   );
 }

@@ -1,6 +1,7 @@
 import { TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { useTranslation } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -8,25 +9,30 @@ import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 const tabs = {
-  home: { href: '/', icon: 'home', label: 'Home' },
-  journal: { href: '/journal', icon: 'journal', label: 'Journal' },
-  circle: { href: '/circle', icon: 'circle', label: 'Circle' },
-  you: { href: '/you', icon: 'you', label: 'You' },
+  home: { href: '/', icon: 'home' },
+  journal: { href: '/journal', icon: 'journal' },
+  circle: { href: '/circle', icon: 'circle' },
+  you: { href: '/you', icon: 'you' },
 } as const;
 
 /** Call this inside a TabList, as a function: expo-router looks for the tabs in it */
 export function menuTab(name: keyof typeof tabs) {
-  const { href, icon, label } = tabs[name];
+  const { href, icon } = tabs[name];
   return (
     <TabTrigger key={name} name={name} href={href} asChild>
-      <MenuTab icon={icon} label={label} />
+      <MenuTab icon={icon} name={name} />
     </TabTrigger>
   );
 }
 
-type MenuTabProps = Omit<TabTriggerSlotProps, 'ref'> & { icon: IconName; label: string };
+type MenuTabProps = Omit<TabTriggerSlotProps, 'ref'> & {
+  icon: IconName;
+  name: keyof typeof tabs;
+};
 
-function MenuTab({ icon, label, isFocused, ...rest }: MenuTabProps) {
+function MenuTab({ icon, name, isFocused, ...rest }: MenuTabProps) {
+  const { t } = useTranslation();
+  const label = t(`menu.${name}`);
   const { theme } = useTheme();
   const wide = useIsWide();
   const color = isFocused ? theme.accent : theme.muted;

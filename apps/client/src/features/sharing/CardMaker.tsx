@@ -6,6 +6,7 @@ import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { Text } from '@/components/Text';
 import type { Book, Entry } from '@/lib/api/types';
+import { useTranslation } from '@/lib/i18n';
 import { radius, space, tapTarget, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -18,6 +19,7 @@ const LONGEST_LINE = 140;
 const LONGEST_THOUGHT = 160;
 
 export function CardMaker({ book, entry }: { book: Book; entry: Entry }) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
   const card = useRef<HostInstance>(null);
@@ -58,59 +60,57 @@ export function CardMaker({ book, entry }: { book: Book; entry: Entry }) {
         />
       </View>
       <View style={[styles.choices, wide && styles.fill]}>
-        <Label>A line from the book, if you want</Label>
+        <Label>{t('share.line')}</Label>
         <Field
-          aria-label="A line from the book, if you want"
-          placeholder="Any line that stayed with you?"
+          aria-label={t('share.line')}
+          placeholder={t('share.linePlaceholder')}
           multiline
           maxLength={LONGEST_LINE}
           value={line}
           onChangeText={setLine}
         />
-        <Label>Your thought</Label>
+        <Label>{t('share.thought')}</Label>
         <Field
-          aria-label="Your thought"
+          aria-label={t('share.thought')}
           multiline
           maxLength={LONGEST_THOUGHT}
           value={thought}
           onChangeText={setThought}
         />
-        <Label>Look</Label>
-        <View role="radiogroup" aria-label="Look" style={styles.row}>
+        <Label>{t('share.look')}</Label>
+        <View role="radiogroup" aria-label={t('share.look')} style={styles.row}>
           {lookIds.map((id) => (
             <Choice
               key={id}
-              label={looks[id].name}
+              label={t(`share.${id}`)}
               chosen={id === lookId}
               onChoose={() => setLookId(id)}
             />
           ))}
         </View>
-        <Label>Shape</Label>
-        <View role="radiogroup" aria-label="Shape" style={styles.row}>
+        <Label>{t('share.shape')}</Label>
+        <View role="radiogroup" aria-label={t('share.shape')} style={styles.row}>
           <Choice
-            label="Tall, for stories"
+            label={t('share.tall')}
             chosen={shape === 'tall'}
             onChoose={() => setShape('tall')}
           />
           <Choice
-            label="Square, for posts"
+            label={t('share.square')}
             chosen={shape === 'square'}
             onChoose={() => setShape('square')}
           />
         </View>
-        {state === 'failed' && (
-          <Notice>The picture did not work this time. Please try again.</Notice>
-        )}
+        {state === 'failed' && <Notice>{t('share.failed')}</Notice>}
         <Button
           icon="share"
-          label={state === 'working' ? 'Making your picture' : 'Share'}
+          label={state === 'working' ? t('share.working') : t('share.share')}
           disabled={empty || state === 'working'}
           onPress={() => void share()}
         />
         {state === 'downloaded' && (
           <Text role="status" color={theme.muted}>
-            The picture is in your downloads.
+            {t('share.downloaded')}
           </Text>
         )}
       </View>
