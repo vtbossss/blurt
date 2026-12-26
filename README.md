@@ -41,8 +41,11 @@ blurt/
 │   └── api/             FastAPI backend: all Sarvam calls and storage
 ├── packages/
 │   └── api-client/      TypeScript types and calls generated from the API
-├── docs/                Architecture, API contract and decisions
-└── .github/             Pull request template
+├── docs/                Guides, plans, architecture, API contract and decisions
+├── scripts/             Used by the `make` commands
+├── compose.yaml         Runs the backend and database in Docker
+├── Makefile             Every command you need
+└── .github/             Checks and pull request template
 ```
 
 The app never calls Sarvam directly. It talks only to our backend, which keeps
@@ -52,13 +55,16 @@ Building with Sarvam? Start with the [Sarvam docs guide](docs/sarvam/README.md).
 
 ## Setup
 
-Install and run steps will be added with the first code in each module:
+```bash
+make doctor   # checks your laptop has what it needs
+make setup    # installs everything
+make dev      # starts it
+```
 
-- [App](apps/client/README.md)
-- [Backend](services/api/README.md)
+New here? Follow [Getting started](docs/getting-started.md), or let
+[your AI do it](docs/ask-your-ai.md). `make help` lists every command.
 
-Each has an `.env.example`. Copy it to `.env` in the same folder and fill it in.
-The Sarvam API key belongs only in `services/api/.env`.
+The Sarvam API key belongs only in `services/api/.env`. `make config` puts it there.
 
 ## Working together
 

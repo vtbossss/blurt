@@ -1,0 +1,8 @@
+# Never copy keys into an image
+.env
+.env.*
+
+.venv/
+**/__pycache__/
+.*_cache/
+data/

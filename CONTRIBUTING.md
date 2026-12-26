@@ -20,7 +20,7 @@ agent edit it.
 2. Pull the latest `main` and create a short branch: `client/record-button`,
    `api/transcribe`, `docs/setup`.
 3. Keep it small enough to merge the same day.
-4. Run `make check`, once it exists. Fix anything it finds.
+4. Run `make check`. Fix anything it finds.
 5. Open a pull request and link the issue, for example `Closes #12`.
 6. Squash and merge. GitHub deletes the branch for you.
 

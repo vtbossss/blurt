@@ -27,8 +27,7 @@ Dec 26, 2026.
 7. **The API belongs to both.** Agree on changes in
    [the API contract](../api-contract.md) before building them.
 8. **Merge small pieces often.** The other agent only sees what is on `main`.
-9. **Run `make check` before every pull request,** once it exists. Do not open one while it
-   fails.
+9. **Run `make check` before every pull request.** Do not open one while it fails.
 
 ## Easy setup: Docker, `make` and one config step
 
@@ -59,11 +58,14 @@ never has to install Python or Postgres.
 `make setup` runs this for you. It builds the `.env` files on your laptop:
 
 - Copies each `.env.example`, and fills in what it can by itself: a random database
-  password, and your laptop's address so a phone can reach the backend.
-- Asks you to type the Sarvam key, without showing it. **You can skip it.** The backend then
-  uses a fake Sarvam with ready-made answers, so the app can be built without a key.
+  password, and ports that are free on your laptop.
+- Asks you to type the Sarvam key, without showing it. **You can skip it.** Once we
+  call Sarvam, the backend will use ready-made fake answers when there is no key, so the
+  app can be built without one.
 - Never replaces a value you already set. Run it again at any time.
 - `make config-check` says what is missing or wrong, by name only. It never prints a value.
+- `make config-phone` lets a phone on your Wi-Fi reach the backend. `make config-laptop`
+  undoes it.
 
 People type keys themselves. An AI agent must never ask for one, read `.env`, or print it.
 
@@ -106,7 +108,7 @@ A basic GitHub Actions workflow runs on every pull request, and on `main` after 
 | Backend | `make api-check`, with a real Postgres and the fake Sarvam |
 | App | `make app-check` |
 | API client | Generates it again, and fails if someone forgot to commit it |
-| Setup | Builds the Docker images, starts them, and checks `/health` answers |
+| Setup | Runs `make setup` on an empty machine, starts the backend, and checks `/health` answers |
 
 - It uses the same `make` commands as your laptop, so a pass there should mean a pass here.
 - It needs no Sarvam key, so it costs nothing and leaks nothing.

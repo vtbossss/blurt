@@ -1,0 +1,76 @@
+# Runs the same `make` commands you run on your laptop. Needs no keys.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: make config
+      - run: make api-check
+
+  api-client:
+    name: API client
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: make config
+      - run: make api-client
+      - name: Fail if the generated files were not committed
+        run: |
+          if [ -n "$(git status --porcelain packages/api-client)" ]; then
+            git --no-pager diff packages/api-client
+            echo "::error::Run 'make api-client' and commit the changes"
+            exit 1
+          fi
+
+  setup:
+    name: Setup from scratch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: make setup
+      - run: make config-check
+      - run: make api-dev
+      - name: Check the backend answers
+        run: curl --fail --silent --show-error "http://127.0.0.1:$(sed -n 's/^API_PORT=//p' .env)/health"
+      - run: make api-build
+
+  app:
+    name: App
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check the app, once it exists
+        run: |
+          if [ -f apps/client/Makefile ]; then
+            make app-setup app-check
+          else
+            echo "The app has no Makefile yet"
+          fi
