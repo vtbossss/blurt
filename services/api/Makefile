@@ -13,7 +13,7 @@ QUIET := docker compose --progress quiet --project-directory $(ROOT) -f $(ROOT)/
 TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 
-.PHONY: api-setup api-dev api-real api-fake api-try api-check api-lint api-fix api-test api-add api-lock api-build api-client \
+.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-check api-lint api-fix api-test api-add api-lock api-build api-client \
 	dashboard deploy server-setup server-logs server-status server-db \
 	db-up db-down db-migrate db-migration db-shell
 
@@ -47,8 +47,8 @@ api-real: ## Start the backend with the real Sarvam. Uses credits
 
 api-fake: ## See what happens when Sarvam fails: make api-fake answer=busy
 	@case "$(answer)" in \
-		silence|busy|slow|unreachable|no_credits) FAKE_SARVAM=$(answer) $(MAKE) api-dev;; \
-		*) echo "Say how: make api-fake answer=silence, busy, slow, unreachable or no_credits"; exit 1;; \
+		silence|busy|slow|unreachable|no_credits|no_takeaways) FAKE_SARVAM=$(answer) $(MAKE) api-dev;; \
+		*) echo "Say how: make api-fake answer=silence, busy, slow, unreachable, no_credits or no_takeaways"; exit 1;; \
 	esac
 
 # In the root Makefile's list, so it needs no "##" here
@@ -68,6 +68,12 @@ dashboard:
 
 api-try: ## Send real requests and check the answers. on=live file=... show=yes
 	@ON="$(on)" FILE="$(file)" SHOW="$(show)" scripts/try.sh
+
+api-samples: ## Try the takeaways prompt on made-up samples. Uses credits, so it asks first
+	@read -r -p "This sends about 12 short texts to the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
+		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
+	@$(QUIET) build api
+	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.samples
 
 api-check: api-lint api-test ## Backend style, types and tests
 

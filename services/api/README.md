@@ -57,6 +57,7 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 | `make api-dev` | Start the backend and database |
 | `make api-real` | The same, with the real Sarvam. Uses credits |
 | `make api-fake answer=busy` | The fake Sarvam fails on purpose. Run it without `answer` to see the choices |
+| `make api-samples` | Try the takeaways prompt on made-up samples. Uses credits, so it asks first |
 | `make api-try` | Send real requests and check the answers, [locally or live](requests/README.md) |
 | `make dashboard` | Open our private dashboard: credits, errors, speed and use. The first time downloads about 2 GB |
 | `make api-check` | Style, types and tests |
