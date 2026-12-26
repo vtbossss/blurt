@@ -4,12 +4,15 @@
 
 | Area | Lead |
 |---|---|
-| `apps/client` | To decide |
-| `services/api` | To decide |
-| `packages/api-client`, `docs`, root files | Shared: tell each other before changing |
+| `apps/client` | `hanzalahwaheed` |
+| `services/api`, `packages/api-client` | `vtbossss` |
+| `docs`, root files | Shared: tell each other before changing |
 
 The lead makes the final call in their area. Either person can work anywhere, but
 tell the lead first.
+
+Each side has its own plan in [docs/plans](docs/plans/README.md). Only that side and its
+agent edit it.
 
 ## Making a change
 

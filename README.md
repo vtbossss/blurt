@@ -64,4 +64,5 @@ The Sarvam API key belongs only in `services/api/.env`.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change. In short: one
 person leads the app, one leads the backend, and the
-[API contract](docs/api-contract.md) is agreed before either side builds on it.
+[API contract](docs/api-contract.md) is agreed before either side builds on it. What we build,
+and in what order, is in [the two plans](docs/plans/README.md).

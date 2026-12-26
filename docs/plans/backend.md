@@ -1,0 +1,383 @@
+# Backend plan
+
+> **Only the backend lead and their agent edit this file.** Frontend agent: read it,
+> and put anything you need in your own plan. The rules are in [README.md](README.md).
+
+**Covers:** `services/api`, the database, Sarvam AI calls, `packages/api-client`
+(generated from our API) and the server.
+
+## Where we are
+
+- **Updated:** Dec 26, 2026
+- **Working on:** phase 0, not started
+- **Works on `main`:** nothing yet, only folders and docs
+- **Blocked by:** nothing
+
+## Need from the other side
+
+- [ ] Agree on the API below, so it can move into the
+      [API contract](../api-contract.md).
+- [ ] Test recordings made by the app: one from Android and one from Chrome, about 10
+      seconds and about 90 seconds each. Send them privately, never through this repo.
+- [ ] The web app's address once it is hosted, so the API can allow it.
+
+## Ready for the other side
+
+Nothing yet. Each endpoint is listed here when it works on `main`.
+
+## How it fits together
+
+```text
+App  ->  Caddy (HTTPS)  ->  FastAPI  ->  Postgres
+                                     ->  Sarvam AI: Saaras, Sarvam 105B, Bulbul
+                                     ->  Open Library
+```
+
+- Layers and rules: [architecture](../architecture.md)
+- Sarvam pages and limits: [Sarvam docs guide](../sarvam/README.md). Open the live page
+  before writing each call.
+- Server: [decision 2](../decisions/0002-postgres-in-docker.md)
+
+## API proposal
+
+A proposal until both leads agree. Then it moves into the
+[API contract](../api-contract.md), which wins if the two ever differ.
+
+### Rules for every endpoint
+
+- **Who is asking:** on first open, the app calls `POST /v1/readers` and gets a private
+  token. It sends `Authorization: Bearer <token>` with every other `/v1` call.
+- **Privacy:** a reader can only reach their own data. Asking for someone else's gives
+  the same `404` as something that does not exist.
+- **Errors** always look like this. The app decides what to do from `code`, and may show
+  `message`:
+
+```json
+{ "error": { "code": "audio_too_long", "message": "Keep recordings under 3 minutes.", "retry": false } }
+```
+
+- **Times** are UTC, like `2026-12-27T14:05:00Z`. The app shows local time.
+- **Language codes** are Sarvam's, such as `hi-IN`. Odia is `od-IN`.
+
+### Endpoints for the demo
+
+| Phase | Method and path | App sends | Backend returns |
+|---|---|---|---|
+| 0 | `GET /health` | Nothing | `status` |
+| 0 | `POST /v1/readers` | Nothing | `reader_id`, `token` (shown once) |
+| 1 | `GET /v1/me` | Nothing | Settings: `language`, `script` |
+| 1 | `PATCH /v1/me` | `language`, `script` | Settings |
+| 1 | `POST /v1/transcripts` | `audio` file | `text`, `language`. For the first test only, removed in phase 2 |
+| 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
+| 2 | `GET /v1/books` | Nothing | Books, last read first |
+| 2 | `POST /v1/books` | `title`, `author`, optional `cover_url` and `catalogue_id` | Book |
+| 2 | `POST /v1/books/{id}/entries` | `audio`, `chapter`, `client_id` | Entry |
+| 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
+| 2 | `PATCH /v1/entries/{id}` | Corrected `takeaways` or `chapter` | Entry |
+| 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
+| 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
+| 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
+
+### Shapes
+
+**Book**
+
+```json
+{ "id": "b1", "title": "Godan", "author": "Premchand", "cover_url": null,
+  "catalogue_id": "/works/OL26112603W", "last_chapter": "4",
+  "last_read_at": "2026-12-27T14:05:00Z", "entry_count": 3 }
+```
+
+**Entry**
+
+```json
+{ "id": "e1", "book_id": "b1", "chapter": "4", "language": "hi-IN", "mood": "tense",
+  "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
+  "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
+  "takeaways": ["Uska bhai kuch chhupa raha hai"],
+  "recap_available": true, "created_at": "2026-12-27T14:05:00Z" }
+```
+
+**Recap**
+
+```json
+{ "id": "r1", "book_id": "b1", "scope": "recent", "language": "hi-IN",
+  "text_shown": "Pichli baar aapki kitaab mein…", "audio_url": "/v1/recaps/r1/audio",
+  "seconds": 28 }
+```
+
+- `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, but the
+  app should always ask: reading circles need it later to hide spoilers.
+- `client_id` is a random ID the app makes for each recording. If a weak connection
+  makes the app send it twice, the backend saves it once.
+- `script` is `native` or `latin`. It only changes what is shown, never what is spoken.
+- `mood` is one of `tense`, `sad`, `happy`, `romantic`, `funny`, `calm`, `curious`,
+  `neutral`.
+
+### Error codes
+
+| Code | When | What the app could do |
+|---|---|---|
+| `unauthorized` | The token is missing or wrong | Get a new reader |
+| `not_found` | It does not exist, or is not theirs | Go back |
+| `invalid_input` | Something is missing or wrong | Show the message |
+| `audio_too_long` | Over 3 minutes | Offer to record again |
+| `audio_unreadable` | The file cannot be opened | Offer to record again |
+| `no_speech` | Nothing was said | "I couldn't hear you" |
+| `language_not_supported` | A recap was asked for in a language Bulbul cannot speak | Offer the 10 languages plus English |
+| `nothing_to_recap` | The book has no entries | Hide the recap |
+| `daily_limit` | Too many AI calls today | Show the message |
+| `sarvam_unavailable` | Sarvam failed or was slow, after a retry | Offer to try again |
+
+## Database
+
+| Table | Columns |
+|---|---|
+| `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
+| `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `last_read_at`, `created_at` |
+| `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `takeaways` (JSON), `mood`, `source` (voice or typed), `created_at`, `edited_at` |
+| `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio_path`, `seconds`, `made_from` (entry IDs), `created_at` |
+| `usage` | `reader_id`, `day`, `ai_calls` |
+
+- One book per `catalogue_id` for each reader, and one entry per `client_id` for each book.
+- Voice recordings are never saved. They are deleted as soon as the text is ready.
+- Recap audio is a file on the server's disk, not in the database.
+- Changing or deleting an entry deletes the recaps made from it.
+
+---
+
+# Phase 0: Set up
+
+**Done when:** the app can reach the backend and get a reader, on both laptops.
+
+- [ ] 0.1 Agree on the API above with the frontend lead, and move it into the contract
+- [ ] 0.2 FastAPI project with one command to start it, one to test, one to check style
+- [ ] 0.3 Settings from environment variables, with a clear error if one is missing
+- [ ] 0.4 Postgres in Docker Compose for laptops, with migrations from the first table
+- [ ] 0.5 `GET /health`, which also checks the database
+- [ ] 0.6 `POST /v1/readers`. Save only a hash of the token
+- [ ] 0.7 One error format for everything, including FastAPI's own errors
+- [ ] 0.8 Allow the web app's address (CORS), including the `Authorization` header
+- [ ] 0.9 Logs without recordings, transcripts, takeaways, tokens or keys
+- [ ] 0.10 Command that generates `packages/api-client` from the API
+- [ ] 0.11 GitHub check that runs the tests and style check on every pull request
+- [ ] 0.12 Setup steps in `services/api/README.md`
+
+# Phase 1: Speak
+
+**Done when:** a recording from a real Android phone and one from Chrome both come back
+as correct text, including one over 30 seconds.
+
+This is the riskiest part, so it comes before anything that depends on it.
+
+- [ ] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
+- [ ] 1.2 Fake Sarvam client for tests, so they are free and work offline
+- [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works
+- [ ] 1.4 Turn any recording into one standard format with `ffmpeg`
+- [ ] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
+      the text in the right order
+- [ ] 1.6 Refuse recordings over 3 minutes, and very large files, before using credits
+- [ ] 1.7 Find the language automatically. Handle silence with `no_speech`
+- [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
+- [ ] 1.9 Put the backend online: VM, Caddy, domain and HTTPS. A phone needs this to test
+- [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
+      and write it in the log
+
+**Watch out:** cutting at a fixed 30 seconds chops words in half, so always cut at a pause.
+
+# Phase 2: Books and journal
+
+**Done when:** you can add a real book, speak, close the app, and find the takeaways
+under the right book.
+
+- [ ] 2.1 Search Open Library with a short timeout. If it fails, return no matches, so
+      adding by hand still works
+- [ ] 2.2 Add, list and reuse books. Same catalogue ID means same book
+- [ ] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
+      fixed JSON
+  - Keep only what the reader said. Never add facts about the book
+  - One takeaway or many. Do not force a number
+  - Keep their own words, tone and language, including mixed Hindi and English
+- [ ] 2.4 Send Saaras the book title and author as hint words, so names come out right
+- [ ] 2.5 `POST /v1/books/{id}/entries`: audio to text to takeaways to saved entry
+- [ ] 2.6 If the takeaways step fails, still save the transcript. Never lose what someone said
+- [ ] 2.7 Show text in the reader's `script`. Test Sarvam's transliteration for English letters
+- [ ] 2.8 List, correct and delete entries
+- [ ] 2.9 If someone speaks a language Bulbul cannot, save the entry and set
+      `recap_available` to false
+- [ ] 2.10 Daily limit for each reader and for the whole app, so a public link cannot use
+      up our credits. Also limit how many readers one address can create
+- [ ] 2.11 Remove `POST /v1/transcripts`
+
+**Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
+transcripts in different languages, with made-up content, and check them after every
+prompt change.
+
+# Phase 3: Recap
+
+**Done when:** the recap plays on a real phone, is about 30 seconds, sounds natural, and
+says nothing the reader did not say.
+
+- [ ] 3.1 Recap prompt for Sarvam 105B
+  - Starts like "Previously in your book", in the reader's language
+  - Mostly the last entry, with one line about earlier ones
+  - Matches the reader's tone and the mood: a thrilling chapter gets a thrilling recap
+  - Uses only their journal. No outside facts, no spoilers
+- [ ] 3.2 Write Indian words in native script for speaking, and a second version to show
+- [ ] 3.3 Speak it with Bulbul. The model name comes from `SARVAM_TTS_MODEL`
+- [ ] 3.4 Choose a voice for each language, and set speed and expression from the mood
+- [ ] 3.5 Measure the length. If it is over 35 seconds, shorten the text once and try again
+- [ ] 3.6 Save the recap and reuse it until the journal changes
+- [ ] 3.7 Make the recap right after an entry is saved, so it is ready next time
+- [ ] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
+- [ ] 3.9 `whole_book` recap: same length, covering everything said so far. For long
+      journals, summarise older entries first
+- [ ] 3.10 Test with a native speaker for each language we show in the demo
+
+**Watch out:** we send Bulbul text, so the excitement in someone's voice is lost unless
+it shows in their words. The mood is our way to bring it back.
+
+# Phase 4: Reading and first time
+
+**Done when:** a new person can finish the sample story on a new phone, even if Sarvam
+is slow.
+
+- [ ] 4.1 Write a very short passage of The Monkey and the Crocodile in our own words, in
+      each demo language. The story still needs a yes from both leads
+- [ ] 4.2 Make the ready recaps for it once, and give the audio files to the frontend, so
+      they play instantly
+- [ ] 4.3 Let the sample story use the normal entry and recap endpoints, marked as a
+      sample so it stays out of the real book list
+- [ ] 4.4 A ready-made example recap, for people who do not speak or have no microphone
+- [ ] 4.5 Set `last_read_at` when a session starts or ends, so the app opens on the right book
+
+Zen mode itself needs nothing from the backend.
+
+# Phase 5: Ready to submit
+
+**Done when:** a stranger can use the public link, and it keeps working after Dec 30.
+
+- [ ] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
+      themselves
+- [ ] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
+- [ ] 5.3 Daily backup copied off the server, and one test restore
+- [ ] 5.4 Deploy with one command, and a way back to the last version
+- [ ] 5.5 An uptime check that alerts us
+- [ ] 5.6 Set a data retention period in our Sarvam workspace
+- [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs
+- [ ] 5.8 Check that credits will last through judging, and set the daily limits to match
+- [ ] 5.9 Set `SARVAM_TTS_MODEL` to a public Bulbul model on the live server, and play a
+      recap in every demo language
+- [ ] 5.10 Time the full loop on mobile data. Aim for takeaways in under 10 seconds
+- [ ] 5.11 README setup steps that work on a clean laptop
+
+# Phase 6: Sharing card
+
+Cards are made on the phone, so there is little to do here.
+
+- [ ] 6.1 `POST /v1/entries/{id}/card-text`: suggest one line and a short thought from
+      what the reader said, in their language
+- [ ] 6.2 Suggest a theme from the mood: tense, romantic or classic
+- [ ] 6.3 Keep book quotes to a line or two, always with the title and author
+
+# Phase 7: More ways in
+
+**Type instead of speaking**
+
+- [ ] 7.1 Let `POST /v1/books/{id}/entries` take `text` instead of `audio`
+- [ ] 7.2 Handle Hinglish, and Tamil or other languages typed in English letters. Turn
+      them into native script before speaking
+
+**"Ask me first"**
+
+- [ ] 7.3 `POST /v1/books/{id}/questions`: one friendly question from the reader's own
+      journal, as text and audio
+- [ ] 7.4 Take the spoken answer, then return the recap with a kind reply. No scores, and
+      never "wrong"
+
+# Phase 8: Pages
+
+**Photo check**, for technical books
+
+- [ ] 8.1 Take a photo of the chapter summary and read it with Document AI
+- [ ] 8.2 Compare it with the reader's takeaways: what they got, and what they missed
+- [ ] 8.3 Delete the photo after reading it
+
+**PDF in the app**
+
+- [ ] 8.4 Save the reading position for each book. The PDF itself stays on the phone
+- [ ] 8.5 Send the page number with each entry, so the chapter is known
+
+# Phase 9: The reader's profile
+
+The journal grows into a private picture of the reader, made from their own words.
+
+- [ ] 9.1 One book: how their thoughts changed from the first chapter to the last
+- [ ] 9.2 Many books: what they care about and what stays with them
+- [ ] 9.3 Map: find ideas in the journal, and link the same idea across books. Test
+      Sarvam's embeddings
+- [ ] 9.4 Chat with an AI that knows what they have read. It answers from the journal and
+      shows which entry it used
+- [ ] 9.5 Everything here is private. The reader can see it, correct it and delete it
+
+# Phase 10: Community (last phase)
+
+Build in this order. Each step needs the one before it.
+
+**Accounts**
+
+- [ ] 10.1 Sign in, and move the journal from this phone into the account
+- [ ] 10.2 Anonymous profiles: a made-up name, never the email or phone number
+
+**Reading circle**, 2 to 5 friends reading the same book
+
+- [ ] 10.3 Create a circle, invite by link, join, leave and remove someone
+- [ ] 10.4 Share a takeaway with the circle. Nothing is shared unless the reader chooses
+- [ ] 10.5 No spoilers: show a friend's takeaway only after the reader has finished that
+      chapter. If the chapter is unknown, hide it until they tap
+- [ ] 10.6 Add one friend's thought to the recap, with their name
+
+**1-day status**
+
+- [ ] 10.7 Post a line, said or read from a photo of the page, with a voice note. It
+      disappears after 24 hours but stays in the author's journal
+- [ ] 10.8 Choose who sees it: my circle first, then a channel, then the wider community
+- [ ] 10.9 Voice notes need file storage, a size limit and deletion after 24 hours
+
+**Wider community**
+
+- [ ] 10.10 Pin books and lines to a profile
+- [ ] 10.11 Channels
+- [ ] 10.12 Anonymous book reviews. None is pushed up because someone famous wrote it
+- [ ] 10.13 Report, block and moderation. Needed before anything is public
+
+# Phase 11: Later ideas
+
+- iPhone app
+- A small portable device for reading without a phone
+- Paid plan. One reader offered Rs 100 a month for a beta
+- Live streaming instead of splitting recordings
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| Phone recordings do not work with Saaras | Test first, in phase 1. Convert with `ffmpeg` |
+| The server or domain is not ready | Move Postgres to Neon and host the API elsewhere |
+| Sarvam is slow or down during judging | Saved recaps, ready-made sample audio, one retry |
+| Credits run out | Daily limits, reused recaps, fake Sarvam in tests |
+| The AI invents things | Strict prompts, sample checks, and the reader can correct entries |
+| A reader clears their browser and loses the journal | Accepted for now. Accounts fix it in phase 10 |
+
+## Still to decide
+
+- Which domain?
+- Is 3 minutes the right limit for one recording?
+- Which 2 or 3 languages do we show in the demo?
+- Which track do we submit to: Read More Books or Beta Testers?
+
+## Log
+
+Newest first.
+
+- **Dec 26:** First version, from the whiteboard.
