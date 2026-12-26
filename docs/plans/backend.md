@@ -20,6 +20,14 @@
 - [ ] Test recordings made by the app: one from Android and one from Chrome, about 10
       seconds and about 90 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
+- [ ] Lint, types and a `make` command for everything on the app side, in
+      `apps/client/Makefile`. Please add this to the frontend plan. Suggested commands:
+      `app-setup`, `app-dev`, `app-web`, `app-android`, `app-check`, `app-lint`, `app-fix`,
+      `app-test`, `app-build-web` and `app-build-android`. The root commands `make setup`,
+      `make dev`, `make check`, `make fix` and `make test` will call the matching `app-`
+      ones. Suggested tools: ESLint with the Expo rules, Prettier, and strict TypeScript.
+- [ ] The app steps in `docs/getting-started.md`: Node, the web app, and running on an
+      Android phone. The app keeps running outside Docker.
 
 ## Ready for the other side
 
@@ -37,6 +45,35 @@ App  ->  Caddy (HTTPS)  ->  FastAPI  ->  Postgres
 - Sarvam pages and limits: [Sarvam docs guide](../sarvam/README.md). Open the live page
   before writing each call.
 - Server: [decision 2](../decisions/0002-postgres-in-docker.md)
+
+## Commands
+
+All in `services/api/Makefile`, and available from the root. They run inside Docker, so
+nobody needs Python or Postgres on their laptop. The shared rules are in
+[README.md](README.md#easy-setup-docker-make-and-one-config-step).
+
+| Command | What it does | Phase |
+|---|---|---|
+| `make api-setup` | Build the backend image and prepare the database | 0 |
+| `make api-dev` | Start the database and the backend, and reload on every change | 0 |
+| `make api-check` | Style, types and tests, the same as GitHub | 0 |
+| `make api-lint` | Style and types only | 0 |
+| `make api-fix` | Fix style automatically | 0 |
+| `make api-test` | Tests, with a fake Sarvam, so free and offline | 0 |
+| `make db-up`, `make db-down` | Start or stop Postgres. Data stays | 0 |
+| `make db-migrate` | Bring the database up to date | 0 |
+| `make db-migration name=...` | Create a new migration | 0 |
+| `make db-shell` | Look inside the local database | 0 |
+| `make api-client` | Generate `packages/api-client` from the API | 0 |
+| `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
+| `make api-samples` | Run the sample transcripts through the real prompts. Uses credits | 2 |
+| `make deploy` | Put the current `main` on the server | 1 |
+| `make rollback` | Go back to the last version | 5 |
+| `make backup`, `make restore file=...` | Back up or restore the live database. Restore asks first | 5 |
+| `make server-logs`, `make server-status` | See how the server is doing | 1 |
+
+**Lint and types:** Ruff for style and formatting, and mypy for types. Both must pass with
+no warnings before a pull request is merged.
 
 ## API proposal
 
@@ -148,20 +185,42 @@ A proposal until both leads agree. Then it moves into the
 
 # Phase 0: Set up
 
-**Done when:** the app can reach the backend and get a reader, on both laptops.
+**Done when:** the app can reach the backend and get a reader, on both laptops, after only
+`make doctor`, `make setup` and `make dev`.
+
+**Local setup**
 
 - [ ] 0.1 Agree on the API above with the frontend lead, and move it into the contract
-- [ ] 0.2 FastAPI project with one command to start it, one to test, one to check style
-- [ ] 0.3 Settings from environment variables, with a clear error if one is missing
-- [ ] 0.4 Postgres in Docker Compose for laptops, with migrations from the first table
-- [ ] 0.5 `GET /health`, which also checks the database
-- [ ] 0.6 `POST /v1/readers`. Save only a hash of the token
-- [ ] 0.7 One error format for everything, including FastAPI's own errors
-- [ ] 0.8 Allow the web app's address (CORS), including the `Authorization` header
-- [ ] 0.9 Logs without recordings, transcripts, takeaways, tokens or keys
-- [ ] 0.10 Command that generates `packages/api-client` from the API
-- [ ] 0.11 GitHub check that runs the tests and style check on every pull request
-- [ ] 0.12 Setup steps in `services/api/README.md`
+- [ ] 0.2 FastAPI project, with Ruff and mypy set up from the first file
+- [ ] 0.3 `Dockerfile` for the backend, used on laptops, on GitHub and on the server
+- [ ] 0.4 `compose.yaml` for laptops: Postgres and the backend. Code changes reload by
+      themselves, data survives a restart, and the backend waits until Postgres is ready
+- [ ] 0.5 Root `Makefile`, and `services/api/Makefile` with every phase 0 command above
+- [ ] 0.6 `make config` and `make config-check`, as described in the
+      [shared setup rules](README.md#easy-setup-docker-make-and-one-config-step)
+- [ ] 0.7 `make doctor`: Docker running, `make`, Node, free ports, and enough disk space
+- [ ] 0.8 Fake Sarvam with ready-made answers in a few languages, used when there is no key
+
+**Backend base**
+
+- [ ] 0.9 Settings from environment variables, with a clear error if one is missing
+- [ ] 0.10 Database migrations, from the first table
+- [ ] 0.11 `GET /health`, which also checks the database
+- [ ] 0.12 `POST /v1/readers`. Save only a hash of the token
+- [ ] 0.13 One error format for everything, including FastAPI's own errors
+- [ ] 0.14 Allow the web app's address (CORS), including the `Authorization` header
+- [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys
+- [ ] 0.16 `make api-client`, which generates `packages/api-client` from the API
+
+**Checks and guides**
+
+- [ ] 0.17 GitHub Actions workflow with the backend, API client and setup checks. The app
+      check joins when the app side has `make app-check`
+- [ ] 0.18 `docs/getting-started.md`, `docs/troubleshooting.md`, `docs/ask-your-ai.md` and
+      `docs/words.md`. The frontend side adds the app steps
+- [ ] 0.19 Setup steps in `services/api/README.md`, using only `make` commands
+- [ ] 0.20 Test it: the frontend lead sets up a fresh copy using only the guide. Fix
+      whatever stops them
 
 # Phase 1: Speak
 
@@ -171,7 +230,7 @@ as correct text, including one over 30 seconds.
 This is the riskiest part, so it comes before anything that depends on it.
 
 - [ ] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
-- [ ] 1.2 Fake Sarvam client for tests, so they are free and work offline
+- [ ] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors, for tests
 - [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works
 - [ ] 1.4 Turn any recording into one standard format with `ffmpeg`
 - [ ] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
@@ -179,7 +238,8 @@ This is the riskiest part, so it comes before anything that depends on it.
 - [ ] 1.6 Refuse recordings over 3 minutes, and very large files, before using credits
 - [ ] 1.7 Find the language automatically. Handle silence with `no_speech`
 - [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
-- [ ] 1.9 Put the backend online: VM, Caddy, domain and HTTPS. A phone needs this to test
+- [ ] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
+      needs this to test
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
       and write it in the log
 
@@ -261,7 +321,7 @@ Zen mode itself needs nothing from the backend.
       themselves
 - [ ] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
 - [ ] 5.3 Daily backup copied off the server, and one test restore
-- [ ] 5.4 Deploy with one command, and a way back to the last version
+- [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real
 - [ ] 5.5 An uptime check that alerts us
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
 - [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs
@@ -380,4 +440,6 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** Added Docker Compose for local setup, `make config`, GitHub checks, beginner
+  guides, lint, types and a `make` command for everything.
 - **Dec 26:** First version, from the whiteboard.
