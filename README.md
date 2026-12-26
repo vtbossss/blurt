@@ -12,7 +12,7 @@
 </p>
 
 > **We are building this now** for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026.
-> The setup and a small backend base work today. The app does not exist yet. See
+> The setup and the first backend features work today. The app does not exist yet. See
 > [what works today](#what-works-today).
 
 ## Why
@@ -81,7 +81,7 @@ people's devices.
 
 | Stage | What is in it |
 |---|---|
-| **Works now** | Local setup in three commands, a backend base with a health check, and automatic checks on GitHub |
+| **Works now** | Local setup in three commands, and automatic checks on GitHub. In the backend: starting as a guest, and turning a recording of up to 30 seconds into text |
 | **Building for the hackathon** | Speaking, books and journal, the recap, quiet reading, and a first-time story, on Android and the web |
 | **Next** | A card to share a line you loved, typing instead of speaking, checking a photo of a chapter summary, and PDFs |
 | **Later** | Ideas linked across your books, reading circles with friends, a wider community, and iPhone |

@@ -44,10 +44,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/transcripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Transcript
+         * @description Turn a recording of up to 30 seconds into text. The recording is not saved.
+         */
+        post: operations["create_transcript_v1_transcripts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_create_transcript_v1_transcripts_post */
+        Body_create_transcript_v1_transcripts_post: {
+            /**
+             * Audio
+             * Format: binary
+             */
+            audio: string;
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /**
@@ -86,6 +114,13 @@ export interface components {
             reader_id: string;
             /** Token */
             token: string;
+        };
+        /** TranscriptResponse */
+        TranscriptResponse: {
+            /** Text */
+            text: string;
+            /** Language */
+            language: string | null;
         };
     };
     responses: never;
@@ -150,6 +185,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewReaderResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_transcript_v1_transcripts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_transcript_v1_transcripts_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptResponse"];
                 };
             };
             /** @description Error */

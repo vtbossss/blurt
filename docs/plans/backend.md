@@ -11,8 +11,12 @@
 - **Updated:** Dec 26, 2026
 - **Working on:** phase 0. Local setup is ready, the API is agreed, errors have one format,
   and guests can start. Next: web access and logs (0.14 and 0.15)
+- **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It takes up to
+  30 seconds, and needs a reader's token. It works with the real Sarvam on a computer-made
+  Hindi M4A clip and on QuickTime recordings from a Mac. Recordings from a phone and from
+  Chrome are still to test
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
-  `/health` and `POST /v1/readers`. No product features yet
+  `/health`, `POST /v1/readers` and `POST /v1/transcripts`
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -38,6 +42,8 @@
 - `GET /health`, and a typed client for it in `packages/api-client`.
 - `POST /v1/readers` gives a new guest a `reader_id` and a `token`, with status 201. The token
   is shown only once, so save it straight away. We cannot show it again.
+- `POST /v1/transcripts` turns a recording of up to 30 seconds into `text` and `language`. Send
+  it as a form file called `audio`, with the token. It calls the real Sarvam, so use it sparingly.
 - One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
   In the client it is the `ErrorResponse` type. A crash in the backend does not use it yet:
   that waits for the `server_error` code.
@@ -99,6 +105,25 @@ here, and only after both leads agree.
 
 Moved to the [API contract](../api-contract.md#error-codes).
 
+## Using few Sarvam credits
+
+Our credits are limited, so every call has to earn its place. Prices are on
+[Sarvam's pricing page](https://docs.sarvam.ai/api/getting-started/pricing).
+
+- **Fake by default.** Tests, GitHub checks and daily work use a fake Sarvam. Make a real call
+  only after your person says yes. Send one short clip, and reuse its saved answer.
+- **Refuse first.** Check a recording's length and size before sending it.
+- **Never pay twice.** One call for each job. The same recording sent again gets the saved
+  answer. We try again by ourselves only if Sarvam cannot have done the work.
+- **Save and replay.** Speech is the most expensive step. Keep recaps short, save each one, and
+  make a new one only when the journal has changed.
+- **Send less.** Sarvam 105B gets only the text it needs, with reasoning off, because reasoning
+  is billed as output.
+- **Know where credits go.** Record how much each call used, never what was in it.
+- **Limits before links.** No public link calls Sarvam until the daily limits work.
+
+The tasks are 0.8, 1.6, 1.11, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
+
 ## Database
 
 | Table | Columns |
@@ -134,7 +159,8 @@ Moved to the [API contract](../api-contract.md#error-codes).
       [shared setup rules](README.md#easy-setup-docker-make-and-one-config-step)
 - [x] 0.7 `make doctor`: Docker running, Node, and enough disk space. `make config` finds
       free ports
-- [ ] 0.8 Fake Sarvam with ready-made answers in a few languages, used when there is no key
+- [ ] 0.8 Fake Sarvam with ready-made answers in a few languages, used when there is no key.
+      Make it the default for daily work too, so having a key does not spend credits by accident
 
 **Backend base**
 
@@ -169,19 +195,25 @@ as correct text, including one over 30 seconds.
 
 This is the riskiest part, so it comes before anything that depends on it.
 
-- [ ] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
-- [ ] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors, for tests
-- [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works
+- [x] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
+- [ ] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors, for tests.
+      The transcript tests have their own small fake until then
+- [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works.
+      Done: a computer-made M4A, and QuickTime recordings from a Mac. Left: WebM from Chrome
 - [ ] 1.4 Turn any recording into one standard format with `ffmpeg`
 - [ ] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
       the text in the right order
-- [ ] 1.6 Refuse recordings over 3 minutes, and very large files, before using credits
-- [ ] 1.7 Find the language automatically. Handle silence with `no_speech`
-- [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
+- [ ] 1.6 Refuse recordings over 3 minutes, and very large files, before using credits. Measure
+      the length ourselves, before sending anything. Done: files over 10 MB are refused.
+      Left: measuring the length
+- [x] 1.7 Find the language automatically. Handle silence with `no_speech`
+- [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`. Done:
+      transcripts, up to 30 seconds. Left: both `/v1/me` endpoints
 - [ ] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
       needs this to test
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
       and write it in the log
+- [ ] 1.11 Record how much each Sarvam call used: seconds, characters or tokens. Never the content
 
 **Watch out:** cutting at a fixed 30 seconds chops words in half, so always cut at a pause.
 
@@ -197,16 +229,19 @@ under the right book.
       fixed JSON
   - Keep only what the reader said. Never add facts about the book
   - One takeaway or many. Do not force a number
+  - Send only the text it needs, with reasoning off. Check the live docs for how
   - Keep their own words, tone and language, including mixed Hindi and English
 - [ ] 2.4 Send Saaras the book title and author as hint words, so names come out right
-- [ ] 2.5 `POST /v1/books/{id}/entries`: audio to text to takeaways to saved entry
+- [ ] 2.5 `POST /v1/books/{id}/entries`: audio to text to takeaways to saved entry. Look for
+      the `client_id` before calling Sarvam, so the same recording sent twice is paid for once
 - [ ] 2.6 If the takeaways step fails, still save the transcript. Never lose what someone said
 - [ ] 2.7 Show text in the reader's `script`. Test Sarvam's transliteration for English letters
 - [ ] 2.8 List, correct and delete entries
 - [ ] 2.9 If someone speaks a language Bulbul cannot, save the entry and set
       `recap_available` to false
 - [ ] 2.10 Daily limit for each reader and for the whole app, so a public link cannot use
-      up our credits. Also limit how many readers one address can create
+      up our credits. Also limit how many readers one address can create. This must work before
+      any public link calls Sarvam, even if that link comes earlier
 - [ ] 2.11 Remove `POST /v1/transcripts`
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
@@ -226,8 +261,9 @@ says nothing the reader did not say.
 - [ ] 3.2 Write Indian words in native script for speaking, and a second version to show
 - [ ] 3.3 Speak it with Bulbul. The model name comes from `SARVAM_TTS_MODEL`
 - [ ] 3.4 Choose a voice for each language, and set speed and expression from the mood
-- [ ] 3.5 Measure the length. If it is over 35 seconds, shorten the text once and try again
-- [ ] 3.6 Save the recap and reuse it until the journal changes
+- [ ] 3.5 Measure the length. If it is over 35 seconds, shorten the text once and try again.
+      Speaking it twice costs twice, so limit the characters first and make this rare
+- [ ] 3.6 Save the recap and reuse it until the journal changes. Replaying it never calls Sarvam
 - [ ] 3.7 Make the recap right after an entry is saved, so it is ready next time
 - [ ] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
 - [ ] 3.9 `whole_book` recap: same length, covering everything said so far. For long
@@ -270,6 +306,8 @@ Zen mode itself needs nothing from the backend.
       recap in every demo language
 - [ ] 5.10 Time the full loop on mobile data. Aim for takeaways in under 10 seconds
 - [ ] 5.11 README setup steps that work on a clean laptop
+- [ ] 5.12 Review every Sarvam call together, using the numbers from 1.11, and remove or shrink
+      what we can
 
 # Phase 6: Sharing card
 
@@ -372,6 +410,8 @@ Build in this order. Each step needs the one before it.
 
 ## Still to decide
 
+- Do we make a recap after every entry (3.7), or only when someone opens the book? The first is
+  ready at once, but pays for recaps nobody plays.
 - Which domain?
 - Is 3 minutes the right limit for one recording?
 - Which 2 or 3 languages do we show in the demo?
@@ -381,6 +421,10 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** Sarvam credits are limited, so we plan for few calls. A recording is no longer sent
+  again when Sarvam is slow to answer. Both leads agreed, and the API contract says so.
+- **Dec 26:** First Sarvam code: a recording goes to Saaras and comes back as text. We use its
+  `codemix` mode, which keeps English words in English and the rest in native script.
 - **Dec 26:** Guests work: each new reader gets a private token, and we save only its hash.
 - **Dec 26:** One error format for the API. Everyone starts as a guest, with no sign in.
 - **Dec 26:** API agreed and moved to the contract. The GitHub checks passed on their first run.
