@@ -10,7 +10,7 @@
 
 - **Updated:** Dec 26, 2026
 - **Working on:** phase 0. Local setup is ready, the API is agreed, errors have one format,
-  and guests can start. Next: web access and logs (0.14 and 0.15)
+  guests can start, and the web app can call us. Next: the fake Sarvam and logs (0.8 and 0.15)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It takes up to
   30 seconds, and needs a reader's token. It works with the real Sarvam on a computer-made
   Hindi M4A clip and on QuickTime recordings from a Mac. Recordings from a phone and from
@@ -44,6 +44,9 @@
   is shown only once, so save it straight away. We cannot show it again.
 - `POST /v1/transcripts` turns a recording of up to 30 seconds into `text` and `language`. Send
   it as a form file called `audio`, with the token. It calls the real Sarvam, so use it sparingly.
+- The web app can call us from `http://localhost:8081`, with the token. The live address goes
+  into `WEB_ORIGINS` once we know it. If the backend crashes, a browser only sees a failed
+  request until `server_error` is agreed.
 - One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
   In the client it is the `ErrorResponse` type. A crash in the backend does not use it yet:
   that waits for the `server_error` code.
@@ -173,7 +176,8 @@ The tasks are 0.8, 1.6, 1.11, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
       `/v1` endpoint works without a token
 - [ ] 0.13 One error format for everything, including FastAPI's own errors. Works for all of
       them except a crash in the backend, which waits for the `server_error` code
-- [ ] 0.14 Allow the web app's address (CORS), including the `Authorization` header
+- [x] 0.14 Allow the web app's address (CORS), including the `Authorization` header. The
+      addresses come from `WEB_ORIGINS`
 - [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys. Database errors
       count too: by default they repeat what we tried to save
 - [x] 0.16 `make api-client`, which generates `packages/api-client` from the API
@@ -421,6 +425,7 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** The web app can call the backend from a browser. Only listed addresses can.
 - **Dec 26:** Sarvam credits are limited, so we plan for few calls. A recording is no longer sent
   again when Sarvam is slow to answer. Both leads agreed, and the API contract says so.
 - **Dec 26:** First Sarvam code: a recording goes to Saaras and comes back as text. We use its

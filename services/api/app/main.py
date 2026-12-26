@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import health, readers, transcripts
 from app.clients.sarvam import Sarvam
@@ -30,6 +31,13 @@ app = FastAPI(
     responses={"default": {"model": ErrorResponse, "description": "Error"}},
 )
 add_error_handlers(app)
+# Browsers block a web app from calling another address unless that address allows it
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=load_settings().allowed_origins,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 app.include_router(health.router)
 app.include_router(readers.router)
 app.include_router(transcripts.router)
