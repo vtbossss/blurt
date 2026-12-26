@@ -195,16 +195,20 @@ as correct text, including one over 30 seconds.
 
 This is the riskiest part, so it comes before anything that depends on it.
 
-- [ ] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
-- [ ] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors, for tests
-- [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works
+- [x] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
+- [ ] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors, for tests.
+      The transcript tests have their own small fake until then
+- [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works.
+      Done: a computer-made M4A, and QuickTime recordings from a Mac. Left: WebM from Chrome
 - [ ] 1.4 Turn any recording into one standard format with `ffmpeg`
 - [ ] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
       the text in the right order
 - [ ] 1.6 Refuse recordings over 3 minutes, and very large files, before using credits. Measure
-      the length ourselves, before sending anything
-- [ ] 1.7 Find the language automatically. Handle silence with `no_speech`
-- [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
+      the length ourselves, before sending anything. Done: files over 10 MB are refused.
+      Left: measuring the length
+- [x] 1.7 Find the language automatically. Handle silence with `no_speech`
+- [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`. Done:
+      transcripts, up to 30 seconds. Left: both `/v1/me` endpoints
 - [ ] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
       needs this to test
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
