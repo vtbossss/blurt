@@ -22,7 +22,8 @@ api/
 - Read settings from environment variables, in `core` only.
 - Tests and laptops use a fake Sarvam with ready-made answers, so they are free and work
   offline. Only `make api-real` and the live server call the real one.
-- Do not log recordings, transcripts or keys.
+- Do not log recordings, transcripts, takeaways, tokens or keys. `core/logs.py` leaves out
+  error messages and searches, because they can hold these.
 - Find the database only through `DATABASE_URL`, and use it only in `repositories`.
 - Do not store recordings in the database.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
