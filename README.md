@@ -1,74 +1,127 @@
-# Blurt
+<p align="center">
+  <img src="docs/images/banner.svg" alt="Blurt. Read in one language. Journal in your own." width="100%">
+</p>
 
-**Read in one language. Journal in your own.**
+<p align="center">
+  A voice reading journal for any kind of book: paper, digital or audio.<br>
+  Say what stuck after you read. Next time, hear a 30-second recap made from your own words.
+</p>
 
-A voice reading journal for any book reader: physical, digital or audio. After
-reading, you say what stuck, in the language you think in. Next time you open
-the app, it plays a 30-second recap made from your own words.
+<p align="center">
+  <a href="https://github.com/vtbossss/blurt/actions/workflows/checks.yml"><img src="https://github.com/vtbossss/blurt/actions/workflows/checks.yml/badge.svg?branch=main" alt="Checks on main"></a>
+</p>
 
-Built for the Sarvam AI Year-End Hackathon.
+> **We are building this now** for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026.
+> The setup and a small backend base work today. The app does not exist yet. See
+> [what works today](#what-works-today).
 
-> **Status:** project structure only. There is no app code yet.
+## Why
+
+- **Books fade.** You finish a chapter, and a week later the ideas are gone.
+- **Reading happens in gaps.** After days away, it is hard to remember where you were.
+- **Journaling is a chore.** Typing notes is slow, and recording yourself feels like a
+  performance.
+- **You may read in English and think in Hindi, Tamil or Bengali.** Your notes should not
+  have to be in the book's language.
 
 ## How it works
 
-1. **Hear your recap** from last time.
-2. **Start reading.** The phone goes face down and the screen stays quiet.
-3. **Finish.** Pick the phone up when you are done reading.
-4. **Say what stuck**, in your own language.
-5. **It is saved to your journal** as short notes, ready for the next recap.
+<table>
+  <tr>
+    <td width="88"><img src="docs/images/step-hear.svg" width="64" alt=""></td>
+    <td><b>Hear your recap.</b><br>Open the app and it plays "Previously in your book", from what you said last time.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/step-read.svg" width="64" alt=""></td>
+    <td><b>Read.</b><br>Tap Start reading and put the phone face down. The screen goes dark and quiet, with no timer.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/step-talk.svg" width="64" alt=""></td>
+    <td><b>Say what stuck.</b><br>Just talk, in the language you think in. One takeaway or many.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/step-keep.svg" width="64" alt=""></td>
+    <td><b>It is kept for you.</b><br>Your takeaways go into your journal, ready for the next recap. You can fix or delete them.</td>
+  </tr>
+</table>
 
-## Tech stack
+### For example
 
-| Part | Choice |
+You are reading an English thriller, and you talk about it in Hinglish.
+
+| You say | "Mujhe uske bhai pe bharosa nahi hai. Woh kuch chhupa raha hai." |
 |---|---|
-| App for Android, iOS and web | TypeScript, Expo (React Native) |
-| Backend | Python, FastAPI |
-| Database | Postgres in Docker |
-| Speech to text | Sarvam Saaras |
-| Notes and recap writing | Sarvam 105B |
-| Recap voice | Sarvam text to speech |
+| **Blurt keeps** | Uska bhai kuch chhupa raha hai |
+| **Next time, you hear** | "Pichli baar, aapko uske bhai pe bharosa nahi tha. Aapko laga woh kuch chhupa raha hai…" |
 
-## Repo structure
+The recap follows your language and tone. It is made only from what you said, so
+it has nothing to spoil. You can also ask for the whole book so far.
 
-One repo, three modules. Each has its own README.
+## Speak in your language
 
-```text
-blurt/
-├── apps/
-│   └── client/          Expo app: screens, recording, playback
-├── services/
-│   └── api/             FastAPI backend: all Sarvam calls and storage
-├── packages/
-│   └── api-client/      TypeScript types and calls generated from the API
-├── docs/                Guides, plans, architecture, API contract and decisions
-├── scripts/             Used by the `make` commands
-├── compose.yaml         Runs the backend and database in Docker
-├── Makefile             Every command you need
-└── .github/             Checks and pull request template
-```
+**English** · **हिन्दी** Hindi · **বাংলা** Bengali · **ગુજરાતી** Gujarati · **ಕನ್ನಡ** Kannada ·
+**മലയാളം** Malayalam · **मराठी** Marathi · **ଓଡ଼ିଆ** Odia · **ਪੰਜਾਬੀ** Punjabi · **தமிழ்** Tamil ·
+**తెలుగు** Telugu
 
-The app never calls Sarvam directly. It talks only to our backend, which keeps
-the API key off people's devices. See [the architecture](docs/architecture.md).
+These are the languages we are building for. Mixing them with English is fine too.
 
-Building with Sarvam? Start with the [Sarvam docs guide](docs/sarvam/README.md).
+## What Sarvam AI does
 
-## Setup
+<p align="center">
+  <img src="docs/images/sarvam-flow.svg" alt="After you read: your voice goes to Saaras, which turns speech into text. Sarvam 105B finds your takeaways and they go into your journal. Next time: Sarvam 105B writes a short recap from your journal, and Bulbul speaks it in your language." width="100%">
+</p>
+
+The app never calls Sarvam directly. It talks to our backend, which keeps the API key off
+people's devices.
+
+## What works today
+
+| Stage | What is in it |
+|---|---|
+| **Works now** | Local setup in three commands, a backend base with a health check, and automatic checks on GitHub |
+| **Building for the hackathon** | Speaking, books and journal, the recap, quiet reading, and a first-time story, on Android and the web |
+| **Next** | A card to share a line you loved, typing instead of speaking, checking a photo of a chapter summary, and PDFs |
+| **Later** | Ideas linked across your books, reading circles with friends, a wider community, and iPhone |
+
+The full order is in [the plans](docs/plans/README.md).
+
+**Your words stay yours.** There is no login in the first version: each phone or browser
+gets its own private journal. Recordings go to Sarvam to be turned into text, and we will not
+keep them ourselves.
+
+## Run it
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and
+[Node](https://nodejs.org).
 
 ```bash
+git clone https://github.com/vtbossss/blurt.git
+cd blurt
 make doctor   # checks your laptop has what it needs
 make setup    # installs everything
 make dev      # starts it
 ```
 
-New here? Follow [Getting started](docs/getting-started.md), or let
-[your AI do it](docs/ask-your-ai.md). `make help` lists every command.
+New here? [Getting started](docs/getting-started.md) explains every step, or
+[your AI can do it for you](docs/ask-your-ai.md). `make help` lists every command.
 
-The Sarvam API key belongs only in `services/api/.env`. `make config` puts it there.
+The Sarvam API key is optional for now, and belongs only in `services/api/.env`.
+`make config` puts it there.
 
-## Working together
+## What is inside
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change. In short: one
-person leads the app, one leads the backend, and the
-[API contract](docs/api-contract.md) is agreed before either side builds on it. What we build,
-and in what order, is in [the two plans](docs/plans/README.md).
+| Folder | What it is | Built with |
+|---|---|---|
+| [`apps/client`](apps/client/README.md) | The app for Android and the web | TypeScript, Expo |
+| [`services/api`](services/api/README.md) | The backend: Sarvam calls and storage | Python, FastAPI, Postgres |
+| [`packages/api-client`](packages/api-client/README.md) | Typed calls to the backend, generated from it | TypeScript |
+| [`docs`](docs) | [Architecture](docs/architecture.md), [API contract](docs/api-contract.md), [plans](docs/plans/README.md), [decisions](docs/decisions) and [Sarvam guide](docs/sarvam/README.md) | |
+
+## Who is building it
+
+| Who | Builds |
+|---|---|
+| [@vtbossss](https://github.com/vtbossss) | Backend |
+| [@hanzalahwaheed](https://github.com/hanzalahwaheed) | App and design |
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change.
