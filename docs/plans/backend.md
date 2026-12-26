@@ -20,6 +20,12 @@
 - [ ] Test recordings made by the app: one from Android and one from Chrome, about 10
       seconds and about 90 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
+- [ ] Lint, types and a `make` command for everything on the app side, in
+      `apps/client/Makefile`. Please add this to the frontend plan. Suggested commands:
+      `app-setup`, `app-dev`, `app-web`, `app-android`, `app-check`, `app-lint`, `app-fix`,
+      `app-test`, `app-build-web` and `app-build-android`. The root commands `make setup`,
+      `make dev`, `make check`, `make fix` and `make test` will call the matching `app-`
+      ones. Suggested tools: ESLint with the Expo rules, Prettier, and strict TypeScript.
 
 ## Ready for the other side
 
@@ -37,6 +43,34 @@ App  ->  Caddy (HTTPS)  ->  FastAPI  ->  Postgres
 - Sarvam pages and limits: [Sarvam docs guide](../sarvam/README.md). Open the live page
   before writing each call.
 - Server: [decision 2](../decisions/0002-postgres-in-docker.md)
+
+## Commands
+
+All in `services/api/Makefile`, and available from the root. The shared rules are in
+[README.md](README.md#commands-one-make-command-for-everything).
+
+| Command | What it does | Phase |
+|---|---|---|
+| `make api-setup` | Install the backend, and create its `.env` if there is none | 0 |
+| `make api-dev` | Start the database and the backend, and reload on every change | 0 |
+| `make api-check` | Style, types and tests, the same as GitHub | 0 |
+| `make api-lint` | Style and types only | 0 |
+| `make api-fix` | Fix style automatically | 0 |
+| `make api-test` | Tests, with a fake Sarvam, so free and offline | 0 |
+| `make db-up`, `make db-down` | Start or stop Postgres. Data stays | 0 |
+| `make db-migrate` | Bring the database up to date | 0 |
+| `make db-migration name=...` | Create a new migration | 0 |
+| `make db-reset` | Delete local data and start clean. Asks first, and never runs on the server | 0 |
+| `make api-client` | Generate `packages/api-client` from the API | 0 |
+| `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
+| `make api-samples` | Run the sample transcripts through the real prompts. Uses credits | 2 |
+| `make deploy` | Put the current `main` on the server | 1 |
+| `make rollback` | Go back to the last version | 5 |
+| `make backup`, `make restore file=...` | Back up or restore the live database. Restore asks first | 5 |
+| `make server-logs`, `make server-status` | See how the server is doing | 1 |
+
+**Lint and types:** Ruff for style and formatting, and mypy for types. Both must pass with
+no warnings before a pull request is merged.
 
 ## API proposal
 
@@ -151,7 +185,7 @@ A proposal until both leads agree. Then it moves into the
 **Done when:** the app can reach the backend and get a reader, on both laptops.
 
 - [ ] 0.1 Agree on the API above with the frontend lead, and move it into the contract
-- [ ] 0.2 FastAPI project with one command to start it, one to test, one to check style
+- [ ] 0.2 FastAPI project, with Ruff and mypy set up from the first file
 - [ ] 0.3 Settings from environment variables, with a clear error if one is missing
 - [ ] 0.4 Postgres in Docker Compose for laptops, with migrations from the first table
 - [ ] 0.5 `GET /health`, which also checks the database
@@ -159,9 +193,12 @@ A proposal until both leads agree. Then it moves into the
 - [ ] 0.7 One error format for everything, including FastAPI's own errors
 - [ ] 0.8 Allow the web app's address (CORS), including the `Authorization` header
 - [ ] 0.9 Logs without recordings, transcripts, takeaways, tokens or keys
-- [ ] 0.10 Command that generates `packages/api-client` from the API
-- [ ] 0.11 GitHub check that runs the tests and style check on every pull request
-- [ ] 0.12 Setup steps in `services/api/README.md`
+- [ ] 0.10 `make api-client`, which generates `packages/api-client` from the API
+- [ ] 0.11 Root `Makefile` with the everyday commands, and `services/api/Makefile` with every
+      phase 0 command above
+- [ ] 0.12 GitHub check that runs `make api-check` on every pull request
+- [ ] 0.13 Setup steps in `services/api/README.md`, using only `make` commands
+- [ ] 0.14 Test it: a fresh copy of the repo works with `make setup` and `make dev`
 
 # Phase 1: Speak
 
@@ -179,7 +216,8 @@ This is the riskiest part, so it comes before anything that depends on it.
 - [ ] 1.6 Refuse recordings over 3 minutes, and very large files, before using credits
 - [ ] 1.7 Find the language automatically. Handle silence with `no_speech`
 - [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
-- [ ] 1.9 Put the backend online: VM, Caddy, domain and HTTPS. A phone needs this to test
+- [ ] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
+      needs this to test
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
       and write it in the log
 
@@ -261,7 +299,7 @@ Zen mode itself needs nothing from the backend.
       themselves
 - [ ] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
 - [ ] 5.3 Daily backup copied off the server, and one test restore
-- [ ] 5.4 Deploy with one command, and a way back to the last version
+- [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real
 - [ ] 5.5 An uptime check that alerts us
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
 - [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs
@@ -380,4 +418,5 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** Added lint, types and a `make` command for everything.
 - **Dec 26:** First version, from the whiteboard.

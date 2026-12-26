@@ -19,7 +19,10 @@
 - **Before you start:** pull the latest `main` and read `docs/plans/README.md` and both plans.
 - **Never edit the other side's plan,** even to fix a typo. Put what you need under
   "Need from the other side" in your own plan.
-- **Before you open a pull request:** update your own plan in the same pull request.
+- **Before you open a pull request:** update your own plan in the same pull request,
+  and run `make check` once it exists.
+- **Use `make` commands.** If you need to run something more than once and it has no
+  command, add one in the same pull request. Run `make help` to see them all.
 
 ## Sarvam AI
 

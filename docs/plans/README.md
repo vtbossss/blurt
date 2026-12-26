@@ -27,6 +27,42 @@ Dec 26, 2026.
 7. **The API belongs to both.** Agree on changes in
    [the API contract](../api-contract.md) before building them.
 8. **Merge small pieces often.** The other agent only sees what is on `main`.
+9. **Run `make check` before every pull request,** once it exists. Do not open one while it
+   fails.
+
+## Commands: one `make` command for everything
+
+Nobody should have to remember or look up a long command. If a person or an agent needs to
+run something more than once, it gets a `make` command.
+
+- **The root `Makefile` is shared and small.** It has the everyday commands and passes the
+  work on to each side.
+- **Each side owns its own Makefile:** `apps/client/Makefile` and `services/api/Makefile`.
+- **A new laptop needs two commands:** `make setup`, then `make dev`.
+- **`make check` is what GitHub runs too.** If it passes on your laptop, it should pass there.
+- **`make help` lists every command** with one line on what it does.
+- Commands that delete data ask first.
+- Commands never print keys.
+
+| Everyday command | What it does |
+|---|---|
+| `make help` | List every command |
+| `make doctor` | Check the needed tools are installed, and say how to get what is missing |
+| `make setup` | Install everything, and create `.env` files from the examples without replacing yours |
+| `make dev` | Start the database, the backend and the web app |
+| `make check` | Style, types and tests for both sides |
+| `make fix` | Fix style problems that can be fixed automatically |
+| `make test` | Tests only |
+
+Each side also has its own commands, such as `make api-dev`, `make db-up`
+or `make app-android`. They are listed in each plan.
+
+**When you add something people need to run,** add its `make` command in the same pull
+request, with a line for `make help`. READMEs and plans should show the `make` command, not
+the long one behind it.
+
+`make` comes with Linux and with Apple's developer tools. On Windows, use WSL. Keep the
+Makefiles working with GNU Make 3.81, the old version that Macs have.
 
 ## Phases
 
