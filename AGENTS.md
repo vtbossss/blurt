@@ -23,6 +23,10 @@
   and run `make check` once it exists.
 - **Use `make` commands.** If you need to run something more than once and it has no
   command, add one in the same pull request. Run `make help` to see them all.
+- **Setting up for someone?** Follow `docs/getting-started.md` once it exists: `make doctor`,
+  `make setup`, `make dev`. Explain each step in plain words.
+- **Never ask for, read or print keys or `.env` files.** People type keys themselves into
+  `make config`.
 
 ## Sarvam AI
 

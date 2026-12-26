@@ -26,6 +26,8 @@
       `app-test`, `app-build-web` and `app-build-android`. The root commands `make setup`,
       `make dev`, `make check`, `make fix` and `make test` will call the matching `app-`
       ones. Suggested tools: ESLint with the Expo rules, Prettier, and strict TypeScript.
+- [ ] The app steps in `docs/getting-started.md`: Node, the web app, and running on an
+      Android phone. The app keeps running outside Docker.
 
 ## Ready for the other side
 
@@ -46,12 +48,13 @@ App  ->  Caddy (HTTPS)  ->  FastAPI  ->  Postgres
 
 ## Commands
 
-All in `services/api/Makefile`, and available from the root. The shared rules are in
-[README.md](README.md#commands-one-make-command-for-everything).
+All in `services/api/Makefile`, and available from the root. They run inside Docker, so
+nobody needs Python or Postgres on their laptop. The shared rules are in
+[README.md](README.md#easy-setup-docker-make-and-one-config-step).
 
 | Command | What it does | Phase |
 |---|---|---|
-| `make api-setup` | Install the backend, and create its `.env` if there is none | 0 |
+| `make api-setup` | Build the backend image and prepare the database | 0 |
 | `make api-dev` | Start the database and the backend, and reload on every change | 0 |
 | `make api-check` | Style, types and tests, the same as GitHub | 0 |
 | `make api-lint` | Style and types only | 0 |
@@ -60,7 +63,7 @@ All in `services/api/Makefile`, and available from the root. The shared rules ar
 | `make db-up`, `make db-down` | Start or stop Postgres. Data stays | 0 |
 | `make db-migrate` | Bring the database up to date | 0 |
 | `make db-migration name=...` | Create a new migration | 0 |
-| `make db-reset` | Delete local data and start clean. Asks first, and never runs on the server | 0 |
+| `make db-shell` | Look inside the local database | 0 |
 | `make api-client` | Generate `packages/api-client` from the API | 0 |
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
 | `make api-samples` | Run the sample transcripts through the real prompts. Uses credits | 2 |
@@ -182,23 +185,42 @@ A proposal until both leads agree. Then it moves into the
 
 # Phase 0: Set up
 
-**Done when:** the app can reach the backend and get a reader, on both laptops.
+**Done when:** the app can reach the backend and get a reader, on both laptops, after only
+`make doctor`, `make setup` and `make dev`.
+
+**Local setup**
 
 - [ ] 0.1 Agree on the API above with the frontend lead, and move it into the contract
 - [ ] 0.2 FastAPI project, with Ruff and mypy set up from the first file
-- [ ] 0.3 Settings from environment variables, with a clear error if one is missing
-- [ ] 0.4 Postgres in Docker Compose for laptops, with migrations from the first table
-- [ ] 0.5 `GET /health`, which also checks the database
-- [ ] 0.6 `POST /v1/readers`. Save only a hash of the token
-- [ ] 0.7 One error format for everything, including FastAPI's own errors
-- [ ] 0.8 Allow the web app's address (CORS), including the `Authorization` header
-- [ ] 0.9 Logs without recordings, transcripts, takeaways, tokens or keys
-- [ ] 0.10 `make api-client`, which generates `packages/api-client` from the API
-- [ ] 0.11 Root `Makefile` with the everyday commands, and `services/api/Makefile` with every
-      phase 0 command above
-- [ ] 0.12 GitHub check that runs `make api-check` on every pull request
-- [ ] 0.13 Setup steps in `services/api/README.md`, using only `make` commands
-- [ ] 0.14 Test it: a fresh copy of the repo works with `make setup` and `make dev`
+- [ ] 0.3 `Dockerfile` for the backend, used on laptops, on GitHub and on the server
+- [ ] 0.4 `compose.yaml` for laptops: Postgres and the backend. Code changes reload by
+      themselves, data survives a restart, and the backend waits until Postgres is ready
+- [ ] 0.5 Root `Makefile`, and `services/api/Makefile` with every phase 0 command above
+- [ ] 0.6 `make config` and `make config-check`, as described in the
+      [shared setup rules](README.md#easy-setup-docker-make-and-one-config-step)
+- [ ] 0.7 `make doctor`: Docker running, `make`, Node, free ports, and enough disk space
+- [ ] 0.8 Fake Sarvam with ready-made answers in a few languages, used when there is no key
+
+**Backend base**
+
+- [ ] 0.9 Settings from environment variables, with a clear error if one is missing
+- [ ] 0.10 Database migrations, from the first table
+- [ ] 0.11 `GET /health`, which also checks the database
+- [ ] 0.12 `POST /v1/readers`. Save only a hash of the token
+- [ ] 0.13 One error format for everything, including FastAPI's own errors
+- [ ] 0.14 Allow the web app's address (CORS), including the `Authorization` header
+- [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys
+- [ ] 0.16 `make api-client`, which generates `packages/api-client` from the API
+
+**Checks and guides**
+
+- [ ] 0.17 GitHub Actions workflow with the backend, API client and setup checks. The app
+      check joins when the app side has `make app-check`
+- [ ] 0.18 `docs/getting-started.md`, `docs/troubleshooting.md`, `docs/ask-your-ai.md` and
+      `docs/words.md`. The frontend side adds the app steps
+- [ ] 0.19 Setup steps in `services/api/README.md`, using only `make` commands
+- [ ] 0.20 Test it: the frontend lead sets up a fresh copy using only the guide. Fix
+      whatever stops them
 
 # Phase 1: Speak
 
@@ -208,7 +230,7 @@ as correct text, including one over 30 seconds.
 This is the riskiest part, so it comes before anything that depends on it.
 
 - [ ] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
-- [ ] 1.2 Fake Sarvam client for tests, so they are free and work offline
+- [ ] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors, for tests
 - [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works
 - [ ] 1.4 Turn any recording into one standard format with `ffmpeg`
 - [ ] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
@@ -418,5 +440,6 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
-- **Dec 26:** Added lint, types and a `make` command for everything.
+- **Dec 26:** Added Docker Compose for local setup, `make config`, GitHub checks, beginner
+  guides, lint, types and a `make` command for everything.
 - **Dec 26:** First version, from the whiteboard.
