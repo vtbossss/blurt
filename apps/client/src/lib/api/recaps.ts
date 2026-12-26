@@ -32,7 +32,8 @@ export async function createRecap(
     if (kept.length > 0 && words > WORDS_PER_SECOND * LONGEST_SECONDS) break;
     kept.push(takeaway);
   }
-  const text = kept.join(' ');
+  // People can edit takeaways, so the last mark may be missing
+  const text = kept.map((line) => (/[.!?।]$/.test(line) ? line : `${line}.`)).join(' ');
   return {
     id: `${newest.id}-${scope}`,
     book_id: bookId,

@@ -52,7 +52,7 @@ export default function TabsLayout() {
           {menuTab('you')}
         </TabList>
       )}
-      <TabSlot />
+      <TabSlot style={styles.slot} />
     </Tabs>
   );
 }
@@ -71,6 +71,8 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   gap: { flex: 1 },
+  // Without this, a wide screen pushes itself past the edge of the window
+  slot: { flexShrink: 1, minWidth: 0 },
   bar: {
     // Above the screen, so the mic can rise out of the bar
     zIndex: 1,

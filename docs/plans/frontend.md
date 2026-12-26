@@ -52,7 +52,8 @@ The frontend lead still has to confirm these.
   work on a phone.
 - **Phone menu:** Home, Journal, the mic in the middle, Circle, You.
 - **Font:** Fredoka. It has no Indian letters, so each Indian script uses its Baloo font.
-- **Colours:** Fever Silk, and easy to change by theme. The gradient always means voice.
+- **Colours:** Fever Silk, with Blue Dream as one of the extra themes. The gradient always
+  means voice.
 - **Buttons are flat.** No shadow or edge under them.
 
 ## How it should feel

@@ -69,6 +69,19 @@ export const themes = {
     onAccent: '#FFFFFF',
     tint: '#FFEBCB',
   },
+  dream: {
+    name: 'Blue Dream',
+    dark: false,
+    silk: ['#B8DDFB', '#678FF2', '#8C5B8F', '#1A57DF', '#0F1F4B'],
+    background: '#F3F8FF',
+    card: '#FFFFFF',
+    ink: '#0F1F4B',
+    muted: '#4E5F8C',
+    line: '#D5E4F8',
+    accent: '#1A57DF',
+    onAccent: '#FFFFFF',
+    tint: '#DDEBFC',
+  },
 } as const satisfies Record<string, Theme>;
 
 export type ThemeId = keyof typeof themes;
