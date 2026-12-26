@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Blurt",
+    "slug": "blurt",
+    "version": "0.1.0",
+    "scheme": "blurt",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android", "ios", "web"],
+    "ios": {
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Blurt",
+      "themeColor": "#AC2161",
+      "backgroundColor": "#FFF5F6"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFF5F6"
+        }
+      ],
+      "expo-status-bar",
+      "expo-secure-store"
+    ]
+  }
+}
