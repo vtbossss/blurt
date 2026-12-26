@@ -14,7 +14,7 @@ TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 
 .PHONY: api-setup api-dev api-real api-fake api-check api-lint api-fix api-test api-add api-lock api-build api-client \
-	db-up db-down db-migrate db-migration db-shell
+	dashboard db-up db-down db-migrate db-migration db-shell
 
 ##@ Backend
 api-setup: ## Build the backend image and prepare the database
@@ -49,6 +49,21 @@ api-fake: ## See what happens when Sarvam fails: make api-fake answer=busy
 		silence|busy|slow|unreachable|no_credits) FAKE_SARVAM=$(answer) $(MAKE) api-dev;; \
 		*) echo "Say how: make api-fake answer=silence, busy, slow, unreachable or no_credits"; exit 1;; \
 	esac
+
+# In the root Makefile's list, so it needs no "##" here
+dashboard:
+	@cd $(ROOT) && scripts/config.sh dashboard
+	@$(QUIET) build api
+	@$(MAKE) db-migrate
+	@$(QUIET) --profile dashboard up --detach --wait dashboard || \
+		{ $(QUIET) --profile dashboard logs --tail 30 dashboard-login dashboard; exit 1; }
+	@address=http://$$($(QUIET) --profile dashboard port dashboard 3000 | sed 's/127\.0\.0\.1/localhost/'); \
+		echo; \
+		echo "The dashboard is running. Only this laptop can open it:"; \
+		echo "  Your own numbers   $$address/d/blurt?kiosk"; \
+		echo "  Made-up numbers    $$address/d/blurt?kiosk&var-source=sample"; \
+		echo "Stop it: make stop"; \
+		{ open "$$address/d/blurt?kiosk" || xdg-open "$$address/d/blurt?kiosk"; } > /dev/null 2>&1 || true
 
 api-check: api-lint api-test ## Backend style, types and tests
 

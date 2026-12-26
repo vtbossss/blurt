@@ -33,7 +33,7 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
 
 [tool.mypy]
 strict = true
-files = ["app", "tests", "migrations/env.py"]
+files = ["app", "scripts", "tests", "migrations/env.py"]
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]

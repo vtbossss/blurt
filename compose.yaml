@@ -52,6 +52,65 @@ services:
       timeout: 5s
       retries: 20
 
+  # Our private dashboard: `make dashboard`. First give it a login that can only read the
+  # usage rows, and make a separate database with made-up numbers
+  dashboard-login:
+    <<: *api
+    profiles: [dashboard]
+    command: [sh, -c, "python -m app.dashboard_login && python -m scripts.sample_usage"]
+    environment:
+      DATABASE_URL: postgresql://blurt:${POSTGRES_PASSWORD}@postgres:5432/blurt
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dashboard:
+    image: grafana/grafana:13.4.1
+    profiles: [dashboard]
+    environment:
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+      # Only this laptop can open it, so there is no sign in. Everyone can look, nobody can edit
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      # Nothing leaves this laptop
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
+      GF_USERS_HOME_PAGE: /d/blurt?kiosk
+      GF_TIME_PICKER_QUICK_RANGES: >-
+        [{"from":"now/d","to":"now/d","display":"Today"},
+        {"from":"now-6d/d","to":"now/d","display":"Last 7 days"},
+        {"from":"now-13d/d","to":"now/d","display":"Last 14 days"},
+        {"from":"now-29d/d","to":"now/d","display":"Last 30 days"}]
+      # The chart colours are checked against the dark background
+      GF_USERS_DEFAULT_THEME: dark
+      GF_DATE_FORMATS_FULL_DATE: "D MMM YYYY, HH:mm"
+      GF_DATE_FORMATS_INTERVAL_DAY: "D MMM"
+      GF_LOG_LEVEL: warn
+    volumes:
+      - ./services/api/dashboard/datasource.yaml:/etc/grafana/provisioning/datasources/blurt.yaml:ro
+      - ./services/api/dashboard/sample-datasource.yaml:/etc/grafana/provisioning/datasources/sample.yaml:ro
+      - ./services/api/dashboard/provider.yaml:/etc/grafana/provisioning/dashboards/blurt.yaml:ro
+      - ./services/api/dashboard/blurt.json:/etc/grafana/blurt/blurt.json:ro
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-3000}:3000"
+    depends_on:
+      dashboard-login:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
   # Lint, types and tests. It never sees your Sarvam key or your local data.
   check:
     <<: *api

@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     fake_sarvam: FakeAnswer = "speech"
     # Web addresses that may call us from a browser, with commas between. None by default
     web_origins: str = ""
+    # For the dashboard's own database login. The backend itself never uses it
+    dashboard_password: SecretStr = SecretStr("")
     # Agreed in docs/api-contract.md. The app stops recording at the same time
     max_recording_seconds: int = Field(default=180, gt=0)
 

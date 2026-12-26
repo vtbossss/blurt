@@ -1,0 +1,16 @@
+# Made-up numbers, on laptops only. They live in their own database.
+apiVersion: 1
+datasources:
+  - name: Made-up numbers
+    uid: sample
+    type: grafana-postgresql-datasource
+    url: postgres:5432
+    user: dashboard
+    editable: false
+    jsonData:
+      database: blurt_sample
+      sslmode: disable
+      postgresVersion: 1700
+      maxOpenConns: 4
+    secureJsonData:
+      password: $DASHBOARD_PASSWORD
