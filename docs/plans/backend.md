@@ -26,9 +26,10 @@
 - [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
 - [ ] A yes to 1 minute for each recording, instead of 3. People can record as many times as
       they like in one reading session. The [API contract](../api-contract.md) and the talk
-      screen (1.5 in the frontend plan) still say 3, and change after the yes.
-- [ ] How long a gap starts a new reading session? The app groups entries by time, and the
-      recap has to group them the same way.
+      screen (1.5 in the frontend plan) still say 3, and change after the yes. Switch the app
+      and the backend together, so nobody speaks for 2 minutes and is then refused.
+- [ ] A yes to this: a new reading session starts by itself when the last entry for that book
+      is more than 3 hours old. No button. The app and the recap group entries the same way.
 - [ ] Test recordings made by the app, from Android and from Chrome: one of about 10 seconds
       and one of about 50 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
@@ -216,8 +217,8 @@ This is the riskiest part, so it comes before anything that depends on it.
 - [ ] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
       the text in the right order
 - [ ] 1.6 Refuse recordings over 1 minute, and very large files, before using credits. Measure
-      the length ourselves, before sending anything. Keep the limit in one place, so it is easy
-      to raise. Done: files over 10 MB are refused. Left: measuring the length, after the
+      the length ourselves, before sending anything. Make the limit a setting, so it is easy
+      to change. Done: files over 10 MB are refused. Left: measuring the length, after the
       frontend lead agrees to 1 minute
 - [x] 1.7 Find the language automatically. Handle silence with `no_speech`
 - [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`. Done:
@@ -271,7 +272,8 @@ says nothing the reader did not say.
 - [ ] 3.1 Recap prompt for Sarvam 105B
   - Starts like "Previously in your book", in the reader's language
   - Mostly the last reading session, with one line about earlier ones. A session is all the
-    entries close together in time, so several short recordings count as one
+    entries for a book with no gap of more than 3 hours between them, so several short
+    recordings count as one. Make the gap a setting
   - Matches the reader's tone and the mood: a thrilling chapter gets a thrilling recap
   - Uses only their journal. No outside facts, no spoilers
 - [ ] 3.2 Write Indian words in native script for speaking, and a second version to show
@@ -433,6 +435,9 @@ Newest first.
 - **Dec 26:** Many short recordings instead of one long one: up to 1 minute each, saved straight
   away. This costs only a little more, because Sarvam charges for speech by the second. The
   frontend lead still has to agree to the 1 minute.
+- **Dec 26:** Reading sessions start by themselves after a gap of 3 hours, with no button to
+  remember. An hour is too short: people read quietly for longer than that. A button can come
+  later, because we save the time of every entry. The frontend lead still has to agree.
 - **Dec 26:** The recap is made once, when someone next opens the book, then saved and replayed.
   Speaking it is the most expensive step.
 - **Dec 26:** Logs show which error happened and where, but never its message.
