@@ -12,9 +12,9 @@
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
-- **Working on:** phase 1. Recordings up to 3 minutes work with the fake Sarvam. Next:
-  record requests and what each Sarvam call used (1.11, 1.12), and let the fake Sarvam
-  fail (1.2). Then our private dashboard (1.13)
+- **Working on:** phase 1. Recordings up to 3 minutes work with the fake Sarvam, which can
+  also fail on purpose. Each request and Sarvam call leaves a row of numbers. Next: our
+  private dashboard (1.13)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
   QuickTime recordings from a Mac. That was before we converted and split recordings, so
@@ -54,6 +54,8 @@
 - `POST /v1/transcripts` turns a recording of up to 3 minutes into `text` and `language`. Send
   it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
   five languages, so it is free. `make api-real` uses the real Sarvam.
+- `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
+  `silence`, `busy`, `unreachable` and `no_credits`. `make dev` goes back to normal.
 - The web app can call us from `http://localhost:8081`, with the token. The live address goes
   into `WEB_ORIGINS` once we know it.
 - One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
@@ -91,6 +93,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-lint` | Style and types only | 0 |
 | `make api-fix` | Fix style automatically | 0 |
 | `make api-real` | Start the backend with the real Sarvam. Uses credits | 0 |
+| `make api-fake answer=...` | Make the fake Sarvam fail: silence, busy, slow, unreachable or no_credits | 1 |
 | `make api-test` | Tests, with a fake Sarvam, so free and offline | 0 |
 | `make db-up`, `make db-down` | Start or stop Postgres. Data stays | 0 |
 | `make db-migrate` | Bring the database up to date | 0 |
@@ -243,8 +246,8 @@ as correct text, including one over 30 seconds.
 This is the riskiest part, so it comes before anything that depends on it.
 
 - [x] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
-- [ ] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors, for tests.
-      It gives transcripts now. Errors are still only in the transcript tests
+- [x] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors. `make api-fake`
+      makes it fail on purpose
 - [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works.
       Done: a computer-made M4A, and QuickTime recordings from a Mac. Left: WebM from Chrome
 - [x] 1.4 Turn any recording into one standard format with `ffmpeg`: 16 kHz, one channel, WAV.
@@ -262,11 +265,13 @@ This is the riskiest part, so it comes before anything that depends on it.
       needs this to test
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
       and write it in the log
-- [ ] 1.11 Record each Sarvam call: how much it used (seconds, characters or tokens), how long
+- [x] 1.11 Record each Sarvam call: how much it used (seconds, characters or tokens), how long
       it took and whether it worked. Never the content. Mark calls to the fake, so they never
-      count as spending
-- [ ] 1.12 Record each request: the endpoint, the status, the error code and how long it took.
-      Delete these rows and the ones from 1.11 after 30 days
+      count as spending. A second try is its own row, and so is a call we stopped waiting for,
+      because Sarvam may charge for it
+- [x] 1.12 Record each request: the endpoint, the status, the error code and how long it took.
+      Delete these rows and the ones from 1.11 after 30 days. `/health` and addresses that do
+      not exist leave no rows
 - [ ] 1.13 `make dashboard`: Grafana on a laptop first, with its own database login that can only
       read those two tables. A test fails if that login can open anything else. After 1.9, the
       same dashboard on the server, reached only through a server login
@@ -362,8 +367,8 @@ is slow.
 - [ ] 5.5 An uptime check that alerts us. It runs somewhere else, because the dashboard goes
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
-- [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs, and take their ID off the
-      `requests` and `sarvam_calls` rows
+- [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs. Their ID already comes off the
+      `requests` and `sarvam_calls` rows by itself
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match
 - [ ] 5.9 Set `SARVAM_TTS_MODEL` to a public Bulbul model on the live server, and play a
       recap in every demo language

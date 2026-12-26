@@ -37,6 +37,8 @@ services:
       DATABASE_URL: postgresql://blurt:${POSTGRES_PASSWORD}@postgres:5432/blurt
       # Free, ready-made answers. `make api-real` switches to the real Sarvam
       SARVAM_MODE: ${SARVAM_MODE:-fake}
+      # What the fake does. `make api-fake answer=busy` makes it fail on purpose
+      FAKE_SARVAM: ${FAKE_SARVAM:-speech}
       # Where the web app runs while we build it
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:8081}
     ports:

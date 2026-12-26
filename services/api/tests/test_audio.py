@@ -6,12 +6,16 @@ import pytest
 
 from app.core.errors import ApiError
 from app.services import audio
-from app.services.audio import LONGEST_PART, RATE, SHORTEST_PART, Sound, prepare, split, to_wav
+from app.services.audio import (
+    LONGEST_PART,
+    SHORTEST_PART,
+    Sound,
+    prepare,
+    seconds,
+    split,
+    to_wav,
+)
 from tests.sounds import hum, recording, silence
-
-
-def seconds(sound: Sound) -> float:
-    return len(sound) / RATE
 
 
 def joined(parts: list[Sound]) -> Sound:
