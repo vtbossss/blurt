@@ -12,17 +12,18 @@
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
-- **Working on:** phase 1. Recordings up to 3 minutes work with the fake Sarvam, which can
+- **Working on:** phases 1 and 2. Recordings up to 3 minutes work with the fake Sarvam, which can
   also fail on purpose. Each request and Sarvam call leaves a row of numbers, and
   `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
-  with real speech. Next: search for books (2.1)
+  with real speech. Book search works (2.1). Next: add, list and reuse books (2.2)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
   QuickTime recordings from a Mac. That was before we converted and split recordings, so
   test again with a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
-  `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me` and `POST /v1/transcripts`
+  `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me`, `POST /v1/transcripts` and
+  `GET /v1/books/search`
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -90,6 +91,16 @@
   the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
   not counted. `POST /v1/readers` gives the same code after 100 new guests from one internet
   address in a day.
+- `GET /v1/books/search?q=` finds up to 10 books by title, author or both, with the token. It gives
+  a plain list, best match first. Each match has `title`, `author`, `cover_url` (or `null`) and
+  `catalogue_id`. `author` is the first one only.
+  - The list is empty if nothing matches, and also if Open Library is slow or down. So always show
+    "Add it myself". An answer can take up to 5 seconds, and most take 1 to 3.
+  - Half-typed words work, and fewer than 3 letters always gives an empty list. All readers share one
+    search a second, so wait for a pause of about half a second before you search.
+  - Indian books are found best in English letters. Hindi and Tamil script work for some, and the
+    Malayalam and Bengali titles we tried gave nothing.
+  - It is not on the live backend until the next `make deploy`.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable` and `no_credits`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -329,7 +340,7 @@ This is the riskiest part, so it comes before anything that depends on it.
 **Done when:** you can add a real book, speak, close the app, and find the takeaways
 under the right book.
 
-- [ ] 2.1 Search Open Library with a short timeout. If it fails, return no matches, so
+- [x] 2.1 Search Open Library with a short timeout. If it fails, return no matches, so
       adding by hand still works
 - [ ] 2.2 Add, list and reuse books. Same catalogue ID means same book
 - [ ] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
@@ -553,6 +564,10 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** Book search uses Open Library, waits 5 seconds at most, and shows each book once, in
+  its best copy. It remembers searches for an hour, only in memory and never with who searched.
+  Open Library sees the name Blurt and the search, and nothing about the reader. It allows one
+  search a second without a contact email, and three with one, so add an email if that is too few.
 - **Dec 27:** We want Google sign-in after the recap works, instead of in phase 10. Guests can still
   try Blurt first, with limits. A journal belongs to its reader either way, so books, entries and
   recaps are built the same. The frontend lead still has to agree.
