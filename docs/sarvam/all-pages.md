@@ -1,0 +1,741 @@
+# Every Sarvam docs page, by service
+
+665 links, taken from Sarvam's sitemap and indexes on Dec 26, 2026. Start with
+[the guide](README.md), which has the pages Blurt needs. Release notes are in the
+[changelog](https://docs.sarvam.ai/changelog).
+
+"API" marks an endpoint page. Add `.md` to a page link to read it as plain Markdown.
+
+- [Start here and account](#start-here-and-account): 24
+- [Speech to text (Saaras)](#speech-to-text-saaras): 41
+- [Dictate](#dictate): 17
+- [Text to speech (Bulbul)](#text-to-speech-bulbul): 37
+- [Voice cloning](#voice-cloning): 25
+- [Language models (Token Factory: Sarvam 105B and open-weight models)](#language-models-token-factory-sarvam-105b-and-open-weight-models): 46
+- [Translation, transliteration and language detection](#translation-transliteration-and-language-detection): 9
+- [Document AI (Sarvam Vision)](#document-ai-sarvam-vision): 79
+- [Dubbing and Content Studio](#dubbing-and-content-studio): 17
+- [Voice Agents](#voice-agents): 182
+- [Managed Agents](#managed-agents): 52
+- [Mulyankan (grading answer sheets)](#mulyankan-grading-answer-sheets): 77
+- [Integrations, cookbook and developer tools](#integrations-cookbook-and-developer-tools): 32
+- [Self-hosted](#self-hosted): 16
+- [Older models](#older-models): 3
+- [Models overview](#models-overview): 1
+- [Machine-readable specs](#machine-readable-specs): 7
+
+## Start here and account
+
+- [Building for Indian languages](https://docs.sarvam.ai/api/getting-started/building-for-india)
+- [Commercial licensing](https://docs.sarvam.ai/api/getting-started/commercial-licensing)
+- [Deprecations and legacy APIs](https://docs.sarvam.ai/api/getting-started/deprecations)
+- [Errors & troubleshooting](https://docs.sarvam.ai/api/getting-started/errors-troubleshooting)
+- [Glossary](https://docs.sarvam.ai/api/getting-started/glossary)
+- [Talk to us](https://docs.sarvam.ai/api/getting-started/help)
+- [Models](https://docs.sarvam.ai/api/getting-started/models)
+- [Pricing and credits](https://docs.sarvam.ai/api/getting-started/pricing)
+- [Developer quickstart](https://docs.sarvam.ai/api/getting-started/quickstart)
+- [Rate limits](https://docs.sarvam.ai/api/getting-started/rate-limits)
+- [Libraries & SDKs](https://docs.sarvam.ai/api/getting-started/sdks)
+- [Supported languages](https://docs.sarvam.ai/api/getting-started/supported-languages)
+- [Models on Sarvam](https://docs.sarvam.ai/api/getting-started/welcome)
+- [Billing & payments](https://docs.sarvam.ai/api/platform/billing)
+- [Create a workspace](https://docs.sarvam.ai/api/platform/create-a-workspace)
+- [Create an organisation](https://docs.sarvam.ai/api/platform/create-an-organisation)
+- [Data retention](https://docs.sarvam.ai/api/platform/data-retention)
+- [Platform FAQ](https://docs.sarvam.ai/api/platform/faq)
+- [Invite your team](https://docs.sarvam.ai/api/platform/invite-your-team)
+- [Organisations & workspaces](https://docs.sarvam.ai/api/platform/organisations-and-workspaces)
+- [Authentication](https://docs.sarvam.ai/api-reference/authentication) `API`
+- [Beta APIs](https://docs.sarvam.ai/api-reference/beta-apis) `API`
+- [API reference](https://docs.sarvam.ai/api-reference/introduction) `API`
+- [Meta prompt guide](https://docs.sarvam.ai/api-reference/metaprompt) `API`
+
+## Speech to text (Saaras)
+
+- [Saaras](https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras)
+- [Batch speech-to-text API](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/batch-api)
+- [Best practices for speech-to-text](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/best-practices)
+- [How to enable speaker diarization](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/enable-speaker-diarization)
+- [Keyterm prompting](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/keyterms)
+- [How to select output mode](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/select-output-mode)
+- [How to specify language codes](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/specify-language-codes)
+- [Word-level timestamps](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/word-level-timestamps)
+- [Speech to text](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/overview)
+- [Realtime streaming speech-to-text API](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/realtime-streaming)
+- [Speech-to-text REST API](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/rest-api)
+- [Streaming speech-to-text API](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/streaming-api)
+- [Agri & rural Voice Agents](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/use-cases/agri-rural)
+- [BFSI voice bots](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/use-cases/bfsi-voice-bots)
+- [EdTech voice tutors](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/use-cases/edtech)
+- [Government services Voice Agents](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/use-cases/government-services)
+- [IVR & contact center Voice Agents](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/use-cases/ivr-contact-center)
+- [Which speech-to-text API to use](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/which-api-to-use)
+- [Speech to text](https://docs.sarvam.ai/api/migrations/from-cartesia/speech-to-text)
+- [Speech to text](https://docs.sarvam.ai/api/migrations/from-deepgram/speech-to-text)
+- [Speech to text](https://docs.sarvam.ai/api/migrations/from-elevenlabs/speech-to-text)
+- [Speech to text](https://docs.sarvam.ai/api/migrations/from-gemini/speech-to-text)
+- [FAQs](https://docs.sarvam.ai/api/speech-to-text/faq)
+- [Speech to text](https://docs.sarvam.ai/creative-speech-to-text)
+- [Speech to text best practices](https://docs.sarvam.ai/creative-stt-best-practices)
+- [Transcribing a file](https://docs.sarvam.ai/creative-stt-transcribe)
+- [Download batch results](https://docs.sarvam.ai/api-reference/legacy/speech-to-text-translate/stt-translate/job/download) `API` (legacy)
+- [Create a batch job](https://docs.sarvam.ai/api-reference/legacy/speech-to-text-translate/stt-translate/job/initiate) `API` (legacy)
+- [Start a batch job](https://docs.sarvam.ai/api-reference/legacy/speech-to-text-translate/stt-translate/job/start) `API` (legacy)
+- [Get batch job status](https://docs.sarvam.ai/api-reference/legacy/speech-to-text-translate/stt-translate/job/status) `API` (legacy)
+- [Upload files to a batch job](https://docs.sarvam.ai/api-reference/legacy/speech-to-text-translate/stt-translate/job/upload) `API` (legacy)
+- [Transcribe and translate audio](https://docs.sarvam.ai/api-reference/legacy/speech-to-text-translate/translate) `API` (legacy)
+- [Stream transcription and translation](https://docs.sarvam.ai/api-reference/legacy/speech-to-text-translate/translate/ws) `API` (legacy)
+- [Stream transcription](https://docs.sarvam.ai/api-reference/legacy/speech-to-text/transcribe/ws) `API` (legacy)
+- [Download batch results](https://docs.sarvam.ai/api-reference/speech-to-text/stt/job/download) `API`
+- [Create a batch job](https://docs.sarvam.ai/api-reference/speech-to-text/stt/job/initiate) `API`
+- [Start a batch job](https://docs.sarvam.ai/api-reference/speech-to-text/stt/job/start) `API`
+- [Get batch job status](https://docs.sarvam.ai/api-reference/speech-to-text/stt/job/status) `API`
+- [Upload files to a batch job](https://docs.sarvam.ai/api-reference/speech-to-text/stt/job/upload) `API`
+- [Transcribe audio](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) `API`
+- [Stream transcription](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe/realtime/ws) `API`
+
+## Dictate
+
+- [Dictate best practices](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/best-practices)
+- [Audio and languages](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/how-to/audio-and-languages)
+- [Choose the script of the text](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/how-to/choose-script)
+- [Get names right](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/how-to/custom-vocabulary)
+- [Handle errors and retries](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/how-to/error-handling)
+- [Dictate live](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/how-to/live-dictation)
+- [Transcribe long recordings](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/how-to/long-recordings)
+- [Pin a model version](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/how-to/pin-model-version)
+- [Get JSON, summaries and answers](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/how-to/structured-output)
+- [Change the form of the text](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/how-to/style-rules)
+- [Limitations](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/limitations)
+- [Dictate](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/overview)
+- [Dictate a clip](https://docs.sarvam.ai/api-reference/dictate/clip) `API`
+- [Create a dictate job](https://docs.sarvam.ai/api-reference/dictate/create-job) `API`
+- [Delete a dictate job](https://docs.sarvam.ai/api-reference/dictate/delete-job) `API`
+- [Get a dictate job](https://docs.sarvam.ai/api-reference/dictate/get-job) `API`
+- [Stream dictation](https://docs.sarvam.ai/api-reference/dictate/ws) `API`
+
+## Text to speech (Bulbul)
+
+- [Bulbul](https://docs.sarvam.ai/api/api-guides-tutorials/models/bulbul)
+- [Best practices (Bulbul:v4-flash)](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/best-practices)
+- [Best practices (Bulbul:v3)](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/bulbul-v3-best-practices)
+- [Adjust the loudness](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/adjust-the-loudness)
+- [Adjust the pace](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/adjust-the-speed)
+- [Adjust the pitch](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/adjust-the-tone)
+- [Change the speaker voice](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/change-the-speaker-voice)
+- [Choose a model](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/choose-a-model)
+- [Enable text preprocessing](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/enable-text-preprocessing)
+- [Set the output audio format](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-audio-format-for-output)
+- [Set the output bitrate](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-bitrate-for-output)
+- [Set the WebSocket text buffer size](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-buffer-size-to-start-processing)
+- [Set the maximum sentence chunk length](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-maximum-length-for-sentence-splitting)
+- [Set the language](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-the-language)
+- [Set the sample rate](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-the-sample-rate)
+- [Text to speech](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/overview)
+- [Pronunciation dictionary](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/pronunciation-dictionary)
+- [REST API](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/rest-api)
+- [HTTP streaming API](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/streaming-api/http-stream)
+- [WebSocket streaming API](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/streaming-api/web-socket)
+- [Voices](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices)
+- [Which text-to-speech API to use](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/which-api-to-use)
+- [Text to speech](https://docs.sarvam.ai/api/migrations/from-cartesia/text-to-speech)
+- [Text to speech](https://docs.sarvam.ai/api/migrations/from-deepgram/text-to-speech)
+- [Text to speech](https://docs.sarvam.ai/api/migrations/from-elevenlabs/text-to-speech)
+- [Text to speech](https://docs.sarvam.ai/api/migrations/from-gemini/text-to-speech)
+- [Text to speech](https://docs.sarvam.ai/creative-text-to-speech)
+- [Text to speech best practices](https://docs.sarvam.ai/creative-tts-best-practices)
+- [Generating speech](https://docs.sarvam.ai/creative-tts-generate)
+- [Create a dictionary](https://docs.sarvam.ai/api-reference/pronunciation-dictionary/create) `API`
+- [Delete a dictionary](https://docs.sarvam.ai/api-reference/pronunciation-dictionary/delete) `API`
+- [Get a dictionary](https://docs.sarvam.ai/api-reference/pronunciation-dictionary/get) `API`
+- [List dictionaries](https://docs.sarvam.ai/api-reference/pronunciation-dictionary/list) `API`
+- [Update a dictionary](https://docs.sarvam.ai/api-reference/pronunciation-dictionary/update) `API`
+- [Convert text to speech](https://docs.sarvam.ai/api-reference/text-to-speech/convert) `API`
+- [Stream speech](https://docs.sarvam.ai/api-reference/text-to-speech/convert-stream) `API`
+- [Stream speech over WebSocket](https://docs.sarvam.ai/api-reference/text-to-speech/stream) `API`
+
+## Voice cloning
+
+- [FAQs](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/faq)
+- [How to choose audio formats](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/how-to/choose-audio-formats)
+- [How to clone across languages](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/how-to/clone-across-languages)
+- [HTTP streaming API](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/how-to/http-streaming)
+- [How to prepare reference audio](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/how-to/prepare-reference-audio)
+- [How to use quality control](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/how-to/use-quality-control)
+- [WebSocket streaming API](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/how-to/websocket-streaming)
+- [Instant voice cloning](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/overview)
+- [Supported languages](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/supported-languages)
+- [Migrating instant voice cloning from ElevenLabs to Sarvam](https://docs.sarvam.ai/api/migrations/from-elevenlabs/voice-cloning)
+- [Cloning best practices](https://docs.sarvam.ai/creative-cloning-best-practices)
+- [Creating a clone](https://docs.sarvam.ai/creative-cloning-create)
+- [Using a cloned voice](https://docs.sarvam.ai/creative-cloning-use)
+- [Instant voice cloning](https://docs.sarvam.ai/creative-voice-cloning)
+- [Voice library](https://docs.sarvam.ai/creative-voice-library)
+- [Browsing and selecting voices](https://docs.sarvam.ai/creative-voice-library-browse)
+- [Managing your voice library](https://docs.sarvam.ai/creative-voice-library-manage)
+- [Generate speech](https://docs.sarvam.ai/api-reference/voice-cloning/clone) `API`
+- [Stream speech](https://docs.sarvam.ai/api-reference/voice-cloning/clone-stream) `API`
+- [Stream speech over WebSocket](https://docs.sarvam.ai/api-reference/voice-cloning/clone-ws) `API`
+- [Create a voice](https://docs.sarvam.ai/api-reference/voice-cloning/create-voice) `API`
+- [Delete a voice](https://docs.sarvam.ai/api-reference/voice-cloning/delete-voice) `API`
+- [Detect a watermark](https://docs.sarvam.ai/api-reference/voice-cloning/detect-watermark) `API`
+- [Get a voice](https://docs.sarvam.ai/api-reference/voice-cloning/get-voice) `API`
+- [List voices](https://docs.sarvam.ai/api-reference/voice-cloning/list-voices) `API`
+
+## Language models (Token Factory: Sarvam 105B and open-weight models)
+
+- [Migrating from Cartesia: Overview](https://docs.sarvam.ai/api/migrations/from-cartesia/overview)
+- [Migrating from Deepgram: Overview](https://docs.sarvam.ai/api/migrations/from-deepgram/overview)
+- [Migrating from ElevenLabs: Overview](https://docs.sarvam.ai/api/migrations/from-elevenlabs/overview)
+- [Migrating chat completion from Gemini to Sarvam](https://docs.sarvam.ai/api/migrations/from-gemini/chat-completion)
+- [Migrating from Gemini: Overview](https://docs.sarvam.ai/api/migrations/from-gemini/overview)
+- [Token factory](https://docs.sarvam.ai/api/token-factory)
+- [Chat completions](https://docs.sarvam.ai/api/token-factory/chat-completions)
+- [Decisions API](https://docs.sarvam.ai/api/token-factory/decisions-api)
+- [Embeddings API](https://docs.sarvam.ai/api/token-factory/embeddings-api)
+- [How to adjust the model's thinking level with `reasoning_effort`](https://docs.sarvam.ai/api/token-factory/how-to/adjust-the-models-thinking-level)
+- [How to control response diversity with `top_p`](https://docs.sarvam.ai/api/token-factory/how-to/control-response-diversity)
+- [How to control response randomness with `temperature`](https://docs.sarvam.ai/api/token-factory/how-to/control-response-randomness)
+- [How to control the response length with `max_tokens`](https://docs.sarvam.ai/api/token-factory/how-to/control-the-response-length)
+- [How to control where the model stops using `stop`](https://docs.sarvam.ai/api/token-factory/how-to/control-where-the-model-stops)
+- [How to encourage new topics with `presence_penalty`](https://docs.sarvam.ai/api/token-factory/how-to/encourage-new-topics-in-response)
+- [How to get repeatable results using `seed`](https://docs.sarvam.ai/api/token-factory/how-to/get-repeatable-results)
+- [How to list your chat messages](https://docs.sarvam.ai/api/token-factory/how-to/list-your-chat-messages)
+- [How to reduce repetition with `frequency_penalty`](https://docs.sarvam.ai/api/token-factory/how-to/reduce-repetition-words-or-phrases-in-response)
+- [Migrating chat completion from Fireworks AI to Sarvam](https://docs.sarvam.ai/api/token-factory/migrations/from-fireworks/chat-completion)
+- [Migrating from Fireworks AI: Overview](https://docs.sarvam.ai/api/token-factory/migrations/from-fireworks/overview)
+- [Migrating the responses API from Fireworks AI to Sarvam](https://docs.sarvam.ai/api/token-factory/migrations/from-fireworks/responses-api)
+- [Migrating chat completion from OpenRouter to Sarvam](https://docs.sarvam.ai/api/token-factory/migrations/from-openrouter/chat-completion)
+- [Migrating from OpenRouter: Overview](https://docs.sarvam.ai/api/token-factory/migrations/from-openrouter/overview)
+- [Migrating the responses API from OpenRouter to Sarvam](https://docs.sarvam.ai/api/token-factory/migrations/from-openrouter/responses-api)
+- [Migrating chat completion from Together AI to Sarvam](https://docs.sarvam.ai/api/token-factory/migrations/from-together/chat-completion)
+- [Migrating from Together AI: Overview](https://docs.sarvam.ai/api/token-factory/migrations/from-together/overview)
+- [Open-weight models](https://docs.sarvam.ai/api/token-factory/models)
+- [Clef](https://docs.sarvam.ai/api/token-factory/models/clef)
+- [DeepSeek V4 Pro](https://docs.sarvam.ai/api/token-factory/models/deepseek-v4-pro)
+- [DeepSeek V4.1 Flash 1017](https://docs.sarvam.ai/api/token-factory/models/deepseek-v4.1-flash-1017)
+- [DeepSeek V4.1 Flash 1214](https://docs.sarvam.ai/api/token-factory/models/deepseek-v4.1-flash-1214)
+- [EmbeddingGemma 2](https://docs.sarvam.ai/api/token-factory/models/embeddinggemma-2)
+- [Gemma 4 31B](https://docs.sarvam.ai/api/token-factory/models/gemma-4-31b)
+- [GLM-5.3](https://docs.sarvam.ai/api/token-factory/models/glm-5-3)
+- [GLM-5.3 Flash](https://docs.sarvam.ai/api/token-factory/models/glm-5-3-flash)
+- [Kimi K3.1 Pro](https://docs.sarvam.ai/api/token-factory/models/kimi-k3.1-pro)
+- [Qwen 3.8 27B](https://docs.sarvam.ai/api/token-factory/models/qwen-3-8-27b)
+- [Sarvam-105B](https://docs.sarvam.ai/api/token-factory/models/sarvam-105b)
+- [Sarvam Prism](https://docs.sarvam.ai/api/token-factory/models/sarvam-prism)
+- [Responses API](https://docs.sarvam.ai/api/token-factory/responses-api)
+- [Chat completions v1](https://docs.sarvam.ai/api-reference/chat/chat-completions-v1) `API`
+- [Create a chat completion](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) `API`
+- [Get a model](https://docs.sarvam.ai/api-reference/chat/model-v2) `API`
+- [List models](https://docs.sarvam.ai/api-reference/chat/models-v2) `API`
+- [Create a decision](https://docs.sarvam.ai/api-reference/decisions/systemone) `API`
+- [Create a response](https://docs.sarvam.ai/api-reference/responses/create) `API`
+
+## Translation, transliteration and language detection
+
+- [Mayura](https://docs.sarvam.ai/api/api-guides-tutorials/models/mayura)
+- [Sarvam Translate](https://docs.sarvam.ai/api/api-guides-tutorials/models/sarvam-translate)
+- [Language identification API](https://docs.sarvam.ai/api/api-guides-tutorials/text-processing/language-detection)
+- [Text processing](https://docs.sarvam.ai/api/api-guides-tutorials/text-processing/overview)
+- [Text translation API](https://docs.sarvam.ai/api/api-guides-tutorials/text-processing/translation)
+- [Transliteration API](https://docs.sarvam.ai/api/api-guides-tutorials/text-processing/transliteration)
+- [Identify language](https://docs.sarvam.ai/api-reference/text/identify-language) `API`
+- [Translate text](https://docs.sarvam.ai/api-reference/text/translate-text) `API`
+- [Transliterate text](https://docs.sarvam.ai/api-reference/text/transliterate-text) `API`
+
+## Document AI (Sarvam Vision)
+
+- [Document AI best practices](https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/best-practices)
+- [Classify a document](https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/how-to/classify)
+- [Extract fields](https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/how-to/extract)
+- [Parse a document](https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/how-to/parse)
+- [Split a bundle](https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/how-to/split)
+- [Translate a document](https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/how-to/translate)
+- [Document AI](https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/overview)
+- [Sarvam Vision](https://docs.sarvam.ai/api/api-guides-tutorials/models/sarvam-vision)
+- [Languages, formats and limits](https://docs.sarvam.ai/doc-ai/api/document-intelligence/languages-formats-limits)
+- [Classify best practices](https://docs.sarvam.ai/doc-ai/classify/best-practices)
+- [Classify configuration](https://docs.sarvam.ai/doc-ai/classify/configuration)
+- [Document types](https://docs.sarvam.ai/doc-ai/classify/document-types)
+- [Classify](https://docs.sarvam.ai/doc-ai/classify/overview)
+- [Page ranges](https://docs.sarvam.ai/doc-ai/classify/page-ranges)
+- [Classify response format](https://docs.sarvam.ai/doc-ai/classify/response-format)
+- [Extract best practices](https://docs.sarvam.ai/doc-ai/extract/best-practices)
+- [Extract configuration](https://docs.sarvam.ai/doc-ai/extract/configuration)
+- [Extract](https://docs.sarvam.ai/doc-ai/extract/overview)
+- [Extract response format](https://docs.sarvam.ai/doc-ai/extract/response-format)
+- [Schema design](https://docs.sarvam.ai/doc-ai/extract/schema-design)
+- [Test and save a schema](https://docs.sarvam.ai/doc-ai/extract/test-and-save-a-schema)
+- [Core concepts](https://docs.sarvam.ai/doc-ai/getting-started/concepts)
+- [Document AI](https://docs.sarvam.ai/doc-ai/getting-started/overview)
+- [Quickstart](https://docs.sarvam.ai/doc-ai/getting-started/quickstart-api)
+- [Ways to build](https://docs.sarvam.ai/doc-ai/getting-started/ways-to-build)
+- [Parse configuration](https://docs.sarvam.ai/doc-ai/parse/configuration)
+- [Languages and handwriting](https://docs.sarvam.ai/doc-ai/parse/languages-and-handwriting)
+- [Parse](https://docs.sarvam.ai/doc-ai/parse/overview)
+- [Parse response format](https://docs.sarvam.ai/doc-ai/parse/response-format)
+- [Data retention and compliance](https://docs.sarvam.ai/doc-ai/resources/data-retention)
+- [FAQs](https://docs.sarvam.ai/doc-ai/resources/faq)
+- [Pricing](https://docs.sarvam.ai/doc-ai/resources/pricing)
+- [Runs and usage in the app](https://docs.sarvam.ai/doc-ai/resources/runs-and-usage)
+- [Troubleshooting](https://docs.sarvam.ai/doc-ai/resources/troubleshooting)
+- [Split best practices](https://docs.sarvam.ai/doc-ai/split/best-practices)
+- [Split configuration](https://docs.sarvam.ai/doc-ai/split/configuration)
+- [Document types and boundaries](https://docs.sarvam.ai/doc-ai/split/document-types)
+- [Split](https://docs.sarvam.ai/doc-ai/split/overview)
+- [Split response format](https://docs.sarvam.ai/doc-ai/split/response-format)
+- [FAQs](https://docs.sarvam.ai/doc-ai/translate/faq)
+- [Choose a genre and model tier](https://docs.sarvam.ai/doc-ai/translate/genre-and-model-tier)
+- [Use native numerals](https://docs.sarvam.ai/doc-ai/translate/native-numerals)
+- [Translate](https://docs.sarvam.ai/doc-ai/translate/overview)
+- [Poll status and export results](https://docs.sarvam.ai/doc-ai/translate/poll-and-export)
+- [Review in the editor](https://docs.sarvam.ai/doc-ai/translate/review-in-the-editor)
+- [Apply style guidelines](https://docs.sarvam.ai/doc-ai/translate/style-guidelines)
+- [Translate a PDF with the API](https://docs.sarvam.ai/doc-ai/translate/translate-a-pdf)
+- [Translate a document in the app](https://docs.sarvam.ai/doc-ai/translate/translate-in-the-app)
+- [Read bank statements](https://docs.sarvam.ai/doc-ai/use-cases/bank-statements)
+- [Process GST invoices](https://docs.sarvam.ai/doc-ai/use-cases/invoices)
+- [Verify KYC documents](https://docs.sarvam.ai/doc-ai/use-cases/kyc)
+- [Digitise land records](https://docs.sarvam.ai/doc-ai/use-cases/land-records)
+- [Translate books and publications](https://docs.sarvam.ai/doc-ai/use-cases/translate-publications)
+- [Describe a process and let the assistant build it](https://docs.sarvam.ai/doc-ai/workflows/build-a-workflow)
+- [Classify, then extract](https://docs.sarvam.ai/doc-ai/workflows/classify-then-extract)
+- [Workflows](https://docs.sarvam.ai/doc-ai/workflows/overview)
+- [Chaining API calls](https://docs.sarvam.ai/doc-ai/workflows/pipelines-in-code)
+- [Review documents a workflow flags](https://docs.sarvam.ai/doc-ai/workflows/review-flagged-documents)
+- [Split, then extract](https://docs.sarvam.ai/doc-ai/workflows/split-then-extract)
+- [Test a workflow before it goes live](https://docs.sarvam.ai/doc-ai/workflows/test-a-workflow)
+- [Get capabilities](https://docs.sarvam.ai/api-reference/doc-ai/capabilities) `API`
+- [Classify a document](https://docs.sarvam.ai/api-reference/doc-ai/job/classify) `API`
+- [Get a download URL](https://docs.sarvam.ai/api-reference/doc-ai/job/download-url) `API`
+- [Extract fields](https://docs.sarvam.ai/api-reference/doc-ai/job/extract) `API`
+- [Parse a document](https://docs.sarvam.ai/api-reference/doc-ai/job/parse) `API`
+- [Get job results](https://docs.sarvam.ai/api-reference/doc-ai/job/results) `API`
+- [Split a document](https://docs.sarvam.ai/api-reference/doc-ai/job/split) `API`
+- [Get job status](https://docs.sarvam.ai/api-reference/doc-ai/job/status) `API`
+- [Create an upload URL](https://docs.sarvam.ai/api-reference/doc-ai/job/upload) `API`
+- [Get download URLs](https://docs.sarvam.ai/api-reference/legacy/document-intelligence/get-download-links) `API` (legacy)
+- [Get job status](https://docs.sarvam.ai/api-reference/legacy/document-intelligence/get-status) `API` (legacy)
+- [Get upload URLs](https://docs.sarvam.ai/api-reference/legacy/document-intelligence/get-upload-links) `API` (legacy)
+- [Create a job](https://docs.sarvam.ai/api-reference/legacy/document-intelligence/initialise) `API` (legacy)
+- [Start a job](https://docs.sarvam.ai/api-reference/legacy/document-intelligence/start) `API` (legacy)
+- [Create a translation job](https://docs.sarvam.ai/api-reference/translate-document/create-doc-translation) `API`
+- [Get export status](https://docs.sarvam.ai/api-reference/translate-document/doc-translation-export-status) `API`
+- [Get job progress](https://docs.sarvam.ai/api-reference/translate-document/doc-translation-live-status) `API`
+- [Export a translation](https://docs.sarvam.ai/api-reference/translate-document/doc-translation-trigger-export) `API`
+- [Start a translation job](https://docs.sarvam.ai/api-reference/translate-document/start-doc-translation) `API`
+
+## Dubbing and Content Studio
+
+- [Dubbing](https://docs.sarvam.ai/creative-dubbing)
+- [Dubbing best practices](https://docs.sarvam.ai/creative-dubbing-best-practices)
+- [Creating a dub](https://docs.sarvam.ai/creative-dubbing-create)
+- [Editing a dub](https://docs.sarvam.ai/creative-dubbing-edit)
+- [FAQs](https://docs.sarvam.ai/creative/api/dubbing/faq)
+- [How to choose a voice](https://docs.sarvam.ai/creative/api/dubbing/how-to/choose-a-voice)
+- [How to choose export formats](https://docs.sarvam.ai/creative/api/dubbing/how-to/choose-export-formats)
+- [How to control translation tone](https://docs.sarvam.ai/creative/api/dubbing/how-to/control-translation-tone)
+- [How to specify language codes](https://docs.sarvam.ai/creative/api/dubbing/how-to/specify-language-codes)
+- [Job lifecycle](https://docs.sarvam.ai/creative/api/dubbing/job-lifecycle)
+- [Dubbing](https://docs.sarvam.ai/creative/api/dubbing/overview)
+- [Frequently asked questions](https://docs.sarvam.ai/creative/resources/faq)
+- [Content Studio](https://docs.sarvam.ai/creative/studio-overview)
+- [Create a dubbing job](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/create-dub) `API`
+- [Get export status](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/export-status) `API`
+- [Get job progress](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/live-status) `API`
+- [Start a dubbing job](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/start-dub) `API`
+
+## Voice Agents
+
+- [Anatomy of an AI voice agent: instruction, tools, voice](https://docs.sarvam.ai/voice-agents/build/agent/overview)
+- [Voice agent versioning: test, deploy and roll back](https://docs.sarvam.ai/voice-agents/build/agent/versioning)
+- [Voice agent harness: context, tools and the agentic loop](https://docs.sarvam.ai/voice-agents/build/concepts/harness)
+- [What is a conversational AI agent? Voice vs chat](https://docs.sarvam.ai/voice-agents/build/concepts/introduction)
+- [Voice agent call settings: interruptions, nudges, limits](https://docs.sarvam.ai/voice-agents/build/conversation-settings)
+- [Genie: build and deploy voice agents from a chat](https://docs.sarvam.ai/voice-agents/build/genie)
+- [Add a knowledge base to an AI voice agent](https://docs.sarvam.ai/voice-agents/build/knowledge-base)
+- [Voice agent models: Saaras ASR, Bulbul TTS and LLM](https://docs.sarvam.ai/voice-agents/build/models)
+- [Navigate the voice agent builder canvas](https://docs.sarvam.ai/voice-agents/build/navigating-workspace)
+- [Voice agent call hooks: load context and post results](https://docs.sarvam.ai/voice-agents/build/on-start-on-end-hooks)
+- [Build an AI voice agent: concepts and workflow](https://docs.sarvam.ai/voice-agents/build/overview)
+- [Build and improve an AI voice agent: the iteration loop](https://docs.sarvam.ai/voice-agents/build/process)
+- [Voice agent run-time: how a live AI call works](https://docs.sarvam.ai/voice-agents/build/run-time)
+- [Voice agent prompt practices for single-state agents](https://docs.sarvam.ai/voice-agents/build/single-state-agents)
+- [Multi-state voice agents: design branching call flows](https://docs.sarvam.ai/voice-agents/build/states-conversation-flow)
+- [Write a voice agent prompt: greeting and instructions](https://docs.sarvam.ai/voice-agents/build/system-prompt)
+- [Test AI voice agents with simulated calls and an AI judge](https://docs.sarvam.ai/voice-agents/build/tests)
+- [Run voice agent tests and review results](https://docs.sarvam.ai/voice-agents/build/tests/run-tests)
+- [Write test cases for an AI voice agent](https://docs.sarvam.ai/voice-agents/build/tests/write-test-cases)
+- [Voice agent tools: let your AI agent take actions](https://docs.sarvam.ai/voice-agents/build/tools)
+- [Transfer a voice agent call to a human or SIP](https://docs.sarvam.ai/voice-agents/build/tools/call-transfer)
+- [Code tools: custom Python logic for voice agents](https://docs.sarvam.ai/voice-agents/build/tools/code-tools)
+- [Built-in voice agent tools: end call, transfer and more](https://docs.sarvam.ai/voice-agents/build/tools/core-tools)
+- [Validate and verify caller data in a voice agent](https://docs.sarvam.ai/voice-agents/build/tools/data-validation)
+- [Call your APIs from a voice agent with the API tool](https://docs.sarvam.ai/voice-agents/build/tools/https-tool)
+- [Mock a voice agent tool before your API exists](https://docs.sarvam.ai/voice-agents/build/tools/mocking-a-tool)
+- [Personalize voice agent calls with variables](https://docs.sarvam.ai/voice-agents/build/variables-personalization)
+- [Voice agent voices: Bulbul speakers, speed and pitch](https://docs.sarvam.ai/voice-agents/build/voice-language)
+- [Outbound AI calling campaigns with voice agents](https://docs.sarvam.ai/voice-agents/deploy/campaigns)
+- [Best practices for outbound AI calling campaigns](https://docs.sarvam.ai/voice-agents/deploy/campaigns/best-practices)
+- [Track an AI calling campaign: results and pick-up rates](https://docs.sarvam.ai/voice-agents/deploy/campaigns/campaign-details)
+- [AI calling campaign lifecycle: pause, edit and resume](https://docs.sarvam.ai/voice-agents/deploy/campaigns/campaign-lifecycle)
+- [Campaign cohorts: upload and stream contacts to call](https://docs.sarvam.ai/voice-agents/deploy/campaigns/cohorts)
+- [Create an outbound AI calling campaign](https://docs.sarvam.ai/voice-agents/deploy/campaigns/create-campaign)
+- [Campaign dialing rate and concurrency for AI calls](https://docs.sarvam.ai/voice-agents/deploy/campaigns/dialing-rate)
+- [Do not disturb list for outbound AI calling campaigns](https://docs.sarvam.ai/voice-agents/deploy/campaigns/dnd)
+- [Deploy a voice agent with code: API, WebSocket and SDKs](https://docs.sarvam.ai/voice-agents/deploy/deploy-with-code)
+- [Run experiments across agent versions](https://docs.sarvam.ai/voice-agents/deploy/experiments)
+- [Answer inbound calls with an AI voice agent](https://docs.sarvam.ai/voice-agents/deploy/inbounds)
+- [Deploy an AI voice agent: phone, campaigns, web and SDKs](https://docs.sarvam.ai/voice-agents/deploy/overview)
+- [Flutter SDK for in-app AI voice agents](https://docs.sarvam.ai/voice-agents/deploy/sdks/flutter)
+- [Python SDK for real-time AI voice agents](https://docs.sarvam.ai/voice-agents/deploy/sdks/python)
+- [React Native SDK for in-app AI voice agents](https://docs.sarvam.ai/voice-agents/deploy/sdks/react-native)
+- [Web SDK: add an AI voice agent to your website](https://docs.sarvam.ai/voice-agents/deploy/sdks/web)
+- [Phone numbers for AI calling agents: connect or rent](https://docs.sarvam.ai/voice-agents/deploy/telephony)
+- [Bring your own telephony to an AI voice agent](https://docs.sarvam.ai/voice-agents/deploy/telephony/bring-your-own)
+- [Connect your own SIP trunk to an AI voice agent](https://docs.sarvam.ai/voice-agents/deploy/telephony/custom-sip)
+- [Connect Exotel to an AI voice agent](https://docs.sarvam.ai/voice-agents/deploy/telephony/exotel)
+- [Phone number groups for AI calling campaigns](https://docs.sarvam.ai/voice-agents/deploy/telephony/groups)
+- [Connect Intalk to an AI calling agent](https://docs.sarvam.ai/voice-agents/deploy/telephony/intalk)
+- [Manage phone numbers for your voice agents](https://docs.sarvam.ai/voice-agents/deploy/telephony/manage-numbers)
+- [Plivo voice bot setup](https://docs.sarvam.ai/voice-agents/deploy/telephony/plivo)
+- [Pulse voice bot setup for inbound and outbound calls](https://docs.sarvam.ai/voice-agents/deploy/telephony/pulse)
+- [Rent a phone number for your AI calling agent](https://docs.sarvam.ai/voice-agents/deploy/telephony/rent-from-sarvam)
+- [Connect Tata Tele Smartflo to an AI voice agent](https://docs.sarvam.ai/voice-agents/deploy/telephony/smartflo)
+- [Twilio AI calling agent setup](https://docs.sarvam.ai/voice-agents/deploy/telephony/twilio)
+- [Connect your Vobiz account to an AI voice agent](https://docs.sarvam.ai/voice-agents/deploy/telephony/vobiz)
+- [Sarvam Voice Agents: an AI voice agent platform for India](https://docs.sarvam.ai/voice-agents/introduction)
+- [Build voice agents from Claude or Cursor with the MCP server](https://docs.sarvam.ai/voice-agents/mcp)
+- [Voice agent analytics dashboard](https://docs.sarvam.ai/voice-agents/monitor/agent-analytics)
+- [Voice agent call logs: find, filter and export calls](https://docs.sarvam.ai/voice-agents/monitor/agent-analytics/call-logs)
+- [Voice agent connect rate and number health](https://docs.sarvam.ai/voice-agents/monitor/agent-analytics/connectivity)
+- [Voice agent engagement: from connected call to conversation](https://docs.sarvam.ai/voice-agents/monitor/agent-analytics/engagement)
+- [Voice agent goal tracking and achievement rate](https://docs.sarvam.ai/voice-agents/monitor/agent-analytics/goals)
+- [Break down voice agent metrics by campaign or agent](https://docs.sarvam.ai/voice-agents/monitor/agent-analytics/group-by)
+- [Debug a voice agent call turn by turn with log analyser](https://docs.sarvam.ai/voice-agents/monitor/agent-analytics/log-analyser)
+- [Voice agent analytics: Overview tab health check](https://docs.sarvam.ai/voice-agents/monitor/agent-analytics/overview)
+- [Voice agent tool analytics: errors and latency](https://docs.sarvam.ai/voice-agents/monitor/agent-analytics/tools)
+- [Voice agent boards: custom SQL dashboards](https://docs.sarvam.ai/voice-agents/monitor/boards)
+- [Create a board for voice agent reporting](https://docs.sarvam.ai/voice-agents/monitor/boards/create-board)
+- [Create a widget for voice agent call data](https://docs.sarvam.ai/voice-agents/monitor/boards/create-widget)
+- [Add filters to voice agent boards](https://docs.sarvam.ai/voice-agents/monitor/boards/filters)
+- [Voice agent call recordings: dual-channel audio](https://docs.sarvam.ai/voice-agents/monitor/call-recordings)
+- [SQL best practices for voice agent call analytics](https://docs.sarvam.ai/voice-agents/monitor/clickhouse-sql-best-practices)
+- [Connect: export voice agent call data to SFTP and Amazon S3](https://docs.sarvam.ai/voice-agents/monitor/connect)
+- [Monitor AI voice agents: analytics, call logs and boards](https://docs.sarvam.ai/voice-agents/monitor/overview)
+- [Voice Agents](https://docs.sarvam.ai/voice-agents/overview)
+- [Voice Agents pricing: per-minute rates in INR](https://docs.sarvam.ai/voice-agents/pricing)
+- [Voice Agents quickstart: build your first AI calling agent](https://docs.sarvam.ai/voice-agents/quickstart)
+- [Voice Agents API key: create, rotate and revoke](https://docs.sarvam.ai/voice-agents/settings/api-key)
+- [Voice Agents extensions for enterprise organisations](https://docs.sarvam.ai/voice-agents/settings/extensions)
+- [Voice Agents policies and access control](https://docs.sarvam.ai/voice-agents/settings/policy)
+- [Store secrets for voice agent tools and webhooks](https://docs.sarvam.ai/voice-agents/settings/secrets)
+- [Save webhooks for campaigns and inbound lines](https://docs.sarvam.ai/voice-agents/settings/webhooks)
+- [Why Sarvam Voice Agents: build vs buy for AI calling](https://docs.sarvam.ai/voice-agents/why-voice-agents)
+- [Get attempts](https://docs.sarvam.ai/api-reference/analytics/attempts) `API`
+- [Get forwarded recordings](https://docs.sarvam.ai/api-reference/analytics/forwarded-recordings) `API`
+- [Get interactions](https://docs.sarvam.ai/api-reference/analytics/interactions) `API`
+- [Voice agent analytics API: attempts, calls and recordings](https://docs.sarvam.ai/api-reference/analytics/overview) `API`
+- [Get recordings](https://docs.sarvam.ai/api-reference/analytics/recordings) `API`
+- [Get traces](https://docs.sarvam.ai/api-reference/analytics/traces) `API`
+- [Get transcripts](https://docs.sarvam.ai/api-reference/analytics/transcripts) `API`
+- [Boards API best practices: endpoints and rate limits](https://docs.sarvam.ai/api-reference/boards/best-practices) `API`
+- [Create board](https://docs.sarvam.ai/api-reference/boards/create) `API`
+- [Duplicate board](https://docs.sarvam.ai/api-reference/boards/duplicate) `API`
+- [List filters](https://docs.sarvam.ai/api-reference/boards/filters/list) `API`
+- [Update filter](https://docs.sarvam.ai/api-reference/boards/filters/update) `API`
+- [Get board](https://docs.sarvam.ai/api-reference/boards/get) `API`
+- [List boards](https://docs.sarvam.ai/api-reference/boards/list) `API`
+- [Create notification rule](https://docs.sarvam.ai/api-reference/boards/notifications/create) `API`
+- [Get notification rule](https://docs.sarvam.ai/api-reference/boards/notifications/get) `API`
+- [List notification rules](https://docs.sarvam.ai/api-reference/boards/notifications/list) `API`
+- [Update notification rule](https://docs.sarvam.ai/api-reference/boards/notifications/update) `API`
+- [Boards API: build voice agent dashboards in code](https://docs.sarvam.ai/api-reference/boards/overview) `API`
+- [Preview query](https://docs.sarvam.ai/api-reference/boards/query/preview) `API`
+- [Get query schema](https://docs.sarvam.ai/api-reference/boards/query/schema) `API`
+- [Write board SQL for voice agent call analytics](https://docs.sarvam.ai/api-reference/boards/sql) `API`
+- [Create tab](https://docs.sarvam.ai/api-reference/boards/tabs/create) `API`
+- [Run tab](https://docs.sarvam.ai/api-reference/boards/tabs/run) `API`
+- [Update tab](https://docs.sarvam.ai/api-reference/boards/tabs/update) `API`
+- [Update board](https://docs.sarvam.ai/api-reference/boards/update) `API`
+- [Create widget](https://docs.sarvam.ai/api-reference/boards/widgets/create) `API`
+- [Duplicate widget](https://docs.sarvam.ai/api-reference/boards/widgets/duplicate) `API`
+- [Run widget](https://docs.sarvam.ai/api-reference/boards/widgets/run) `API`
+- [Update widget](https://docs.sarvam.ai/api-reference/boards/widgets/update) `API`
+- [Obtain access token](https://docs.sarvam.ai/api-reference/byok/auth) `API`
+- [Decrypt key](https://docs.sarvam.ai/api-reference/byok/decrypt-key) `API`
+- [Bring your own key (BYOK) for voice agent data](https://docs.sarvam.ai/api-reference/byok/overview) `API`
+- [Rotate key](https://docs.sarvam.ai/api-reference/byok/rotate-key) `API`
+- [Download cohort file](https://docs.sarvam.ai/api-reference/campaigns/cohorts/download) `API`
+- [Exclude cohort](https://docs.sarvam.ai/api-reference/campaigns/cohorts/exclude-cohort) `API`
+- [Get cohort](https://docs.sarvam.ai/api-reference/campaigns/cohorts/get) `API`
+- [List cohorts](https://docs.sarvam.ai/api-reference/campaigns/cohorts/list) `API`
+- [Stream cohort](https://docs.sarvam.ai/api-reference/campaigns/cohorts/stream) `API`
+- [Upload cohort](https://docs.sarvam.ai/api-reference/campaigns/cohorts/upload) `API`
+- [Create campaign](https://docs.sarvam.ai/api-reference/campaigns/create) `API`
+- [Get campaign](https://docs.sarvam.ai/api-reference/campaigns/get) `API`
+- [List campaigns](https://docs.sarvam.ai/api-reference/campaigns/list) `API`
+- [Update campaign](https://docs.sarvam.ai/api-reference/campaigns/update) `API`
+- [Update status](https://docs.sarvam.ai/api-reference/campaigns/update-status) `API`
+- [Campaign webhook payload for AI calling attempts](https://docs.sarvam.ai/api-reference/campaigns/webhook-payload) `API`
+- [List webhook deliveries](https://docs.sarvam.ai/api-reference/campaigns/webhooks/list) `API`
+- [Retry webhook deliveries](https://docs.sarvam.ai/api-reference/campaigns/webhooks/retry) `API`
+- [Voice Agents API: manage AI voice agents programmatically](https://docs.sarvam.ai/api-reference/conversations) `API`
+- [Download cohort file](https://docs.sarvam.ai/api-reference/deployments/cohorts/download) `API`
+- [Get cohort](https://docs.sarvam.ai/api-reference/deployments/cohorts/get) `API`
+- [List cohorts](https://docs.sarvam.ai/api-reference/deployments/cohorts/list) `API`
+- [Stream cohort](https://docs.sarvam.ai/api-reference/deployments/cohorts/stream) `API`
+- [Upload cohort](https://docs.sarvam.ai/api-reference/deployments/cohorts/upload) `API`
+- [Create deployment](https://docs.sarvam.ai/api-reference/deployments/create) `API`
+- [Delete deployment](https://docs.sarvam.ai/api-reference/deployments/delete) `API`
+- [Get deployment](https://docs.sarvam.ai/api-reference/deployments/get) `API`
+- [List deployments](https://docs.sarvam.ai/api-reference/deployments/list) `API`
+- [Update deployment](https://docs.sarvam.ai/api-reference/deployments/update) `API`
+- [Update status](https://docs.sarvam.ai/api-reference/deployments/update-status) `API`
+- [List webhook deliveries](https://docs.sarvam.ai/api-reference/deployments/webhooks/list) `API`
+- [Retry webhook deliveries](https://docs.sarvam.ai/api-reference/deployments/webhooks/retry) `API`
+- [Inbound call webhook payload for voice agent deployments](https://docs.sarvam.ai/api-reference/deployments/webhooks/webhook-payload) `API`
+- [Create an experiment](https://docs.sarvam.ai/api-reference/experiments/create) `API`
+- [Create experiment campaign](https://docs.sarvam.ai/api-reference/experiments/create-experiment-campaign) `API`
+- [Get experiment](https://docs.sarvam.ai/api-reference/experiments/get) `API`
+- [List experiments](https://docs.sarvam.ai/api-reference/experiments/list) `API`
+- [Create outbound call](https://docs.sarvam.ai/api-reference/instant-outbound/create) `API`
+- [Instant outbound call webhook payload](https://docs.sarvam.ai/api-reference/instant-outbound/webhook-payload) `API`
+- [Create secret](https://docs.sarvam.ai/api-reference/secrets/create) `API`
+- [Delete secret](https://docs.sarvam.ai/api-reference/secrets/delete) `API`
+- [List secrets](https://docs.sarvam.ai/api-reference/secrets/list) `API`
+- [Secrets API: manage workspace credentials for agent tools](https://docs.sarvam.ai/api-reference/secrets/overview) `API`
+- [Rotate secret](https://docs.sarvam.ai/api-reference/secrets/rotate) `API`
+- [Tests API best practices for voice agent test suites](https://docs.sarvam.ai/api-reference/tests/best-practices) `API`
+- [Create a test suite](https://docs.sarvam.ai/api-reference/tests/create) `API`
+- [Get a test suite](https://docs.sarvam.ai/api-reference/tests/get) `API`
+- [List test suites](https://docs.sarvam.ai/api-reference/tests/list) `API`
+- [Map suite variables onto an app](https://docs.sarvam.ai/api-reference/tests/mappings/create) `API`
+- [Get the variable mapping](https://docs.sarvam.ai/api-reference/tests/mappings/get) `API`
+- [Tests API: run simulated calls against a voice agent](https://docs.sarvam.ai/api-reference/tests/overview) `API`
+- [Get a run](https://docs.sarvam.ai/api-reference/tests/runs/get) `API`
+- [List runs](https://docs.sarvam.ai/api-reference/tests/runs/list) `API`
+- [Get test case results](https://docs.sarvam.ai/api-reference/tests/runs/results) `API`
+- [Run a test suite](https://docs.sarvam.ai/api-reference/tests/runs/run-suite) `API`
+- [Run a single test case](https://docs.sarvam.ai/api-reference/tests/runs/run-test-case) `API`
+- [Add a test case](https://docs.sarvam.ai/api-reference/tests/test-cases/add) `API`
+- [Duplicate a test case](https://docs.sarvam.ai/api-reference/tests/test-cases/duplicate) `API`
+- [Get a test case](https://docs.sarvam.ai/api-reference/tests/test-cases/get) `API`
+- [Update a test case](https://docs.sarvam.ai/api-reference/tests/test-cases/update) `API`
+- [Update a test suite](https://docs.sarvam.ai/api-reference/tests/update) `API`
+- [Create webhook config](https://docs.sarvam.ai/api-reference/webhook-configs/create) `API`
+- [Delete webhook config](https://docs.sarvam.ai/api-reference/webhook-configs/delete) `API`
+- [Get webhook config](https://docs.sarvam.ai/api-reference/webhook-configs/get) `API`
+- [List webhook configs](https://docs.sarvam.ai/api-reference/webhook-configs/list) `API`
+- [Webhook configs](https://docs.sarvam.ai/api-reference/webhook-configs/overview) `API`
+- [Update webhook config](https://docs.sarvam.ai/api-reference/webhook-configs/update) `API`
+
+## Managed Agents
+
+- [Authentication](https://docs.sarvam.ai/managed-agents/authentication)
+- [Agents as code](https://docs.sarvam.ai/managed-agents/cli/agents-as-code)
+- [Use with coding assistants](https://docs.sarvam.ai/managed-agents/cli/coding-assistants)
+- [Command reference](https://docs.sarvam.ai/managed-agents/cli/commands)
+- [Install and sign in](https://docs.sarvam.ai/managed-agents/cli/install)
+- [Scripts and CI](https://docs.sarvam.ai/managed-agents/cli/scripts-and-ci)
+- [Core concepts](https://docs.sarvam.ai/managed-agents/concepts)
+- [Define an agent](https://docs.sarvam.ai/managed-agents/features/agents-and-models)
+- [Built-in tools](https://docs.sarvam.ai/managed-agents/features/built-in-tools)
+- [Ask the user (Clarify)](https://docs.sarvam.ai/managed-agents/features/clarify)
+- [Custom APIs](https://docs.sarvam.ai/managed-agents/features/custom-apis)
+- [End users](https://docs.sarvam.ai/managed-agents/features/end-users)
+- [Files and artifacts](https://docs.sarvam.ai/managed-agents/features/files-and-artifacts)
+- [Function tools](https://docs.sarvam.ai/managed-agents/features/function-tools)
+- [Knowledge bases](https://docs.sarvam.ai/managed-agents/features/knowledge-bases)
+- [MCP connectors](https://docs.sarvam.ai/managed-agents/features/mcp-connectors)
+- [Models](https://docs.sarvam.ai/managed-agents/features/models)
+- [Schedules](https://docs.sarvam.ai/managed-agents/features/schedules)
+- [Send messages](https://docs.sarvam.ai/managed-agents/features/send-messages)
+- [Sessions and history](https://docs.sarvam.ai/managed-agents/features/sessions-and-history)
+- [Skills](https://docs.sarvam.ai/managed-agents/features/skills)
+- [Streaming and events](https://docs.sarvam.ai/managed-agents/features/streaming-and-events)
+- [Structured outputs](https://docs.sarvam.ai/managed-agents/features/structured-outputs)
+- [Sub-agents](https://docs.sarvam.ai/managed-agents/features/sub-agents)
+- [Tool policy and approvals](https://docs.sarvam.ai/managed-agents/features/tool-approvals)
+- [Tools overview](https://docs.sarvam.ai/managed-agents/features/tools-overview)
+- [Triggers](https://docs.sarvam.ai/managed-agents/features/triggers)
+- [Versions and deploy](https://docs.sarvam.ai/managed-agents/features/versions-and-deploy)
+- [Webhooks](https://docs.sarvam.ai/managed-agents/features/webhooks)
+- [Agents and models](https://docs.sarvam.ai/managed-agents/openai-compat/agents-and-models)
+- [Compatibility and limits](https://docs.sarvam.ai/managed-agents/openai-compat/compatibility-and-limits)
+- [Custom APIs](https://docs.sarvam.ai/managed-agents/openai-compat/custom-apis)
+- [Errors and client options](https://docs.sarvam.ai/managed-agents/openai-compat/errors-and-options)
+- [Images and files](https://docs.sarvam.ai/managed-agents/openai-compat/images-and-files)
+- [Turns, artifacts, skills and knowledge bases](https://docs.sarvam.ai/managed-agents/openai-compat/managed-resources)
+- [MCP servers](https://docs.sarvam.ai/managed-agents/openai-compat/mcp-servers)
+- [Quickstart](https://docs.sarvam.ai/managed-agents/openai-compat/quickstart)
+- [Sarvam extensions](https://docs.sarvam.ai/managed-agents/openai-compat/sarvam-extensions)
+- [Schedules](https://docs.sarvam.ai/managed-agents/openai-compat/schedules)
+- [Sessions and history](https://docs.sarvam.ai/managed-agents/openai-compat/sessions-and-history)
+- [Streaming and events](https://docs.sarvam.ai/managed-agents/openai-compat/streaming-and-events)
+- [Structured outputs and reasoning](https://docs.sarvam.ai/managed-agents/openai-compat/structured-outputs-and-reasoning)
+- [Tool approvals](https://docs.sarvam.ai/managed-agents/openai-compat/tool-approvals)
+- [Tools and function calling](https://docs.sarvam.ai/managed-agents/openai-compat/tools-and-functions)
+- [Overview](https://docs.sarvam.ai/managed-agents/overview)
+- [Errors and retries](https://docs.sarvam.ai/managed-agents/production/errors-and-retries)
+- [Limits](https://docs.sarvam.ai/managed-agents/production/limits)
+- [Security](https://docs.sarvam.ai/managed-agents/production/security)
+- [Quickstart](https://docs.sarvam.ai/managed-agents/quickstart)
+- [Python](https://docs.sarvam.ai/managed-agents/sdks/python)
+- [REST API](https://docs.sarvam.ai/managed-agents/sdks/rest-api)
+- [TypeScript](https://docs.sarvam.ai/managed-agents/sdks/typescript)
+
+## Mulyankan (grading answer sheets)
+
+- [Mulyankan (JSON)](https://docs.sarvam.ai/openapi/mulyankan.json)
+- [Check whether the user may use a product](https://docs.sarvam.ai/api-reference/mulyankan/access/check-access) `API`
+- [Get the user's waitlist request](https://docs.sarvam.ai/api-reference/mulyankan/access/get-access-request) `API`
+- [Join a product's waitlist](https://docs.sarvam.ai/api-reference/mulyankan/access/request-access) `API`
+- [Add a part of a combined scan's pages](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/add-combined-scan-pages) `API`
+- [Delete a sheet](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/delete-sheet) `API`
+- [Follow a sheet's grading](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/get-grading-progress) `API`
+- [View a scanned OMR page](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/get-omr-preview-page) `API`
+- [Get a sheet with its answers](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/get-sheet) `API`
+- [List an assessment's answer sheets](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/list-sheets) `API`
+- [Open a combined scan uploaded in parts](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/open-combined-scan) `API`
+- [Preview OMR groups before grading](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/preview-omr-groups) `API`
+- [Split a combined scan into students](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/split-combined-scan) `API`
+- [Correct the student on a sheet](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/update-sheet-student) `API`
+- [Upload answer sheets](https://docs.sarvam.ai/api-reference/mulyankan/answer-sheets/upload-sheets) `API`
+- [Record that the teacher checked the marking scheme](https://docs.sarvam.ai/api-reference/mulyankan/assessments/check-answer-key) `API`
+- [Check that a question paper and answer key go together](https://docs.sarvam.ai/api-reference/mulyankan/assessments/check-paper-and-key) `API`
+- [Create an assessment from a question paper and answer key](https://docs.sarvam.ai/api-reference/mulyankan/assessments/create-assessment) `API`
+- [Create an assessment without files](https://docs.sarvam.ai/api-reference/mulyankan/assessments/create-empty-assessment) `API`
+- [Delete an assessment](https://docs.sarvam.ai/api-reference/mulyankan/assessments/delete-assessment) `API`
+- [Get an assessment and its questions](https://docs.sarvam.ai/api-reference/mulyankan/assessments/get-assessment) `API`
+- [Follow an extraction step by step](https://docs.sarvam.ai/api-reference/mulyankan/assessments/get-extraction-progress) `API`
+- [List assessments](https://docs.sarvam.ai/api-reference/mulyankan/assessments/list-assessments) `API`
+- [Check a learning-outcomes workbook](https://docs.sarvam.ai/api-reference/mulyankan/assessments/preview-learning-outcomes) `API`
+- [Extract an assessment again from its stored files](https://docs.sarvam.ai/api-reference/mulyankan/assessments/reextract-assessment) `API`
+- [Rename an assessment](https://docs.sarvam.ai/api-reference/mulyankan/assessments/rename-assessment) `API`
+- [Upload the paper again and retry extraction](https://docs.sarvam.ai/api-reference/mulyankan/assessments/retry-assessment-extraction) `API`
+- [Get the question paper or answer key PDF](https://docs.sarvam.ai/api-reference/mulyankan/files/get-assessment-file) `API`
+- [Get a sheet's scan](https://docs.sarvam.ai/api-reference/mulyankan/files/get-sheet-file) `API`
+- [Get an image](https://docs.sarvam.ai/api-reference/mulyankan/files/get-upload) `API`
+- [Grade a sheet again](https://docs.sarvam.ai/api-reference/mulyankan/grading/grade-sheet) `API`
+- [Count answers graded under older grading settings](https://docs.sarvam.ai/api-reference/mulyankan/grading/preview-rules-regrade) `API`
+- [Read a sheet again](https://docs.sarvam.ai/api-reference/mulyankan/grading/reextract-sheet) `API`
+- [Read a sheet again with a chosen layout](https://docs.sarvam.ai/api-reference/mulyankan/grading/reextract-sheet-with-layout) `API`
+- [Grade one answer again](https://docs.sarvam.ai/api-reference/mulyankan/grading/regrade-answer) `API`
+- [Regrade with the current grading settings](https://docs.sarvam.ai/api-reference/mulyankan/grading/regrade-with-current-settings) `API`
+- [Read one bubble-sheet answer again](https://docs.sarvam.ai/api-reference/mulyankan/grading/reread-omr-answer) `API`
+- [Save the paper's choices](https://docs.sarvam.ai/api-reference/mulyankan/grading/save-choice-groups) `API`
+- [Save a question's rubric](https://docs.sarvam.ai/api-reference/mulyankan/grading/save-rubric) `API`
+- [Set a written paper's negative marking](https://docs.sarvam.ai/api-reference/mulyankan/grading/set-negative-marks) `API`
+- [Set a bubble-sheet question's answer key](https://docs.sarvam.ai/api-reference/mulyankan/grading/set-omr-answer-key) `API`
+- [Set a bubble-sheet paper's scoring rules](https://docs.sarvam.ai/api-reference/mulyankan/grading/set-omr-rules) `API`
+- [Mulyankan API: grade handwritten answer sheets](https://docs.sarvam.ai/api-reference/mulyankan/introduction) `API`
+- [Download the marks workbook](https://docs.sarvam.ai/api-reference/mulyankan/reports/export-marks) `API`
+- [Get the class report](https://docs.sarvam.ai/api-reference/mulyankan/reports/get-class-report) `API`
+- [Download the class report as PDF](https://docs.sarvam.ai/api-reference/mulyankan/reports/get-class-report-pdf) `API`
+- [Get a student's report card](https://docs.sarvam.ai/api-reference/mulyankan/reports/get-report-card) `API`
+- [Download a student's report card as PDF](https://docs.sarvam.ai/api-reference/mulyankan/reports/get-report-card-pdf) `API`
+- [Accept every pending answer in an assessment](https://docs.sarvam.ai/api-reference/mulyankan/review/accept-assessment) `API`
+- [Accept every pending answer on a sheet](https://docs.sarvam.ai/api-reference/mulyankan/review/accept-sheet) `API`
+- [Record the teacher's decision on an answer](https://docs.sarvam.ai/api-reference/mulyankan/review/answer) `API`
+- [Place an unassigned answer on a question](https://docs.sarvam.ai/api-reference/mulyankan/review/assign-answer) `API`
+- [Delete an unassigned answer](https://docs.sarvam.ai/api-reference/mulyankan/review/delete-answer) `API`
+- [Delete every unassigned answer](https://docs.sarvam.ai/api-reference/mulyankan/review/delete-unassigned-answers) `API`
+- [Get a sheet's review screen](https://docs.sarvam.ai/api-reference/mulyankan/review/get-evaluation) `API`
+- [Get a sheet's transcript view](https://docs.sarvam.ai/api-reference/mulyankan/review/get-sheet-viewer) `API`
+- [List unassigned answers](https://docs.sarvam.ai/api-reference/mulyankan/review/list-unassigned-answers) `API`
+- [Get the caller's grading settings](https://docs.sarvam.ai/api-reference/mulyankan/settings/get-grading-settings) `API`
+- [List the grading settings](https://docs.sarvam.ai/api-reference/mulyankan/settings/get-grading-settings-schema) `API`
+- [Get the school's default grading settings](https://docs.sarvam.ai/api-reference/mulyankan/settings/get-school-grading-default) `API`
+- [Get the school's name and logo](https://docs.sarvam.ai/api-reference/mulyankan/settings/get-school-profile) `API`
+- [List questions for per-question difficulty](https://docs.sarvam.ai/api-reference/mulyankan/settings/list-grading-settings-questions) `API`
+- [Preview what grading settings do](https://docs.sarvam.ai/api-reference/mulyankan/settings/preview-grading-settings) `API`
+- [Save the caller's grading settings](https://docs.sarvam.ai/api-reference/mulyankan/settings/update-grading-settings) `API`
+- [Save the school's default grading settings](https://docs.sarvam.ai/api-reference/mulyankan/settings/update-school-grading-default) `API`
+- [Set the school's name and logo](https://docs.sarvam.ai/api-reference/mulyankan/settings/update-school-profile) `API`
+- [Check that the API is up](https://docs.sarvam.ai/api-reference/mulyankan/status/get-health) `API`
+- [Get a registered teacher](https://docs.sarvam.ai/api-reference/mulyankan/teachers/get-teacher) `API`
+- [List registered teachers](https://docs.sarvam.ai/api-reference/mulyankan/teachers/list-teachers) `API`
+- [Register a teacher](https://docs.sarvam.ai/api-reference/mulyankan/teachers/put-teacher) `API`
+- [Total the school's API-graded answers](https://docs.sarvam.ai/api-reference/mulyankan/usage/get-api-usage-summary) `API`
+- [Get the school's credit](https://docs.sarvam.ai/api-reference/mulyankan/usage/get-billing) `API`
+- [Total the graded answers](https://docs.sarvam.ai/api-reference/mulyankan/usage/get-usage-summary) `API`
+- [List the school's API-graded answers](https://docs.sarvam.ai/api-reference/mulyankan/usage/list-api-usage) `API`
+- [Total the school's API work per key](https://docs.sarvam.ai/api-reference/mulyankan/usage/list-api-usage-by-key) `API`
+- [Total the school's API work per teacher](https://docs.sarvam.ai/api-reference/mulyankan/usage/list-api-usage-by-teacher) `API`
+- [List graded answers](https://docs.sarvam.ai/api-reference/mulyankan/usage/list-usage) `API`
+
+## Integrations, cookbook and developer tools
+
+- [Hindi collections voice agent with LiveKit](https://docs.sarvam.ai/api/cookbook/example-voice-agents/collection-agent)
+- [Hindi government scheme voice agent with LiveKit](https://docs.sarvam.ai/api/cookbook/example-voice-agents/government-scheme-agent)
+- [Hindi loan advisory voice agent with Pipecat](https://docs.sarvam.ai/api/cookbook/example-voice-agents/loan-advisory-agent)
+- [Hindi tutor voice agent with Pipecat](https://docs.sarvam.ai/api/cookbook/example-voice-agents/tutor-agent)
+- [Call analytics pipeline](https://docs.sarvam.ai/api/cookbook/guides/call-analytics-pipeline)
+- [Live video transcription](https://docs.sarvam.ai/api/cookbook/guides/live-video-transcription)
+- [Podcast generator](https://docs.sarvam.ai/api/cookbook/guides/podcast-generator)
+- [Realtime speech dubbing](https://docs.sarvam.ai/api/cookbook/guides/realtime-speech-dubbing)
+- [Support voice notes](https://docs.sarvam.ai/api/cookbook/guides/support-voice-notes)
+- [WhatsApp bot](https://docs.sarvam.ai/api/cookbook/guides/whats-app-bot)
+- [Agent Skills](https://docs.sarvam.ai/api/developer-tools/agent-skills)
+- [Build with AI agents](https://docs.sarvam.ai/api/developer-tools/build-with-ai)
+- [Context7](https://docs.sarvam.ai/api/developer-tools/context7)
+- [Markdown & llms.txt](https://docs.sarvam.ai/api/developer-tools/llms-txt)
+- [MCP server](https://docs.sarvam.ai/api/developer-tools/mcp)
+- [Build with Sarvam in Agno](https://docs.sarvam.ai/api/integration/agno)
+- [Build with Sarvam in Bifrost](https://docs.sarvam.ai/api/integration/bifrost)
+- [Build a voice agent with Sarvam and Exotel](https://docs.sarvam.ai/api/integration/build-voice-agent-with-exotel)
+- [Build a voice agent with Sarvam and LiveKit](https://docs.sarvam.ai/api/integration/build-voice-agent-with-live-kit)
+- [Build a voice agent with Sarvam and Pipecat](https://docs.sarvam.ai/api/integration/build-voice-agent-with-pipecat)
+- [Build a voice agent or WhatsApp bot with Sarvam and Twilio](https://docs.sarvam.ai/api/integration/build-voice-agent-with-twilio)
+- [Build a voice agent with Sarvam and Vapi](https://docs.sarvam.ai/api/integration/build-voice-agent-with-vapi)
+- [Build a voice agent with Sarvam and Vobiz](https://docs.sarvam.ai/api/integration/build-voice-agent-with-vobiz)
+- [Build with Sarvam in Kilo Code](https://docs.sarvam.ai/api/integration/kilo-code)
+- [Build with Sarvam in LangChain](https://docs.sarvam.ai/api/integration/langchain)
+- [Build with Sarvam in LiteLLM](https://docs.sarvam.ai/api/integration/litellm)
+- [LiveKit in production](https://docs.sarvam.ai/api/integration/livekit-production-best-practices)
+- [Build with Sarvam in Mastra](https://docs.sarvam.ai/api/integration/mastra)
+- [Build with Sarvam in n8n](https://docs.sarvam.ai/api/integration/n8n)
+- [Build with Sarvam in OpenCode](https://docs.sarvam.ai/api/integration/opencode)
+- [Pipecat production guide](https://docs.sarvam.ai/api/integration/pipecat-production-guide)
+- [Build with Sarvam in the Vercel AI SDK](https://docs.sarvam.ai/api/integration/vercel-ai-sdk)
+
+## Self-hosted
+
+- [How it works](https://docs.sarvam.ai/api/self-hosted/architecture)
+- [Managed vs self-hosted](https://docs.sarvam.ai/api/self-hosted/hosted-vs-self-hosted)
+- [Self-hosted deployments](https://docs.sarvam.ai/api/self-hosted/introduction)
+- [API reference — text-to-speech](https://docs.sarvam.ai/api/self-hosted/sagemaker/api-bulbul)
+- [API reference — speech-to-text](https://docs.sarvam.ai/api/self-hosted/sagemaker/api-saaras)
+- [API reference — Sarvam Vision](https://docs.sarvam.ai/api/self-hosted/sagemaker/api-vision)
+- [Configure & tune](https://docs.sarvam.ai/api/self-hosted/sagemaker/configure)
+- [Deploy text-to-speech (Bulbul v3)](https://docs.sarvam.ai/api/self-hosted/sagemaker/deploy-bulbul)
+- [Deploy speech-to-text (Saaras v3)](https://docs.sarvam.ai/api/self-hosted/sagemaker/deploy-saaras)
+- [Deploy Sarvam Vision](https://docs.sarvam.ai/api/self-hosted/sagemaker/deploy-vision)
+- [Error handling on SageMaker](https://docs.sarvam.ai/api/self-hosted/sagemaker/errors)
+- [Get started on SageMaker](https://docs.sarvam.ai/api/self-hosted/sagemaker/get-started)
+- [Limitations](https://docs.sarvam.ai/api/self-hosted/sagemaker/limitations)
+- [Operations](https://docs.sarvam.ai/api/self-hosted/sagemaker/operations)
+- [Deploy with Terraform](https://docs.sarvam.ai/api/self-hosted/sagemaker/terraform)
+- [Troubleshooting](https://docs.sarvam.ai/api/self-hosted/sagemaker/troubleshooting)
+
+## Older models
+
+- [Saarika](https://docs.sarvam.ai/api/getting-started/models/saarika)
+- [Sarvam-30B (deprecated)](https://docs.sarvam.ai/api/getting-started/models/sarvam-30b)
+- [Sarvam-M (deprecated)](https://docs.sarvam.ai/api/getting-started/models/sarvam-m)
+
+## Models overview
+
+- [Sarvam models](https://docs.sarvam.ai/api/api-guides-tutorials/models)
+
+## Machine-readable specs
+
+- [Docs MCP server](https://docs.sarvam.ai/_mcp/server)
+- [AsyncAPI JSON](https://docs.sarvam.ai/asyncapi.json)
+- [AsyncAPI YAML](https://docs.sarvam.ai/asyncapi.yaml)
+- [OpenAPI JSON](https://docs.sarvam.ai/openapi.json)
+- [OpenAPI YAML](https://docs.sarvam.ai/openapi.yaml)
+- [Model APIs (JSON)](https://docs.sarvam.ai/openapi/apis.json)
+- [Voice Agents (JSON)](https://docs.sarvam.ai/openapi/voice-agents.json)
