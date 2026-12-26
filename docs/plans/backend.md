@@ -15,8 +15,8 @@
 - **Working on:** phase 1. Recordings up to 3 minutes work with the fake Sarvam, which can
   also fail on purpose. Each request and Sarvam call leaves a row of numbers, and
   `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
-  protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9).
-  Speech there waits for the Sarvam key. Next: search for books (2.1)
+  protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
+  with real speech. Next: search for books (2.1)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
   QuickTime recordings from a Mac. That was before we converted and split recordings, so
@@ -63,8 +63,8 @@
 - **The live backend:** `https://blurt.vtbossss.com/api`. Use it as `EXPO_PUBLIC_API_URL` to test on
   a real phone, for example `https://blurt.vtbossss.com/api/v1/readers`. The Android app can call it
   now. A web page can only call it from `https://blurt.vtbossss.com`, until you tell us where the
-  web app lives. That address itself is free, so the web app could live there. Speech gives
-  `sarvam_unavailable` until the Sarvam key is on the server, and then uses real credits.
+  web app lives. That address itself is free, so the web app could live there. Speech works there,
+  and uses real credits, so build with the fake on your laptop and use the live one for phone tests.
 - `make api-try` sends a request to every endpoint and checks the answers. Add `on=live` for the live
   backend. The files in [`services/api/requests`](../../services/api/requests/README.md) also show
   how to call each endpoint.
@@ -400,8 +400,8 @@ is slow.
 
 **Done when:** a stranger can use the public link, and it keeps working after Dec 30.
 
-- [ ] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
-      themselves. Done, except a test: restart the whole server and see that everything comes back
+- [x] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
+      themselves. After a restart of the whole server, everything was back in 31 seconds
 - [x] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
 - [ ] 5.3 Daily backup copied off the server, and one test restore
 - [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real. Done: a deploy
@@ -529,7 +529,7 @@ Newest first.
 - **Dec 27:** The backend is online, on a VM in India that it shares with other apps. So it uses that
   server's shared Caddy proxy instead of its own, under `/api` on `blurt.vtbossss.com`. The live
   backend has a database login that cannot change the tables. Only updates and backups use the
-  owner's login.
+  owner's login. One computer-made Hindi clip of 5 seconds came back word for word, for about ₹0.04.
 - **Dec 27:** Daily limits come before the server, so a public address cannot use up our credits:
   10 minutes of speech for each reader and 60 minutes for everyone. We count a recording before
   sending it, and give the time back if Sarvam did no work. Internet addresses are counted only
