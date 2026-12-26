@@ -1,0 +1,17 @@
+# Where the numbers come from. Grafana reads this when it starts.
+apiVersion: 1
+datasources:
+  - name: Blurt
+    uid: blurt
+    type: grafana-postgresql-datasource
+    url: postgres:5432
+    user: dashboard
+    isDefault: true
+    editable: false
+    jsonData:
+      database: blurt
+      sslmode: disable
+      postgresVersion: 1700
+      maxOpenConns: 4
+    secureJsonData:
+      password: $DASHBOARD_PASSWORD
