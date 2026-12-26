@@ -24,8 +24,13 @@
 ## Need from the other side
 
 - [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
-- [ ] Test recordings made by the app: one from Android and one from Chrome, about 10
-      seconds and about 90 seconds each. Send them privately, never through this repo.
+- [ ] A yes to 1 minute for each recording, instead of 3. People can record as many times as
+      they like in one reading session. The [API contract](../api-contract.md) and the talk
+      screen (1.5 in the frontend plan) still say 3, and change after the yes.
+- [ ] How long a gap starts a new reading session? The app groups entries by time, and the
+      recap has to group them the same way.
+- [ ] Test recordings made by the app, from Android and from Chrome: one of about 10 seconds
+      and one of about 50 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
 - [x] One more error code, `server_error`, for when the backend itself breaks. Agreed on
       Dec 26.
@@ -120,8 +125,8 @@ Our credits are limited, so every call has to earn its place. Prices are on
 - **Refuse first.** Check a recording's length and size before sending it.
 - **Never pay twice.** One call for each job. The same recording sent again gets the saved
   answer. We try again by ourselves only if Sarvam cannot have done the work.
-- **Save and replay.** Speech is the most expensive step. Keep recaps short, save each one, and
-  make a new one only when the journal has changed.
+- **Save and replay.** Speech is the most expensive step. Keep recaps short and save each one.
+  Make a new one only when someone opens the book and the journal has changed since the last.
 - **Send less.** Sarvam 105B gets only the text it needs, with reasoning off, because reasoning
   is billed as output.
 - **Know where credits go.** Record how much each call used, never what was in it.
@@ -204,16 +209,16 @@ This is the riskiest part, so it comes before anything that depends on it.
 
 - [x] 1.1 Sarvam client in one place: key, timeouts, one retry, clear errors
 - [ ] 1.2 Extend the fake Sarvam from phase 0 to cover transcripts and errors, for tests.
-      It gives
-      transcripts now. Errors are still only in the transcript tests
+      It gives transcripts now. Errors are still only in the transcript tests
 - [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works.
       Done: a computer-made M4A, and QuickTime recordings from a Mac. Left: WebM from Chrome
 - [ ] 1.4 Turn any recording into one standard format with `ffmpeg`
 - [ ] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
       the text in the right order
-- [ ] 1.6 Refuse recordings over 3 minutes, and very large files, before using credits. Measure
-      the length ourselves, before sending anything. Done: files over 10 MB are refused.
-      Left: measuring the length
+- [ ] 1.6 Refuse recordings over 1 minute, and very large files, before using credits. Measure
+      the length ourselves, before sending anything. Keep the limit in one place, so it is easy
+      to raise. Done: files over 10 MB are refused. Left: measuring the length, after the
+      frontend lead agrees to 1 minute
 - [x] 1.7 Find the language automatically. Handle silence with `no_speech`
 - [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`. Done:
       transcripts, up to 30 seconds. Left: both `/v1/me` endpoints
@@ -241,7 +246,9 @@ under the right book.
   - Keep their own words, tone and language, including mixed Hindi and English
 - [ ] 2.4 Send Saaras the book title and author as hint words, so names come out right
 - [ ] 2.5 `POST /v1/books/{id}/entries`: audio to text to takeaways to saved entry. Look for
-      the `client_id` before calling Sarvam, so the same recording sent twice is paid for once
+      the `client_id` before calling Sarvam, so the same recording sent twice is paid for once.
+      Save each entry straight away. Never wait for the reader to end the session, because
+      people forget, and then their thoughts are lost
 - [ ] 2.6 If the takeaways step fails, still save the transcript. Never lose what someone said
 - [ ] 2.7 Show text in the reader's `script`. Test Sarvam's transliteration for English letters
 - [ ] 2.8 List, correct and delete entries
@@ -263,7 +270,8 @@ says nothing the reader did not say.
 
 - [ ] 3.1 Recap prompt for Sarvam 105B
   - Starts like "Previously in your book", in the reader's language
-  - Mostly the last entry, with one line about earlier ones
+  - Mostly the last reading session, with one line about earlier ones. A session is all the
+    entries close together in time, so several short recordings count as one
   - Matches the reader's tone and the mood: a thrilling chapter gets a thrilling recap
   - Uses only their journal. No outside facts, no spoilers
 - [ ] 3.2 Write Indian words in native script for speaking, and a second version to show
@@ -272,7 +280,9 @@ says nothing the reader did not say.
 - [ ] 3.5 Measure the length. If it is over 35 seconds, shorten the text once and try again.
       Speaking it twice costs twice, so limit the characters first and make this rare
 - [ ] 3.6 Save the recap and reuse it until the journal changes. Replaying it never calls Sarvam
-- [ ] 3.7 Make the recap right after an entry is saved, so it is ready next time
+- [ ] 3.7 Make the recap once, when the reader next opens the book, from everything they said.
+      Not after each entry, because that pays for recaps nobody plays. The first play takes a
+      few seconds to get ready
 - [ ] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
 - [ ] 3.9 `whole_book` recap: same length, covering everything said so far. For long
       journals, summarise older entries first
@@ -412,10 +422,7 @@ Build in this order. Each step needs the one before it.
 
 ## Still to decide
 
-- Do we make a recap after every entry (3.7), or only when someone opens the book? The first is
-  ready at once, but pays for recaps nobody plays.
 - Which domain?
-- Is 3 minutes the right limit for one recording?
 - Which 2 or 3 languages do we show in the demo?
 - Which track do we submit to: Read More Books or Beta Testers?
 
@@ -423,6 +430,11 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** Many short recordings instead of one long one: up to 1 minute each, saved straight
+  away. This costs only a little more, because Sarvam charges for speech by the second. The
+  frontend lead still has to agree to the 1 minute.
+- **Dec 26:** The recap is made once, when someone next opens the book, then saved and replayed.
+  Speaking it is the most expensive step.
 - **Dec 26:** Logs show which error happened and where, but never its message.
 - **Dec 26:** Laptops use a fake Sarvam, even with a key. The live server never does, so made-up
   words cannot reach a journal.
