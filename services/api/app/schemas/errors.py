@@ -1,0 +1,27 @@
+from typing import Literal
+
+from pydantic import BaseModel
+
+# Agreed in docs/api-contract.md. Change it there first.
+ErrorCode = Literal[
+    "unauthorized",
+    "not_found",
+    "invalid_input",
+    "audio_too_long",
+    "audio_unreadable",
+    "no_speech",
+    "language_not_supported",
+    "nothing_to_recap",
+    "daily_limit",
+    "sarvam_unavailable",
+]
+
+
+class ErrorDetail(BaseModel):
+    code: ErrorCode
+    message: str
+    retry: bool
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail

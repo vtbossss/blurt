@@ -21,6 +21,16 @@
               }
             }
           },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service Unavailable",
             "content": {
@@ -37,6 +47,53 @@
   },
   "components": {
     "schemas": {
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "unauthorized",
+              "not_found",
+              "invalid_input",
+              "audio_too_long",
+              "audio_unreadable",
+              "no_speech",
+              "language_not_supported",
+              "nothing_to_recap",
+              "daily_limit",
+              "sarvam_unavailable"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "retry": {
+            "type": "boolean",
+            "title": "Retry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "retry"
+        ],
+        "title": "ErrorDetail"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
       "Health": {
         "properties": {
           "status": {
