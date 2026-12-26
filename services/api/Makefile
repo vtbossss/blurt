@@ -1,0 +1,86 @@
+# Backend commands. Run them from the top folder, for example `make api-test`.
+# Everything runs inside Docker, so you do not need Python or Postgres.
+
+SHELL := /bin/bash
+MAKEFLAGS += --no-print-directory
+
+ROOT := ../..
+export BLURT_USER := $(shell id -u):$(shell id -g)
+
+COMPOSE := docker compose --project-directory $(ROOT) -f $(ROOT)/compose.yaml
+# Same, without the Docker progress lines
+QUIET := docker compose --progress quiet --project-directory $(ROOT) -f $(ROOT)/compose.yaml
+TOOL := $(QUIET) run --rm --no-deps check
+CLIENT := $(ROOT)/packages/api-client
+
+.PHONY: api-setup api-dev api-check api-lint api-fix api-test api-add api-lock api-build api-client \
+	db-up db-down db-migrate db-migration db-shell
+
+##@ Backend
+api-setup: ## Build the backend image and prepare the database
+	@$(COMPOSE) build api
+	@$(MAKE) db-migrate
+
+api-dev: ## Start the database and backend. Reloads when code changes
+	@$(QUIET) build api
+	@$(MAKE) db-migrate
+	@$(COMPOSE) up --detach --wait api || \
+		{ $(COMPOSE) logs --tail 30 api; echo "The backend did not start. See docs/troubleshooting.md"; exit 1; }
+	@address=$$($(COMPOSE) port api 8000 | sed 's/0\.0\.0\.0/127.0.0.1/'); \
+		echo; \
+		echo "The backend is running:"; \
+		echo "  Health check   http://$$address/health"; \
+		echo "  Try the API    http://$$address/docs"; \
+		echo "See what it says: make logs    Stop it: make stop"
+
+api-check: api-lint api-test ## Backend style, types and tests
+
+api-lint: ## Backend style and types only
+	@$(QUIET) build --quiet check
+	@$(TOOL) sh -c 'ruff format --check . && ruff check . && mypy'
+
+api-fix: ## Fix backend style automatically
+	@$(QUIET) build --quiet check
+	@$(TOOL) sh -c 'ruff check --fix . ; ruff format .'
+
+api-test: ## Backend tests. Free, and works offline
+	@$(QUIET) build --quiet check
+	@$(QUIET) run --rm check pytest; result=$$?; \
+		$(QUIET) rm --stop --force postgres-test > /dev/null 2>&1; exit $$result
+
+api-add: ## Add a Python library: make api-add name=httpx
+	@test -n "$(name)" || { echo "Say which one: make api-add name=httpx"; exit 1; }
+	@$(TOOL) uv add --no-sync "$(name)"
+	@$(QUIET) build --quiet api
+
+api-lock: ## Refresh uv.lock after editing pyproject.toml by hand
+	@$(COMPOSE) run --rm --no-deps check uv lock
+
+api-build: ## Build the image the live server uses
+	@docker build --target prod --tag blurt-api:prod .
+
+api-client: ## Generate the app's TypeScript client from the API
+	@$(QUIET) build --quiet check
+	@$(TOOL) python -m app.export_openapi > $(CLIENT)/openapi.json.new
+	@mv $(CLIENT)/openapi.json.new $(CLIENT)/openapi.json
+	@cd $(CLIENT) && npm ci --silent --no-audit --no-fund && npm run --silent generate && npm run --silent check
+	@echo "packages/api-client is up to date. Commit any changes in it."
+
+##@ Database
+db-up: ## Start only the database
+	@$(COMPOSE) up --detach --wait postgres
+
+db-down: ## Stop only the database. Your data stays
+	@$(COMPOSE) stop postgres
+
+db-migrate: ## Bring the database up to date
+	@$(QUIET) run --rm api alembic upgrade head
+
+db-migration: ## Create a database change: make db-migration name=add_books
+	@test -n "$(name)" || { echo "Give it a name: make db-migration name=add_books"; exit 1; }
+	@$(MAKE) db-migrate
+	@$(QUIET) run --rm api sh -c 'alembic revision --autogenerate -m "$$1" && ruff check --fix --quiet migrations ; ruff format --quiet migrations' sh "$(name)"
+	@echo "Read the new file in services/api/migrations/versions, then run: make db-migrate"
+
+db-shell: ## Look inside your local database
+	@$(COMPOSE) exec postgres psql -U blurt blurt

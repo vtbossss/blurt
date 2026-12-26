@@ -9,8 +9,9 @@
 ## Where we are
 
 - **Updated:** Dec 26, 2026
-- **Working on:** phase 0, not started
-- **Works on `main`:** nothing yet, only folders and docs
+- **Working on:** phase 0. Local setup is ready. Next: agree on the API (0.1)
+- **Works on `main`:** `make setup` and `make dev` start the backend and database. The
+  only page is `/health`. No product features yet
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -31,7 +32,11 @@
 
 ## Ready for the other side
 
-Nothing yet. Each endpoint is listed here when it works on `main`.
+- `GET /health`, and a typed client for it in `packages/api-client`.
+- The root `make` commands call `apps/client/Makefile` as soon as it exists. It needs
+  `app-setup`, `app-dev`, `app-check`, `app-fix` and `app-test`.
+
+Each new endpoint is listed here when it works on `main`.
 
 ## How it fits together
 
@@ -64,6 +69,8 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make db-migrate` | Bring the database up to date | 0 |
 | `make db-migration name=...` | Create a new migration | 0 |
 | `make db-shell` | Look inside the local database | 0 |
+| `make api-add name=...`, `make api-lock` | Add a Python library, or refresh the locked versions | 0 |
+| `make api-build` | Build the image the live server uses | 0 |
 | `make api-client` | Generate `packages/api-client` from the API | 0 |
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
 | `make api-samples` | Run the sample transcripts through the real prompts. Uses credits | 2 |
@@ -191,34 +198,36 @@ A proposal until both leads agree. Then it moves into the
 **Local setup**
 
 - [ ] 0.1 Agree on the API above with the frontend lead, and move it into the contract
-- [ ] 0.2 FastAPI project, with Ruff and mypy set up from the first file
-- [ ] 0.3 `Dockerfile` for the backend, used on laptops, on GitHub and on the server
-- [ ] 0.4 `compose.yaml` for laptops: Postgres and the backend. Code changes reload by
+- [x] 0.2 FastAPI project, with Ruff and mypy set up from the first file
+- [x] 0.3 `Dockerfile` for the backend, used on laptops, on GitHub and on the server
+- [x] 0.4 `compose.yaml` for laptops: Postgres and the backend. Code changes reload by
       themselves, data survives a restart, and the backend waits until Postgres is ready
-- [ ] 0.5 Root `Makefile`, and `services/api/Makefile` with every phase 0 command above
-- [ ] 0.6 `make config` and `make config-check`, as described in the
+- [x] 0.5 Root `Makefile`, and `services/api/Makefile` with every phase 0 command above
+- [x] 0.6 `make config` and `make config-check`, as described in the
       [shared setup rules](README.md#easy-setup-docker-make-and-one-config-step)
-- [ ] 0.7 `make doctor`: Docker running, `make`, Node, free ports, and enough disk space
+- [x] 0.7 `make doctor`: Docker running, Node, and enough disk space. `make config` finds
+      free ports
 - [ ] 0.8 Fake Sarvam with ready-made answers in a few languages, used when there is no key
 
 **Backend base**
 
-- [ ] 0.9 Settings from environment variables, with a clear error if one is missing
-- [ ] 0.10 Database migrations, from the first table
-- [ ] 0.11 `GET /health`, which also checks the database
+- [x] 0.9 Settings from environment variables, with a clear error if one is missing
+- [ ] 0.10 Database migrations, from the first table. The commands work. The first table is
+      still to come
+- [x] 0.11 `GET /health`, which also checks the database
 - [ ] 0.12 `POST /v1/readers`. Save only a hash of the token
 - [ ] 0.13 One error format for everything, including FastAPI's own errors
 - [ ] 0.14 Allow the web app's address (CORS), including the `Authorization` header
 - [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys
-- [ ] 0.16 `make api-client`, which generates `packages/api-client` from the API
+- [x] 0.16 `make api-client`, which generates `packages/api-client` from the API
 
 **Checks and guides**
 
 - [ ] 0.17 GitHub Actions workflow with the backend, API client and setup checks. The app
-      check joins when the app side has `make app-check`
-- [ ] 0.18 `docs/getting-started.md`, `docs/troubleshooting.md`, `docs/ask-your-ai.md` and
+      check joins when the app side has `make app-check`. Written, not run on GitHub yet
+- [x] 0.18 `docs/getting-started.md`, `docs/troubleshooting.md`, `docs/ask-your-ai.md` and
       `docs/words.md`. The frontend side adds the app steps
-- [ ] 0.19 Setup steps in `services/api/README.md`, using only `make` commands
+- [x] 0.19 Setup steps in `services/api/README.md`, using only `make` commands
 - [ ] 0.20 Test it: the frontend lead sets up a fresh copy using only the guide. Fix
       whatever stops them
 
@@ -440,6 +449,9 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** Built the local setup: Docker, `make` commands, config, GitHub checks, guides
+  and a `/health` page. `make dev` also updates the database. A phone reaches the backend
+  only after `make config-phone`, so it is closed to the Wi-Fi by default.
 - **Dec 26:** Added Docker Compose for local setup, `make config`, GitHub checks, beginner
   guides, lint, types and a `make` command for everything.
 - **Dec 26:** First version, from the whiteboard.

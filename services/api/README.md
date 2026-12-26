@@ -27,4 +27,19 @@ api/
 
 ## Setup
 
-To be added with the first code.
+Run these from the top folder. You need Docker, but not Python or Postgres.
+
+| Command | What it does |
+|---|---|
+| `make setup` | Build everything, once |
+| `make api-dev` | Start the backend and database |
+| `make api-check` | Style, types and tests |
+| `make api-fix` | Fix style |
+| `make api-add name=httpx` | Add a Python library |
+| `make db-migration name=add_books` | Create a database change |
+| `make api-client` | Update the app's TypeScript client after an API change |
+
+`make help` lists the rest. New here? Start with
+[Getting started](../../docs/getting-started.md).
+
+Today the backend is only a base: one `/health` page and its tests.

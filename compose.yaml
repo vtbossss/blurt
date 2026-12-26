@@ -1,0 +1,70 @@
+# Runs Blurt on your laptop. Use the `make` commands instead of calling this directly.
+name: blurt
+
+x-api: &api
+  build:
+    context: services/api
+    target: dev
+  image: blurt-api:dev
+  # Files made inside Docker belong to you, not to root
+  user: "${BLURT_USER:-1000:1000}"
+  volumes:
+    - ./services/api:/app
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: blurt
+      POSTGRES_DB: blurt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?is missing. Run make config}
+    ports:
+      - "127.0.0.1:${DB_PORT:?is missing. Run make config}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck: &postgres-ready
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "blurt"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *api
+    env_file: services/api/.env
+    environment:
+      DATABASE_URL: postgresql://blurt:${POSTGRES_PASSWORD}@postgres:5432/blurt
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORT:?is missing. Run make config}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  # Lint, types and tests. It never sees your Sarvam key or your local data.
+  check:
+    <<: *api
+    profiles: [check]
+    environment:
+      DATABASE_URL: postgresql://blurt:test@postgres-test:5432/blurt
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+
+  # An empty database for tests, kept in memory
+  postgres-test:
+    image: postgres:17-alpine
+    profiles: [check]
+    environment:
+      POSTGRES_USER: blurt
+      POSTGRES_DB: blurt
+      POSTGRES_PASSWORD: test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck: *postgres-ready
+
+volumes:
+  postgres-data:
