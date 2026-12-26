@@ -9,10 +9,10 @@
 ## Where we are
 
 - **Updated:** Dec 26, 2026
-- **Working on:** phase 0. Local setup is ready, the API is agreed, and errors have one
-  format. Next: readers (0.10 and 0.12), then web access and logs (0.14 and 0.15)
-- **Works on `main`:** `make setup` and `make dev` start the backend and database. The
-  only page is `/health`. No product features yet
+- **Working on:** phase 0. Local setup is ready, the API is agreed, errors have one format,
+  and guests can start. Next: web access and logs (0.14 and 0.15)
+- **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
+  `/health` and `POST /v1/readers`. No product features yet
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -36,6 +36,8 @@
 ## Ready for the other side
 
 - `GET /health`, and a typed client for it in `packages/api-client`.
+- `POST /v1/readers` gives a new guest a `reader_id` and a `token`, with status 201. The token
+  is shown only once, so save it straight away. We cannot show it again.
 - One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
   In the client it is the `ErrorResponse` type. A crash in the backend does not use it yet:
   that waits for the `server_error` code.
@@ -137,15 +139,17 @@ Moved to the [API contract](../api-contract.md#error-codes).
 **Backend base**
 
 - [x] 0.9 Settings from environment variables, with a clear error if one is missing
-- [ ] 0.10 Database migrations, from the first table. The commands work. The first table is
-      still to come
+- [x] 0.10 Database migrations, from the first table. The tests build their database with
+      them, and fail if the tables in the code and the migrations differ
 - [x] 0.11 `GET /health`, which also checks the database
-- [ ] 0.12 `POST /v1/readers`. Save only a hash of the token. This is what lets people use
-      Blurt as a guest: open the app and start, with no sign in
+- [x] 0.12 `POST /v1/readers`. Save only a hash of the token. This is what lets people use
+      Blurt as a guest: open the app and start, with no sign in. A test fails if any other
+      `/v1` endpoint works without a token
 - [ ] 0.13 One error format for everything, including FastAPI's own errors. Works for all of
       them except a crash in the backend, which waits for the `server_error` code
 - [ ] 0.14 Allow the web app's address (CORS), including the `Authorization` header
-- [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys
+- [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys. Database errors
+      count too: by default they repeat what we tried to save
 - [x] 0.16 `make api-client`, which generates `packages/api-client` from the API
 
 **Checks and guides**
@@ -377,6 +381,7 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** Guests work: each new reader gets a private token, and we save only its hash.
 - **Dec 26:** One error format for the API. Everyone starts as a guest, with no sign in.
 - **Dec 26:** API agreed and moved to the contract. The GitHub checks passed on their first run.
 - **Dec 26:** Built the local setup: Docker, `make` commands, config, GitHub checks, guides
