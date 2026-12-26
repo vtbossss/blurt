@@ -3,11 +3,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.routes import health, transcripts
+from app.api.routes import health, readers, transcripts
 from app.clients.sarvam import Sarvam
 from app.core.errors import add_error_handlers
 from app.core.settings import load_settings
-from app.repositories.database import create_engine
+from app.repositories.database import create_engine, create_sessions
 from app.schemas.errors import ErrorResponse
 
 
@@ -15,6 +15,7 @@ from app.schemas.errors import ErrorResponse
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
     app.state.engine = create_engine(settings.sqlalchemy_url)
+    app.state.sessions = create_sessions(app.state.engine)
     app.state.sarvam = Sarvam(settings.sarvam_api_key.get_secret_value())
     yield
     await app.state.sarvam.close()
@@ -30,4 +31,5 @@ app = FastAPI(
 )
 add_error_handlers(app)
 app.include_router(health.router)
+app.include_router(readers.router)
 app.include_router(transcripts.router)

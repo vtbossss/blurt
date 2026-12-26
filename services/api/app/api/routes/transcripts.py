@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request, UploadFile
 
+from app.api.reader import CurrentReader
 from app.core.errors import ApiError
 from app.schemas.transcripts import TranscriptResponse
 from app.services import transcripts
@@ -11,7 +12,9 @@ router = APIRouter(prefix="/v1")
 
 
 @router.post("/transcripts")
-async def create_transcript(request: Request, audio: UploadFile) -> TranscriptResponse:
+async def create_transcript(
+    request: Request, _: CurrentReader, audio: UploadFile
+) -> TranscriptResponse:
     """Turn a recording of up to 30 seconds into text. The recording is not saved."""
     if audio.size is None or audio.size > MAX_BYTES:
         raise ApiError(413, "audio_too_long", "Keep recordings under 30 seconds for now.")

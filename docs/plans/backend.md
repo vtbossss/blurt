@@ -9,14 +9,14 @@
 ## Where we are
 
 - **Updated:** Dec 26, 2026
-- **Working on:** phase 0. Local setup is ready, the API is agreed, and errors have one
-  format. Next: readers (0.10 and 0.12), then web access and logs (0.14 and 0.15)
+- **Working on:** phase 0. Local setup is ready, the API is agreed, errors have one format,
+  and guests can start. Next: web access and logs (0.14 and 0.15)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It takes up to
-  30 seconds. It works with the real Sarvam on a computer-made Hindi M4A clip. Real recordings
-  from a phone and from Chrome are still to test. It must check the reader's token before it
-  is merged
-- **Works on `main`:** `make setup` and `make dev` start the backend and database. The
-  only page is `/health`. No product features yet
+  30 seconds, and needs a reader's token. It works with the real Sarvam on a computer-made
+  Hindi M4A clip and on QuickTime recordings from a Mac. Recordings from a phone and from
+  Chrome are still to test
+- **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
+  `/health`, `POST /v1/readers` and `POST /v1/transcripts`
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -40,6 +40,10 @@
 ## Ready for the other side
 
 - `GET /health`, and a typed client for it in `packages/api-client`.
+- `POST /v1/readers` gives a new guest a `reader_id` and a `token`, with status 201. The token
+  is shown only once, so save it straight away. We cannot show it again.
+- `POST /v1/transcripts` turns a recording of up to 30 seconds into `text` and `language`. Send
+  it as a form file called `audio`, with the token. It calls the real Sarvam, so use it sparingly.
 - One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
   In the client it is the `ErrorResponse` type. A crash in the backend does not use it yet:
   that waits for the `server_error` code.
@@ -161,15 +165,17 @@ The tasks are 0.8, 1.6, 1.11, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 **Backend base**
 
 - [x] 0.9 Settings from environment variables, with a clear error if one is missing
-- [ ] 0.10 Database migrations, from the first table. The commands work. The first table is
-      still to come
+- [x] 0.10 Database migrations, from the first table. The tests build their database with
+      them, and fail if the tables in the code and the migrations differ
 - [x] 0.11 `GET /health`, which also checks the database
-- [ ] 0.12 `POST /v1/readers`. Save only a hash of the token. This is what lets people use
-      Blurt as a guest: open the app and start, with no sign in
+- [x] 0.12 `POST /v1/readers`. Save only a hash of the token. This is what lets people use
+      Blurt as a guest: open the app and start, with no sign in. A test fails if any other
+      `/v1` endpoint works without a token
 - [ ] 0.13 One error format for everything, including FastAPI's own errors. Works for all of
       them except a crash in the backend, which waits for the `server_error` code
 - [ ] 0.14 Allow the web app's address (CORS), including the `Authorization` header
-- [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys
+- [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys. Database errors
+      count too: by default they repeat what we tried to save
 - [x] 0.16 `make api-client`, which generates `packages/api-client` from the API
 
 **Checks and guides**
@@ -415,6 +421,7 @@ Newest first.
   again when Sarvam is slow to answer. Both leads agreed, and the API contract says so.
 - **Dec 26:** First Sarvam code: a recording goes to Saaras and comes back as text. We use its
   `codemix` mode, which keeps English words in English and the rest in native script.
+- **Dec 26:** Guests work: each new reader gets a private token, and we save only its hash.
 - **Dec 26:** One error format for the API. Everyone starts as a guest, with no sign in.
 - **Dec 26:** API agreed and moved to the contract. The GitHub checks passed on their first run.
 - **Dec 26:** Built the local setup: Docker, `make` commands, config, GitHub checks, guides

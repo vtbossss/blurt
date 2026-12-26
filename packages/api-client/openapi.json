@@ -44,6 +44,35 @@
         }
       }
     },
+    "/v1/readers": {
+      "post": {
+        "summary": "Create Reader",
+        "description": "Start as a guest. The token is shown only this once, so the app must keep it.",
+        "operationId": "create_reader_v1_readers_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewReaderResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/transcripts": {
       "post": {
         "summary": "Create Transcript",
@@ -80,7 +109,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
       }
     }
   },
@@ -174,6 +208,25 @@
         ],
         "title": "Health"
       },
+      "NewReaderResponse": {
+        "properties": {
+          "reader_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reader Id"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reader_id",
+          "token"
+        ],
+        "title": "NewReaderResponse"
+      },
       "TranscriptResponse": {
         "properties": {
           "text": {
@@ -198,6 +251,13 @@
           "language"
         ],
         "title": "TranscriptResponse"
+      }
+    },
+    "securitySchemes": {
+      "Reader token": {
+        "type": "http",
+        "description": "From POST /v1/readers",
+        "scheme": "bearer"
       }
     }
   }

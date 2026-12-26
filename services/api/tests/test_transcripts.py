@@ -10,14 +10,19 @@ from app.clients import sarvam
 from app.clients.sarvam import Sarvam
 from app.main import app
 
+pytestmark = pytest.mark.usefixtures("tables")
+
 Handler = Callable[[httpx2.Request], httpx2.Response]
 SPEECH = {"request_id": "1", "transcript": "मुझे ending पसंद आई", "language_code": "hi-IN"}
 
 
 @pytest.fixture
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """A guest who already has a token."""
     monkeypatch.setattr(sarvam, "RETRY_AFTER_SECONDS", 0)
     with TestClient(app) as test_client:
+        token = test_client.post("/v1/readers").json()["token"]
+        test_client.headers["Authorization"] = f"Bearer {token}"
         yield test_client
 
 
@@ -56,6 +61,22 @@ def test_speech_becomes_text(client: TestClient) -> None:
     assert sent[0].headers["api-subscription-key"] == "fake"
     assert b"saaras:v4" in sent[0].content
     assert b"sound" in sent[0].content
+
+
+@pytest.mark.parametrize("header", [None, "Bearer not-a-real-token"], ids=["missing", "wrong"])
+def test_without_a_good_token_sarvam_is_never_called(
+    client: TestClient, header: str | None
+) -> None:
+    sent = answer_with()
+    del client.headers["Authorization"]
+    if header:
+        client.headers["Authorization"] = header
+
+    response = send(client)
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "unauthorized"
+    assert sent == []
 
 
 def test_the_file_name_is_not_passed_on(client: TestClient) -> None:
