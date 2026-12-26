@@ -20,10 +20,15 @@ api/
 - A layer never imports from one above it: routes, then services, then clients
   and repositories.
 - Read settings from environment variables, in `core` only.
-- Tests use fake Sarvam responses, so they are free and work offline.
-- Do not log recordings, transcripts or keys.
+- Tests and laptops use a fake Sarvam with ready-made answers, so they are free and work
+  offline. Only `make api-real` and the live server call the real one.
+- Do not log recordings, transcripts, takeaways, tokens or keys. `core/logs.py` leaves out
+  error messages and searches, because they can hold these.
 - Find the database only through `DATABASE_URL`, and use it only in `repositories`.
 - Do not store recordings in the database.
+- A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
+  between. On a laptop that is `http://localhost:8081`. On the server, set it in the
+  environment.
 
 ## Setup
 
@@ -33,6 +38,7 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 |---|---|
 | `make setup` | Build everything, once |
 | `make api-dev` | Start the backend and database |
+| `make api-real` | The same, with the real Sarvam. Uses credits |
 | `make api-check` | Style, types and tests |
 | `make api-fix` | Fix style |
 | `make api-add name=httpx` | Add a Python library |

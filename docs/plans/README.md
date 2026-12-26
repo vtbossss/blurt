@@ -59,9 +59,9 @@ never has to install Python or Postgres.
 
 - Copies each `.env.example`, and fills in what it can by itself: a random database
   password, and ports that are free on your laptop.
-- Asks you to type the Sarvam key, without showing it. **You can skip it.** Once we
-  call Sarvam, the backend will use ready-made fake answers when there is no key, so the
-  app can be built without one.
+- Asks you to type the Sarvam key, without showing it. **You can skip it.** The
+  backend uses ready-made fake answers on a laptop, with or without a key. Only
+  `make api-real` calls the real Sarvam.
 - Never replaces a value you already set. Run it again at any time.
 - `make config-check` says what is missing or wrong, by name only. It never prints a value.
 - `make config-phone` lets a phone on your Wi-Fi reach the backend. `make config-laptop`

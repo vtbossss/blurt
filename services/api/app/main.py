@@ -2,13 +2,18 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import health, readers, transcripts
+from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.sarvam import Sarvam
 from app.core.errors import add_error_handlers
+from app.core.logs import set_up_logs
 from app.core.settings import load_settings
 from app.repositories.database import create_engine, create_sessions
 from app.schemas.errors import ErrorResponse
+
+set_up_logs()
 
 
 @asynccontextmanager
@@ -16,7 +21,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
     app.state.engine = create_engine(settings.sqlalchemy_url)
     app.state.sessions = create_sessions(app.state.engine)
-    app.state.sarvam = Sarvam(settings.sarvam_api_key.get_secret_value())
+    if settings.sarvam_mode == "fake":
+        app.state.sarvam = create_fake_sarvam()
+    else:
+        app.state.sarvam = Sarvam(settings.sarvam_api_key.get_secret_value())
     yield
     await app.state.sarvam.close()
     await app.state.engine.dispose()
@@ -30,6 +38,14 @@ app = FastAPI(
     responses={"default": {"model": ErrorResponse, "description": "Error"}},
 )
 add_error_handlers(app)
+# Browsers block a web app from calling another address unless that address allows it.
+# Keep this after the error handlers, so a browser can read our errors too
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=load_settings().allowed_origins,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 app.include_router(health.router)
 app.include_router(readers.router)
 app.include_router(transcripts.router)
