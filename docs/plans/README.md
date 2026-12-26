@@ -139,11 +139,11 @@ work together.
 | 1. Speak | Record, and see their own words | Dec 26 to 27 |
 | 2. Books and journal | Add a book, and keep takeaways for it | Dec 27 |
 | 3. Recap | Come back and hear the recap | Dec 27 |
-| 4. Reading and first time | Read without distraction, and learn the app with a sample story | Dec 28 |
+| 4. First time | Learn the app with a sample story | Dec 28 |
 | 5. Ready to submit | Use it from a public link and an Android app | Dec 29, by 8 PM |
 | 6. Sharing card | Share a line they loved | If there is time |
 | 7. More ways in | Type instead of speaking, or be asked a question first | If there is time |
-| 8. Pages | Check a chapter summary from a photo, read a PDF in the app | If there is time |
+| 8. Pages | Check a chapter summary from a photo | If there is time |
 | 9. The reader's profile | See how their ideas connect across books | After the hackathon |
 | 10. Community | Reading circles, status and more | Last phase |
 | 11. Later ideas | See each plan | Not planned yet |

@@ -14,7 +14,7 @@ Rather have your AI do it? Go to [Ask your AI](ask-your-ai.md). Don't know a wor
 |---|---|---|
 | Git | Downloads and saves the code | [git-scm.com](https://git-scm.com/downloads) |
 | Docker Desktop | Runs the backend and the database | [docker.com](https://docs.docker.com/get-started/get-docker/) |
-| Node (the LTS version) | Runs the app | [nodejs.org](https://nodejs.org) |
+| Node (the LTS version, at least 22.13) | Runs the app | [nodejs.org](https://nodejs.org) |
 
 - **Mac:** also open Terminal, type `xcode-select --install`, and press Enter. That gives
   you `make`. If it says the tools are already installed, you are fine.
