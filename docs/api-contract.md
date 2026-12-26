@@ -1,17 +1,104 @@
 # API contract
 
-**Draft. Agree on this together before building.** It is a proposal for the core
-loop, so both sides can start at the same time.
+**Agreed on Dec 26, 2026.** Both sides build on this. To change it, agree first, then update
+this page before the code.
 
-| Method | Path | What it does | App sends | Backend returns |
-|---|---|---|---|---|
-| GET | `/health` | Check the backend is up | Nothing | Status |
-| GET | `/v1/books` | List the reader's books | Nothing | Books |
-| GET | `/v1/books/search?q=` | Find a book in Open Library | Title or author, as typed | Matches: title, author, cover, catalogue ID |
-| POST | `/v1/books` | Add a book | Title, author, cover (optional), catalogue ID (optional) | Book |
-| POST | `/v1/books/{book_id}/entries` | Turn a recording into a journal entry | Audio file, chapter (optional) | Transcript and short notes |
-| GET | `/v1/books/{book_id}/entries` | Show the journal | Nothing | Entries, newest first |
-| POST | `/v1/books/{book_id}/recap` | Make the recap | Nothing | Recap text to show, and audio |
+This is what we will build, not what works today. What works on `main` is listed in the
+[backend plan](plans/backend.md#ready-for-the-other-side). Until an endpoint is there, the app
+uses fake responses in the shapes below.
+
+## Rules for every endpoint
+
+- **Who is asking:** on first open, the app calls `POST /v1/readers` and gets a private
+  token. It sends `Authorization: Bearer <token>` with every other `/v1` call.
+- **Privacy:** a reader can only reach their own data. Asking for someone else's gives
+  the same `404` as something that does not exist.
+- **Errors** always look like this. The app decides what to do from `code`, and may show
+  `message`:
+
+```json
+{ "error": { "code": "audio_too_long", "message": "Keep recordings under 3 minutes.", "retry": false } }
+```
+
+- **Times** are UTC, like `2026-12-27T14:05:00Z`. The app shows local time.
+- **Language codes** are Sarvam's, such as `hi-IN`. Odia is `od-IN`.
+- Everything needs the token except `GET /health` and `POST /v1/readers`. That includes the
+  recap audio.
+
+## Endpoints
+
+Phases are the ones in [the plans](plans/README.md#phases). Later phases are added here when
+we agree on them.
+
+| Phase | Method and path | App sends | Backend returns |
+|---|---|---|---|
+| 0 | `GET /health` | Nothing | `status` |
+| 0 | `POST /v1/readers` | Nothing | `reader_id`, `token` (shown once) |
+| 1 | `GET /v1/me` | Nothing | Settings: `language`, `script` |
+| 1 | `PATCH /v1/me` | `language`, `script` | Settings |
+| 1 | `POST /v1/transcripts` | `audio` file | `text`, `language`. For the first test only, removed in phase 2 |
+| 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
+| 2 | `GET /v1/books` | Nothing | Books, last read first |
+| 2 | `POST /v1/books` | `title`, `author`, optional `cover_url` and `catalogue_id` | Book |
+| 2 | `POST /v1/books/{id}/entries` | `audio`, `chapter`, `client_id` | Entry |
+| 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
+| 2 | `PATCH /v1/entries/{id}` | Corrected `takeaways` or `chapter` | Entry |
+| 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
+| 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
+| 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
+
+## Shapes
+
+### Book
+
+```json
+{ "id": "b1", "title": "Godan", "author": "Premchand", "cover_url": null,
+  "catalogue_id": "/works/OL26112603W", "last_chapter": "4",
+  "last_read_at": "2026-12-27T14:05:00Z", "entry_count": 3 }
+```
+
+### Entry
+
+```json
+{ "id": "e1", "book_id": "b1", "chapter": "4", "language": "hi-IN", "mood": "tense",
+  "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
+  "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
+  "takeaways": ["Uska bhai kuch chhupa raha hai"],
+  "recap_available": true, "created_at": "2026-12-27T14:05:00Z" }
+```
+
+### Recap
+
+```json
+{ "id": "r1", "book_id": "b1", "scope": "recent", "language": "hi-IN",
+  "text_shown": "Pichli baar aapki kitaab mein…", "audio_url": "/v1/recaps/r1/audio",
+  "seconds": 28 }
+```
+
+### What the fields mean
+
+- `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, but the
+  app should always ask: reading circles need it later to hide spoilers.
+- `client_id` is a random ID the app makes for each recording. If a weak connection
+  makes the app send it twice, the backend saves it once.
+- `script` is `native` or `latin`. It only changes what is shown, never what is spoken.
+- `mood` is one of `tense`, `sad`, `happy`, `romantic`, `funny`, `calm`, `curious`,
+  `neutral`.
+
+## Error codes
+
+| Code | When | What the app could do |
+|---|---|---|
+| `unauthorized` | The token is missing or wrong | Get a new reader |
+| `not_found` | It does not exist, or is not theirs | Go back |
+| `invalid_input` | Something is missing or wrong | Show the message |
+| `audio_too_long` | Over 3 minutes | Offer to record again |
+| `audio_unreadable` | The file cannot be opened | Offer to record again |
+| `no_speech` | Nothing was said | "I couldn't hear you" |
+| `language_not_supported` | A recap was asked for in a language Bulbul cannot speak | Offer the 10 languages plus English |
+| `nothing_to_recap` | The book has no entries | Hide the recap |
+| `daily_limit` | Too many AI calls today | Show the message |
+| `sarvam_unavailable` | Sarvam failed or was slow, after a retry | Offer to try again |
 
 ## Adding the right book
 
@@ -27,17 +114,13 @@ If Open Library is slow or down, adding by hand still works.
 ## Voice and language
 
 The rules on languages, script and long recordings are in
-[decision 3](decisions/0003-voice-and-language.md).
+[decision 3](decisions/0003-voice-and-language.md). A recording can be up to 3 minutes. The
+backend splits anything over 30 seconds.
 
-## To agree
+## Still to test
 
-- Which audio formats phones and browsers record, and whether Saaras accepts each.
-  **Test this first.**
-- The longest recording allowed. The backend splits anything over 30 seconds
-- What the app says when someone speaks a language the recap voice does not support
-- How the recap audio is returned: a link or the file itself
-- One error format for every endpoint
-- How the backend knows who the reader is, if there are no accounts
+- Whether Saaras accepts what phones and browsers record: M4A from Android and WebM from the
+  web. **Test this first,** in phase 1.
 
-Once the backend exists, its generated OpenAPI file becomes the exact reference.
-This page then only explains the decisions behind it.
+Once an endpoint exists, the generated `packages/api-client/openapi.json` is the exact
+reference for it.

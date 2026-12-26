@@ -9,15 +9,15 @@
 ## Where we are
 
 - **Updated:** Dec 26, 2026
-- **Working on:** phase 0. Local setup is ready. Next: agree on the API (0.1)
+- **Working on:** phase 0. Local setup is ready and the API is agreed. Next: readers,
+  errors and web access (0.12 to 0.15), not started
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. The
   only page is `/health`. No product features yet
 - **Blocked by:** nothing
 
 ## Need from the other side
 
-- [ ] Agree on the API below, so it can move into the
-      [API contract](../api-contract.md).
+- [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
 - [ ] Test recordings made by the app: one from Android and one from Chrome, about 10
       seconds and about 90 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
@@ -84,94 +84,12 @@ no warnings before a pull request is merged.
 
 ## API proposal
 
-A proposal until both leads agree. Then it moves into the
-[API contract](../api-contract.md), which wins if the two ever differ.
-
-### Rules for every endpoint
-
-- **Who is asking:** on first open, the app calls `POST /v1/readers` and gets a private
-  token. It sends `Authorization: Bearer <token>` with every other `/v1` call.
-- **Privacy:** a reader can only reach their own data. Asking for someone else's gives
-  the same `404` as something that does not exist.
-- **Errors** always look like this. The app decides what to do from `code`, and may show
-  `message`:
-
-```json
-{ "error": { "code": "audio_too_long", "message": "Keep recordings under 3 minutes.", "retry": false } }
-```
-
-- **Times** are UTC, like `2026-12-27T14:05:00Z`. The app shows local time.
-- **Language codes** are Sarvam's, such as `hi-IN`. Odia is `od-IN`.
-
-### Endpoints for the demo
-
-| Phase | Method and path | App sends | Backend returns |
-|---|---|---|---|
-| 0 | `GET /health` | Nothing | `status` |
-| 0 | `POST /v1/readers` | Nothing | `reader_id`, `token` (shown once) |
-| 1 | `GET /v1/me` | Nothing | Settings: `language`, `script` |
-| 1 | `PATCH /v1/me` | `language`, `script` | Settings |
-| 1 | `POST /v1/transcripts` | `audio` file | `text`, `language`. For the first test only, removed in phase 2 |
-| 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
-| 2 | `GET /v1/books` | Nothing | Books, last read first |
-| 2 | `POST /v1/books` | `title`, `author`, optional `cover_url` and `catalogue_id` | Book |
-| 2 | `POST /v1/books/{id}/entries` | `audio`, `chapter`, `client_id` | Entry |
-| 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
-| 2 | `PATCH /v1/entries/{id}` | Corrected `takeaways` or `chapter` | Entry |
-| 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
-| 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
-| 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
-
-### Shapes
-
-**Book**
-
-```json
-{ "id": "b1", "title": "Godan", "author": "Premchand", "cover_url": null,
-  "catalogue_id": "/works/OL26112603W", "last_chapter": "4",
-  "last_read_at": "2026-12-27T14:05:00Z", "entry_count": 3 }
-```
-
-**Entry**
-
-```json
-{ "id": "e1", "book_id": "b1", "chapter": "4", "language": "hi-IN", "mood": "tense",
-  "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
-  "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
-  "takeaways": ["Uska bhai kuch chhupa raha hai"],
-  "recap_available": true, "created_at": "2026-12-27T14:05:00Z" }
-```
-
-**Recap**
-
-```json
-{ "id": "r1", "book_id": "b1", "scope": "recent", "language": "hi-IN",
-  "text_shown": "Pichli baar aapki kitaab mein…", "audio_url": "/v1/recaps/r1/audio",
-  "seconds": 28 }
-```
-
-- `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, but the
-  app should always ask: reading circles need it later to hide spoilers.
-- `client_id` is a random ID the app makes for each recording. If a weak connection
-  makes the app send it twice, the backend saves it once.
-- `script` is `native` or `latin`. It only changes what is shown, never what is spoken.
-- `mood` is one of `tense`, `sad`, `happy`, `romantic`, `funny`, `calm`, `curious`,
-  `neutral`.
+Agreed on Dec 26 and moved to the [API contract](../api-contract.md). Change it there, not
+here, and only after both leads agree.
 
 ### Error codes
 
-| Code | When | What the app could do |
-|---|---|---|
-| `unauthorized` | The token is missing or wrong | Get a new reader |
-| `not_found` | It does not exist, or is not theirs | Go back |
-| `invalid_input` | Something is missing or wrong | Show the message |
-| `audio_too_long` | Over 3 minutes | Offer to record again |
-| `audio_unreadable` | The file cannot be opened | Offer to record again |
-| `no_speech` | Nothing was said | "I couldn't hear you" |
-| `language_not_supported` | A recap was asked for in a language Bulbul cannot speak | Offer the 10 languages plus English |
-| `nothing_to_recap` | The book has no entries | Hide the recap |
-| `daily_limit` | Too many AI calls today | Show the message |
-| `sarvam_unavailable` | Sarvam failed or was slow, after a retry | Offer to try again |
+Moved to the [API contract](../api-contract.md#error-codes).
 
 ## Database
 
@@ -197,7 +115,8 @@ A proposal until both leads agree. Then it moves into the
 
 **Local setup**
 
-- [ ] 0.1 Agree on the API above with the frontend lead, and move it into the contract
+- [x] 0.1 Agree on the API with the frontend lead, and move it into the
+      [contract](../api-contract.md)
 - [x] 0.2 FastAPI project, with Ruff and mypy set up from the first file
 - [x] 0.3 `Dockerfile` for the backend, used on laptops, on GitHub and on the server
 - [x] 0.4 `compose.yaml` for laptops: Postgres and the backend. Code changes reload by
@@ -223,8 +142,8 @@ A proposal until both leads agree. Then it moves into the
 
 **Checks and guides**
 
-- [ ] 0.17 GitHub Actions workflow with the backend, API client and setup checks. The app
-      check joins when the app side has `make app-check`. Written, not run on GitHub yet
+- [x] 0.17 GitHub Actions workflow with the backend, API client and setup checks. The app
+      check joins when the app side has `make app-check`
 - [x] 0.18 `docs/getting-started.md`, `docs/troubleshooting.md`, `docs/ask-your-ai.md` and
       `docs/words.md`. The frontend side adds the app steps
 - [x] 0.19 Setup steps in `services/api/README.md`, using only `make` commands
@@ -449,6 +368,7 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** API agreed and moved to the contract. The GitHub checks passed on their first run.
 - **Dec 26:** Built the local setup: Docker, `make` commands, config, GitHub checks, guides
   and a `/health` page. `make dev` also updates the database. A phone reaches the backend
   only after `make config-phone`, so it is closed to the Wi-Fi by default.
