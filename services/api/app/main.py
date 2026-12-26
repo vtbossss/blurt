@@ -21,6 +21,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
     app.state.engine = create_engine(settings.sqlalchemy_url)
     app.state.sessions = create_sessions(app.state.engine)
+    app.state.max_recording_seconds = settings.max_recording_seconds
     if settings.sarvam_mode == "fake":
         app.state.sarvam = create_fake_sarvam()
     else:

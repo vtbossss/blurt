@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings
 
 
@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     sarvam_mode: Literal["fake", "real"] = "real"
     # Web addresses that may call us from a browser, with commas between. None by default
     web_origins: str = ""
+    # Agreed in docs/api-contract.md. The app stops recording at the same time
+    max_recording_seconds: int = Field(default=180, gt=0)
 
     @property
     def sqlalchemy_url(self) -> str:

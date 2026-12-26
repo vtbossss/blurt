@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Request, UploadFile
 
 from app.api.reader import CurrentReader
-from app.core.errors import ApiError
 from app.schemas.transcripts import TranscriptResponse
 from app.services import transcripts
+from app.services.audio import too_long
 
-# 30 seconds is under 6 MB, even as an uncompressed stereo WAV
+# Phones and browsers make about 1 MB a minute, so this leaves plenty of room
 MAX_BYTES = 10 * 1024 * 1024
 
 router = APIRouter(prefix="/v1")
@@ -15,12 +15,11 @@ router = APIRouter(prefix="/v1")
 async def create_transcript(
     request: Request, _: CurrentReader, audio: UploadFile
 ) -> TranscriptResponse:
-    """Turn a recording of up to 30 seconds into text. The recording is not saved."""
+    """Turn a recording into text. The recording is not saved."""
+    max_seconds: int = request.app.state.max_recording_seconds
     if audio.size is None or audio.size > MAX_BYTES:
-        raise ApiError(413, "audio_too_long", "Keep recordings under 30 seconds for now.")
-    # Browsers add details such as "audio/webm;codecs=opus". Sarvam lists only the first part
-    content_type = (audio.content_type or "application/octet-stream").partition(";")[0]
+        raise too_long(max_seconds)
     transcript = await transcripts.transcribe(
-        request.app.state.sarvam, await audio.read(), content_type
+        request.app.state.sarvam, await audio.read(), max_seconds
     )
     return TranscriptResponse.model_validate(transcript)

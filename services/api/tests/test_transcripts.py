@@ -1,5 +1,6 @@
+import asyncio
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 
 import httpx2
 import pytest
@@ -9,10 +10,11 @@ from app.api.routes.transcripts import MAX_BYTES
 from app.clients import sarvam
 from app.clients.sarvam import Sarvam
 from app.main import app
+from app.services.audio import RATE, to_wav
+from tests.sounds import hum, recording, silence
 
 pytestmark = pytest.mark.usefixtures("tables")
 
-Handler = Callable[[httpx2.Request], httpx2.Response]
 SPEECH = {"request_id": "1", "transcript": "मुझे ending पसंद आई", "language_code": "hi-IN"}
 
 
@@ -46,8 +48,32 @@ def refusal(status: int, code: str, message: str = "") -> httpx2.Response:
     return httpx2.Response(status, json={"error": {"code": code, "message": message}})
 
 
-def send(client: TestClient, audio: bytes = b"sound", kind: str = "audio/x-m4a") -> httpx2.Response:
-    return client.post("/v1/transcripts", files={"audio": ("My diary.m4a", audio, kind)})
+def answer_by_length(answers: dict[int, httpx2.Response]) -> list[int]:
+    """Swap in a fake Sarvam that knows each part by its length in seconds.
+
+    It answers only when every part has arrived, and gives the first part's answer last.
+    """
+    arrived: list[int] = []
+    everyone = asyncio.Barrier(len(answers))
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        seconds = round(len(request.content) / (2 * RATE))
+        arrived.append(seconds)
+        await asyncio.wait_for(everyone.wait(), timeout=5)
+        await asyncio.sleep(0.05 * (len(answers) - list(answers).index(seconds)))
+        return answers[seconds]
+
+    app.state.sarvam = Sarvam("fake", transport=httpx2.MockTransport(handler))
+    return arrived
+
+
+def heard(text: str, language: str | None) -> httpx2.Response:
+    return httpx2.Response(200, json={"transcript": text, "language_code": language})
+
+
+def send(client: TestClient, audio: bytes | None = None) -> httpx2.Response:
+    file = ("My diary.m4a", recording() if audio is None else audio, "audio/x-m4a")
+    return client.post("/v1/transcripts", files={"audio": file})
 
 
 def test_speech_becomes_text(client: TestClient) -> None:
@@ -60,7 +86,8 @@ def test_speech_becomes_text(client: TestClient) -> None:
     assert str(sent[0].url) == "https://api.sarvam.ai/speech-to-text"
     assert sent[0].headers["api-subscription-key"] == "fake"
     assert b"saaras:v4" in sent[0].content
-    assert b"sound" in sent[0].content
+    assert b"Content-Type: audio/wav" in sent[0].content
+    assert recording() in sent[0].content
 
 
 @pytest.mark.parametrize("header", [None, "Bearer not-a-real-token"], ids=["missing", "wrong"])
@@ -87,14 +114,6 @@ def test_the_file_name_is_not_passed_on(client: TestClient) -> None:
     assert b"My diary" not in sent[0].content
 
 
-def test_browser_details_are_removed_from_the_audio_type(client: TestClient) -> None:
-    sent = answer_with(httpx2.Response(200, json=SPEECH))
-
-    send(client, kind="audio/webm;codecs=opus")
-
-    assert b"Content-Type: audio/webm\r\n" in sent[0].content
-
-
 def test_silence_is_no_speech(client: TestClient) -> None:
     answer_with(httpx2.Response(200, json={"transcript": " ", "language_code": None}))
 
@@ -104,18 +123,8 @@ def test_silence_is_no_speech(client: TestClient) -> None:
     assert response.json()["error"]["code"] == "no_speech"
 
 
-def test_a_long_recording_is_refused(client: TestClient) -> None:
-    message = "Audio duration exceeds the maximum limit of 30 seconds"
-    answer_with(refusal(400, "invalid_request_error", message))
-
-    response = send(client)
-
-    assert response.status_code == 413
-    assert response.json()["error"]["code"] == "audio_too_long"
-
-
-def test_a_file_that_is_not_audio_is_refused(client: TestClient) -> None:
-    answer_with(refusal(400, "invalid_request_error", "Failed to read the file"))
+def test_a_recording_sarvam_refuses_is_unreadable(client: TestClient) -> None:
+    answer_with(refusal(400, "invalid_request_error"))
 
     response = send(client)
 
@@ -124,17 +133,82 @@ def test_a_file_that_is_not_audio_is_refused(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize(
-    ("audio", "code"),
-    [(b"", "audio_unreadable"), (b"x" * (MAX_BYTES + 1), "audio_too_long")],
-    ids=["empty", "very large"],
+    ("audio", "status", "code"),
+    [
+        (b"", 422, "audio_unreadable"),
+        (b"not audio", 422, "audio_unreadable"),
+        (b"x" * (MAX_BYTES + 1), 413, "audio_too_long"),
+        (recording(182), 413, "audio_too_long"),
+    ],
+    ids=["empty", "not audio", "very large", "over 3 minutes"],
 )
-def test_bad_files_never_reach_sarvam(client: TestClient, audio: bytes, code: str) -> None:
+def test_bad_files_never_reach_sarvam(
+    client: TestClient, audio: bytes, status: int, code: str
+) -> None:
     sent = answer_with()
 
     response = send(client, audio)
 
+    assert response.status_code == status
     assert response.json()["error"]["code"] == code
     assert sent == []
+
+
+def test_the_limit_is_a_setting(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MAX_RECORDING_SECONDS", "60")
+    with TestClient(app) as client:
+        token = client.post("/v1/readers").json()["token"]
+        client.headers["Authorization"] = f"Bearer {token}"
+        sent = answer_with()
+
+        response = send(client, recording(62))
+
+    assert response.json()["error"]["code"] == "audio_too_long"
+    assert response.json()["error"]["message"] == "Keep recordings under 1 minute."
+    assert sent == []
+
+
+LONG = to_wav(hum(20) + silence(0.6) + hum(15) + silence(0.6) + hum(26))
+
+
+def test_a_long_recording_is_sent_together_and_joined_in_order(client: TestClient) -> None:
+    arrived = answer_by_length(
+        {
+            20: heard("First,", "hi-IN"),
+            16: heard("then", "hi-IN"),
+            26: heard("the end.", "hi-IN"),
+        }
+    )
+
+    response = send(client, LONG)
+
+    assert response.json() == {"text": "First, then the end.", "language": "hi-IN"}
+    assert len(arrived) == 3
+
+
+def test_the_language_is_the_one_spoken_for_longest(client: TestClient) -> None:
+    answer_by_length(
+        {20: heard("one", "ta-IN"), 16: heard("two", "ta-IN"), 26: heard("three", "en-IN")}
+    )
+
+    assert send(client, LONG).json()["language"] == "ta-IN"
+
+
+def test_a_silent_part_is_left_out(client: TestClient) -> None:
+    answer_by_length({20: heard("one", "bn-IN"), 16: heard("", None), 26: heard("two", "bn-IN")})
+
+    assert send(client, LONG).json() == {"text": "one two", "language": "bn-IN"}
+
+
+def test_one_failed_part_fails_the_whole_recording(client: TestClient) -> None:
+    """Half of what someone said, with a hole in it, is worse than asking them to try again."""
+    answer_by_length({20: heard("one", "hi-IN"), 16: refusal(500, "x"), 26: heard("two", "hi-IN")})
+
+    response = send(client, LONG)
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "sarvam_unavailable"
+    assert "one" not in response.text
 
 
 @pytest.mark.parametrize(

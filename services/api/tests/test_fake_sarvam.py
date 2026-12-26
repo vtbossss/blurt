@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from app.clients.fake_sarvam import SPEECH
 from app.core.settings import Settings, load_settings
 from app.main import app
+from tests.sounds import recording
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -12,7 +13,7 @@ def send(client: TestClient, audio: bytes) -> dict[str, str]:
     token = client.post("/v1/readers").json()["token"]
     response = client.post(
         "/v1/transcripts",
-        files={"audio": ("a.m4a", audio, "audio/x-m4a")},
+        files={"audio": ("a.wav", audio, "audio/wav")},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 200
@@ -22,7 +23,7 @@ def send(client: TestClient, audio: bytes) -> dict[str, str]:
 
 def test_the_same_recording_gets_the_same_answer() -> None:
     with TestClient(app) as client:
-        first, second = send(client, b"one recording"), send(client, b"one recording")
+        first, second = send(client, recording()), send(client, recording())
 
     assert first == second
     assert (first["language"], first["text"]) in SPEECH
@@ -30,7 +31,7 @@ def test_the_same_recording_gets_the_same_answer() -> None:
 
 def test_different_recordings_show_every_language() -> None:
     with TestClient(app) as client:
-        languages = {send(client, bytes([number]))["language"] for number in range(60)}
+        languages = {send(client, recording(0.1, 100 + n))["language"] for n in range(30)}
 
     assert languages == {language for language, _ in SPEECH}
 
@@ -39,7 +40,7 @@ def test_a_laptop_with_a_key_still_uses_the_fake(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setenv("SARVAM_API_KEY", "a-real-key")
 
     with TestClient(app) as client:
-        assert send(client, b"sound")["text"] in {text for _, text in SPEECH}
+        assert send(client, recording())["text"] in {text for _, text in SPEECH}
 
 
 def test_it_is_real_unless_we_ask_for_the_fake(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -56,7 +57,7 @@ def test_real_without_a_key_never_gives_made_up_words(monkeypatch: pytest.Monkey
         token = client.post("/v1/readers").json()["token"]
         response = client.post(
             "/v1/transcripts",
-            files={"audio": ("a.m4a", b"sound", "audio/x-m4a")},
+            files={"audio": ("a.wav", recording(), "audio/wav")},
             headers={"Authorization": f"Bearer {token}"},
         )
 

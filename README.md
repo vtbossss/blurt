@@ -81,7 +81,7 @@ people's devices.
 
 | Stage | What is in it |
 |---|---|
-| **Works now** | Local setup in three commands, and automatic checks on GitHub. In the backend: starting as a guest, and turning a recording of up to 30 seconds into text |
+| **Works now** | Local setup in three commands, and automatic checks on GitHub. In the backend: starting as a guest, and turning a recording of up to 3 minutes into text |
 | **Building for the hackathon** | Speaking, books and journal, the recap, and a first-time story, on Android and the web |
 | **Next** | A card to share a line you loved, typing instead of speaking, and checking a photo of a chapter summary |
 | **Later** | Ideas linked across your books, reading circles with friends, a wider community, and iPhone |
