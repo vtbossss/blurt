@@ -16,14 +16,15 @@
   also fail on purpose. Each request and Sarvam call leaves a row of numbers, and
   `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
-  with real speech. Book search works (2.1). Next: add, list and reuse books (2.2)
+  with real speech. Book search works (2.1), and so does saving
+  books (2.2). Next: the takeaways prompt (2.3)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
   QuickTime recordings from a Mac. That was before we converted and split recordings, so
   test again with a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
   `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me`, `POST /v1/transcripts` and
-  `GET /v1/books/search`
+  `GET /v1/books/search`, `GET /v1/books` and `POST /v1/books`
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -45,6 +46,9 @@
 - [ ] Test recordings made by the app, from Android and from Chrome: one of about 10 seconds
       and one of about 50 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
+- [ ] A yes to one more rule in "Adding the right book" in the [API contract](../api-contract.md): a
+      book added by hand with the same title and author as an earlier one gives back the earlier
+      one. The backend already does this, so a double tap never splits a journal in two.
 - [ ] A yes to `daily_limit` also meaning "too many new guests from this internet address
       today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
       today". The app shows the message either way.
@@ -101,6 +105,14 @@
   - Indian books are found best in English letters. Hindi and Tamil script work for some, and the
     Malayalam and Bengali titles we tried gave nothing.
   - It is not on the live backend until the next `make deploy`.
+- `POST /v1/books` adds a book, with the token. Send a search match as it is, or only `title` and
+  `author` for a book added by hand. A new book gives status 201. If the reader already has it, they
+  get that one back with status 200, so sending it twice is safe. Any other cover address or
+  catalogue ID than the ones from a search gives `invalid_input`.
+- `GET /v1/books` gives a plain list of the reader's books, last read first. A book with no entries
+  counts from when it was added, so a new book is at the top. Until entries work (2.5),
+  `last_chapter` and `last_read_at` are `null`, and `entry_count` is 0. Like search, both are on the
+  live backend after the next `make deploy`.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable` and `no_credits`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -228,14 +240,15 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | Table | Columns |
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
-| `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `last_read_at`, `created_at` |
+| `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `last_read_at`, `created_at` |
 | `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `takeaways` (JSON), `mood`, `source` (voice or typed), `created_at`, `edited_at` |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio_path`, `seconds`, `made_from` (entry IDs), `created_at` |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
 | `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways or recap), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
 
-- One book per `catalogue_id` for each reader, and one entry per `client_id` for each book.
+- One book per `catalogue_id` for each reader. For books added by hand, one per title and author,
+  whatever the capitals and spaces. And one entry per `client_id` for each book.
 - Voice recordings are never saved. They are deleted as soon as the text is ready.
 - Recap audio is a file on the server's disk, not in the database.
 - Changing or deleting an entry deletes the recaps made from it.
@@ -342,7 +355,7 @@ under the right book.
 
 - [x] 2.1 Search Open Library with a short timeout. If it fails, return no matches, so
       adding by hand still works
-- [ ] 2.2 Add, list and reuse books. Same catalogue ID means same book
+- [x] 2.2 Add, list and reuse books. Same catalogue ID means same book
 - [ ] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
       fixed JSON
   - Keep only what the reader said. Never add facts about the book
@@ -564,6 +577,8 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** Readers can save books. A book typed in by hand twice is saved once, the same as one from
+  a search, so a double tap or a retry never splits a journal.
 - **Dec 27:** Book search uses Open Library, waits 5 seconds at most, and shows each book once, in
   its best copy. It remembers searches for an hour, only in memory and never with who searched.
   Open Library sees the name Blurt and the search, and nothing about the reader. It allows one

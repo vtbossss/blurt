@@ -8,6 +8,7 @@ from collections import OrderedDict
 from time import monotonic
 
 from app.clients.open_library import CatalogueBook, OpenLibrary, OpenLibraryFailed
+from app.schemas.books import MAX_LETTERS
 
 MAX_MATCHES = 10
 # For the whole search, with its second try. Most take 1 to 3 seconds
@@ -71,10 +72,10 @@ class BookSearch:
 
 
 def _tidy(found: list[CatalogueBook]) -> list[CatalogueBook]:
-    """Leave out books with no author, and show each book once, in its best copy."""
+    """Leave out books that cannot be added, and show each book once, in its best copy."""
     best: dict[tuple[str, str], CatalogueBook] = {}
     for book in found:
-        if book.author is None:
+        if book.author is None or max(len(book.title), len(book.author)) > MAX_LETTERS:
             continue
         same = (_plain(book.title), _plain(book.author))
         # Replacing a copy keeps its place in the list

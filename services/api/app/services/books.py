@@ -1,0 +1,50 @@
+"""The books in a reader's journal."""
+
+import hashlib
+import unicodedata
+from collections.abc import Sequence
+from uuid import UUID
+
+from app.repositories import books
+from app.repositories.database import Sessions
+from app.repositories.tables import Book
+
+
+async def add(
+    sessions: Sessions,
+    reader_id: UUID,
+    *,
+    title: str,
+    author: str,
+    cover_url: str | None,
+    catalogue_id: str | None,
+) -> tuple[Book, bool]:
+    """Save a book, or give back the same one if this reader has it. Says whether it is new."""
+    return await books.add(
+        sessions,
+        reader_id,
+        _same_book(title, author, catalogue_id),
+        title=title,
+        author=author,
+        cover_url=cover_url,
+        catalogue_id=catalogue_id,
+    )
+
+
+async def find_all(sessions: Sessions, reader_id: UUID) -> Sequence[Book]:
+    return await books.find_all(sessions, reader_id)
+
+
+def _same_book(title: str, author: str, catalogue_id: str | None) -> str:
+    """A code that is equal for the same book.
+
+    That means the same catalogue ID or, for books added by hand, the same title and author in
+    any mix of capitals. It is a hash, because Postgres cannot index very long titles.
+    """
+    words = catalogue_id or f"{_plain(title)}\n{_plain(author)}"
+    return hashlib.sha256(words.encode()).hexdigest()
+
+
+def _plain(text: str) -> str:
+    # The same letter can be typed as one character or as two
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", text).casefold())

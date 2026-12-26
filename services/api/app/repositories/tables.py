@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Date, DateTime, ForeignKey, MetaData, String, func
+from sqlalchemy import Date, DateTime, ForeignKey, MetaData, String, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -30,6 +30,26 @@ class Reader(Base):
     # Empty means automatic: follow the language the reader speaks
     language: Mapped[str | None]
     script: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Book(Base):
+    """A book in one reader's journal. Two readers of the same book each have their own row."""
+
+    __tablename__ = "books"
+    __table_args__ = (UniqueConstraint("reader_id", "same_book"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    reader_id: Mapped[UUID] = mapped_column(ForeignKey("readers.id", ondelete="CASCADE"))
+    title: Mapped[str]
+    author: Mapped[str]
+    # Both are empty for a book added by hand
+    cover_url: Mapped[str | None]
+    catalogue_id: Mapped[str | None]
+    # The same for the same book, so it cannot be saved twice. Made in services/books.py
+    same_book: Mapped[str] = mapped_column(String(64))
+    # Empty until the first entry
+    last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
