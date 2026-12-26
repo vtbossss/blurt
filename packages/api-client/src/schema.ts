@@ -44,6 +44,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description The reader's settings. `null` means automatic, which is how everyone starts.
+         */
+        get: operations["get_settings_v1_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Settings
+         * @description Change one setting or both. Leave one out to keep it, or send `null` for automatic.
+         */
+        patch: operations["change_settings_v1_me_patch"];
+        trace?: never;
+    };
     "/v1/transcripts": {
         parameters: {
             query?: never;
@@ -115,6 +139,26 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * SettingsChange
+         * @description Leave a setting out to keep it. Send `null` to go back to automatic.
+         */
+        SettingsChange: {
+            /** Language */
+            language?: ("bn-IN" | "en-IN" | "gu-IN" | "hi-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "ta-IN" | "te-IN") | null;
+            /** Script */
+            script?: ("native" | "latin") | null;
+        };
+        /**
+         * SettingsResponse
+         * @description `null` means automatic: we follow the language the reader speaks.
+         */
+        SettingsResponse: {
+            /** Language */
+            language: ("bn-IN" | "en-IN" | "gu-IN" | "hi-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "ta-IN" | "te-IN") | null;
+            /** Script */
+            script: ("native" | "latin") | null;
+        };
         /** TranscriptResponse */
         TranscriptResponse: {
             /** Text */
@@ -185,6 +229,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewReaderResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_settings_v1_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_settings_v1_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsResponse"];
                 };
             };
             /** @description Error */

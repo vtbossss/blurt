@@ -14,14 +14,14 @@
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
 - **Working on:** phase 1. Recordings up to 3 minutes work with the fake Sarvam, which can
   also fail on purpose. Each request and Sarvam call leaves a row of numbers, and
-  `make dashboard` shows them on a laptop. Next: the reader's settings (1.8), then the server
-  (1.9)
+  `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Next: the
+  server (1.9)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
   QuickTime recordings from a Mac. That was before we converted and split recordings, so
   test again with a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
-  `/health`, `POST /v1/readers` and `POST /v1/transcripts`
+  `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me` and `POST /v1/transcripts`
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -33,6 +33,13 @@
       and the backend together, so nobody speaks for 2 minutes and is then refused.
 - [ ] A yes to this: a new reading session starts by itself when the last entry for that book
       is more than 3 hours old. No button. The app and the recap group entries the same way.
+- [ ] A yes to this: nobody picks a language before they speak. Language and script start on
+      Automatic. Blurt follows the language they speak, and shows text the way Sarvam writes it.
+      Anyone can choose a language or script later in Settings, and go back to Automatic. For
+      the app, that means no language picker on first use (1.9 and 4.6 in the frontend plan),
+      and an Automatic choice in Settings (4.13). For the [API contract](../api-contract.md), it
+      means adding to `/v1/me`: `null` is Automatic, and a setting left out of `PATCH` stays as
+      it was. Our two endpoints already work this way.
 - [ ] Test recordings made by the app, from Android and from Chrome: one of about 10 seconds
       and one of about 50 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
@@ -52,6 +59,11 @@
 - `GET /health`, and a typed client for it in `packages/api-client`.
 - `POST /v1/readers` gives a new guest a `reader_id` and a `token`, with status 201. The token
   is shown only once, so save it straight away. We cannot show it again.
+- `GET /v1/me` gives the reader's `language` and `script`, with the token. Both start as `null`,
+  which means Automatic. `PATCH /v1/me` changes one or both, and gives back both. Leave one out
+  to keep it, or send `null` to go back to Automatic. A wrong value gives `invalid_input`, and
+  nothing changes. The client lists the 11 languages it takes. For now the settings are only
+  saved: script starts to change text in phase 2, and language changes the recap in phase 3.
 - `POST /v1/transcripts` turns a recording of up to 3 minutes into `text` and `language`. Send
   it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
   five languages, so it is free. `make api-real` uses the real Sarvam.
@@ -265,8 +277,7 @@ This is the riskiest part, so it comes before anything that depends on it.
       to change. Done: we measure the length, and `MAX_RECORDING_SECONDS` sets the limit. It is
       180, as in the contract. Left: change it to 60 after the frontend lead agrees
 - [x] 1.7 Find the language automatically. Handle silence with `no_speech`
-- [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`. Done:
-      transcripts. Left: both `/v1/me` endpoints
+- [x] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
 - [ ] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
       needs this to test
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
@@ -491,6 +502,8 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** Nobody has to pick a language before they speak. Language and script start on
+  Automatic, and a reader can choose one later in Settings. The frontend lead still has to agree.
 - **Dec 27:** We will have a private dashboard for credits, errors, speed and use. We chose
   Grafana on our own server, so no usage data goes to another company. It never shows what
   readers said.
