@@ -1,333 +1,229 @@
-import asyncio
-import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
-import httpx2
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine, text
 
-from app.clients import open_library
-from app.clients.open_library import OpenLibrary
+from app.core.settings import load_settings
 from app.main import app
-from app.services import book_search
-from app.services.book_search import BookSearch
 
 pytestmark = pytest.mark.usefixtures("tables")
 
-type Answer = httpx2.Response | Exception
+GODAN = {
+    "title": "Godan",
+    "author": "Premchand",
+    "cover_url": "https://covers.openlibrary.org/b/id/12069261-M.jpg",
+    "catalogue_id": "/works/OL26112603W",
+}
+BY_HAND = {"title": "ചെമ്മീൻ", "author": "തകഴി"}
 
 
 @pytest.fixture
-def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    """A guest who already has a token."""
-    monkeypatch.setattr(open_library, "SECONDS_BETWEEN", 0)
+def client() -> Iterator[TestClient]:
     with TestClient(app) as test_client:
-        token = test_client.post("/v1/readers").json()["token"]
-        test_client.headers["Authorization"] = f"Bearer {token}"
         yield test_client
 
 
-def swap_in(handler: Callable[[httpx2.Request], httpx2.Response]) -> None:
-    app.state.book_search = BookSearch(OpenLibrary(httpx2.MockTransport(handler)))
+@pytest.fixture
+def database() -> Iterator[Engine]:
+    engine = create_engine(load_settings().sqlalchemy_url)
+    yield engine
+    engine.dispose()
 
 
-def answer_with(*answers: Answer) -> list[httpx2.Request]:
-    """Swap in a fake Open Library that gives these answers in order. Returns what it was sent."""
-    sent: list[httpx2.Request] = []
-    left = iter(answers)
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        sent.append(request)
-        answer = next(left)
-        if isinstance(answer, Exception):
-            raise answer
-        return answer
-
-    swap_in(handler)
-    return sent
+type Headers = dict[str, str]
 
 
-def found(*works: object) -> httpx2.Response:
-    return httpx2.Response(200, json={"numFound": len(works), "docs": works})
+def new_reader(client: TestClient) -> Headers:
+    return {"Authorization": f"Bearer {client.post('/v1/readers').json()['token']}"}
 
 
-def work(
-    title: str = "Godan",
-    author: str | None = "Premchand",
-    number: int = 1,
-    cover: int | None = None,
-    editions: int = 1,
-) -> dict[str, object]:
-    """A book the way Open Library sends it. It leaves out what it does not know."""
-    book: dict[str, object] = {
-        "key": f"/works/OL{number}W",
-        "title": title,
-        "edition_count": editions,
-    }
-    if author is not None:
-        book["author_name"] = [author, "A Translator"]
-    if cover is not None:
-        book["cover_i"] = cover
-    return book
+@pytest.fixture
+def reader(client: TestClient) -> Headers:
+    return new_reader(client)
 
 
-def search(client: TestClient, q: str = "Godan") -> list[dict[str, str | None]]:
-    response = client.get("/v1/books/search", params={"q": q})
+def add(client: TestClient, reader: Headers, book: dict[str, Any], status: int = 201) -> Any:
+    response = client.post("/v1/books", headers=reader, json=book)
+    assert response.status_code == status, response.text
+    return response.json()
+
+
+def titles(client: TestClient, reader: Headers) -> list[str]:
+    response = client.get("/v1/books", headers=reader)
     assert response.status_code == 200
-    matches: list[dict[str, str | None]] = response.json()
-    return matches
+    return [book["title"] for book in response.json()]
 
 
-def test_a_search_gives_matches(client: TestClient) -> None:
-    sent = answer_with(found(work(cover=12069261), work("गोदान", "प्रेमचन्द", 2)))
-
-    assert search(client) == [
-        {
-            "title": "Godan",
-            "author": "Premchand",
-            "cover_url": "https://covers.openlibrary.org/b/id/12069261-M.jpg",
-            "catalogue_id": "/works/OL1W",
-        },
-        {
-            "title": "गोदान",
-            "author": "प्रेमचन्द",
-            "cover_url": None,
-            "catalogue_id": "/works/OL2W",
-        },
-    ]
-    assert str(sent[0].url).startswith("https://openlibrary.org/search.json?q=godan&")
+def test_a_new_reader_has_no_books(client: TestClient, reader: Headers) -> None:
+    assert titles(client, reader) == []
 
 
-def test_open_library_learns_nothing_about_the_reader(client: TestClient) -> None:
-    sent = answer_with(found(work()))
+def test_a_book_from_a_search_is_saved(client: TestClient, reader: Headers) -> None:
+    saved = add(client, reader, GODAN)
 
-    search(client)
-
-    assert sent[0].headers["User-Agent"] == "Blurt"
-    assert "authorization" not in sent[0].headers
-    assert set(sent[0].url.params) == {"q", "fields", "limit"}
-
-
-def test_the_same_book_is_shown_once_in_its_best_copy(client: TestClient) -> None:
-    answer_with(
-        found(
-            work("The White Tiger", "Aravind Adiga", 1, cover=5, editions=2),
-            work("White Tiger", "Kylie Chan", 2),
-            work("The white  tiger.", "Aravind Adiga", 3, cover=6, editions=11),
-            work("The White Tiger", "Aravind Adiga", 4, editions=50),
-        )
-    )
-
-    assert [match["catalogue_id"] for match in search(client, "white tiger")] == [
-        "/works/OL3W",
-        "/works/OL2W",
-    ]
+    assert saved == {
+        "id": saved["id"],
+        **GODAN,
+        "last_chapter": None,
+        "last_read_at": None,
+        "entry_count": 0,
+    }
+    assert client.get("/v1/books", headers=reader).json() == [saved]
 
 
-def test_accents_do_not_matter_but_indian_vowels_do(client: TestClient) -> None:
-    answer_with(
-        found(
-            work("Godāna", number=1),
-            work("Godana", number=2),
-            work("काल", number=3),
-            work("कल", number=4),
-        )
-    )
+def test_a_book_added_by_hand_has_no_cover_or_catalogue_id(
+    client: TestClient, reader: Headers
+) -> None:
+    saved = add(client, reader, BY_HAND)
 
-    assert [match["title"] for match in search(client)] == ["Godāna", "काल", "कल"]
+    assert (saved["title"], saved["author"]) == (BY_HAND["title"], BY_HAND["author"])
+    assert saved["cover_url"] is None
+    assert saved["catalogue_id"] is None
 
 
-def test_books_without_an_author_are_left_out(client: TestClient) -> None:
-    answer_with(found(work(author=None), work(number=2)))
+def test_the_same_catalogue_id_is_the_same_book(client: TestClient, reader: Headers) -> None:
+    first = add(client, reader, GODAN)
 
-    assert [match["catalogue_id"] for match in search(client)] == ["/works/OL2W"]
+    again = add(client, reader, GODAN | {"title": "Godaan", "cover_url": None}, status=200)
 
-
-def test_at_most_10_matches(client: TestClient) -> None:
-    answer_with(found(*(work(f"Book {number}", number=number) for number in range(30))))
-
-    assert len(search(client)) == 10
-
-
-def test_a_half_typed_word_is_tried_once_more(client: TestClient) -> None:
-    sent = answer_with(found(), found(work("Atomic Habits", "James Clear")))
-
-    assert [match["title"] for match in search(client, "atomic hab")] == ["Atomic Habits"]
-    assert [request.url.params["q"] for request in sent] == ["atomic hab", "atomic hab*"]
-
-
-def test_a_found_book_needs_no_second_try(client: TestClient) -> None:
-    sent = answer_with(found(work()))
-
-    search(client)
-
-    assert len(sent) == 1
+    # Nothing about it changes
+    assert again == first
+    assert titles(client, reader) == ["Godan"]
 
 
 @pytest.mark.parametrize(
-    ("typed", "asked"),
+    ("first", "again"),
     [
-        ("What If?", "what if"),
-        ("title:Godan", "title godan"),
-        ("Godan -Premchand", "godan premchand"),
-        ("Catch-22", "catch-22"),
-        ("C++ Primer", "c++ primer"),
-        ("  Raag   Darbari ", "raag darbari"),
-        ("गुनाहों का देवता", "गुनाहों का देवता"),
+        (BY_HAND, BY_HAND),
+        (
+            {"title": "Raag Darbari", "author": "Shrilal Shukla"},
+            {"title": "  raag  DARBARI ", "author": "shrilal\nshukla"},
+        ),
+        # The same letters, typed as one character and as two
+        ({"title": "Caf\u00e9", "author": "A"}, {"title": "Cafe\u0301", "author": "A"}),
     ],
 )
-def test_only_the_words_count(client: TestClient, typed: str, asked: str) -> None:
-    sent = answer_with(found(work()))
+def test_the_same_book_typed_again_is_the_same_book(
+    client: TestClient, reader: Headers, first: dict[str, str], again: dict[str, str]
+) -> None:
+    saved = add(client, reader, first)
 
-    search(client, typed)
-
-    assert sent[0].url.params["q"] == asked
+    assert add(client, reader, again, status=200) == saved
 
 
-@pytest.mark.parametrize("typed", ["a", "It", "???", "   "])
-def test_too_little_to_search_for_finds_nothing(client: TestClient, typed: str) -> None:
-    sent = answer_with()
+def test_different_books_stay_apart(client: TestClient, reader: Headers) -> None:
+    add(client, reader, GODAN)
+    add(client, reader, GODAN | {"catalogue_id": "/works/OL10498373W"})
+    add(client, reader, {"title": "काल", "author": "A"})
+    add(client, reader, {"title": "कल", "author": "A"})
+    add(client, reader, {"title": "कल", "author": "B"})
 
-    assert search(client, typed) == []
-    assert sent == []
+    assert len(titles(client, reader)) == 5
+
+
+def test_two_taps_at_the_same_moment_save_one_book(client: TestClient, reader: Headers) -> None:
+    with ThreadPoolExecutor(8) as pool:
+        answers = list(
+            pool.map(lambda _: client.post("/v1/books", headers=reader, json=GODAN), range(8))
+        )
+
+    assert sorted(answer.status_code for answer in answers) == [200] * 7 + [201]
+    assert len({answer.json()["id"] for answer in answers}) == 1
+
+
+def test_readers_only_see_their_own_books(client: TestClient, reader: Headers) -> None:
+    other = new_reader(client)
+    mine = add(client, reader, GODAN)
+
+    assert titles(client, other) == []
+    theirs = add(client, other, GODAN)
+    assert theirs["id"] != mine["id"]
+    assert client.get("/v1/books", headers=reader).json() == [mine]
+
+
+def test_the_last_read_book_comes_first(
+    client: TestClient, reader: Headers, database: Engine
+) -> None:
+    for title in ("Read today", "Read last week", "Just added"):
+        add(client, reader, {"title": title, "author": "A"})
+    assert titles(client, reader) == ["Just added", "Read last week", "Read today"]
+
+    now = datetime.now(UTC)
+    with database.begin() as connection:
+        for title, when in (
+            ("Read today", now + timedelta(minutes=1)),
+            ("Read last week", now - timedelta(days=7)),
+        ):
+            connection.execute(
+                text("UPDATE books SET last_read_at = :when WHERE title = :title"),
+                {"when": when, "title": title},
+            )
+
+    # A book that was just added counts as new, so it is not lost under old ones
+    assert titles(client, reader) == ["Read today", "Just added", "Read last week"]
+
+
+def test_titles_are_tidied(client: TestClient, reader: Headers) -> None:
+    saved = add(client, reader, {"title": " The \n White\u0000 Tiger ", "author": "A.  Adiga"})
+
+    assert (saved["title"], saved["author"]) == ("The White Tiger", "A. Adiga")
+
+
+def test_a_very_long_title_can_be_saved(client: TestClient, reader: Headers) -> None:
+    title = "".join(chr(0x20000 + number) for number in range(500))
+
+    assert add(client, reader, {"title": title, "author": title})["title"] == title
 
 
 @pytest.mark.parametrize(
-    "answer",
+    ("change", "field"),
     [
-        httpx2.ConnectError("down"),
-        httpx2.ReadTimeout("slow"),
-        httpx2.Response(503),
-        httpx2.Response(429, json={"error": "too many"}),
-        httpx2.Response(302, headers={"Location": "https://elsewhere.example"}),
-        httpx2.Response(200, text="<html>Back soon</html>"),
-        httpx2.Response(200, json=["odd"]),
-        httpx2.Response(200, json={"error": "odd"}),
-        httpx2.Response(200, json={"docs": None}),
+        ({"title": None}, "title"),
+        ({"title": ""}, "title"),
+        ({"title": " \u0000 "}, "title"),
+        ({"title": "x" * 501}, "title"),
+        ({"author": "   "}, "author"),
+        ({"cover_url": "https://elsewhere.example/b/id/1-M.jpg"}, "cover_url"),
+        ({"cover_url": "https://covers.openlibrary.org.evil.example/b/id/1-M.jpg"}, "cover_url"),
+        ({"cover_url": "javascript:alert(1)"}, "cover_url"),
+        ({"catalogue_id": ""}, "catalogue_id"),
+        ({"catalogue_id": "/works/OL1W\n"}, "catalogue_id"),
+        ({"catalogue_id": "/authors/OL1A"}, "catalogue_id"),
     ],
 )
-def test_no_matches_when_open_library_fails(
-    client: TestClient, caplog: pytest.LogCaptureFixture, answer: Answer
+def test_wrong_input_is_refused(
+    client: TestClient, reader: Headers, change: dict[str, Any], field: str
 ) -> None:
-    sent = answer_with(answer, found(work()))
+    body = add(client, reader, GODAN | change, status=422)
 
-    assert search(client, "secret diary") == []
-    assert len(sent) == 1
-    assert "Open Library did not help" in caplog.text
-
-    # A failure is not remembered, so searching again works
-    assert len(search(client, "secret diary")) == 1
+    assert body["error"]["code"] == "invalid_input"
+    assert body["error"]["message"] == f"Something is missing or wrong: {field}."
+    assert titles(client, reader) == []
 
 
-def test_no_matches_when_open_library_is_too_slow(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    monkeypatch.setattr(book_search, "WAIT_SECONDS", 0.05)
-
-    async def handler(_: httpx2.Request) -> httpx2.Response:
-        await asyncio.sleep(30)
-        return found(work())
-
-    app.state.book_search = BookSearch(OpenLibrary(httpx2.MockTransport(handler)))
-
-    assert search(client) == []
-    assert "too slow" in caplog.text
-
-
-def test_odd_books_do_not_spoil_the_others(client: TestClient) -> None:
-    answer_with(
-        found(
-            None,
-            "text",
-            {"title": "No ID", "author_name": ["Someone"]},
-            {"key": "/works/OL2W", "author_name": ["Someone"]},
-            {"key": "/authors/OL3A", "title": "A person", "author_name": ["Someone"]},
-            {"key": "/works/OL4W", "title": "Odd names", "author_name": "Someone"},
-            work("Go\ndan ", number=5, cover=-1),
-        )
+def test_broken_characters_are_refused(client: TestClient, reader: Headers) -> None:
+    response = client.post(
+        "/v1/books",
+        headers=reader | {"Content-Type": "application/json"},
+        content=rb'{"title": "\ud800", "author": "A"}',
     )
-
-    assert search(client) == [
-        {
-            "title": "Go dan",
-            "author": "Premchand",
-            "cover_url": None,
-            "catalogue_id": "/works/OL5W",
-        }
-    ]
-
-
-def test_the_same_search_is_remembered(client: TestClient) -> None:
-    sent = answer_with(found(work()))
-
-    assert search(client, "Godan") == search(client, " godan ")
-    assert len(sent) == 1
-
-
-def test_searches_are_forgotten_after_an_hour(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    sent = answer_with(found(work()), found(work()))
-    now = 1000.0
-    monkeypatch.setattr(book_search, "monotonic", lambda: now)
-
-    search(client)
-    now += 60 * 60 - 1
-    search(client)
-    assert len(sent) == 1
-    now += 1
-    search(client)
-    assert len(sent) == 2
-
-
-def test_only_so_many_searches_are_remembered(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(book_search, "REMEMBER_AT_MOST", 2)
-    sent = answer_with(*(found(work()) for _ in range(4)))
-
-    for typed in ("first", "second", "third", "third", "first"):
-        search(client, typed)
-
-    assert [request.url.params["q"] for request in sent] == ["first", "second", "third", "first"]
-
-
-def test_searches_take_turns(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Open Library allows one a second, for all our readers together."""
-    monkeypatch.setattr(open_library, "SECONDS_BETWEEN", 0.1)
-    times: list[float] = []
-
-    def handler(_: httpx2.Request) -> httpx2.Response:
-        times.append(asyncio.get_running_loop().time())
-        return found(work())
-
-    async def search_together() -> None:
-        library = OpenLibrary(httpx2.MockTransport(handler))
-        await asyncio.gather(*(library.search("godan") for _ in range(3)))
-        await library.close()
-
-    asyncio.run(search_together())
-
-    assert times[1] - times[0] >= 0.09
-    assert times[2] - times[1] >= 0.09
-
-
-@pytest.mark.parametrize("answer", [found(work()), httpx2.ConnectError("secret diary")])
-def test_searches_are_never_logged(
-    client: TestClient, caplog: pytest.LogCaptureFixture, answer: Answer
-) -> None:
-    caplog.set_level(logging.INFO)
-    answer_with(answer)
-
-    search(client, "secret diary")
-
-    assert "secret" not in caplog.text
-
-
-@pytest.mark.parametrize("q", [None, "", "x" * 201])
-def test_a_missing_or_very_long_search_is_refused(client: TestClient, q: str | None) -> None:
-    response = client.get("/v1/books/search", params={} if q is None else {"q": q})
 
     assert response.status_code == 422
-    assert response.json()["error"]["code"] == "invalid_input"
-    assert response.json()["error"]["message"] == "Something is missing or wrong: q."
+
+
+def test_deleting_a_reader_deletes_their_books(
+    client: TestClient, reader: Headers, database: Engine
+) -> None:
+    book_id = add(client, reader, GODAN)["id"]
+    find = text("SELECT count(*) FROM books WHERE id = :id")
+
+    with database.begin() as connection:
+        connection.execute(
+            text("DELETE FROM readers WHERE id = (SELECT reader_id FROM books WHERE id = :id)"),
+            {"id": book_id},
+        )
+        assert connection.scalar(find, {"id": book_id}) == 0
