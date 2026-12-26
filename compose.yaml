@@ -33,6 +33,8 @@ services:
     env_file: services/api/.env
     environment:
       DATABASE_URL: postgresql://blurt:${POSTGRES_PASSWORD}@postgres:5432/blurt
+      # Free, ready-made answers. `make api-real` switches to the real Sarvam
+      SARVAM_MODE: ${SARVAM_MODE:-fake}
       # Where the web app runs while we build it
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:8081}
     ports:
@@ -53,6 +55,7 @@ services:
     environment:
       DATABASE_URL: postgresql://blurt:test@postgres-test:5432/blurt
       WEB_ORIGINS: http://localhost:8081
+      SARVAM_MODE: fake
     depends_on:
       postgres-test:
         condition: service_healthy
