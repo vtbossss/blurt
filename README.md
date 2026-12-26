@@ -2,7 +2,7 @@
 
 **Read in one language. Journal in your own.**
 
-A voice reading journal for people who read paper and digital books. After
+A voice reading journal for any book reader: physical, digital or audio. After
 reading, you say what stuck, in the language you think in. Next time you open
 the app, it plays a 30-second recap made from your own words.
 
@@ -14,7 +14,7 @@ Built for the Sarvam AI Year-End Hackathon.
 
 1. **Hear your recap** from last time.
 2. **Start reading.** The phone goes face down and the screen stays quiet.
-3. **Finish.** The app asks one friendly question.
+3. **Finish.** Pick the phone up when you are done reading.
 4. **Say what stuck**, in your own language.
 5. **It is saved to your journal** as short notes, ready for the next recap.
 

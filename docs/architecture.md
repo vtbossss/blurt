@@ -54,12 +54,12 @@ sequenceDiagram
     participant API as Backend
     participant S as Sarvam AI
     App->>API: Voice recording
-    API->>S: Speech to text
+    API->>S: Speech to text, in pieces under 30 seconds
     API->>S: Write short notes
     API-->>App: Journal entry
     Note over App,API: Next reading session
     App->>API: Ask for the recap
-    API->>S: Write the recap, then speak it
+    API->>S: Write the recap in native script, then speak it
     API-->>App: Recap text and audio
 ```
 
