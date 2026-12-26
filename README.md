@@ -1,7 +1,5 @@
 # Blurt
 
-> Working name.
-
 **Read in one language. Journal in your own.**
 
 A voice reading journal for people who read paper and digital books. After
