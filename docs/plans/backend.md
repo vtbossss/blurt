@@ -9,8 +9,8 @@
 ## Where we are
 
 - **Updated:** Dec 26, 2026
-- **Working on:** phase 0. Local setup is ready and the API is agreed. Next: readers,
-  errors and web access (0.12 to 0.15), not started
+- **Working on:** phase 0. Local setup is ready, the API is agreed, and errors have one
+  format. Next: readers (0.10 and 0.12), then web access and logs (0.14 and 0.15)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. The
   only page is `/health`. No product features yet
 - **Blocked by:** nothing
@@ -21,6 +21,9 @@
 - [ ] Test recordings made by the app: one from Android and one from Chrome, about 10
       seconds and about 90 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
+- [ ] A yes or no to one more error code, `server_error`, for when the backend itself
+      breaks. Suggested message: "Something went wrong. Try again.", with `retry` true.
+      The contract has no code for this today.
 - [ ] Lint, types and a `make` command for everything on the app side, in
       `apps/client/Makefile`. Please add this to the frontend plan. Suggested commands:
       `app-setup`, `app-dev`, `app-web`, `app-android`, `app-check`, `app-lint`, `app-fix`,
@@ -33,6 +36,9 @@
 ## Ready for the other side
 
 - `GET /health`, and a typed client for it in `packages/api-client`.
+- One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
+  In the client it is the `ErrorResponse` type. A crash in the backend does not use it yet:
+  that waits for the `server_error` code.
 - The root `make` commands call `apps/client/Makefile` as soon as it exists. It needs
   `app-setup`, `app-dev`, `app-check`, `app-fix` and `app-test`.
 
@@ -134,8 +140,10 @@ Moved to the [API contract](../api-contract.md#error-codes).
 - [ ] 0.10 Database migrations, from the first table. The commands work. The first table is
       still to come
 - [x] 0.11 `GET /health`, which also checks the database
-- [ ] 0.12 `POST /v1/readers`. Save only a hash of the token
-- [ ] 0.13 One error format for everything, including FastAPI's own errors
+- [ ] 0.12 `POST /v1/readers`. Save only a hash of the token. This is what lets people use
+      Blurt as a guest: open the app and start, with no sign in
+- [ ] 0.13 One error format for everything, including FastAPI's own errors. Works for all of
+      them except a crash in the backend, which waits for the `server_error` code
 - [ ] 0.14 Allow the web app's address (CORS), including the `Authorization` header
 - [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys
 - [x] 0.16 `make api-client`, which generates `packages/api-client` from the API
@@ -314,7 +322,8 @@ Build in this order. Each step needs the one before it.
 
 **Accounts**
 
-- [ ] 10.1 Sign in, and move the journal from this phone into the account
+- [ ] 10.1 Sign in, and move the guest's journal from this phone into the account. Signing in
+      stays optional: only community features need it
 - [ ] 10.2 Anonymous profiles: a made-up name, never the email or phone number
 
 **Reading circle**, 2 to 5 friends reading the same book
@@ -368,6 +377,7 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** One error format for the API. Everyone starts as a guest, with no sign in.
 - **Dec 26:** API agreed and moved to the contract. The GitHub checks passed on their first run.
 - **Dec 26:** Built the local setup: Docker, `make` commands, config, GitHub checks, guides
   and a `/health` page. `make dev` also updates the database. A phone reaches the backend
