@@ -273,7 +273,7 @@ says nothing the reader did not say.
 **Watch out:** we send Bulbul text, so the excitement in someone's voice is lost unless
 it shows in their words. The mood is our way to bring it back.
 
-# Phase 4: Reading and first time
+# Phase 4: First time
 
 **Done when:** a new person can finish the sample story on a new phone, even if Sarvam
 is slow.
@@ -285,9 +285,7 @@ is slow.
 - [ ] 4.3 Let the sample story use the normal entry and recap endpoints, marked as a
       sample so it stays out of the real book list
 - [ ] 4.4 A ready-made example recap, for people who do not speak or have no microphone
-- [ ] 4.5 Set `last_read_at` when a session starts or ends, so the app opens on the right book
-
-Zen mode itself needs nothing from the backend.
+- [ ] 4.5 Set `last_read_at` when an entry is saved, so the app opens on the right book
 
 # Phase 5: Ready to submit
 
@@ -335,16 +333,12 @@ Cards are made on the phone, so there is little to do here.
 
 # Phase 8: Pages
 
-**Photo check**, for technical books
+**Photo check**, for technical books. Reading a PDF in the app was dropped, because people
+read somewhere else. That was 8.4 and 8.5.
 
 - [ ] 8.1 Take a photo of the chapter summary and read it with Document AI
 - [ ] 8.2 Compare it with the reader's takeaways: what they got, and what they missed
 - [ ] 8.3 Delete the photo after reading it
-
-**PDF in the app**
-
-- [ ] 8.4 Save the reading position for each book. The PDF itself stays on the phone
-- [ ] 8.5 Send the page number with each entry, so the chapter is known
 
 # Phase 9: The reader's profile
 
