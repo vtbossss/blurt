@@ -76,7 +76,7 @@
     "/v1/transcripts": {
       "post": {
         "summary": "Create Transcript",
-        "description": "Turn a recording of up to 30 seconds into text. The recording is not saved.",
+        "description": "Turn a recording into text. The recording is not saved.",
         "operationId": "create_transcript_v1_transcripts_post",
         "requestBody": {
           "content": {

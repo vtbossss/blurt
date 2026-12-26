@@ -40,12 +40,11 @@ class Sarvam:
     async def close(self) -> None:
         await self._http.aclose()
 
-    async def transcribe(self, audio: bytes, content_type: str) -> Transcript:
+    async def transcribe(self, wav: bytes) -> Transcript:
         """Turn up to 30 seconds of speech into text, and find its language."""
         response = await self._post(
             "/speech-to-text",
-            # The real file name can be personal, so it stays here
-            files={"file": ("recording", audio, content_type)},
+            files={"file": ("recording.wav", wav, "audio/wav")},
             # codemix keeps English words in English, and the rest in native script
             data={
                 "model": SPEECH_TO_TEXT_MODEL,
@@ -54,7 +53,7 @@ class Sarvam:
             },
         )
         if response.status_code in {400, 413, 422}:
-            raise _refused_recording(response)
+            raise ApiError(422, "audio_unreadable", "We couldn't open that recording.")
         if response.status_code != 200:
             raise _unavailable()
         body = response.json()
@@ -77,7 +76,7 @@ class Sarvam:
             else:
                 if response.status_code != 200:
                     logger.warning(
-                        "Sarvam answered %s: %s", response.status_code, _error(response, "code")
+                        "Sarvam answered %s: %s", response.status_code, _error_code(response)
                     )
                 if last_try or response.status_code not in BUSY:
                     return response
@@ -85,18 +84,12 @@ class Sarvam:
         raise AssertionError("The last try always returns or raises")
 
 
-def _error(response: httpx2.Response, field: str) -> str:
-    """One field of Sarvam's error, or nothing if the answer has another shape."""
+def _error_code(response: httpx2.Response) -> str:
+    """Sarvam's name for the error, or nothing if the answer has another shape."""
     try:
-        return str(response.json()["error"][field])
+        return str(response.json()["error"]["code"])
     except (ValueError, KeyError, TypeError):
         return ""
-
-
-def _refused_recording(response: httpx2.Response) -> ApiError:
-    if "duration exceeds" in _error(response, "message").lower():
-        return ApiError(413, "audio_too_long", "Keep recordings under 30 seconds for now.")
-    return ApiError(422, "audio_unreadable", "We couldn't open that recording.")
 
 
 def _unavailable(*, retry: bool = True) -> ApiError:

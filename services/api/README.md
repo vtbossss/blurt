@@ -26,6 +26,8 @@ api/
   error messages and searches, because they can hold these.
 - Find the database only through `DATABASE_URL`, and use it only in `repositories`.
 - Do not store recordings in the database.
+- `MAX_RECORDING_SECONDS` sets the longest recording we take. Change it together with the
+  [API contract](../../docs/api-contract.md) and the app.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
   between. On a laptop that is `http://localhost:8081`. On the server, set it in the
   environment.

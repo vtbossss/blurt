@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Create Transcript
-         * @description Turn a recording of up to 30 seconds into text. The recording is not saved.
+         * @description Turn a recording into text. The recording is not saved.
          */
         post: operations["create_transcript_v1_transcripts_post"];
         delete?: never;

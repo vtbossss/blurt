@@ -8,15 +8,16 @@
 
 ## Where we are
 
-- **Updated:** Dec 26, 2026
-- **Working on:** phase 0. Local setup is ready, the API is agreed, errors have one format,
+- **Updated:** Dec 27, 2026
+- **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
-  logs leave out private words. Left, with the frontend lead: a fresh setup (0.20). Next:
-  phase 1
-- **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It takes up to
-  30 seconds, and needs a reader's token. It works with the real Sarvam on a computer-made
-  Hindi M4A clip and on QuickTime recordings from a Mac. Recordings from a phone and from
-  Chrome are still to test
+  logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
+- **Working on:** phase 1. Recordings up to 3 minutes work with the fake Sarvam. Next:
+  record what each call used (1.11), and let the fake Sarvam fail (1.2)
+- **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
+  a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
+  QuickTime recordings from a Mac. That was before we converted and split recordings, so
+  test again with a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
   `/health`, `POST /v1/readers` and `POST /v1/transcripts`
 - **Blocked by:** nothing
@@ -49,7 +50,7 @@
 - `GET /health`, and a typed client for it in `packages/api-client`.
 - `POST /v1/readers` gives a new guest a `reader_id` and a `token`, with status 201. The token
   is shown only once, so save it straight away. We cannot show it again.
-- `POST /v1/transcripts` turns a recording of up to 30 seconds into `text` and `language`. Send
+- `POST /v1/transcripts` turns a recording of up to 3 minutes into `text` and `language`. Send
   it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
   five languages, so it is free. `make api-real` uses the real Sarvam.
 - The web app can call us from `http://localhost:8081`, with the token. The live address goes
@@ -213,16 +214,17 @@ This is the riskiest part, so it comes before anything that depends on it.
       It gives transcripts now. Errors are still only in the transcript tests
 - [ ] 1.3 Send a short M4A and a short WebM to Saaras. Write down what works.
       Done: a computer-made M4A, and QuickTime recordings from a Mac. Left: WebM from Chrome
-- [ ] 1.4 Turn any recording into one standard format with `ffmpeg`
-- [ ] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
-      the text in the right order
+- [x] 1.4 Turn any recording into one standard format with `ffmpeg`: 16 kHz, one channel, WAV.
+      Tested with made-up M4A, WebM, OGG, MP4, MP3 and WAV files
+- [x] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
+      the text in the right order. Each part is 10 to 29.5 seconds, cut at the quietest moment
 - [ ] 1.6 Refuse recordings over 1 minute, and very large files, before using credits. Measure
       the length ourselves, before sending anything. Make the limit a setting, so it is easy
-      to change. Done: files over 10 MB are refused. Left: measuring the length, after the
-      frontend lead agrees to 1 minute
+      to change. Done: we measure the length, and `MAX_RECORDING_SECONDS` sets the limit. It is
+      180, as in the contract. Left: change it to 60 after the frontend lead agrees
 - [x] 1.7 Find the language automatically. Handle silence with `no_speech`
 - [ ] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`. Done:
-      transcripts, up to 30 seconds. Left: both `/v1/me` endpoints
+      transcripts. Left: both `/v1/me` endpoints
 - [ ] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
       needs this to test
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
@@ -249,7 +251,8 @@ under the right book.
 - [ ] 2.5 `POST /v1/books/{id}/entries`: audio to text to takeaways to saved entry. Look for
       the `client_id` before calling Sarvam, so the same recording sent twice is paid for once.
       Save each entry straight away. Never wait for the reader to end the session, because
-      people forget, and then their thoughts are lost
+      people forget, and then their thoughts are lost. If one part of a long recording fails,
+      keep the text of the others, so trying again does not pay for them twice
 - [ ] 2.6 If the takeaways step fails, still save the transcript. Never lose what someone said
 - [ ] 2.7 Show text in the reader's `script`. Test Sarvam's transliteration for English letters
 - [ ] 2.8 List, correct and delete entries
@@ -432,6 +435,9 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** Every recording becomes one standard format before Sarvam sees it, so it matters
+  less what a phone or browser records. Longer ones are cut at pauses into parts under 30
+  seconds. If one part fails, the whole recording fails, so nobody gets text with a hole in it.
 - **Dec 26:** Many short recordings instead of one long one: up to 1 minute each, saved straight
   away. This costs only a little more, because Sarvam charges for speech by the second. The
   frontend lead still has to agree to the 1 minute.
