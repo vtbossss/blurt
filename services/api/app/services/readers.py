@@ -1,4 +1,5 @@
-"""Guests: a new reader gets a private token, and the token finds them again."""
+"""Guests: a new reader gets a private token, and the token finds them again. They can also
+change their settings."""
 
 import hashlib
 import secrets
@@ -32,6 +33,15 @@ async def find(sessions: Sessions, token: str) -> Reader | None:
     if reader:
         usage.current().reader_id = reader.id
     return reader
+
+
+async def change_settings(
+    sessions: Sessions, reader: Reader, changes: dict[str, str | None]
+) -> Reader:
+    """Save only the settings in `changes`, and keep the others."""
+    if not changes:
+        return reader
+    return await readers.update(sessions, reader.id, changes)
 
 
 def _hash(token: str) -> str:
