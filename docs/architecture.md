@@ -68,10 +68,11 @@ sequenceDiagram
 
 Postgres runs in Docker, on our laptops and on one VM next to the backend. The
 reasons and the VM checklist are in
-[decision 2](decisions/0002-postgres-in-docker.md).
+[decision 2](decisions/0002-postgres-in-docker.md). The backend is live at
+`https://blurt.vtbossss.com/api`, and the
+[server guide](../services/api/deploy/README.md) says how it runs.
 
 ## Still open
 
 - Whether people need accounts for the demo
-- Which VM and domain we use for the backend
 - Where the web version of the app is hosted

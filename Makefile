@@ -15,7 +15,7 @@ HAS_APP := $(wildcard apps/client/Makefile)
 COMPOSE := docker compose --profile check --profile dashboard
 
 .PHONY: help doctor setup config config-check config-phone config-laptop \
-	dev dashboard stop status logs check fix test reset FORCE
+	dev dashboard deploy stop status logs check fix test reset FORCE
 
 ##@ Start here
 help: ## List every command
@@ -85,9 +85,13 @@ reset: ## Delete your local database and start clean. Asks first
 		echo "Nothing was deleted."; \
 	fi
 
-# Pass api-, db- and app- commands on to the side that owns them
-api-% db-%: FORCE
+# Pass api-, db-, server- and app- commands on to the side that owns them
+api-% db-% server-%: FORCE
 	@$(API) $@
+
+# In the backend's list, so it needs no "##" here
+deploy:
+	@$(API) deploy
 
 app-%: FORCE
 	@$(if $(HAS_APP),$(APP) $@,echo "The app has no commands yet. They arrive with apps/client/Makefile."; exit 1)

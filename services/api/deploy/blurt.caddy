@@ -1,0 +1,27 @@
+# Blurt's addresses on the server's shared Caddy proxy. `make deploy` fills in the domain and
+# puts this file in place. It must only ever cover Blurt's own domain.
+__DOMAIN__ {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	# /api/v1/me reaches the backend as /v1/me
+	handle_path /api/* {
+		# The backend takes recordings up to 10 MB. Stop anything much bigger here
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy blurt-api:8000 {
+			# Wait a moment while a new version starts
+			lb_try_duration 15s
+		}
+	}
+
+	# Free for the web app
+	handle {
+		respond "Not found" 404
+	}
+}

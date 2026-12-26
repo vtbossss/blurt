@@ -13,6 +13,8 @@ api/
 │   ├── prompts/        Text sent to the model, kept apart from the code
 │   └── core/           Settings, errors and logging
 ├── dashboard/          What our private dashboard shows
+├── deploy/             How the live server runs. Start with its README
+├── requests/           Requests to try the API with, on any backend
 ├── scripts/            Helpers for laptops. Not on the live server
 └── tests/              Mirrors the app folder
 ```
@@ -33,6 +35,8 @@ api/
   in `clients/sarvam.py`, which notes it by itself.
 - The dashboard's database login can read only those rows. `app/dashboard_login.py` sets it up,
   and a test fails if it can open any other table.
+- The live backend has its own database login too, which cannot change the tables.
+  `app/api_login.py` sets it up in each deploy, and covers new tables by itself.
 - `MAX_RECORDING_SECONDS` sets the longest recording we take. Change it together with the
   [API contract](../../docs/api-contract.md) and the app.
 - Daily limits protect our Sarvam credits. `DAILY_SPEECH_SECONDS_PER_READER` is 600,
@@ -41,7 +45,7 @@ api/
   guests are counted in memory, so run only one backend process.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
   between. On a laptop that is `http://localhost:8081`. On the server, set it in the
-  environment.
+  settings file, as in [`deploy/README.md`](deploy/README.md).
 
 ## Setup
 
@@ -53,11 +57,13 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 | `make api-dev` | Start the backend and database |
 | `make api-real` | The same, with the real Sarvam. Uses credits |
 | `make api-fake answer=busy` | The fake Sarvam fails on purpose. Run it without `answer` to see the choices |
+| `make api-try` | Send real requests and check the answers, [locally or live](requests/README.md) |
 | `make dashboard` | Open our private dashboard: credits, errors, speed and use. The first time downloads about 2 GB |
 | `make api-check` | Style, types and tests |
 | `make api-fix` | Fix style |
 | `make api-add name=httpx` | Add a Python library |
 | `make db-migration name=add_books` | Create a database change |
+| `make deploy` | Put the current `main` on the [live server](deploy/README.md) |
 | `make api-client` | Update the app's TypeScript client after an API change |
 
 `make help` lists the rest. New here? Start with
