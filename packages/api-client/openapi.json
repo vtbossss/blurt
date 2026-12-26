@@ -149,7 +149,8 @@
               "language_not_supported",
               "nothing_to_recap",
               "daily_limit",
-              "sarvam_unavailable"
+              "sarvam_unavailable",
+              "server_error"
             ],
             "title": "Code"
           },

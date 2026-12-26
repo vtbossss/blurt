@@ -11,8 +11,8 @@
 - **Updated:** Dec 26, 2026
 - **Working on:** phase 0. Local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
-  logs leave out private words. Left, with the frontend lead: the `server_error` code (0.13)
-  and a fresh setup (0.20). Next: phase 1
+  logs leave out private words. Left, with the frontend lead: a fresh setup (0.20). Next:
+  phase 1
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It takes up to
   30 seconds, and needs a reader's token. It works with the real Sarvam on a computer-made
   Hindi M4A clip and on QuickTime recordings from a Mac. Recordings from a phone and from
@@ -27,9 +27,8 @@
 - [ ] Test recordings made by the app: one from Android and one from Chrome, about 10
       seconds and about 90 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
-- [ ] A yes or no to one more error code, `server_error`, for when the backend itself
-      breaks. Suggested message: "Something went wrong. Try again.", with `retry` true.
-      The contract has no code for this today.
+- [x] One more error code, `server_error`, for when the backend itself breaks. Agreed on
+      Dec 26.
 - [ ] Lint, types and a `make` command for everything on the app side, in
       `apps/client/Makefile`. Please add this to the frontend plan. Suggested commands:
       `app-setup`, `app-dev`, `app-web`, `app-android`, `app-check`, `app-lint`, `app-fix`,
@@ -48,11 +47,10 @@
   it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
   five languages, so it is free. `make api-real` uses the real Sarvam.
 - The web app can call us from `http://localhost:8081`, with the token. The live address goes
-  into `WEB_ORIGINS` once we know it. If the backend crashes, a browser only sees a failed
-  request until `server_error` is agreed.
+  into `WEB_ORIGINS` once we know it.
 - One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
-  In the client it is the `ErrorResponse` type. A crash in the backend does not use it yet:
-  that waits for the `server_error` code.
+  In the client it is the `ErrorResponse` type. If the backend itself breaks, the code is
+  `server_error`, and `retry` is true.
 - The root `make` commands call `apps/client/Makefile` as soon as it exists. It needs
   `app-setup`, `app-dev`, `app-check`, `app-fix` and `app-test`.
 
@@ -178,8 +176,8 @@ The tasks are 0.8, 1.6, 1.11, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 - [x] 0.12 `POST /v1/readers`. Save only a hash of the token. This is what lets people use
       Blurt as a guest: open the app and start, with no sign in. A test fails if any other
       `/v1` endpoint works without a token
-- [ ] 0.13 One error format for everything, including FastAPI's own errors. Works for all of
-      them except a crash in the backend, which waits for the `server_error` code
+- [x] 0.13 One error format for everything, including FastAPI's own errors and crashes in the
+      backend
 - [x] 0.14 Allow the web app's address (CORS), including the `Authorization` header. The
       addresses come from `WEB_ORIGINS`
 - [x] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys. They also leave out

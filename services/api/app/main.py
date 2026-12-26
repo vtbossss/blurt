@@ -38,7 +38,8 @@ app = FastAPI(
     responses={"default": {"model": ErrorResponse, "description": "Error"}},
 )
 add_error_handlers(app)
-# Browsers block a web app from calling another address unless that address allows it
+# Browsers block a web app from calling another address unless that address allows it.
+# Keep this after the error handlers, so a browser can read our errors too
 app.add_middleware(
     CORSMiddleware,
     allow_origins=load_settings().allowed_origins,
