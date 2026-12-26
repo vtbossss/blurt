@@ -7,6 +7,7 @@ flowchart LR
     client["apps/client<br/>Expo app"] --> pkg["packages/api-client<br/>typed API calls"]
     pkg -- HTTP --> api["services/api<br/>FastAPI"]
     api --> sarvam["Sarvam AI"]
+    api --> books["Open Library<br/>book search"]
     api --> store[("Postgres")]
 ```
 
@@ -28,7 +29,7 @@ A request goes down through the layers. A layer never imports from one above it.
 |---|---|---|
 | Routes | `app/api/routes` | Receive the request, return the response. No logic |
 | Services | `app/services` | The product rules, such as how a recap is made |
-| Clients | `app/clients` | Talk to Sarvam |
+| Clients | `app/clients` | Talk to Sarvam and Open Library |
 | Repositories | `app/repositories` | Save and load data |
 
 `app/schemas` (request and response shapes), `app/prompts` (text sent to the
