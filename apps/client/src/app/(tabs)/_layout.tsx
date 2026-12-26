@@ -1,8 +1,11 @@
+import { usePathname } from 'expo-router';
 import { TabList, Tabs, TabSlot } from 'expo-router/ui';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { menuTab, TalkButton, Wordmark } from '@/components/Menu';
+import { menuTab, Wordmark } from '@/components/Menu';
+import { TalkButton } from '@/components/TalkButton';
+import { startTalking } from '@/lib/stage';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -11,6 +14,7 @@ export default function TabsLayout() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const onHome = usePathname() === '/';
 
   return (
     <Tabs style={wide ? styles.wide : styles.phone}>
@@ -27,7 +31,8 @@ export default function TabsLayout() {
           {menuTab('circle')}
           {menuTab('you')}
           <View style={styles.gap} />
-          <TalkButton />
+          {/* Home already has the big one */}
+          {!onHome && <TalkButton kind="row" onPress={() => startTalking(true)} />}
         </TabList>
       ) : (
         <TabList
@@ -42,7 +47,7 @@ export default function TabsLayout() {
         >
           {menuTab('home')}
           {menuTab('journal')}
-          <TalkButton />
+          <TalkButton kind="bar" onPress={() => startTalking(false)} />
           {menuTab('circle')}
           {menuTab('you')}
         </TabList>

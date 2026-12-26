@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -6,7 +5,6 @@ import { radius, space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { Icon, type IconName } from './Icon';
-import { Silk } from './Silk';
 import { Text } from './Text';
 
 const tabs = {
@@ -65,35 +63,6 @@ function MenuTab({ icon, label, isFocused, ...rest }: MenuTabProps) {
   );
 }
 
-/** The one thing Blurt is for: tap and talk */
-export function TalkButton() {
-  const wide = useIsWide();
-  return (
-    <Pressable
-      role="button"
-      aria-label="Tap and talk"
-      onPress={() => router.push('/talk')}
-      style={({ pressed }) => [
-        wide ? styles.wideTalk : styles.phoneTalk,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Silk
-        style={[StyleSheet.absoluteFill, wide ? styles.wideSilk : styles.phoneSilk]}
-      />
-      {/* The View keeps the icon above the gradient on the web */}
-      <View>
-        <Icon name="mic" color="#FFFFFF" size={wide ? 22 : 38} strokeWidth={2} />
-      </View>
-      {wide && (
-        <Text weight="semibold" color="#FFFFFF">
-          Talk
-        </Text>
-      )}
-    </Pressable>
-  );
-}
-
 export function Wordmark() {
   const { theme } = useTheme();
   return (
@@ -105,8 +74,6 @@ export function Wordmark() {
   );
 }
 
-const TALK_SIZE = 80;
-
 const styles = StyleSheet.create({
   phoneTab: {
     flex: 1,
@@ -116,7 +83,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.7 },
   phoneLabel: { fontSize: 13, lineHeight: 18 },
   wideTab: {
     minHeight: 48,
@@ -126,24 +92,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
   },
-  phoneTalk: {
-    width: TALK_SIZE,
-    height: TALK_SIZE,
-    marginTop: -40,
-    marginHorizontal: space.xs,
-    borderRadius: 31,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  phoneSilk: { borderRadius: 31 },
-  wideTalk: {
-    minHeight: 54,
-    borderRadius: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.sm,
-  },
-  wideSilk: { borderRadius: 18 },
   wordmark: { paddingHorizontal: space.lg, paddingBottom: space.xl },
 });

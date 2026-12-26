@@ -1,10 +1,13 @@
-import { ComingSoon } from '@/components/ComingSoon';
-import { Screen } from '@/components/Screen';
+import { router, useLocalSearchParams } from 'expo-router';
 
-export default function AddBook() {
+import { Screen } from '@/components/Screen';
+import { AddBook } from '@/features/reading-session';
+
+export default function AddBookScreen() {
+  const { q } = useLocalSearchParams<{ q?: string }>();
   return (
     <Screen title="What are you reading?" back>
-      <ComingSoon phase={2}>Search for your book, or add it yourself.</ComingSoon>
+      <AddBook initialQuery={q} onAdded={() => router.dismissTo('/')} />
     </Screen>
   );
 }

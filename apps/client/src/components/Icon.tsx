@@ -12,6 +12,15 @@ const paths = {
   back: 'M15 5l-7 7 7 7',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  next: 'M9 5l7 7-7 7',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  edit: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z',
+  find: 'M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M16 16l5 5',
+  replay: 'M4.5 12a7.5 7.5 0 1 0 2.5-5.600M7 2.5v4.5h4.5',
+  play: 'M8 5v14l11-7z',
+  pause: 'M8 5v14M16 5v14',
+  bin: 'M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13',
 } as const;
 
 export type IconName = keyof typeof paths;

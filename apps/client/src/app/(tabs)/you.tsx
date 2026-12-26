@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { BackendCard } from '@/components/BackendCard';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ComingSoon } from '@/components/ComingSoon';
@@ -22,6 +23,7 @@ export default function You() {
         <Text color={theme.muted}>{theme.name}</Text>
         <Button kind="soft" label="Change theme" onPress={() => setChoosing(true)} />
       </Card>
+      <BackendCard />
       <Sheet title="Theme" open={choosing} onClose={() => setChoosing(false)}>
         <View role="radiogroup" aria-label="Theme" style={styles.options}>
           {themeIds.map((id) => (

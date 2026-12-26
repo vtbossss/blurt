@@ -10,22 +10,39 @@ jest.mock('@/lib/storage', () => ({
   },
 }));
 
+const TOKEN = 'blurt.reader-token';
+const mockFetch = jest.fn();
+let made = 0;
+
+const newReader = async () =>
+  new Response(JSON.stringify({ reader_id: 'r', token: `token-${++made}` }), {
+    status: 201,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
 /** A new copy of the module, like closing the app and opening it again */
-function openApp(): typeof import('@/lib/reader') {
+function openApp() {
   jest.resetModules();
-  return jest.requireActual('@/lib/reader');
+  // The client keeps the fetch it finds when it loads, so replace fetch first
+  globalThis.fetch = mockFetch;
+  return {
+    ...jest.requireActual<typeof import('@/lib/api/reader')>('@/lib/api/reader'),
+    ...jest.requireActual<typeof import('@/lib/api/client')>('@/lib/api/client'),
+  };
 }
 
 beforeEach(() => {
+  made = 0;
   mockSaved.clear();
   mockSet.mockClear();
+  mockFetch.mockReset().mockImplementation(newReader);
 });
 
 test('makes one reader, even when asked twice at once', async () => {
   const { getReaderToken } = openApp();
   const [first, second] = await Promise.all([getReaderToken(), getReaderToken()]);
   expect(first).toBe(second);
-  expect(mockSet).toHaveBeenCalledTimes(1);
+  expect(mockFetch).toHaveBeenCalledTimes(1);
 });
 
 test('keeps the same reader after the app closes', async () => {
@@ -35,7 +52,25 @@ test('keeps the same reader after the app closes', async () => {
 
 test('tries again after a failure', async () => {
   const { getReaderToken } = openApp();
-  mockSet.mockRejectedValueOnce(new Error('storage is full'));
-  await expect(getReaderToken()).rejects.toThrow('storage is full');
-  await expect(getReaderToken()).resolves.toBeTruthy();
+  mockFetch.mockRejectedValueOnce(new TypeError('Network failed'));
+  await expect(getReaderToken()).rejects.toMatchObject({ code: 'offline' });
+  await expect(getReaderToken()).resolves.toBe('token-1');
+});
+
+test('replaces a token that an early version of the app made up', async () => {
+  mockSaved.set(TOKEN, 'fake-abc');
+  expect(await openApp().getReaderToken()).toBe('token-1');
+});
+
+test('starts again as a new reader when the backend does not know the token', async () => {
+  mockSaved.set(TOKEN, 'forgotten');
+  const { asReader, ApiError } = openApp();
+  const used: string[] = [];
+  const answer = await asReader(async ({ Authorization }) => {
+    used.push(Authorization);
+    if (used.length === 1) throw new ApiError('unauthorized', 'Unknown', false);
+    return 'worked';
+  });
+  expect(answer).toBe('worked');
+  expect(used).toEqual(['Bearer forgotten', 'Bearer token-1']);
 });

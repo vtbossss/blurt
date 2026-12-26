@@ -27,7 +27,14 @@
         }
       ],
       "expo-status-bar",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Blurt listens only while you talk about your book.",
+          "recordAudioAndroid": true
+        }
+      ]
     ]
   }
 }
