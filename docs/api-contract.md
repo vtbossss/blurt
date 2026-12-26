@@ -98,7 +98,7 @@ we agree on them.
 | `language_not_supported` | A recap was asked for in a language Bulbul cannot speak | Offer the 10 languages plus English |
 | `nothing_to_recap` | The book has no entries | Hide the recap |
 | `daily_limit` | Too many AI calls today | Show the message |
-| `sarvam_unavailable` | Sarvam failed or was slow, after a retry | Offer to try again |
+| `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
 
 ## Adding the right book
 
