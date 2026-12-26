@@ -10,8 +10,9 @@
 
 - **Updated:** Dec 26, 2026
 - **Working on:** phase 0. Local setup is ready, the API is agreed, errors have one format,
-  guests can start, and the web app can call us. A fake
-  Sarvam keeps daily work free. Next: safe logs (0.15)
+  guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
+  logs leave out private words. Left, with the frontend lead: the `server_error` code (0.13)
+  and a fresh setup (0.20). Next: phase 1
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It takes up to
   30 seconds, and needs a reader's token. It works with the real Sarvam on a computer-made
   Hindi M4A clip and on QuickTime recordings from a Mac. Recordings from a phone and from
@@ -44,9 +45,8 @@
 - `POST /v1/readers` gives a new guest a `reader_id` and a `token`, with status 201. The token
   is shown only once, so save it straight away. We cannot show it again.
 - `POST /v1/transcripts` turns a recording of up to 30 seconds into `text` and `language`. Send
-  it as a form file called `audio`, with the token. On a
-  laptop it gives ready-made answers in five languages, so it is free. `make api-real` uses
-  the real Sarvam.
+  it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
+  five languages, so it is free. `make api-real` uses the real Sarvam.
 - The web app can call us from `http://localhost:8081`, with the token. The live address goes
   into `WEB_ORIGINS` once we know it. If the backend crashes, a browser only sees a failed
   request until `server_error` is agreed.
@@ -182,8 +182,9 @@ The tasks are 0.8, 1.6, 1.11, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
       them except a crash in the backend, which waits for the `server_error` code
 - [x] 0.14 Allow the web app's address (CORS), including the `Authorization` header. The
       addresses come from `WEB_ORIGINS`
-- [ ] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys. Database errors
-      count too: by default they repeat what we tried to save
+- [x] 0.15 Logs without recordings, transcripts, takeaways, tokens or keys. They also leave out
+      error messages and searches, because those can hold private words. The live server's
+      Postgres needs `log_error_verbosity=terse` too, as in `compose.yaml` (1.9)
 - [x] 0.16 `make api-client`, which generates `packages/api-client` from the API
 
 **Checks and guides**
@@ -430,6 +431,7 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 26:** Logs show which error happened and where, but never its message.
 - **Dec 26:** Laptops use a fake Sarvam, even with a key. The live server never does, so made-up
   words cannot reach a journal.
 - **Dec 26:** The web app can call the backend from a browser. Only listed addresses can.

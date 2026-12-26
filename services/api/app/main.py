@@ -8,9 +8,12 @@ from app.api.routes import health, readers, transcripts
 from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.sarvam import Sarvam
 from app.core.errors import add_error_handlers
+from app.core.logs import set_up_logs
 from app.core.settings import load_settings
 from app.repositories.database import create_engine, create_sessions
 from app.schemas.errors import ErrorResponse
+
+set_up_logs()
 
 
 @asynccontextmanager

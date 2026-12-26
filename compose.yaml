@@ -14,6 +14,8 @@ x-api: &api
 services:
   postgres:
     image: postgres:17-alpine
+    # Short errors only. The long ones can repeat a whole saved row
+    command: [postgres, -c, log_error_verbosity=terse]
     environment:
       POSTGRES_USER: blurt
       POSTGRES_DB: blurt
