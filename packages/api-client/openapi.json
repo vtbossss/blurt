@@ -73,6 +73,82 @@
         }
       }
     },
+    "/v1/me": {
+      "get": {
+        "summary": "Get Settings",
+        "description": "The reader's settings. `null` means automatic, which is how everyone starts.",
+        "operationId": "get_settings_v1_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Change Settings",
+        "description": "Change one setting or both. Leave one out to keep it, or send `null` for automatic.",
+        "operationId": "change_settings_v1_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
     "/v1/transcripts": {
       "post": {
         "summary": "Create Transcript",
@@ -227,6 +303,102 @@
           "token"
         ],
         "title": "NewReaderResponse"
+      },
+      "SettingsChange": {
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "bn-IN",
+                  "en-IN",
+                  "gu-IN",
+                  "hi-IN",
+                  "kn-IN",
+                  "ml-IN",
+                  "mr-IN",
+                  "od-IN",
+                  "pa-IN",
+                  "ta-IN",
+                  "te-IN"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "native",
+                  "latin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Script"
+          }
+        },
+        "type": "object",
+        "title": "SettingsChange",
+        "description": "Leave a setting out to keep it. Send `null` to go back to automatic."
+      },
+      "SettingsResponse": {
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "bn-IN",
+                  "en-IN",
+                  "gu-IN",
+                  "hi-IN",
+                  "kn-IN",
+                  "ml-IN",
+                  "mr-IN",
+                  "od-IN",
+                  "pa-IN",
+                  "ta-IN",
+                  "te-IN"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "native",
+                  "latin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Script"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "script"
+        ],
+        "title": "SettingsResponse",
+        "description": "`null` means automatic: we follow the language the reader speaks."
       },
       "TranscriptResponse": {
         "properties": {

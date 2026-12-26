@@ -27,7 +27,7 @@ class Reader(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     # The token itself is never saved
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
-    # Empty until the reader chooses
+    # Empty means automatic: follow the language the reader speaks
     language: Mapped[str | None]
     script: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
