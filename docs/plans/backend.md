@@ -17,7 +17,8 @@
   `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Book search works (2.1), and so does saving
-  books (2.2). Next: the takeaways prompt (2.3)
+  books (2.2). The takeaways prompt is written, but only tried with the fake Sarvam.
+  Next: judge the takeaways prompt with the real Sarvam (2.3)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
   QuickTime recordings from a Mac. That was before we converted and split recordings, so
@@ -114,7 +115,7 @@
   `last_chapter` and `last_read_at` are `null`, and `entry_count` is 0. Like search, both are on the
   live backend after the next `make deploy`.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
-  `silence`, `busy`, `unreachable` and `no_credits`. `make dev` goes back to normal.
+  `silence`, `busy`, `unreachable`, `no_credits` and `no_takeaways`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
   address goes into `WEB_ORIGINS` on the server once we know it.
 - One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
@@ -153,7 +154,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-lint` | Style and types only | 0 |
 | `make api-fix` | Fix style automatically | 0 |
 | `make api-real` | Start the backend with the real Sarvam. Uses credits | 0 |
-| `make api-fake answer=...` | Make the fake Sarvam fail: silence, busy, slow, unreachable or no_credits | 1 |
+| `make api-fake answer=...` | Make the fake Sarvam fail: silence, busy, slow, unreachable, no_credits or no_takeaways | 1 |
 | `make api-test` | Tests, with a fake Sarvam, so free and offline | 0 |
 | `make db-up`, `make db-down` | Start or stop Postgres. Data stays | 0 |
 | `make db-migrate` | Bring the database up to date | 0 |
@@ -164,7 +165,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-try` | Send real requests and check the answers. `on=live` or `on=https://...` tries another backend, `file=...` sends your own recording, `show=yes` shows the answers | 1 |
 | `make api-client` | Generate `packages/api-client` from the API | 0 |
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
-| `make api-samples` | Run the sample transcripts through the real prompts. Uses credits | 2 |
+| `make api-samples` | Run the sample transcripts through the real prompts. Uses credits, so it asks first | 2 |
 | `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with the rest of 1.13 | 1 |
 | `make deploy` | Put the current `main` on the server. Shows what changes and asks first | 1 |
 | `make server-setup` | Prepare the server, or change its Sarvam key | 1 |
@@ -357,7 +358,8 @@ under the right book.
       adding by hand still works
 - [x] 2.2 Add, list and reuse books. Same catalogue ID means same book
 - [ ] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
-      fixed JSON
+      fixed JSON. Done: the prompt, the call, and 12 made-up samples in 8 languages. Left: run
+      `make api-samples` with the real Sarvam, for less than ₹1, and judge what comes back
   - Keep only what the reader said. Never add facts about the book
   - One takeaway or many. Do not force a number
   - Send only the text it needs, with reasoning off. Check the live docs for how
@@ -577,6 +579,8 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** The takeaways prompt does not get the book's title, so Sarvam 105B is less likely to add
+  things it knows about the book. If it fails, the entry has no takeaways, but keeps every word.
 - **Dec 27:** Readers can save books. A book typed in by hand twice is saved once, the same as one from
   a search, so a double tap or a retry never splits a journal.
 - **Dec 27:** Book search uses Open Library, waits 5 seconds at most, and shows each book once, in

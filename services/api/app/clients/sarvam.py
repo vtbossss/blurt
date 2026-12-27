@@ -4,6 +4,7 @@ import asyncio
 import logging
 from dataclasses import dataclass
 from time import perf_counter
+from typing import Any, TypedDict, Unpack
 
 import httpx2
 
@@ -13,6 +14,9 @@ from app.core.usage import Job, Result, SarvamCall, Unit
 
 BASE_URL = "https://api.sarvam.ai"
 SPEECH_TO_TEXT_MODEL = "saaras:v4"
+CHAT_MODEL = "sarvam-105b"
+# Low, so it stays close to what the reader said
+TEMPERATURE = 0.2
 TIMEOUT = httpx2.Timeout(20, connect=5)
 RETRY_AFTER_SECONDS = 1.0
 
@@ -39,6 +43,14 @@ logger = logging.getLogger(__name__)
 class Transcript:
     text: str
     language: str | None
+
+
+class _Body(TypedDict, total=False):
+    """What a request carries: a form with a file, or JSON."""
+
+    files: dict[str, tuple[str, bytes, str]]
+    data: dict[str, str]
+    json: dict[str, Any]
 
 
 class Sarvam:
@@ -81,16 +93,57 @@ class Sarvam:
         call.language = body["language_code"]
         return Transcript(text=body["transcript"].strip(), language=body["language_code"])
 
-    async def _post(
+    async def ask(
         self,
-        path: str,
-        *,
         job: Job,
-        model: str,
-        unit: Unit,
-        amount: float,
-        files: dict[str, tuple[str, bytes, str]],
-        data: dict[str, str],
+        *,
+        instructions: str,
+        text: str,
+        answer_shape: dict[str, Any],
+        max_tokens: int,
+    ) -> str:
+        """Ask Sarvam 105B for JSON in the given shape. Check it before using it."""
+        response, call = await self._post(
+            "/v2/chat/completions",
+            job=job,
+            model=CHAT_MODEL,
+            unit="tokens",
+            # Sarvam counts them, and tells us in its answer
+            amount=0,
+            json={
+                "model": CHAT_MODEL,
+                "messages": [
+                    {"role": "system", "content": instructions},
+                    {"role": "user", "content": text},
+                ],
+                "response_format": {
+                    "type": "json_schema",
+                    "json_schema": {"name": job, "strict": True, "schema": answer_shape},
+                },
+                "max_tokens": max_tokens,
+                "temperature": TEMPERATURE,
+                # Off. It is on if we leave this out, and is billed as output
+                "reasoning_effort": None,
+            },
+        )
+        if response.status_code != 200:
+            raise _unavailable()
+        try:
+            body = response.json()
+            call.amount_in = body["usage"]["prompt_tokens"]
+            call.amount_out = body["usage"]["completion_tokens"]
+            choice = body["choices"][0]
+            content = choice["message"]["content"]
+        except (ValueError, LookupError, TypeError):
+            logger.warning("Sarvam answered in another shape")
+            raise _unavailable() from None
+        if choice.get("finish_reason") != "stop" or not isinstance(content, str):
+            logger.warning("Sarvam did not finish its answer")
+            raise _unavailable()
+        return content
+
+    async def _post(
+        self, path: str, *, job: Job, model: str, unit: Unit, amount: float, **body: Unpack[_Body]
     ) -> tuple[httpx2.Response, SarvamCall]:
         """Send a request. Try once more only if Sarvam cannot have done the work."""
         if not self._has_key:
@@ -99,7 +152,7 @@ class Sarvam:
         for last_try in (False, True):
             call = SarvamCall(job=job, model=model, fake=self.fake, unit=unit, amount_in=amount)
             try:
-                response = await self._send(call, path, files, data)
+                response = await self._send(call, path, body)
             except httpx2.TransportError as error:
                 logger.warning("No answer from Sarvam: %s", type(error).__name__)
                 if last_try or not isinstance(error, NEVER_ARRIVED):
@@ -114,18 +167,12 @@ class Sarvam:
             await asyncio.sleep(RETRY_AFTER_SECONDS)
         raise AssertionError("The last try always returns or raises")
 
-    async def _send(
-        self,
-        call: SarvamCall,
-        path: str,
-        files: dict[str, tuple[str, bytes, str]],
-        data: dict[str, str],
-    ) -> httpx2.Response:
+    async def _send(self, call: SarvamCall, path: str, body: _Body) -> httpx2.Response:
         """Send it once, and note how it went, even if we stop waiting for the answer."""
         usage.current().calls.append(call)
         began = perf_counter()
         try:
-            response = await self._http.post(path, files=files, data=data)
+            response = await self._http.post(path, **body)
             call.result = RESULTS.get(response.status_code, "failed")
             return response
         except httpx2.TransportError as error:

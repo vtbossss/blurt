@@ -6,7 +6,9 @@ from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings
 
 # "speech" is normal. The others let us see what the app does when something goes wrong
-type FakeAnswer = Literal["speech", "silence", "busy", "slow", "unreachable", "no_credits"]
+type FakeAnswer = Literal[
+    "speech", "silence", "busy", "slow", "unreachable", "no_credits", "no_takeaways"
+]
 
 
 class Settings(BaseSettings):
