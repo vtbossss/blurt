@@ -8,13 +8,14 @@ from sqlalchemy import Engine, NullPool, create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from app.core.settings import load_settings
+from app.core.settings import Settings, load_settings
 from app.dashboard_login import allow_dashboard
+from app.main import app
 
 pytestmark = pytest.mark.usefixtures("tables")
 
 PASSWORD = "it's 100% made: up"
-OPEN = {"requests", "sarvam_calls", "recap_feedback"}
+OPEN = {"requests", "sarvam_calls", "recap_feedback", "server_checks"}
 PANELS = [
     panel
     for panel in json.loads(Path("dashboard/blurt.json").read_text())["panels"]
@@ -100,8 +101,35 @@ def test_every_chart_can_ask_its_question(dashboard: Engine, panel: dict[str, ob
     # Fill in what Grafana fills in
     query = re.sub(r"\$__timeFilter\((\w+)\)", r"\1 > now() - interval '7 days'", target["rawSql"])
     query = re.sub(r"\$__timeFrom\(\)", "now() - interval '7 days'", query)
-    query = re.sub(r"\$rupees_\w+", "1", query)
+    query = query.replace("$credits_on", "2026-12-27 19:30+05:30")
+    query = re.sub(r"\$(rupees_\w+|credits_were|recaps_a_day|minutes_a_day)", "1", query)
     assert "$" not in query
 
     with dashboard.connect() as connection:
         connection.exec_driver_sql(query.replace("%", "%%"))
+
+
+def test_the_limits_on_the_dashboard_are_the_real_ones() -> None:
+    """If this fails, someone changed a daily limit and the dashboard still shows the old one."""
+    variables = {
+        variable["name"]: variable["query"]
+        for variable in json.loads(Path("dashboard/blurt.json").read_text())["templating"]["list"]
+    }
+    fields = Settings.model_fields
+
+    assert int(variables["recaps_a_day"]) == fields["daily_recaps"].default
+    assert int(variables["minutes_a_day"]) * 60 == fields["daily_speech_seconds"].default
+
+
+def test_the_charts_name_real_endpoints() -> None:
+    """A chart that waits for a renamed endpoint would show 0 and look fine."""
+    queries = " ".join(panel["targets"][0]["rawSql"] for panel in PANELS)
+    named = set(re.findall(r"'((?:GET|POST|PATCH|DELETE) /v1/[^']*)'", queries))
+    real = {
+        f"{method.upper()} {path}"
+        for path, methods in app.openapi()["paths"].items()
+        for method in methods
+    }
+
+    assert named
+    assert named <= real

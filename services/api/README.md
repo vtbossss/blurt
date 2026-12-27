@@ -67,7 +67,7 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 | `make reset-limits` | Start today's limits again on your laptop. Add `reader=ID` for one reader |
 | `make api-recap-samples` | Write recaps of made-up journals. Uses credits, so it asks first |
 | `make api-try` | Send real requests and check the answers, [locally or live](requests/README.md) |
-| `make dashboard` | Open our private dashboard: credits, errors, speed and use. The first time downloads about 2 GB |
+| `make dashboard` | Open our private dashboard: credits, errors, speed and use. The first time downloads about 1 GB. `on=live` shows the [real numbers](deploy/README.md#the-live-dashboard) |
 | `make api-check` | Style, types and tests |
 | `make api-fix` | Fix style |
 | `make api-add name=httpx` | Add a Python library |

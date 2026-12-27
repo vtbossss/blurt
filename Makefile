@@ -38,7 +38,7 @@ dev: ## Start the database, the backend and the app
 	@$(API) api-dev
 	@$(if $(HAS_APP),$(APP) app-dev,true)
 
-dashboard: ## Open our private dashboard. Only this laptop can see it
+dashboard: ## Open our private dashboard. Only this laptop can see it. on=live for the real numbers
 	@$(API) dashboard
 
 stop: ## Stop everything. Your data stays

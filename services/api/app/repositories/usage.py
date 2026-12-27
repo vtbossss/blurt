@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import delete
 
 from app.repositories.database import Sessions
-from app.repositories.tables import RequestRow, SarvamCallRow
+from app.repositories.tables import RequestRow, SarvamCallRow, ServerCheck
 
 
 async def add(sessions: Sessions, request: RequestRow, calls: list[SarvamCallRow]) -> None:
@@ -15,5 +15,5 @@ async def add(sessions: Sessions, request: RequestRow, calls: list[SarvamCallRow
 
 async def delete_before(sessions: Sessions, moment: datetime) -> None:
     async with sessions.begin() as session:
-        for table in (RequestRow, SarvamCallRow):
+        for table in (RequestRow, SarvamCallRow, ServerCheck):
             await session.execute(delete(table).where(table.created_at < moment))

@@ -285,7 +285,7 @@ The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 
 ## Seeing how Blurt is doing
 
-A private dashboard, only for the two leads. It answers five questions:
+A private dashboard, only for the two leads. It answers seven questions:
 
 | Question | What it shows |
 |---|---|
@@ -293,7 +293,9 @@ A private dashboard, only for the two leads. It answers five questions:
 | Is anything broken? | Errors by code, and how often Sarvam is busy, slow or down |
 | Is it fast enough? | How long each step takes: the usual time and the slowest |
 | Do recaps sound right? | What readers did not like, in each language |
-| Is anyone using it? | New guests, active readers, recordings and recaps each day, and which languages |
+| Is anyone using it? | New guests, how far people get, recordings and recaps each day, and which languages |
+| Is Blurt okay right now? | Up or down, the last hour, today's limits and the newest problems |
+| Is the server healthy? | Memory, disk, backups, and what was put online when |
 
 - **How:** the backend saves one small row for each request and each Sarvam call. Grafana, in
   Docker next to the database, draws the charts, so we build no pages. The charts are files in
@@ -326,6 +328,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
 | `recap_use` | The same for new recaps: `day`, `who`, `recaps` |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
+| `server_checks` | `id`, `backend_up`, `app_up`, `memory_used`, `disk_used`, `backup_hours`, `copy_hours`, `backend_version`, `app_version`, `created_at`. The live server adds one every 5 minutes. Deleted after 30 days |
 | `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways, script, recap or voice), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
 
 - One book per `catalogue_id` for each reader. For books added by hand, one per title and author,
@@ -423,10 +426,9 @@ This is the riskiest part, so it comes before anything that depends on it.
 - [x] 1.12 Record each request: the endpoint, the status, the error code and how long it took.
       Delete these rows and the ones from 1.11 after 30 days. `/health` and addresses that do
       not exist leave no rows
-- [ ] 1.13 `make dashboard`: Grafana on a laptop first, with its own database login that can only
-      read those two tables. A test fails if that login can open anything else. Done: the
-      laptop. Left, after 1.9: the same dashboard on the server, reached only through a server
-      login
+- [x] 1.13 `make dashboard`: Grafana on a laptop, with its own database login that can only read the
+      numbers. A test fails if that login can open anything else. `make dashboard on=live` shows the
+      live server, reached only through a server login
 
 **Watch out:** cutting at a fixed 30 seconds chops words in half, so always cut at a pause.
 
@@ -725,6 +727,9 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** The dashboard runs on the live server too, without any address. It starts with what is happening
+  now, because that matters most while judges use Blurt. The server writes down how it is doing every 5
+  minutes itself, and not through the backend, so we also see when the backend was down.
 - **Dec 28:** The frontend lead gets a side door to the server and not a normal login. Whoever can use Docker
   there can open everything: journals, keys and the other apps. The rules are in a program on the server,
   because a laptop's rules can be changed on that laptop. We do not tie the key to an internet address,
