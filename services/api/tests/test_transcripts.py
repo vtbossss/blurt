@@ -8,10 +8,10 @@ from fastapi.testclient import TestClient
 
 from app.api.recording import MAX_BYTES
 from app.clients import sarvam
-from app.clients.sarvam import Sarvam
 from app.main import app
 from app.services.audio import RATE, to_wav
 from tests.sounds import hum, recording, silence
+from tests.speaking import create_sarvam, speak
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -40,7 +40,7 @@ def answer_with(*answers: httpx2.Response | Exception, key: str = "fake") -> lis
             raise answer
         return answer
 
-    app.state.sarvam = Sarvam(key, transport=httpx2.MockTransport(handler))
+    app.state.sarvam = create_sarvam(handler, key)
     return sent
 
 
@@ -63,7 +63,7 @@ def answer_by_length(answers: dict[int, httpx2.Response]) -> list[int]:
         await asyncio.sleep(0.05 * (len(answers) - list(answers).index(seconds)))
         return answers[seconds]
 
-    app.state.sarvam = Sarvam("fake", transport=httpx2.MockTransport(handler))
+    app.state.sarvam = create_sarvam(handler)
     return arrived
 
 
@@ -72,8 +72,13 @@ def heard(text: str, language: str | None) -> httpx2.Response:
 
 
 def send(client: TestClient, audio: bytes | None = None) -> httpx2.Response:
-    file = ("My diary.m4a", recording() if audio is None else audio, "audio/x-m4a")
-    return client.post("/v1/transcripts", files={"audio": file})
+    return speak(client, recording() if audio is None else audio)
+
+
+def said(response: httpx2.Response) -> tuple[str, str | None]:
+    assert response.status_code == 201
+    entry = response.json()
+    return entry["transcript"], entry["language"]
 
 
 def test_speech_becomes_text(client: TestClient) -> None:
@@ -81,8 +86,7 @@ def test_speech_becomes_text(client: TestClient) -> None:
 
     response = send(client)
 
-    assert response.status_code == 200
-    assert response.json() == {"text": "मुझे ending पसंद आई", "language": "hi-IN"}
+    assert said(response) == ("मुझे ending पसंद आई", "hi-IN")
     assert str(sent[0].url) == "https://api.sarvam.ai/speech-to-text"
     assert sent[0].headers["api-subscription-key"] == "fake"
     assert b"saaras:v4" in sent[0].content
@@ -182,7 +186,7 @@ def test_a_long_recording_is_sent_together_and_joined_in_order(client: TestClien
 
     response = send(client, LONG)
 
-    assert response.json() == {"text": "First, then the end.", "language": "hi-IN"}
+    assert said(response) == ("First, then the end.", "hi-IN")
     assert len(arrived) == 3
 
 
@@ -197,7 +201,7 @@ def test_the_language_is_the_one_spoken_for_longest(client: TestClient) -> None:
 def test_a_silent_part_is_left_out(client: TestClient) -> None:
     answer_by_length({20: heard("one", "bn-IN"), 16: heard("", None), 26: heard("two", "bn-IN")})
 
-    assert send(client, LONG).json() == {"text": "one two", "language": "bn-IN"}
+    assert said(send(client, LONG)) == ("one two", "bn-IN")
 
 
 def test_one_failed_part_fails_the_whole_recording(client: TestClient) -> None:
@@ -226,7 +230,7 @@ def test_it_tries_once_more_if_sarvam_did_no_work(
 ) -> None:
     sent = answer_with(first, httpx2.Response(200, json=SPEECH))
 
-    assert send(client).status_code == 200
+    assert send(client).status_code == 201
     assert len(sent) == 2
 
 
