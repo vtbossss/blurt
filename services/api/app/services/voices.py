@@ -54,15 +54,47 @@ LETTERS_PER_SECOND = {
 }
 
 
-def letters_in(seconds: float, language: str) -> int:
+@dataclass(frozen=True)
+class Delivery:
+    # 1 is the voice's own speed
+    pace: float
+    # Higher sounds livelier, but too high can sound odd. 0.6 is Sarvam's own choice
+    expression: float
+
+
+NORMAL = Delivery(pace=1, expression=0.6)
+GENTLE = Delivery(pace=0.93, expression=0.6)
+LIVELY = Delivery(pace=1.05, expression=0.75)
+# Only a little, chosen by ear. The other moods sound normal
+DELIVERIES = {
+    "sad": GENTLE,
+    "calm": GENTLE,
+    "romantic": GENTLE,
+    "tense": LIVELY,
+    "happy": LIVELY,
+    "funny": LIVELY,
+}
+
+
+def letters_in(seconds: float, language: str, mood: str) -> int:
     """About how many letters fit in this time. Measuring the sound itself is too late: by then
     we have paid for it.
     """
-    return int(seconds * LETTERS_PER_SECOND[language])
+    pace = DELIVERIES.get(mood, NORMAL).pace
+    return int(seconds * LETTERS_PER_SECOND[language] * min(pace, 1))
 
 
-async def speak(sarvam: Sarvam, text: str, language: str, voice: Voice | None = None) -> bytes:
+async def speak(
+    sarvam: Sarvam, text: str, language: str, mood: str, voice: Voice | None = None
+) -> bytes:
     """The text as an MP3. A woman's voice, unless the reader chose a man's."""
     pair = VOICES[language]
-    speaker = pair.man if voice == "man" else pair.woman
-    return await sarvam.speak(text, language, model=MODEL, speaker=speaker)
+    delivery = DELIVERIES.get(mood, NORMAL)
+    return await sarvam.speak(
+        text,
+        language,
+        model=MODEL,
+        speaker=pair.man if voice == "man" else pair.woman,
+        pace=delivery.pace,
+        expression=delivery.expression,
+    )

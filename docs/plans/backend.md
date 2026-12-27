@@ -451,8 +451,9 @@ says nothing the reader did not say.
 - [x] 3.3 Speak it with Bulbul v4 Flash, as an MP3. The model and the voices are in one list,
       `services/api/app/services/voices.py`, so we can change a voice in one line. Nothing calls it yet
 - [ ] 3.4 Choose a woman's and a man's voice for each language, and set speed and expression from
-      the mood. Done: Hindi and English. The other 9 have voices from Sarvam's list that nobody has
-      listened to
+      the mood. Done: Hindi and English, and the mood. Sad, calm and romantic recaps are a little
+      slower, and tense, happy and funny ones a little faster and livelier. Left: the other 9 have
+      voices from Sarvam's list that no native speaker has listened to
 - [x] 3.5 Keep it near 30 seconds, or 45 for the whole book. Speaking it twice costs twice, so we limit
       the letters before. Each language has its own limit, because its voices speak at their own
       speed: from 345 letters in Odia to 483 in Malayalam. If the sound is still 20% too long, the
@@ -639,6 +640,8 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** The voice changes a little with the mood of the last reading session. We compared three
+  strengths by ear, and chose the small one.
 - **Dec 27:** The same number of letters takes 28 seconds in Hindi and 39 in Odia. So each language has its
   own limit, measured from our test clips, instead of 450 letters for all.
 - **Dec 27:** The live backend has everything up to #53. One real recording went from voice to entry to a

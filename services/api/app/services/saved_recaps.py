@@ -97,7 +97,7 @@ class RecapMaker:
                 if len(self._nothing) > REMEMBER_AT_MOST:
                     self._nothing.popitem(last=False)
                 raise _nothing_to_recap()
-            sound = await voices.speak(self.sarvam, words.spoken, language)
+            sound = await voices.speak(self.sarvam, words.spoken, language, words.mood)
         seconds = await asyncio.to_thread(audio.length, sound, LONGEST_SECONDS)
         if seconds > SECONDS[scope] * A_LITTLE_OVER:
             # Speaking it again would cost as much again. If we see this often, lower the

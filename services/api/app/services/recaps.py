@@ -193,6 +193,8 @@ class Recap:
     spoken: str
     # The same words, the way this reader likes to see them
     shown: str
+    # How they felt last time. It changes how the voice sounds
+    mood: str
 
 
 def sessions(entries: Sequence[Entry], gap: timedelta) -> list[list[Entry]]:
@@ -210,22 +212,18 @@ async def write(
     sarvam: Sarvam, entries: Sequence[Entry], language: str, script: str | None, gap: timedelta
 ) -> Recap | None:
     """A recap of the book's entries, newest first. Nothing if none of them is about the book."""
-    spoken = await _write(sarvam, entries, language, gap)
-    if spoken is None:
-        return None
-    [shown] = await show(sarvam, [spoken], script)
-    return Recap(spoken, shown)
-
-
-async def _write(
-    sarvam: Sarvam, entries: Sequence[Entry], language: str, gap: timedelta
-) -> str | None:
-    """The words to speak, in their own script."""
     # Older sessions than these two had their own recap
     noted = [await notes_from(sarvam, session) for session in sessions(entries, gap)[:2]]
     noted = [notes for notes in noted if notes.said]
     if not noted:
         return None
+    spoken = await _write(sarvam, noted, language)
+    [shown] = await show(sarvam, [spoken], script)
+    return Recap(spoken, shown, mood=noted[0].mood)
+
+
+async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
+    """The words to speak, in their own script. The newest session's notes come first."""
     last, *before = noted
     spoken, opening = LANGUAGES[language], OPENINGS[language]
     said, question = open_question(last.said)
@@ -269,7 +267,7 @@ async def _write(
 
     return await best_of_two(
         language,
-        letters_in(LONGEST_SECONDS, language),
+        letters_in(LONGEST_SECONDS, language, last.mood),
         lambda more: ask(MOST_NOTES, more=more),
         lambda: ask(FEWER_NOTES, short=True, more=SHORTER),
     )

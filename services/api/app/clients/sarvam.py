@@ -163,7 +163,16 @@ class Sarvam:
             raise unavailable()
         return content
 
-    async def speak(self, text: str, language: str, *, model: str, speaker: str) -> bytes:
+    async def speak(
+        self,
+        text: str,
+        language: str,
+        *,
+        model: str,
+        speaker: str,
+        pace: float,
+        expression: float,
+    ) -> bytes:
         """Say the text out loud, as an MP3. This is our most expensive call, so save the result."""
         response, call = await self._post(
             "/text-to-speech",
@@ -176,6 +185,8 @@ class Sarvam:
                 "language_code": language,
                 "model": model,
                 "speaker": speaker,
+                "pace": pace,
+                "temperature": expression,
                 "output_audio_codec": "mp3",
                 "speech_sample_rate": VOICE_SAMPLE_RATE,
             },
