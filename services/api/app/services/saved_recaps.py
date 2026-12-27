@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager, nullcontext
 from dataclasses import dataclass, field
 from datetime import timedelta
+from typing import Literal
 from uuid import UUID, uuid4
 
 from app.clients.sarvam import Sarvam, unavailable
@@ -14,13 +15,14 @@ from app.core.errors import ApiError, not_found
 from app.repositories import books, entries, recaps
 from app.repositories.database import Sessions
 from app.repositories.tables import Entry, Reader, Recap
-from app.services import audio, voices
+from app.services import audio, voices, whole_book
+from app.services import recaps as writing
 from app.services.limits import RecapLimits, count_recap
-from app.services.recaps import write
 from app.services.recordings import Turns
 from app.services.takeaways import LANGUAGES
 
-RECENT = "recent"
+type Scope = Literal["recent", "whole_book"]
+WRITERS = {"recent": writing.write, "whole_book": whole_book.write}
 # Far longer than any recap. It only stops us from reading a broken file forever
 LONGEST_SECONDS = 120
 REMEMBER_AT_MOST = 1000
@@ -38,9 +40,9 @@ class RecapMaker:
     gap: timedelta
     _turns: Turns = field(default_factory=Turns)
     # Newest entries of books where nothing is about the book, so we do not pay to look again
-    _nothing: OrderedDict[UUID, None] = field(default_factory=OrderedDict)
+    _nothing: OrderedDict[tuple[UUID, Scope], None] = field(default_factory=OrderedDict)
 
-    async def open(self, reader: Reader, book_id: UUID) -> tuple[Recap, bool]:
+    async def open(self, reader: Reader, book_id: UUID, scope: Scope) -> tuple[Recap, bool]:
         """The recap to play. Says whether it is new.
 
         If we cannot make a new one now, the last one is better than silence.
@@ -48,8 +50,8 @@ class RecapMaker:
         if await books.find(self.sessions, reader.id, book_id) is None:
             raise not_found()
         # If the app asks twice, the second one waits and finds the saved recap
-        async with self._turns.take(book_id):
-            saved = await recaps.find(self.sessions, book_id, RECENT)
+        async with self._turns.take((book_id, scope)):
+            saved = await recaps.find(self.sessions, book_id, scope)
             journal = await entries.find_all(self.sessions, book_id)
             if not journal:
                 raise _nothing_to_recap()
@@ -57,7 +59,11 @@ class RecapMaker:
             if saved and (saved.newest_entry_id, saved.language) == (journal[0].id, language):
                 return saved, False
             try:
-                return await self._make(reader, book_id, journal, language), True
+                if scope == "whole_book" and len(writing.sessions(journal, self.gap)) == 1:
+                    # The whole book is only what they said last time, so do not pay for it twice
+                    recent, _ = await self.open(reader, book_id, "recent")
+                    return await self._copy(recent, journal), True
+                return await self._make(reader, book_id, journal, language, scope), True
             except ApiError as problem:
                 if saved is None:
                     raise
@@ -65,10 +71,15 @@ class RecapMaker:
                 return saved, False
 
     async def _make(
-        self, reader: Reader, book_id: UUID, journal: Sequence[Entry], language: str
+        self,
+        reader: Reader,
+        book_id: UUID,
+        journal: Sequence[Entry],
+        language: str,
+        scope: Scope,
     ) -> Recap:
         newest = journal[0].id
-        if newest in self._nothing:
+        if (newest, scope) in self._nothing:
             raise _nothing_to_recap()
         counted: AbstractAsyncContextManager[None]
         if self.sarvam.fake:
@@ -77,9 +88,9 @@ class RecapMaker:
         else:
             counted = count_recap(self.sessions, self.limits, reader.id)
         async with counted:
-            words = await write(self.sarvam, journal, language, reader.script, self.gap)
+            words = await WRITERS[scope](self.sarvam, journal, language, reader.script, self.gap)
             if words is None:
-                self._nothing[newest] = None
+                self._nothing[newest, scope] = None
                 if len(self._nothing) > REMEMBER_AT_MOST:
                     self._nothing.popitem(last=False)
                 raise _nothing_to_recap()
@@ -87,7 +98,7 @@ class RecapMaker:
         recap = Recap(
             id=uuid4(),
             book_id=book_id,
-            scope=RECENT,
+            scope=scope,
             language=language,
             text_spoken=words.spoken,
             text_shown=words.shown,
@@ -95,6 +106,19 @@ class RecapMaker:
             seconds=await asyncio.to_thread(audio.length, sound, LONGEST_SECONDS),
             newest_entry_id=newest,
         )
+        return await self._save(recap, journal)
+
+    async def _copy(self, recent: Recap, journal: Sequence[Entry]) -> Recap:
+        """The same recap, for the whole book."""
+        sound = await recaps.find_audio_of(self.sessions, recent.id)
+        if sound is None:
+            raise unavailable()
+        same = ("book_id", "language", "text_spoken", "text_shown", "seconds", "newest_entry_id")
+        values = {name: getattr(recent, name) for name in same}
+        recap = Recap(id=uuid4(), scope="whole_book", audio=sound, **values)
+        return await self._save(recap, journal)
+
+    async def _save(self, recap: Recap, journal: Sequence[Entry]) -> Recap:
         if not await recaps.replace(self.sessions, recap, journal):
             logger.info("An entry changed while we made its recap, so it was not saved")
             raise unavailable()

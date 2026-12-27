@@ -1,7 +1,7 @@
 """Writing "Previously in your book", from what the reader said before."""
 
 import re
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -18,12 +18,19 @@ from app.services.takeaways import LANGUAGES
 from app.services.takeaways import write as write_takeaways
 
 PROMPTS = Path(__file__).parent.parent / "prompts"
-# How it talks is kept apart, so we can add another style later
-INSTRUCTIONS = (
-    (PROMPTS / "recap.md")
-    .read_text()
-    .replace("{style}", (PROMPTS / "recap_friend.md").read_text().strip())
-)
+
+
+def read_instructions(parts: str) -> str:
+    """The rules are the same for every recap. How it talks is kept apart, so we can add another
+    style later.
+    """
+    instructions = (PROMPTS / "recap.md").read_text()
+    for name, file in (("{parts}", parts), ("{style}", "recap_friend.md")):
+        instructions = instructions.replace(name, (PROMPTS / file).read_text().strip())
+    return instructions
+
+
+INSTRUCTIONS = read_instructions("recap_parts_recent.md")
 MAX_TOKENS = 1024
 # About 30 seconds when spoken, in any of our languages
 LONGEST = 450
@@ -48,22 +55,100 @@ class Openings:
     last_time: str
     chapter: str
     question: str
+    # Only for the whole book
+    start: str
+    then: str
 
 
 OPENINGS = {
-    "bn-IN": Openings("আগে", "গতবার", "chapter {}-এ", "আর আপনার মনে একটা প্রশ্ন রয়ে গেল"),
-    "en-IN": Openings("Earlier", "Last time", "in chapter {}", "And you were left with a question"),
-    "gu-IN": Openings("પહેલાં", "ગયા વખતે", "chapter {} માં", "અને તમારા મનમાં એક સવાલ રહી ગયો"),
-    "hi-IN": Openings("पहले", "पिछली बार", "chapter {} में", "और आपके मन में एक सवाल रह गया"),
-    "kn-IN": Openings("ಮೊದಲು", "ಕಳೆದ ಸಲ", "chapter {}ರಲ್ಲಿ", "ಮತ್ತೆ ನಿಮ್ಮ ಮನಸ್ಸಲ್ಲಿ ಒಂದು ಪ್ರಶ್ನೆ ಉಳೀತು"),
-    "ml-IN": Openings(
-        "നേരത്തെ", "കഴിഞ്ഞ തവണ", "chapter {}-ൽ", "പിന്നെ നിങ്ങളുടെ മനസ്സിൽ ഒരു ചോദ്യം ബാക്കിയായി"
+    "bn-IN": Openings(
+        "আগে",
+        "গতবার",
+        "chapter {}-এ",
+        "আর আপনার মনে একটা প্রশ্ন রয়ে গেল",
+        "শুরুতে",
+        "তারপর",
     ),
-    "mr-IN": Openings("आधी", "मागच्या वेळी", "chapter {} मध्ये", "आणि तुमच्या मनात एक प्रश्न राहिला"),
-    "od-IN": Openings("ଆଗରୁ", "ଗତଥର", "chapter {}ରେ", "ଆଉ ଆପଣଙ୍କ ମନରେ ଗୋଟିଏ ପ୍ରଶ୍ନ ରହିଗଲା"),
-    "pa-IN": Openings("ਪਹਿਲਾਂ", "ਪਿਛਲੀ ਵਾਰ", "chapter {} ਵਿੱਚ", "ਅਤੇ ਤੁਹਾਡੇ ਮਨ ਵਿੱਚ ਇੱਕ ਸਵਾਲ ਰਹਿ ਗਿਆ"),
-    "ta-IN": Openings("முன்னாடி", "போன தடவை", "chapter {}-ல", "உங்க மனசுல ஒரு கேள்வி இருந்தது"),
-    "te-IN": Openings("ముందు", "పోయినసారి", "chapter {}లో", "మీ మనసులో ఒక ప్రశ్న మిగిలిపోయింది"),
+    "en-IN": Openings(
+        "Earlier",
+        "Last time",
+        "in chapter {}",
+        "And you were left with a question",
+        "At first",
+        "Then",
+    ),
+    "gu-IN": Openings(
+        "પહેલાં",
+        "ગયા વખતે",
+        "chapter {} માં",
+        "અને તમારા મનમાં એક સવાલ રહી ગયો",
+        "શરૂઆતમાં",
+        "પછી",
+    ),
+    "hi-IN": Openings(
+        "पहले",
+        "पिछली बार",
+        "chapter {} में",
+        "और आपके मन में एक सवाल रह गया",
+        "शुरुआत में",
+        "फिर",
+    ),
+    "kn-IN": Openings(
+        "ಮೊದಲು",
+        "ಕಳೆದ ಸಲ",
+        "chapter {}ರಲ್ಲಿ",
+        "ಮತ್ತೆ ನಿಮ್ಮ ಮನಸ್ಸಲ್ಲಿ ಒಂದು ಪ್ರಶ್ನೆ ಉಳೀತು",
+        "ಮೊದಮೊದಲು",
+        "ಆಮೇಲೆ",
+    ),
+    "ml-IN": Openings(
+        "നേരത്തെ",
+        "കഴിഞ്ഞ തവണ",
+        "chapter {}-ൽ",
+        "പിന്നെ നിങ്ങളുടെ മനസ്സിൽ ഒരു ചോദ്യം ബാക്കിയായി",
+        "തുടക്കത്തിൽ",
+        "പിന്നെ",
+    ),
+    "mr-IN": Openings(
+        "आधी",
+        "मागच्या वेळी",
+        "chapter {} मध्ये",
+        "आणि तुमच्या मनात एक प्रश्न राहिला",
+        "सुरुवातीला",
+        "नंतर",
+    ),
+    "od-IN": Openings(
+        "ଆଗରୁ",
+        "ଗତଥର",
+        "chapter {}ରେ",
+        "ଆଉ ଆପଣଙ୍କ ମନରେ ଗୋଟିଏ ପ୍ରଶ୍ନ ରହିଗଲା",
+        "ଆରମ୍ଭରେ",
+        "ତାପରେ",
+    ),
+    "pa-IN": Openings(
+        "ਪਹਿਲਾਂ",
+        "ਪਿਛਲੀ ਵਾਰ",
+        "chapter {} ਵਿੱਚ",
+        "ਅਤੇ ਤੁਹਾਡੇ ਮਨ ਵਿੱਚ ਇੱਕ ਸਵਾਲ ਰਹਿ ਗਿਆ",
+        "ਸ਼ੁਰੂ ਵਿੱਚ",
+        "ਫਿਰ",
+    ),
+    "ta-IN": Openings(
+        "முன்னாடி",
+        "போன தடவை",
+        "chapter {}-ல",
+        "உங்க மனசுல ஒரு கேள்வி இருந்தது",
+        "ஆரம்பத்துல",
+        "அப்புறம்",
+    ),
+    "te-IN": Openings(
+        "ముందు",
+        "పోయినసారి",
+        "chapter {}లో",
+        "మీ మనసులో ఒక ప్రశ్న మిగిలిపోయింది",
+        "మొదట్లో",
+        "తర్వాత",
+    ),
 }
 # "I" and "my". The notes are full of them, but the recap says "you"
 FIRST_PERSON = {
@@ -137,21 +222,21 @@ async def _write(
 ) -> str | None:
     """The words to speak, in their own script."""
     # Older sessions than these two had their own recap
-    noted = [await _notes(sarvam, session) for session in sessions(entries, gap)[:2]]
+    noted = [await notes_from(sarvam, session) for session in sessions(entries, gap)[:2]]
     noted = [notes for notes in noted if notes.said]
     if not noted:
         return None
     last, *before = noted
     spoken, opening = LANGUAGES[language], OPENINGS[language]
-    said, question = _open_question(last.said)
+    said, question = open_question(last.said)
     earlier = before[0].said if before else []
 
     text = f"Write in {spoken}. Tone: {TONES.get(last.mood, 'plain and friendly')}.\n"
     if earlier:
-        text += f"\nNotes for earlier:\n{_lines(earlier)}\n"
-    text += f"\nNotes from last time:\n{_lines(said)}\n"
+        text += f"\nNotes for earlier:\n{lines(earlier)}\n"
+    text += f"\nNotes from last time:\n{lines(said)}\n"
     if question:
-        text += f"\nNote for question:\n{_lines([question])}\n"
+        text += f"\nNote for question:\n{lines([question])}\n"
     text += '\nTalk to the reader as "you". Never say "I" or "my".'
 
     last_time = opening.last_time
@@ -169,32 +254,48 @@ async def _write(
     async def ask(most_notes: int, *, short: bool = False, more: str = "") -> str | None:
         room = {"earlier": 1} if earlier else {}
         # If Sarvam has to choose, any note can land in any place
-        notes = said if len(said) <= most_notes else [max(said, key=_sentences)] * most_notes
+        notes = said if len(said) <= most_notes else [max(said, key=sentences)] * most_notes
         for number, note in enumerate(notes, 1):
-            room[f"note_{number}"] = 1 if short else _sentences(note)
+            room[f"note_{number}"] = 1 if short else sentences(note)
         if question:
-            room["question"] = _sentences(question)
-        written = await _ask(sarvam, text + more, room, spoken)
+            room["question"] = sentences(question)
+        written = await ask_for_parts(sarvam, INSTRUCTIONS, text + more, room, spoken)
         if written is None:
             return None
         return " ".join(
-            _after(openings[name], words) if name in openings else words
+            after(openings[name], words) if name in openings else words
             for name, words in zip(room, written, strict=True)
         )
+
+    return await best_of_two(
+        language,
+        LONGEST,
+        lambda more: ask(MOST_NOTES, more=more),
+        lambda: ask(FEWER_NOTES, short=True, more=SHORTER),
+    )
+
+
+async def best_of_two(
+    language: str,
+    longest: int,
+    ask: Callable[[str], Awaitable[str | None]],
+    ask_shorter: Callable[[], Awaitable[str | None]],
+) -> str:
+    """Ask once more if the first recap is broken, is too long, or says "I"."""
 
     def says_i(recap: str) -> set[str]:
         return FIRST_PERSON[language] & {word.strip(PUNCTUATION) for word in recap.split()}
 
-    recap = await ask(MOST_NOTES)
-    if recap is None or len(recap) > LONGEST or says_i(recap):
-        if recap and len(recap) > LONGEST:
-            again = await ask(FEWER_NOTES, short=True, more=SHORTER)
+    recap = await ask("")
+    if recap is None or len(recap) > longest or says_i(recap):
+        if recap and len(recap) > longest:
+            again = await ask_shorter()
         elif recap:
             # Without naming the words, it makes the same mistake again
             wrong = ", ".join(sorted(says_i(recap)))
-            again = await ask(MOST_NOTES, more=NOT_I.format(wrong=wrong, spoken=spoken))
+            again = await ask(NOT_I.format(wrong=wrong, spoken=LANGUAGES[language]))
         else:
-            again = await ask(MOST_NOTES)
+            again = await ask("")
         both = filter(None, (recap, again))
         recap = min(both, key=lambda recap: (bool(says_i(recap)), len(recap)), default=None)
     if recap is None:
@@ -202,25 +303,33 @@ async def _write(
     return recap
 
 
-def _after(opening: str, words: str) -> str:
+def after(opening: str, words: str) -> str:
     """Start with our opening words, once.
 
     Sarvam mostly writes them itself. Made to, it got stuck in Tamil and Telugu.
     """
+    pieces = opening.split(", ")
     # It may leave out the chapter, so look for each piece
-    for piece in opening.split(", "):
+    for piece in pieces:
         words = words.removeprefix(piece).lstrip(" ,:")
+    # Now and then it says the chapter again in the middle. Python does not count Indian vowel signs
+    # as letters, so look for what comes after the word instead of where it ends
+    if "chapter" in pieces[-1]:
+        again = rf"(^|[\s,]+){re.escape(pieces[-1])},?(?=\s|[.?!।]|$)"
+        words = on_one_line(re.sub(again, " ", words))
     # In English, a sentence that goes on has no capital letter
     if words.startswith(("You ", "Your ")):
         words = words[0].lower() + words[1:]
     return f"{opening}, {words}"
 
 
-async def _ask(sarvam: Sarvam, text: str, room: dict[str, int], spoken: str) -> list[str] | None:
+async def ask_for_parts(
+    sarvam: Sarvam, instructions: str, text: str, room: dict[str, int], spoken: str
+) -> list[str] | None:
     """The parts, with at most this many sentences in each. Nothing if one is missing."""
     answer = await sarvam.ask(
         "recap",
-        instructions=INSTRUCTIONS,
+        instructions=instructions,
         text=text,
         answer_shape=_shape(room, spoken),
         max_tokens=MAX_TOKENS,
@@ -234,7 +343,7 @@ async def _ask(sarvam: Sarvam, text: str, room: dict[str, int], spoken: str) -> 
     return [on_one_line(words) for words in written.values()]
 
 
-def _open_question(said: list[str]) -> tuple[list[str], str | None]:
+def open_question(said: list[str]) -> tuple[list[str], str | None]:
     """The last thing they asked, apart from the rest. Asked to find it, Sarvam made some up."""
     for place in range(len(said) - 1, -1, -1):
         rest = said[:place] + said[place + 1 :]
@@ -243,7 +352,7 @@ def _open_question(said: list[str]) -> tuple[list[str], str | None]:
     return said, None
 
 
-def _lines(notes: list[str]) -> str:
+def lines(notes: list[str]) -> str:
     return "\n".join(f"- {note}" for note in notes)
 
 
@@ -254,10 +363,10 @@ def _shape(room: dict[str, int], spoken: str) -> dict[str, Any]:
     up to fill them.
     """
     # A quotation mark would end the text too early
-    sentence = '[^".?!।\\\\]+[.?!।]'
+    one = '[^".?!।\\\\]+[.?!।]'
     parts = {
-        f"{name}_in_{spoken}": {"type": "string", "pattern": f"^({sentence}){{1,{sentences}}}$"}
-        for name, sentences in room.items()
+        f"{name}_in_{spoken}": {"type": "string", "pattern": f"^({one}){{1,{most}}}$"}
+        for name, most in room.items()
     }
     return {
         "type": "object",
@@ -267,11 +376,12 @@ def _shape(room: dict[str, int], spoken: str) -> dict[str, Any]:
     }
 
 
-def _sentences(note: str) -> int:
+def sentences(note: str) -> int:
     return min(max(len(re.findall(r"[.?!।]+(?:\s|$)", note)), 1), 3)
 
 
-async def _notes(sarvam: Sarvam, session: Sequence[Entry]) -> Notes:
+async def notes_from(sarvam: Sarvam, session: Sequence[Entry]) -> Notes:
+    """What one session's entries say, oldest first."""
     said, chapter, mood = [], "", "neutral"
     for entry in reversed(session):
         takeaways, felt = entry.takeaways, entry.mood

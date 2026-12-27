@@ -13,7 +13,7 @@ from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.sarvam import Sarvam
 from app.core.errors import ApiError
 from app.repositories.tables import Entry
-from app.services import recaps
+from app.services import recaps, whole_book
 from app.services.recaps import Recap
 from app.services.takeaways import LANGUAGES
 from scripts import recap_samples
@@ -136,12 +136,24 @@ def test_a_part_has_no_more_sentences_than_its_note() -> None:
         "you laughed.",
         "You laughed.",
         "Last time, you laughed.",
+        "you in chapter 4 laughed.",
     ],
 )
 def test_the_opening_words_are_said_once(words: str) -> None:
     fake = FakeSarvam(chat(json.dumps({"note_1_in_English": words})))
 
     assert fake.write(entry("I laughed", chapter="4")) == "Last time, in chapter 4, you laughed."
+
+
+@pytest.mark.parametrize("language", recaps.OPENINGS)
+def test_the_chapter_is_said_once_in_every_language(language: str) -> None:
+    opening = recaps.OPENINGS[language]
+    chapter = opening.chapter.format(4)
+    start = f"{opening.last_time}, {chapter}"
+
+    assert recaps.after(start, f"{start}, one {chapter} two.") == f"{start}, one two."
+    # Another chapter, or a longer number, stays
+    assert "chapter 41" in recaps.after(start, f"one {opening.chapter.format(41)} two.")
 
 
 def test_the_session_before_gets_one_sentence() -> None:
@@ -371,3 +383,113 @@ def test_the_samples_run(capsys: pytest.CaptureFixture[str]) -> None:
     printed = capsys.readouterr().out
     assert {journal.language for journal in recap_samples.JOURNALS} == set(LANGUAGES)
     assert "fake Sarvam" in printed
+
+
+def journey(*sessions: Entry, language: str = "en-IN") -> tuple[str, FakeSarvam]:
+    """The recap of a whole book, with the newest session first."""
+    fake = FakeSarvam()
+
+    async def ask() -> Recap | None:
+        client = Sarvam("key", transport=httpx2.MockTransport(fake.answer))
+        try:
+            return await whole_book.write(client, sessions, language, None, GAP)
+        finally:
+            await client.close()
+
+    recap = asyncio.run(ask())
+    return recap.spoken if recap else "", fake
+
+
+def test_the_whole_book_is_told_from_the_start() -> None:
+    recap, fake = journey(
+        entry("End", chapter="9"),
+        entry("Same chapter", chapter="5", hours_ago=30),
+        entry("Middle", chapter="5", hours_ago=60),
+        entry("No number", chapter="Prologue", hours_ago=90),
+        entry("Start", chapter="1", hours_ago=120),
+    )
+
+    assert recap == (
+        "At first, in chapter 1, part_1_in_English. Then, part_2_in_English. "
+        "In chapter 5, part_3_in_English. Then, part_4_in_English. "
+        "Last time, in chapter 9, part_5_in_English."
+    )
+    [asked] = fake.asked
+    order = [
+        asked.index(note) for note in ("- Start", "- No number", "- Middle", "- Same", "- End")
+    ]
+    assert order == sorted(order)
+
+
+def test_the_whole_book_ends_on_the_last_open_question() -> None:
+    recap, _ = journey(entry("It was sad.", "Who did it?"), entry("Why?", "Slow", hours_ago=30))
+
+    assert recap.endswith("And you were left with a question, question_in_English.")
+    assert recap.count("question,") == 1
+
+
+def test_a_short_journey_gets_two_sentences_for_each_session() -> None:
+    _, fake = journey(entry("a", "b", "c"), entry("d", hours_ago=30))
+
+    assert list(fake.shapes[0]) == [f"part_{n}_in_English" for n in (1, 2, 3)]
+    # Different notes, so it cannot say the same thing twice
+    assert "part_2. Opening words: Last time,\n- a\n" in fake.asked[0]
+    assert "part_3.\n- b\n- c\n" in fake.asked[0]
+
+
+def test_a_long_journey_keeps_the_start_and_the_end() -> None:
+    notes = [f"Session {n}." for n in range(30)]
+
+    _, fake = journey(*(entry(note, hours_ago=n * 24) for n, note in enumerate(notes)))
+
+    assert len(fake.shapes[0]) == whole_book.MOST_PARTS
+    assert "- Session 29." in fake.asked[0]
+    assert "- Session 0." in fake.asked[0]
+
+
+def test_a_long_session_does_not_cost_more_and_more() -> None:
+    _, fake = journey(entry("New"), *(entry("Old", hours_ago=30 + n / 100) for n in range(60)))
+
+    assert fake.asked[0].count("- Old") == whole_book.MOST_NOTES
+
+
+def test_a_whole_book_that_is_too_long_is_written_again() -> None:
+    long = {f"part_{n}_in_English": "x" * 100 + "." for n in range(1, 9)}
+    fake = FakeSarvam(chat(json.dumps(long)))
+    entries = [entry("One", hours_ago=n * 24) for n in range(10)]
+
+    async def ask() -> Recap | None:
+        client = Sarvam("key", transport=httpx2.MockTransport(fake.answer))
+        try:
+            return await whole_book.write(client, entries, "en-IN", None, GAP)
+        finally:
+            await client.close()
+
+    recap = asyncio.run(ask())
+
+    assert [len(shape) for shape in fake.shapes] == [8, 6]
+    assert recap
+    assert len(recap.spoken) < whole_book.LONGEST
+
+
+def test_every_language_can_tell_a_whole_book() -> None:
+    for language in LANGUAGES:
+        recap, _ = journey(
+            entry("c", chapter="3"),
+            entry("b", hours_ago=30),
+            entry("a", hours_ago=60),
+            language=language,
+        )
+        words = recaps.OPENINGS[language]
+        assert recap.startswith(f"{words.start}, ")
+        assert f" {words.then}, " in recap
+        assert f" {words.last_time}, {words.chapter.format(3)}, " in recap
+
+
+def test_both_kinds_of_recap_have_the_same_rules() -> None:
+    for instructions in (recaps.INSTRUCTIONS, whole_book.INSTRUCTIONS):
+        assert "Use only what is in the notes" in instructions
+        assert "Like a kind friend" in instructions
+        assert "{" not in instructions
+    assert "journey" in whole_book.INSTRUCTIONS
+    assert "journey" not in recaps.INSTRUCTIONS

@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     # Even a word makes us write takeaways, which costs too. So a short recording counts as this
     # much, and nobody can send thousands of them in a day
     min_counted_speech_seconds: int = Field(default=10, ge=0)
-    # New recaps. Speaking one costs up to about ₹1. 0 turns new ones off, and saved ones still play
+    # New recaps. Each costs up to about ₹1.50. 0 turns new ones off, and saved ones still play
     daily_recaps_per_reader: int = Field(default=5, ge=0)
     daily_recaps: int = Field(default=50, ge=0)
     # Entries closer together than this belong to one reading session, for the recap
