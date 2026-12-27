@@ -12,8 +12,11 @@ COMPOSE := docker compose --project-directory $(ROOT) -f $(ROOT)/compose.yaml
 QUIET := docker compose --progress quiet --project-directory $(ROOT) -f $(ROOT)/compose.yaml
 TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
+SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 
-.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-check api-lint api-fix api-test api-add api-lock api-build api-client \
+.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples \
+	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
+	api-build api-client \
 	dashboard deploy server-setup server-logs server-status server-db server-reset-limits reset-limits \
 	db-up db-down db-migrate db-migration db-shell
 
@@ -76,10 +79,25 @@ api-samples: ## Try our prompts on made-up samples. Uses credits, so it asks fir
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.samples
 
 api-recap-samples: ## Write recaps of made-up journals. Uses credits, so it asks first
-	@read -r -p "This sends about 15 made-up journals to the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
+	@read -r -p "This sends about 20 made-up journals to the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.recap_samples
+
+api-sample-words: ## Write the sample book's recaps. Uses credits, so it asks first. [language=hi-IN]
+	@read -r -p "This writes $(or $(language),every missing) sample recap with the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
+		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
+	@$(MAKE) sample-recaps step=words
+
+api-sample-sound: ## Speak the sample book's recaps. Uses credits, so it asks first. [language=hi-IN]
+	@read -r -p "This speaks $(or $(language),every missing) sample recap with the REAL Sarvam, for about 80 paise each. Go on? [y/N] " answer; \
+		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
+	@$(MAKE) sample-recaps step=sound
+
+sample-recaps:
+	@$(QUIET) build api
+	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real --volume "$(SAMPLE_RECAPS):/sample-recaps" api \
+		python -m scripts.sample_recaps $(step) /sample-recaps $(if $(language),--language "$(language)")
 
 reset-limits: ## Start today's limits again on your laptop: make reset-limits [reader=ID]
 	@$(COMPOSE) exec api python -m app.reset_limits $(if $(reader),--reader "$(reader)")

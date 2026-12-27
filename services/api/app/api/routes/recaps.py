@@ -3,8 +3,9 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response, status
 
 from app.api.reader import CurrentReader
-from app.schemas.recaps import RecapRequest, RecapResponse
+from app.schemas.recaps import RecapFeedbackRequest, RecapRequest, RecapResponse
 from app.services import saved_recaps
+from app.services.recap_feedback import FeedbackBox
 from app.services.saved_recaps import RecapMaker
 
 router = APIRouter(prefix="/v1")
@@ -52,3 +53,16 @@ async def play_recap(request: Request, reader: CurrentReader, recap_id: UUID) ->
     # Only the reader's own device may keep it, never a server in between
     headers = {"Cache-Control": "private, max-age=86400, immutable"}
     return Response(sound, media_type=MP3, headers=headers)
+
+
+@router.post("/recaps/{recap_id}/feedback", status_code=status.HTTP_204_NO_CONTENT)
+async def tell_us_about_a_recap(
+    request: Request, reader: CurrentReader, recap_id: UUID, answer: RecapFeedbackRequest
+) -> None:
+    """Say what did not sound right. Only the first answer for each recap counts.
+
+    We save the reason, the language, the voice, the mood and the day. Never who answered, or what
+    the recap said.
+    """
+    box: FeedbackBox = request.app.state.feedback_box
+    await box.add(reader.id, recap_id, answer.reason)

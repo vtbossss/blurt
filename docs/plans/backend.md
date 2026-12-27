@@ -18,7 +18,7 @@
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
   entry with takeaways (2.5).
-  Next: choose the voices for the other 9 languages (3.4)
+  Next: check that credits last through judging, and set the daily limits (5.8)
 - **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
   languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -67,6 +67,27 @@
       they keep their journal. The app needs a Google button, a message at the limit and a sign out.
       The API needs two endpoints and the error `sign_in_needed`. The steps are 5.14 to 5.18, and
       the exact API goes into the [contract](../api-contract.md) after your yes.
+- [ ] **For the sample book** (phase 4), a yes to these:
+  - The book is Gandhi's "My Experiments with Truth", as you built it. We say yes too.
+  - The ready recap plays our sound and shows our words, from
+    [`packages/sample-recaps`](../../packages/sample-recaps/README.md), instead of the five notes.
+    It talks like a real recap, so a new person hears what Blurt really does. "Whole book" can play
+    the same one. Metro has to be told about the folder, like for `packages/api-client`.
+  - All 11 languages have their sound now. No native speaker has checked the 9 besides Hindi and
+    English, so tell us if you know someone who can.
+  - Your sample texts are quite formal, like a book. The recap now has everyday words, such as
+    "school में kettle की spelling". Please make the two sample entries talk like that too, so they
+    match. The words in `recaps.json` can help.
+  - Right after someone talks about the sample book, the app offers their own recap. For example:
+    "Next time you open the book, you will hear this", with a "Play my recap" button. It is
+    `POST /v1/books/{id}/recaps` with `recent`, as for any book, and takes about 3 to 6 seconds.
+    Today the app only says that Blurt reminds them next time, so most new people never hear it.
+- [ ] A yes to a small "Didn't sound right?" line after a recap ends. One tap opens three choices:
+      "Too formal", "Voice sounds odd" and "Not what I said". The app sends the choice to
+      `POST /v1/recaps/{id}/feedback`, says thanks, and hides the line. Our side is ready. Please add
+      it only after the app plays our recaps and has "Play my recap", which matter more. The ready
+      recap of the sample book has no ID, so leave the line out there. It goes into the
+      [API contract](../api-contract.md) after your yes.
 - [x] One more error code, `server_error`, for when the backend itself breaks. Agreed on
       Dec 26.
 - [ ] Lint, types and a `make` command for everything on the app side, in
@@ -146,7 +167,14 @@
   - Correcting or deleting an entry deletes the recap. Ask again, and you get a new one.
   - The fake plays 8 seconds of soft notes, for free.
   - `{ "scope": "whole_book" }` gives the reader's journey through the whole book so far, up to about 45
-    seconds. It counts as a new recap too. It is on the live backend after the next `make deploy`.
+    seconds. It counts as a new recap too.
+- Ready recaps of the sample book: [`packages/sample-recaps`](../../packages/sample-recaps/README.md).
+  `recaps.json` has the words and seconds in 11 languages, and each has an MP3 of about 400 KB, such as
+  `hi-IN.mp3`. All of them together are 4.4 MB, so on the web, load only the one you play.
+- `POST /v1/recaps/{id}/feedback` with `{ "reason": "too_formal" }` says what did not sound right, with
+  the token. The reasons are `too_formal`, `odd_voice` and `not_what_i_said`. It gives status 204 with
+  no body. Only the first answer for each recap counts, so sending it twice is safe. We never save who
+  answered, or what the recap said.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable`, `no_credits` and `no_takeaways`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -200,6 +228,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
 | `make api-samples` | Run the sample transcripts through the real prompts. Uses credits, so it asks first | 2 |
 | `make api-recap-samples` | Write recaps of made-up journals with the real prompt. Uses credits, so it asks first | 3 |
+| `make api-sample-words`, `make api-sample-sound` | Write and speak the ready recaps of the sample book. `language=ta-IN` makes one again. Uses credits, so they ask first | 4 |
 | `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with the rest of 1.13 | 1 |
 | `make deploy` | Put the current `main` on the server. Shows what changes and asks first | 1 |
 | `make server-setup` | Prepare the server, or change its Sarvam key | 1 |
@@ -243,13 +272,14 @@ The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 
 ## Seeing how Blurt is doing
 
-A private dashboard, only for the two leads. It answers four questions:
+A private dashboard, only for the two leads. It answers five questions:
 
 | Question | What it shows |
 |---|---|
 | Are we running out of credits? | Estimated rupees, today and over the last 30 days, for speech, takeaways and recaps |
 | Is anything broken? | Errors by code, and how often Sarvam is busy, slow or down |
 | Is it fast enough? | How long each step takes: the usual time and the slowest |
+| Do recaps sound right? | What readers did not like, in each language |
 | Is anyone using it? | New guests, active readers, recordings and recaps each day, and which languages |
 
 - **How:** the backend saves one small row for each request and each Sarvam call. Grafana, in
@@ -278,7 +308,8 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `last_read_at`, `created_at` |
 | `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at`. Typing (7.1) adds `source` |
-| `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio` (the MP3), `seconds`, `newest_entry_id` (to know if it is out of date), `created_at`. One for each book and scope |
+| `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio` (the MP3), `seconds`, `voice`, `mood`, `newest_entry_id` (to know if it is out of date), `created_at`. One for each book and scope |
+| `recap_feedback` | `id`, `day`, `reason`, `scope`, `language`, `voice`, `mood`. No reader and no time, so nobody can tell who answered |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
 | `recap_use` | The same for new recaps: `day`, `who`, `recaps` |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
@@ -436,7 +467,8 @@ says nothing the reader did not say.
   - Talks like a friend, with "you". The style is in its own file, so "TV show" can come later,
     as a setting, once the recap works on a phone
   - Made from the takeaways. If an entry has none, we look for them in the full words once more
-  - No more sentences than the notes have, so it is never padded. A little said makes a short
+  - One place for each sentence of the notes, so it is never padded and never loses its ending. If
+    they said a lot, the newest thoughts that fit are told. A little said makes a short
     recap. Up to about 30 seconds (3.5)
   - Ends on a question the reader asked, with their guess, if there is one
   - Mostly the last reading session, with one line about earlier ones. A session is all the
@@ -449,8 +481,9 @@ says nothing the reader did not say.
 - [x] 3.3 Speak it with Bulbul v4 Flash, as an MP3. The model and the voices are in one list,
       `services/api/app/services/voices.py`, so we can change a voice in one line. Nothing calls it yet
 - [ ] 3.4 Choose a woman's and a man's voice for each language, and set speed and expression from
-      the mood. Done: Hindi and English. The other 9 have voices from Sarvam's list that nobody has
-      listened to
+      the mood. Done: Hindi and English, and the mood. Sad, calm and romantic recaps are a little
+      slower, and tense, happy and funny ones a little faster and livelier. Left: the other 9 have
+      voices from Sarvam's list that no native speaker has listened to
 - [x] 3.5 Keep it near 30 seconds, or 45 for the whole book. Speaking it twice costs twice, so we limit
       the letters before. Each language has its own limit, because its voices speak at their own
       speed: from 345 letters in Odia to 483 in Malayalam. If the sound is still 20% too long, the
@@ -469,22 +502,32 @@ says nothing the reader did not say.
       only one reading session it is the same as `recent`, and free. Tried with the real Sarvam on 6
       made-up journals in 4 languages
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
+- [x] 3.11 `POST /v1/recaps/{id}/feedback`: a reader says if a recap was too formal, had an odd voice, or
+      said something they did not. The dashboard shows it for each language. We save the choice, the
+      language, the voice, the mood and the day, but never who or which words
 
 **Watch out:** we send Bulbul text, so the excitement in someone's voice is lost unless
 it shows in their words. The mood is our way to bring it back.
 
 # Phase 4: First time
 
-**Done when:** a new person can finish the sample story on a new phone, even if Sarvam
+**Done when:** a new person can finish the sample book on a new phone, even if Sarvam
 is slow.
 
-- [ ] 4.1 Write a very short passage of The Monkey and the Crocodile in our own words, in
-      each demo language. The story still needs a yes from both leads
-- [ ] 4.2 Make the ready recaps for it once, and give the audio files to the frontend, so
-      they play instantly
-- [ ] 4.3 Let the sample story use the normal entry and recap endpoints, marked as a
-      sample so it stays out of the real book list
-- [ ] 4.4 A ready-made example recap, for people who do not speak or have no microphone
+- [ ] 4.1 The sample book is Gandhi's "My Experiments with Truth", with the app's own two entries,
+      instead of a passage of The Monkey and the Crocodile. Our yes is given. Left: the frontend
+      lead's yes
+- [ ] 4.2 Make a ready recap for it in all 11 languages, and give the sound to the app in
+      [`packages/sample-recaps`](../../packages/sample-recaps/README.md), so it plays instantly. It
+      talks like a real recap, in everyday words. Done: all 11. Only Hindi was
+      chosen by ear. We skip the check by friends for now, and making one again costs about 80 paise.
+      Left: the app plays them
+- [ ] 4.3 Let people talk about the sample book with the normal entry and recap endpoints. The app
+      already saves it as a normal book, and hides it once there is a real one. Never hide it from
+      `GET /v1/books`: the app would forget its entries, and "Delete my data" would miss it. A mark is
+      only needed with Google sign-in (5.18). Left: the app plays their own recap right after they
+      talk
+- [ ] 4.4 People who do not speak or have no microphone hear the ready recap from 4.2
 - [x] 4.5 Set `last_read_at` when an entry is saved, so the app opens on the right book
 
 # Phase 5: Ready to submit
@@ -502,7 +545,8 @@ is slow.
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
 - [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs. Their ID already comes off the
       `requests` and `sarvam_calls` rows by itself
-- [ ] 5.8 Check that credits will last through judging, and set the daily limits to match
+- [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
+      person who hears their own recap of the sample book uses one of the 50 for everyone
 - [ ] 5.9 Play a recap in every demo language on the live server
 - [ ] 5.10 Time the full loop on mobile data. Aim for takeaways in under 10 seconds
 - [ ] 5.11 README setup steps that work on a clean laptop
@@ -532,7 +576,8 @@ guest must be able to finish one full story, since judges may not sign in.
       the books that are the same. Nothing is lost
 - [ ] 5.17 Sign out: only this phone's token stops working
 - [ ] 5.18 Guest limits as settings, with `sign_in_needed` once a guest reaches one. Refuse before
-      calling Sarvam
+      calling Sarvam. The sample book does not count as the guest's 1 book, so the app sends
+      `sample: true` when it saves that one. First agree on it in the [API contract](../api-contract.md)
 
 # Phase 6: Sharing card
 
@@ -637,6 +682,25 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** Readers can tell us what did not sound right in a recap. We asked for three reasons instead of
+  one "didn't like it", because that does not say what to fix. We cannot read the recap itself: it is
+  private. Making a new one on the spot would cost up to ₹1 for each tap, so we do not. We look at the
+  numbers and fix a prompt or a voice by hand.
+- **Dec 27:** The sample book is Gandhi's "My Experiments with Truth" and not The Monkey and the Crocodile,
+  because the app already has it in 11 languages. Its ready recap talks like a real one, and does
+  not read out notes, because it is the first thing a new person hears. Sarvam 105B's words were not
+  good enough: 10 of 11 left out the ending, and 4 said "me" instead of "you". So we wrote them by
+  hand, and fixed the same problems in real recaps.
+- **Dec 27:** Real recaps keep their ending. With room for several sentences in one part, Sarvam 105B lost
+  the last ones or made up others, so each sentence has its own part now. Our code changes the safe
+  words for "me" to "you" itself, because asking Sarvam again often broke the sentence. The chapter is
+  left out if a session has two. A takeaway that stops halfway no longer loses the others. On the
+  same 11 texts, nearly every recap is now right at the first try, and costs about 20% less.
+- **Dec 27:** The first Hindi recap sounded unnatural, because its words were too formal. Everyday
+  Hindi, with short sentences and English words in English letters, sounded better. Roopa at normal
+  speed won over Roopa a little slower, and over a voice made for mixed Hindi and English.
+- **Dec 27:** The voice changes a little with the mood of the last reading session. We compared three
+  strengths by ear, and chose the small one.
 - **Dec 27:** The same number of letters takes 28 seconds in Hindi and 39 in Odia. So each language has its
   own limit, measured from our test clips, instead of 450 letters for all.
 - **Dec 27:** The live backend has everything up to #53. One real recording went from voice to entry to a

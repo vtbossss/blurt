@@ -3,7 +3,7 @@
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 from pydantic_core import from_json
@@ -82,12 +82,24 @@ async def write(sarvam: Sarvam, transcript: str, language: str | None) -> Notes:
             answer_shape=Answer.model_json_schema(),
             max_tokens=MAX_TOKENS,
         )
-        # If the end is missing, this keeps every note before it
-        written = Answer.model_validate(from_json(answer, allow_partial=True))
+        written = Answer.model_validate(_whole_notes(from_json(answer, allow_partial=True)))
     except (ApiError, ValueError):
         logger.warning("An entry gets no takeaways, because Sarvam did not write them")
         return Notes(takeaways=[], mood="neutral")
     return Notes(_join(written.notes), written.mood)
+
+
+def _whole_notes(answer: Any) -> Any:
+    """If the end is missing, keep every note before it.
+
+    Without this, one note that stopped halfway made us lose them all.
+    """
+    match answer:
+        case {"notes": [*before, {"note": str(), "about": str()} as last]}:
+            return answer | {"notes": [*before, {"goes_on": False} | last]}
+        case {"notes": [*before, dict()]}:
+            return answer | {"notes": before}
+    return answer
 
 
 def _join(notes: list[Note]) -> list[str]:

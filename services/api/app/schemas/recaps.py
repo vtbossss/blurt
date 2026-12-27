@@ -6,10 +6,15 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 from app.schemas.readers import Language
 
 Scope = Literal["recent", "whole_book"]
+FeedbackReason = Literal["too_formal", "odd_voice", "not_what_i_said"]
 
 
 class RecapRequest(BaseModel):
     scope: Scope = "recent"
+
+
+class RecapFeedbackRequest(BaseModel):
+    reason: FeedbackReason
 
 
 class RecapResponse(BaseModel):

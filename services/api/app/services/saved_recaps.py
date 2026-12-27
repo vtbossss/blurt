@@ -97,7 +97,7 @@ class RecapMaker:
                 if len(self._nothing) > REMEMBER_AT_MOST:
                     self._nothing.popitem(last=False)
                 raise _nothing_to_recap()
-            sound = await voices.speak(self.sarvam, words.spoken, language)
+            sound = await voices.speak(self.sarvam, words.spoken, language, words.mood)
         seconds = await asyncio.to_thread(audio.length, sound, LONGEST_SECONDS)
         if seconds > SECONDS[scope] * A_LITTLE_OVER:
             # Speaking it again would cost as much again. If we see this often, lower the
@@ -112,6 +112,8 @@ class RecapMaker:
             text_shown=words.shown,
             audio=sound,
             seconds=seconds,
+            voice=voices.speaker(language),
+            mood=words.mood,
             newest_entry_id=newest,
         )
         return await self._save(recap, journal)
@@ -121,7 +123,16 @@ class RecapMaker:
         sound = await recaps.find_audio_of(self.sessions, recent.id)
         if sound is None:
             raise unavailable()
-        same = ("book_id", "language", "text_spoken", "text_shown", "seconds", "newest_entry_id")
+        same = (
+            "book_id",
+            "language",
+            "text_spoken",
+            "text_shown",
+            "seconds",
+            "voice",
+            "mood",
+            "newest_entry_id",
+        )
         values = {name: getattr(recent, name) for name in same}
         recap = Recap(id=uuid4(), scope="whole_book", audio=sound, **values)
         return await self._save(recap, journal)

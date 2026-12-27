@@ -6,13 +6,29 @@ from uuid import UUID
 from sqlalchemy import delete, select
 
 from app.repositories.database import Sessions
-from app.repositories.tables import Book, Entry, Recap
+from app.repositories.tables import Book, Entry, Recap, RecapFeedback
 
 
 async def find(sessions: Sessions, book_id: UUID, scope: str) -> Recap | None:
     async with sessions() as session:
         query = select(Recap).where(Recap.book_id == book_id, Recap.scope == scope)
         return await session.scalar(query)
+
+
+async def find_owned(sessions: Sessions, reader_id: UUID, recap_id: UUID) -> Recap | None:
+    """Nothing if it belongs to someone else."""
+    query = (
+        select(Recap)
+        .join(Book, Book.id == Recap.book_id)
+        .where(Recap.id == recap_id, Book.reader_id == reader_id)
+    )
+    async with sessions() as session:
+        return await session.scalar(query)
+
+
+async def add_feedback(sessions: Sessions, feedback: RecapFeedback) -> None:
+    async with sessions.begin() as session:
+        session.add(feedback)
 
 
 async def find_audio(sessions: Sessions, reader_id: UUID, recap_id: UUID) -> bytes | None:

@@ -118,6 +118,7 @@ The Sarvam API key is optional for now, and belongs only in `services/api/.env`.
 | [`apps/client`](apps/client/README.md) | The app for Android and the web | TypeScript, Expo |
 | [`services/api`](services/api/README.md) | The backend: Sarvam calls and storage | Python, FastAPI, Postgres |
 | [`packages/api-client`](packages/api-client/README.md) | Typed calls to the backend, generated from it | TypeScript |
+| [`packages/sample-recaps`](packages/sample-recaps/README.md) | Ready recaps of the sample book, in 11 languages | Sound and JSON |
 | [`docs`](docs) | [Architecture](docs/architecture.md), [API contract](docs/api-contract.md), [plans](docs/plans/README.md), [decisions](docs/decisions) and [Sarvam guide](docs/sarvam/README.md) | |
 
 ## Who is building it

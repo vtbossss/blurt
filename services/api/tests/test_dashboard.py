@@ -14,7 +14,7 @@ from app.dashboard_login import allow_dashboard
 pytestmark = pytest.mark.usefixtures("tables")
 
 PASSWORD = "it's 100% made: up"
-OPEN = {"requests", "sarvam_calls"}
+OPEN = {"requests", "sarvam_calls", "recap_feedback"}
 PANELS = [
     panel
     for panel in json.loads(Path("dashboard/blurt.json").read_text())["panels"]
@@ -99,6 +99,7 @@ def test_every_chart_can_ask_its_question(dashboard: Engine, panel: dict[str, ob
     [target] = targets
     # Fill in what Grafana fills in
     query = re.sub(r"\$__timeFilter\((\w+)\)", r"\1 > now() - interval '7 days'", target["rawSql"])
+    query = re.sub(r"\$__timeFrom\(\)", "now() - interval '7 days'", query)
     query = re.sub(r"\$rupees_\w+", "1", query)
     assert "$" not in query
 
