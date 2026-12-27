@@ -13,6 +13,7 @@ from pydantic_core import from_json
 from app.clients.sarvam import Sarvam, unavailable
 from app.repositories.tables import Entry
 from app.schemas.text import on_one_line
+from app.services.script import show
 from app.services.takeaways import LANGUAGES
 from app.services.takeaways import write as write_takeaways
 
@@ -101,6 +102,14 @@ class Notes:
     mood: str
 
 
+@dataclass(frozen=True)
+class Recap:
+    # In the language's own script, because the voice needs that. Never sent to the app
+    spoken: str
+    # The same words, the way this reader likes to see them
+    shown: str
+
+
 def sessions(entries: Sequence[Entry], gap: timedelta) -> list[list[Entry]]:
     """Entries grouped by when the reader sat down to read. Newest first, like the entries."""
     grouped: list[list[Entry]] = []
@@ -113,12 +122,20 @@ def sessions(entries: Sequence[Entry], gap: timedelta) -> list[list[Entry]]:
 
 
 async def write(
+    sarvam: Sarvam, entries: Sequence[Entry], language: str, script: str | None, gap: timedelta
+) -> Recap | None:
+    """A recap of the book's entries, newest first. Nothing if none of them is about the book."""
+    spoken = await _write(sarvam, entries, language, gap)
+    if spoken is None:
+        return None
+    [shown] = await show(sarvam, [spoken], script)
+    return Recap(spoken, shown)
+
+
+async def _write(
     sarvam: Sarvam, entries: Sequence[Entry], language: str, gap: timedelta
 ) -> str | None:
-    """The words to speak, in their own script. Nothing if no entry is about the book.
-
-    Takes the book's entries, newest first.
-    """
+    """The words to speak, in their own script."""
     # Older sessions than these two had their own recap
     noted = [await _notes(sarvam, session) for session in sessions(entries, gap)[:2]]
     noted = [notes for notes in noted if notes.said]

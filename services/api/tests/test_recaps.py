@@ -14,6 +14,7 @@ from app.clients.sarvam import Sarvam
 from app.core.errors import ApiError
 from app.repositories.tables import Entry
 from app.services import recaps
+from app.services.recaps import Recap
 from app.services.takeaways import LANGUAGES
 from scripts import recap_samples
 
@@ -43,9 +44,16 @@ def chat(content: str) -> httpx2.Response:
 class FakeSarvam:
     """Fills in each part it is asked for. Or gives these answers first, in order."""
 
-    def __init__(self, *answers: httpx2.Response, takeaways: Sequence[str] = ()) -> None:
+    def __init__(
+        self,
+        *answers: httpx2.Response,
+        takeaways: Sequence[str] = (),
+        rewritten: httpx2.Response | None = None,
+    ) -> None:
         self._answers = list(answers)
         self._takeaways = takeaways
+        self._rewritten = rewritten
+        self.rewrites: list[str] = []
         self.asked: list[str] = []
         self.shapes: list[Shape] = []
 
@@ -55,6 +63,10 @@ class FakeSarvam:
         if wanted["name"] == "takeaways":
             notes = [{"note": n, "about": "book", "goes_on": False} for n in self._takeaways]
             return chat(json.dumps({"mood": "sad", "notes": notes}))
+        if wanted["name"] == "script":
+            self.rewrites.append(body["messages"][1]["content"])
+            assert self._rewritten
+            return self._rewritten
         self.asked.append(body["messages"][1]["content"])
         self.shapes.append(wanted["schema"]["properties"])
         if self._answers:
@@ -62,10 +74,15 @@ class FakeSarvam:
         return chat(json.dumps({name: f"{name}." for name in self.shapes[-1]}))
 
     def write(self, *entries: Entry, language: str = "en-IN") -> str | None:
-        async def ask() -> str | None:
+        """Only the words to speak."""
+        recap = self.write_both(*entries, language=language)
+        return recap.spoken if recap else None
+
+    def write_both(self, *entries: Entry, language: str, script: str | None = None) -> Recap | None:
+        async def ask() -> Recap | None:
             client = Sarvam("key", transport=httpx2.MockTransport(self.answer))
             try:
-                return await recaps.write(client, entries, language, GAP)
+                return await recaps.write(client, entries, language, script, GAP)
             finally:
                 await client.close()
 
@@ -271,21 +288,78 @@ def test_every_language_has_its_own_words() -> None:
         )
 
 
+SPOKEN = "पिछली बार, आपको डर लगा।"
+SHOWN = "Pichli baar, aapko darr laga."
+
+
+def in_hindi(rewritten: httpx2.Response | None = None) -> FakeSarvam:
+    recap = json.dumps({"note_1_in_Hindi": "आपको डर लगा।"}, ensure_ascii=False)
+    return FakeSarvam(chat(recap), rewritten=rewritten)
+
+
+def test_a_reader_can_see_english_letters_but_hears_the_real_script() -> None:
+    fake = in_hindi(chat(json.dumps({"texts_in_roman_script": [SHOWN]})))
+
+    recap = fake.write_both(entry("मुझे डर लगा।"), language="hi-IN", script="latin")
+
+    assert recap == Recap(spoken=SPOKEN, shown=SHOWN)
+    [asked] = fake.rewrites
+    assert SPOKEN in asked
+
+
+@pytest.mark.parametrize("script", [None, "native"])
+def test_others_see_what_they_hear(script: str | None) -> None:
+    fake = in_hindi()
+
+    recap = fake.write_both(entry("मुझे डर लगा।"), language="hi-IN", script=script)
+
+    assert recap == Recap(spoken=SPOKEN, shown=SPOKEN)
+    assert fake.rewrites == []
+
+
+def test_english_needs_no_second_version() -> None:
+    fake = FakeSarvam()
+
+    recap = fake.write_both(entry("One"), language="en-IN", script="latin")
+
+    assert recap
+    assert recap.shown == recap.spoken
+    assert fake.rewrites == []
+
+
+def test_if_rewriting_fails_they_see_what_they_hear() -> None:
+    fake = in_hindi(httpx2.Response(500))
+
+    recap = fake.write_both(entry("मुझे डर लगा।"), language="hi-IN", script="latin")
+
+    assert recap == Recap(spoken=SPOKEN, shown=SPOKEN)
+
+
+def test_no_recap_has_no_second_version() -> None:
+    fake = FakeSarvam()
+
+    assert fake.write_both(entry(), language="hi-IN", script="latin") is None
+    assert fake.rewrites == []
+
+
 def test_the_style_is_in_the_instructions() -> None:
     assert "Like a kind friend" in recaps.INSTRUCTIONS
     assert "{style}" not in recaps.INSTRUCTIONS
 
 
 def test_the_free_fake_uses_their_own_notes() -> None:
-    async def ask() -> str | None:
+    async def ask() -> Recap | None:
         fake = create_fake_sarvam()
         said = entry("I liked it.", "Who did it?", chapter="4")
         try:
-            return await recaps.write(fake, [said], "en-IN", GAP)
+            return await recaps.write(fake, [said], "en-IN", None, GAP)
         finally:
             await fake.close()
 
-    assert asyncio.run(ask()) == (
+    recap = asyncio.run(ask())
+
+    assert recap
+    assert recap.spoken == (
         "Last time, in chapter 4, I liked it. And you were left with a question, Who did it?"
     )
 
