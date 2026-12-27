@@ -17,6 +17,7 @@ from app.services.recaps import (
     ask_for_parts,
     best_of_two,
     lines,
+    only_chapter,
     open_question,
     read_instructions,
     sentences,
@@ -86,7 +87,7 @@ async def _write(sarvam: Sarvam, journey: list[Notes], language: str) -> str:
         language,
         letters_in(LONGEST_SECONDS, language, newest.mood),
         lambda more: ask(MOST_PARTS, more),
-        lambda: ask(FEWER_PARTS, SHORTER),
+        lambda more: ask(FEWER_PARTS, SHORTER + more),
     )
 
 
@@ -95,7 +96,7 @@ def _notes(session: Sequence[Entry]) -> Notes:
     noted = [entry for entry in reversed(session) if entry.takeaways]
     return Notes(
         said=[takeaway for entry in noted for takeaway in entry.takeaways],
-        chapter=next((entry.chapter for entry in reversed(noted) if entry.chapter), ""),
+        chapter=only_chapter(noted),
         mood=noted[-1].mood if noted else "neutral",
     )
 

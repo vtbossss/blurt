@@ -200,6 +200,19 @@ def test_an_answer_that_stops_early_keeps_its_notes() -> None:
     assert len(asked["stop"]) <= 4
 
 
+@pytest.mark.parametrize(
+    "last", ['{"note": "two", "about": "book", "goes_on":\n    ', '{"note": "tw', "{"]
+)
+def test_a_note_that_stops_halfway_does_not_lose_the_others(last: str) -> None:
+    """Sarvam really stopped like this, and the whole recording had no takeaways."""
+    start = json.dumps({"mood": "sad", "notes": [note("one")]}).removesuffix("]}")
+
+    written, _ = write(chat(f"{start}, {last}"))
+
+    kept = ["one", "two"] if "about" in last else ["one"]
+    assert written == Notes(takeaways=kept, mood="sad")
+
+
 def test_an_answer_that_ran_out_of_room_keeps_its_notes() -> None:
     whole = json.dumps({"mood": "sad", "notes": [note("one"), note("two")]})
 
