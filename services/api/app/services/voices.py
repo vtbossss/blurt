@@ -37,6 +37,30 @@ VOICES = {
 }
 
 
+# How many letters the slower of the two voices says in a second, measured on Dec 27, 2026. After
+# changing a voice, measure it again: letters divided by the length of a clip
+LETTERS_PER_SECOND = {
+    "bn-IN": 12.3,
+    "en-IN": 14.0,
+    "gu-IN": 12.5,
+    "hi-IN": 16.0,
+    "kn-IN": 12.1,
+    "ml-IN": 16.1,
+    "mr-IN": 14.4,
+    "od-IN": 11.5,
+    "pa-IN": 14.7,
+    "ta-IN": 14.8,
+    "te-IN": 12.7,
+}
+
+
+def letters_in(seconds: float, language: str) -> int:
+    """About how many letters fit in this time. Measuring the sound itself is too late: by then
+    we have paid for it.
+    """
+    return int(seconds * LETTERS_PER_SECOND[language])
+
+
 async def speak(sarvam: Sarvam, text: str, language: str, voice: Voice | None = None) -> bytes:
     """The text as an MP3. A woman's voice, unless the reader chose a man's."""
     pair = VOICES[language]

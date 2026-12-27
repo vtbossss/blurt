@@ -141,7 +141,7 @@
   - A new one gives status 201, and takes about 3 to 6 seconds. Show that it is getting ready. The
     saved one gives 200 straight away.
   - Get the sound from `audio_url`, on the same address as the API, with the token. It is an MP3 of up
-    to about 450 KB. A recap's sound never changes, so you can keep it by the recap's `id`.
+    to about 500 KB, or 750 KB for a whole book. A recap's sound never changes, so you can keep it by the recap's `id`.
   - No entries, or nothing about the book, gives `nothing_to_recap`. A language Bulbul cannot speak
     gives `language_not_supported`. After 5 new recaps in a day, or 50 for everyone, the last one
     plays. Only if there is none, you get `daily_limit`.
@@ -439,7 +439,7 @@ says nothing the reader did not say.
     as a setting, once the recap works on a phone
   - Made from the takeaways. If an entry has none, we look for them in the full words once more
   - No more sentences than the notes have, so it is never padded. A little said makes a short
-    recap. Up to about 450 letters, which should be about 30 seconds. We measure it in 3.5
+    recap. Up to about 30 seconds (3.5)
   - Ends on a question the reader asked, with their guess, if there is one
   - Mostly the last reading session, with one line about earlier ones. A session is all the
     entries for a book with no gap of more than 3 hours between them, so several short
@@ -453,8 +453,10 @@ says nothing the reader did not say.
 - [ ] 3.4 Choose a woman's and a man's voice for each language, and set speed and expression from
       the mood. Done: Hindi and English. The other 9 have voices from Sarvam's list that nobody has
       listened to
-- [ ] 3.5 Measure the length. If it is over 35 seconds, shorten the text once and try again.
-      Speaking it twice costs twice, so limit the characters first and make this rare
+- [x] 3.5 Keep it near 30 seconds, or 45 for the whole book. Speaking it twice costs twice, so we limit
+      the letters before. Each language has its own limit, because its voices speak at their own
+      speed: from 345 letters in Odia to 483 in Malayalam. If the sound is still 20% too long, the
+      log says so, without what was said
 - [x] 3.6 Save the recap and reuse it until the journal changes. Replaying it never calls Sarvam. Only
       the newest one for each book is kept, with its sound, in the database. Changing or deleting an
       entry deletes the recap at once, because its words are in the sound
@@ -637,6 +639,8 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** The same number of letters takes 28 seconds in Hindi and 39 in Odia. So each language has its
+  own limit, measured from our test clips, instead of 450 letters for all.
 - **Dec 27:** The live backend has everything up to #53. One real recording went from voice to entry to a
   19-second recap on it, in about 6 seconds in all.
 - **Dec 27:** The whole-book recap tells the reader's journey, up to 45 seconds instead of 30. People tap
