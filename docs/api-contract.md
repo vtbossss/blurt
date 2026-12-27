@@ -45,6 +45,7 @@ we agree on them.
 | 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
 | 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
 | 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
+| 5 | `DELETE /v1/me` | Nothing | Nothing |
 
 ## Shapes
 
@@ -99,6 +100,19 @@ we agree on them.
 | `daily_limit` | Too many AI calls today | Show the message |
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
 | `server_error` | The backend itself broke | Offer to try again |
+
+## Deleting everything
+
+`DELETE /v1/me` deletes the reader and everything of theirs, for good: settings, books, entries and
+recaps with their sound. It gives status 204.
+
+- The token stops working at once, and every call with it gives `unauthorized`. The app then starts
+  as a new guest.
+- So `unauthorized` as the answer to `DELETE /v1/me` means it is already done. The app must not make a
+  new guest and try again.
+- A recording that is still on its way is not saved. It gives `not_found` or `unauthorized`.
+- Copies stay in our backups for a while. Once we make a backup every night, they are gone after about
+  14 days.
 
 ## Adding the right book
 

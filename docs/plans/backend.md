@@ -88,6 +88,11 @@
       it only after the app plays our recaps and has "Play my recap", which matter more. The ready
       recap of the sample book has no ID, so leave the line out there. It goes into the
       [API contract](../api-contract.md) after your yes.
+- [ ] A yes to how `DELETE /v1/me` answers, in ["Deleting everything"](../api-contract.md#deleting-everything).
+      You asked for it, so "Delete my data" can remove the book titles too. In `deleteMyData.ts`, it
+      replaces `deleteAllEntries`. Please call it without `asReader`: after an `unauthorized`, that makes a
+      new guest and tries again. The text in the app can then say that everything is deleted. Please add
+      that copies in our backups are gone within about two weeks only once 5.3 is done.
 - [x] One more error code, `server_error`, for when the backend itself breaks. Agreed on
       Dec 26.
 - [ ] Lint, types and a `make` command for everything on the app side, in
@@ -175,6 +180,9 @@
   the token. The reasons are `too_formal`, `odd_voice` and `not_what_i_said`. It gives status 204 with
   no body. Only the first answer for each recap counts, so sending it twice is safe. We never save who
   answered, or what the recap said.
+- `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
+  body, and the token stops working at once. If the first answer is lost, the second gives
+  `unauthorized`, which means it is done.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable`, `no_credits` and `no_takeaways`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -543,8 +551,9 @@ is slow.
 - [ ] 5.5 An uptime check that alerts us. It runs somewhere else, because the dashboard goes
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
-- [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs. Their ID already comes off the
-      `requests` and `sarvam_calls` rows by itself
+- [x] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs, also the words we only remember in
+      memory after a failed try, and today's counts. Their ID comes off the `requests` and
+      `sarvam_calls` rows. A test looks for them in every table, so it covers new ones too
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
       person who hears their own recap of the sample book uses one of the 50 for everyone
 - [ ] 5.9 Play a recap in every demo language on the live server
@@ -699,6 +708,10 @@ Newest first.
 - **Dec 27:** The first Hindi recap sounded unnatural, because its words were too formal. Everyday
   Hindi, with short sentences and English words in English letters, sounded better. Roopa at normal
   speed won over Roopa a little slower, and over a voice made for mixed Hindi and English.
+- **Dec 27:** A reader can delete everything of theirs at once. If a recording is still on its way, it is not
+  saved, but what it cost is still counted, without who. Copies stay in our backups. Old
+  ones are deleted only when a new one is saved, so until there is one every night (5.3), we cannot
+  promise when they are gone.
 - **Dec 27:** The voice changes a little with the mood of the last reading session. We compared three
   strengths by ear, and chose the small one.
 - **Dec 27:** The same number of letters takes 28 seconds in Hindi and 39 in Odia. So each language has its
