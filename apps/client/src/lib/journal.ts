@@ -115,6 +115,8 @@ export async function addToShelf(match: BookMatch): Promise<Book> {
   void known.set((all) => ({
     ...all,
     books: [book, ...(all.books ?? []).filter(({ id }) => id !== book.id)],
+    // Known to be empty, so the journal opens without internet too
+    ...(book.entry_count === 0 && { entries: { ...all.entries, [book.id]: [] } }),
   }));
   return book;
 }

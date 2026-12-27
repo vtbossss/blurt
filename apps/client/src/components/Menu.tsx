@@ -7,6 +7,7 @@ import { useIsWide } from '@/lib/useIsWide';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { TourSpot } from './Tour';
 
 const tabs = {
   home: { href: '/', icon: 'home' },
@@ -36,7 +37,7 @@ function MenuTab({ icon, name, isFocused, ...rest }: MenuTabProps) {
   const { theme } = useTheme();
   const wide = useIsWide();
   const color = isFocused ? theme.accent : theme.muted;
-  return (
+  const tab = (
     <Pressable
       {...rest}
       role="link"
@@ -68,6 +69,17 @@ function MenuTab({ icon, name, isFocused, ...rest }: MenuTabProps) {
       )}
     </Pressable>
   );
+  return (
+    <View style={!wide && styles.phoneSpot}>
+      {name === 'journal' || name === 'you' ? (
+        <TourSpot spot={name} style={styles.spot}>
+          {tab}
+        </TourSpot>
+      ) : (
+        tab
+      )}
+    </View>
+  );
 }
 
 export function Wordmark() {
@@ -82,9 +94,9 @@ export function Wordmark() {
 }
 
 const styles = StyleSheet.create({
+  phoneSpot: { flex: 1, minWidth: 0 },
+  spot: { borderRadius: radius.md },
   phoneTab: {
-    flex: 1,
-    minWidth: 0,
     height: 58,
     borderRadius: radius.md,
     alignItems: 'center',

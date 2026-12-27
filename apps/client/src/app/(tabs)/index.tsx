@@ -20,7 +20,9 @@ import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
+import { TourSpot } from '@/components/Tour';
 import { TalkPanel } from '@/features/journal';
+import { useHomeTour } from '@/features/onboarding';
 import { AddBook, PlaceChip } from '@/features/reading-session';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
@@ -141,6 +143,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
   const { mode } = useStage();
   const navigation = useNavigation();
   const { height } = useWindowDimensions();
+  useHomeTour({ hasRecap: book.entry_count > 0 });
   const others = books.filter(({ id }) => id !== book.id).slice(0, ALSO_READING);
 
   return (
@@ -161,7 +164,9 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             </Text>
             {book.author !== '' && <Text color={theme.muted}>{book.author}</Text>}
           </View>
-          <PlaceChip book={book} />
+          <TourSpot spot="chapter" style={styles.chip}>
+            <PlaceChip book={book} />
+          </TourSpot>
         </View>
         <View style={styles.also}>
           <Text size="small" weight="medium" color={theme.muted}>
@@ -204,11 +209,13 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             }}
             top={
               book.entry_count > 0 && (
-                <GlassButton
-                  icon="play"
-                  label={t('home.lastTime')}
-                  onPress={() => openRecap(true)}
-                />
+                <TourSpot spot="recap" style={styles.chip}>
+                  <GlassButton
+                    icon="play"
+                    label={t('home.lastTime')}
+                    onPress={() => openRecap(true)}
+                  />
+                </TourSpot>
               )
             }
           />
@@ -224,6 +231,7 @@ function PhoneHome({ book }: { book: Book }) {
   const insets = useSafeAreaInsets();
   const entries = useEntries(book.id);
   const last = entries.data?.[0];
+  useHomeTour({ hasRecap: last !== undefined });
 
   return (
     <ScrollView
@@ -241,25 +249,29 @@ function PhoneHome({ book }: { book: Book }) {
               {book.title}
             </Text>
           </View>
-          <PlaceChip book={book} />
+          <TourSpot spot="chapter" style={styles.chip}>
+            <PlaceChip book={book} />
+          </TourSpot>
         </View>
       </View>
       {last && (
         <>
-          <Pressable
-            role="button"
-            aria-label={t('home.lastTime')}
-            onPress={() => openRecap(false)}
-            style={({ pressed }) => [styles.recap, pressed && styles.pressed]}
-          >
-            <Silk style={[StyleSheet.absoluteFill, styles.recapSilk]} />
-            <View style={styles.play}>
-              <Icon name="play" color={theme.silk[3]} strokeWidth={2.6} />
-            </View>
-            <Text weight="medium" size="heading" color="#FFFFFF" style={styles.fill}>
-              {t('home.lastTime')}
-            </Text>
-          </Pressable>
+          <TourSpot spot="recap" style={styles.recapSilk}>
+            <Pressable
+              role="button"
+              aria-label={t('home.lastTime')}
+              onPress={() => openRecap(false)}
+              style={({ pressed }) => [styles.recap, pressed && styles.pressed]}
+            >
+              <Silk style={[StyleSheet.absoluteFill, styles.recapSilk]} />
+              <View style={styles.play}>
+                <Icon name="play" color={theme.silk[3]} strokeWidth={2.6} />
+              </View>
+              <Text weight="medium" size="heading" color="#FFFFFF" style={styles.fill}>
+                {t('home.lastTime')}
+              </Text>
+            </Pressable>
+          </TourSpot>
           <Text role="heading" size="heading" weight="medium">
             {t('home.saidLast')}
           </Text>
@@ -320,6 +332,7 @@ const styles = StyleSheet.create({
   },
   stage: { flex: 1, minWidth: 0, padding: space.xl },
   book: { alignItems: 'flex-start', gap: space.lg },
+  chip: { alignSelf: 'flex-start', borderRadius: radius.md },
   bookTitle: { lineHeight: 38 },
   also: { gap: space.sm },
   others: { flexDirection: 'row', alignItems: 'center', gap: space.md },

@@ -1,3 +1,5 @@
+import { AppState, Platform } from 'react-native';
+
 import { known, saveRecording } from '@/lib/journal';
 import { persisted, usePersisted } from '@/lib/persisted';
 import { refreshJournal } from '@/lib/queries';
@@ -26,6 +28,16 @@ export const {
   // The entry is on the screen already, so there is nothing to wait for
   refresh: async () => void refreshJournal(),
 });
+
+/** When the internet is back, sends what waited for it. Nobody has to tap "Try again" */
+export function sendWhenOnline(): void {
+  const sendAll = () => {
+    for (const { id, problem } of list.get()) if (problem === 'offline') void send(id);
+  };
+  // A phone does not tell us, but people come back to the app after they fix their connection
+  if (Platform.OS === 'web') window.addEventListener('online', sendAll);
+  else AppState.addEventListener('change', (now) => now === 'active' && sendAll());
+}
 
 /**
  * The backend can save a recording while its answer gets lost. Once the entry shows up in the

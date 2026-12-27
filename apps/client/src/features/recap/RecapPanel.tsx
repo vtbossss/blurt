@@ -47,16 +47,7 @@ export function RecapPanel({ book, onClose, onTalk }: Props) {
           />
         )}
       </View>
-      {recap.isFetching && (
-        <View style={styles.message}>
-          <View style={styles.coming}>
-            <SkeletonLines lines={4} height={28} color="rgba(255, 255, 255, 0.35)" />
-          </View>
-          <Text role="status" size="heading" weight="medium" color="#FFFFFF">
-            {t('recap.preparing')}
-          </Text>
-        </View>
-      )}
+      {recap.isFetching && <Preparing onTalk={onTalk} />}
       {recap.isError && !recap.isFetching && (
         <Problem
           error={recap.error}
@@ -69,11 +60,42 @@ export function RecapPanel({ book, onClose, onTalk }: Props) {
   );
 }
 
+/** A new recap takes 3 to 6 seconds. After this long, say so, and offer something else to do */
+const SLOW_MS = 9000;
+
+function Preparing({ onTalk }: { onTalk: () => void }) {
+  const { t } = useTranslation();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <View style={styles.message}>
+      <View style={styles.coming}>
+        <SkeletonLines lines={4} height={28} color="rgba(255, 255, 255, 0.35)" />
+      </View>
+      <Text
+        role="status"
+        size="heading"
+        weight="medium"
+        color="#FFFFFF"
+        style={styles.centred}
+      >
+        {slow ? t('recap.slow') : t('recap.preparing')}
+      </Text>
+      {slow && <GlassButton icon="mic" label={t('talk.start')} onPress={onTalk} />}
+    </View>
+  );
+}
+
 type ProblemProps = { error: Error; onTalk: () => void; onRetry: () => void };
 
 function Problem({ error, onTalk, onRetry }: ProblemProps) {
   const { t } = useTranslation();
-  switch (error instanceof ApiError ? error.code : null) {
+  const code = error instanceof ApiError ? error.code : null;
+  const offline = code === 'offline';
+  switch (code) {
     case 'nothing_to_recap':
       return (
         <Message action={{ label: t('talk.start'), onPress: onTalk }}>
@@ -96,25 +118,35 @@ function Problem({ error, onTalk, onRetry }: ProblemProps) {
       );
     default:
       return (
-        <Message action={{ label: t('common.tryAgain'), onPress: onRetry }}>
-          {t('recap.failed')}
+        <Message
+          action={{ label: t('common.tryAgain'), onPress: onRetry }}
+          other={{ label: t('talk.start'), onPress: onTalk }}
+        >
+          {offline ? t('recap.offline') : t('recap.failed')}
         </Message>
       );
   }
 }
 
-type MessageProps = {
-  children: string;
-  action?: { label: string; onPress: () => void };
-};
+type Action = { label: string; onPress: () => void };
+type MessageProps = { children: string; action: Action; other?: Action };
 
-function Message({ children, action }: MessageProps): ReactNode {
+function Message({ children, action, other }: MessageProps): ReactNode {
   return (
     <View style={styles.message}>
-      <Text role="status" size="heading" weight="medium" color="#FFFFFF">
+      <Text
+        role="status"
+        size="heading"
+        weight="medium"
+        color="#FFFFFF"
+        style={styles.centred}
+      >
         {children}
       </Text>
-      {action && <GlassButton label={action.label} onPress={action.onPress} />}
+      <View style={styles.actions}>
+        <GlassButton {...action} />
+        {other && <GlassButton {...other} />}
+      </View>
     </View>
   );
 }
@@ -264,6 +296,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.xl,
+  },
+  centred: { textAlign: 'center', maxWidth: 560 },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space.md,
   },
   coming: { width: '100%', maxWidth: 760 },
   player: { flex: 1, gap: space.md },

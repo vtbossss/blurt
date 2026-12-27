@@ -5,10 +5,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { CatchCrash } from '@/components/Crash';
+import { TourStage } from '@/components/Tour';
 import { getReaderToken } from '@/lib/api/reader';
 import { currentLanguage, languages, loadLanguage } from '@/lib/i18n';
 import { openJournal } from '@/lib/journal';
-import { openOutbox } from '@/lib/outbox';
+import { openOutbox, sendWhenOnline } from '@/lib/outbox';
 import { loadPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
 import {
@@ -46,7 +47,7 @@ export default function RootLayout() {
     ]).then(([themeId]) => {
       setSavedTheme(themeId);
       SplashScreen.hideAsync();
-      void openOutbox();
+      void openOutbox().then(sendWhenOnline);
     });
     // Get it early, so the first recording does not wait. If it fails, the next call tries
     getReaderToken().catch(() => {});
@@ -68,13 +69,15 @@ function Screens() {
     <>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
       <CatchCrash>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            title: 'Blurt',
-            contentStyle: { backgroundColor: theme.background },
-          }}
-        />
+        <TourStage>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              title: 'Blurt',
+              contentStyle: { backgroundColor: theme.background },
+            }}
+          />
+        </TourStage>
       </CatchCrash>
     </>
   );
