@@ -552,9 +552,9 @@ is slow.
 - [x] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
       themselves. After a restart of the whole server, everything was back in 31 seconds
 - [x] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
-- [ ] 5.3 Daily backup copied off the server, and one test restore. Done: on Dec 27, two
+- [x] 5.3 Daily backup copied off the server, and one test restore. On Dec 27, two
       real backups reached Oracle, the second one replaced the first, and a test restore had the same
-      number of rows as the live database in every table. Left: see that the first automatic one ran.
+      number of rows as the live database in every table. The first automatic one ran on Dec 28 at 3 AM.
       Oracle's link stops working on Dec 31, 2027
 - [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real. Done: a deploy
       saves a backup first, and goes back by itself if the new version does not start.
@@ -586,7 +586,7 @@ is slow.
       `make deploy-app` changes only the app, `make deploy-api` only the backend, and `make deploy` both.
       The frontend lead wrote it. Online since Dec 28
 - [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that,
-      undo it, and see the status and logs. If `main` changes the deploy scripts, the backend lead has
+      undo it, and see the status, logs and dashboard. If `main` changes the deploy scripts, the backend lead has
       to deploy it once first. Left: let the frontend lead in with `make server-let-in`
 
 **Signing in** is not part of this phase. Everyone is a guest with every feature until we submit, and the
@@ -727,6 +727,9 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** Both leads can open the live dashboard. The frontend lead's login still cannot open a tunnel. The side
+  door passes the dashboard through itself, because a tunnel right in SSH also reaches other things on the
+  server, such as its own sockets.
 - **Dec 28:** The dashboard runs on the live server too, without any address. It starts with what is happening
   now, because that matters most while judges use Blurt. The server writes down how it is doing every 5
   minutes itself, and not through the backend, so we also see when the backend was down.

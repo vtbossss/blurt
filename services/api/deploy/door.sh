@@ -27,8 +27,8 @@ if [ "$(id -un)" != "$OWNER" ]; then
   exec sudo --non-interactive --user "$OWNER" /usr/local/bin/blurt-door "$who" "${SSH_ORIGINAL_COMMAND:-}"
 fi
 
-[[ ${2:-} =~ ^(status|logs|version|app-version|undo-app|deploy-app\ ([0-9a-f]{40}))$ ]] ||
-  stop "This login can only use: make deploy-app, undo-app, server-status and server-logs. For the rest, ask the backend lead."
+[[ ${2:-} =~ ^(status|logs|version|app-version|undo-app|dashboard|deploy-app\ ([0-9a-f]{40}))$ ]] ||
+  stop "This login can only use: make deploy-app, undo-app, server-status, server-logs and dashboard on=live. For the rest, ask the backend lead."
 word=${2%% *}
 commit=${BASH_REMATCH[2]:-}
 SERVER=$ROOT/services/api/deploy/server.sh
@@ -72,7 +72,33 @@ $changed"
   "$SERVER" deploy-app
 }
 
+# Passes one connection on to our dashboard, which shows only numbers. This login cannot open a tunnel,
+# because SSH would then open more than this one address
+dashboard() {
+  local address
+  address=$("$SERVER" dashboard-address)
+  exec python3 -I -c '
+import os, socket, sys, threading
+
+there = socket.create_connection((sys.argv[1], 3000), timeout=10)
+there.settimeout(None)
+
+
+def ask():
+    while data := os.read(0, 65536):
+        there.sendall(data)
+    there.shutdown(socket.SHUT_WR)
+
+
+threading.Thread(target=ask, daemon=True).start()
+while data := there.recv(65536):
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+' "$address"
+}
+
 case "$word" in
+  dashboard) dashboard ;;
   deploy-app | undo-app)
     # Written down before it starts, and again at the end
     note "$word $commit started"
