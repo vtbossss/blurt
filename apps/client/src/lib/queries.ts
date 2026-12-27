@@ -1,0 +1,182 @@
+import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+
+import type { EntryChange } from '@/lib/api/entries';
+import { openRecap } from '@/lib/api/recaps';
+import { sampleRecap, type SampleRecap } from '@/lib/api/sampleRecaps';
+import { changeSettings, getSettings, type Settings } from '@/lib/api/settings';
+import type { Book, BookMatch, Recap } from '@/lib/api/types';
+import { currentBookId } from '@/lib/currentBook';
+import { useTranslation } from '@/lib/i18n';
+import {
+  addToShelf,
+  backendIdOf,
+  changeEntry,
+  entriesOf,
+  fetchBooks,
+  fetchEntries,
+  known,
+  onlySample,
+  removeEntry,
+  sample,
+  shelfOf,
+} from '@/lib/journal';
+import { usePersisted } from '@/lib/persisted';
+import { forgetSounds, loadSound } from '@/lib/sounds';
+
+/** A real recap, or the ready one of the sample book */
+export type PlayableRecap = Recap | SampleRecap;
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    // Without internet, fail at once and say so. The usual way waits in silence
+    queries: { staleTime: 30_000, retry: 1, networkMode: 'always' },
+    mutations: { networkMode: 'always' },
+  },
+});
+
+/** Call after anything in a journal changes. Books hold counts */
+export const refreshJournal = () =>
+  Promise.all(
+    ['books', 'entries'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+  );
+
+/**
+ * An open recap still tells what they corrected or deleted, so take it away and ask again.
+ * Not after a new entry: that must not cut off a recap that someone hears.
+ */
+function forgetRecap() {
+  forgetSounds();
+  void queryClient.resetQueries({ queryKey: ['recap'] });
+}
+
+/** Something from the journal. While the backend is slow or away, it is what we last saw */
+type Seen<T> = {
+  data: T | undefined;
+  isPending: boolean;
+  isError: boolean;
+  refetch: () => void;
+};
+
+const seen = <T>(
+  data: T | null,
+  query: { isError: boolean; refetch: () => unknown },
+): Seen<T> => ({
+  data: data ?? undefined,
+  isPending: data === null && !query.isError,
+  isError: data === null && query.isError,
+  refetch: () => void query.refetch(),
+});
+
+const nothing = () => null;
+
+export function useBooks(): Seen<Book[]> {
+  const query = useQuery({
+    queryKey: ['books'],
+    queryFn: ({ signal }) => fetchBooks(signal).then(nothing),
+  });
+  const all = usePersisted(known);
+  const practice = usePersisted(sample);
+  return seen(
+    useMemo(() => shelfOf(all, practice), [all, practice]),
+    query,
+  );
+}
+
+/** The book they chose last. If they never chose, the one they read last */
+export function useCurrentBook(): { book: Book | undefined; books: Seen<Book[]> } {
+  const books = useBooks();
+  const chosen = usePersisted(currentBookId);
+  const book = books.data?.find(({ id }) => id === chosen) ?? books.data?.[0];
+  return { book, books };
+}
+
+export function useEntries(bookId: string | undefined) {
+  const all = usePersisted(known);
+  const practice = usePersisted(sample);
+  const backendId = bookId === undefined ? null : backendIdOf(bookId);
+  const query = useQuery({
+    queryKey: ['entries', backendId],
+    queryFn: ({ signal }) => fetchEntries(backendId!, signal).then(nothing),
+    enabled: backendId !== null,
+  });
+  return seen(
+    useMemo(
+      () => (bookId === undefined ? null : entriesOf(all, practice, bookId)),
+      [all, practice, bookId],
+    ),
+    query,
+  );
+}
+
+export const useAddBook = () =>
+  useMutation({
+    mutationFn: (match: BookMatch) => addToShelf(match),
+    onSuccess: (book) => {
+      void currentBookId.set(() => book.id);
+      void refreshJournal();
+    },
+  });
+
+export const useUpdateEntry = () =>
+  useMutation({
+    mutationFn: ({ id, change }: { id: string; change: EntryChange }) =>
+      changeEntry(id, change),
+    onSuccess: afterEntryChanged,
+  });
+
+export const useDeleteEntry = () =>
+  useMutation({ mutationFn: removeEntry, onSuccess: afterEntryChanged });
+
+function afterEntryChanged() {
+  forgetRecap();
+  void refreshJournal();
+}
+
+/** The recap to hear, asked for each time it opens. It then stays, so it never changes midway */
+export function useRecap(book: Book, scope: Recap['scope']) {
+  const { i18n } = useTranslation();
+  // The sample is spoken in the language of the app, until they said something about it
+  const [ready] = useState(() => onlySample(book.id));
+  return useQuery({
+    queryKey: ready ? ['recap', 'ready', i18n.language] : ['recap', book.id, scope],
+    queryFn: async (): Promise<PlayableRecap> =>
+      ready ? sampleRecap() : openRecap(backendIdOf(book.id) ?? book.id, scope),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+export const useRecapSound = (recap: PlayableRecap) =>
+  useQuery({
+    queryKey: ['recap', 'sound', recap.id],
+    queryFn: async ({ signal }): Promise<string | number> =>
+      'sound' in recap ? recap.sound : loadSound(recap, signal),
+    staleTime: Infinity,
+    gcTime: 0,
+    // Play is the button to try again
+    retry: false,
+  });
+
+export const useSettings = () =>
+  useQuery({ queryKey: ['settings'], queryFn: getSettings });
+
+/** Shows the choice at once, and takes it back if it was not saved */
+export const useChangeSettings = () =>
+  useMutation({
+    mutationFn: changeSettings,
+    onMutate: async (change: Partial<Settings>) => {
+      await queryClient.cancelQueries({ queryKey: ['settings'] });
+      const before = queryClient.getQueryData<Settings>(['settings']);
+      if (before) queryClient.setQueryData(['settings'], { ...before, ...change });
+      return { before };
+    },
+    onError: (_error, _change, result) =>
+      queryClient.setQueryData(['settings'], result?.before),
+    onSuccess: (_settings, { language }) => {
+      // The recap is in this language. It is remade when it is next opened
+      if (language !== undefined) forgetRecap();
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['settings'] }),
+  });
