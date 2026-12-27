@@ -34,6 +34,9 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
       at 1 minute from now on, so you can change yours at any time after this is live.
 - [x] `DELETE /v1/me` (5.7). It is on `main`, and the app does not call it yet. Until then, "Delete my
       data" deletes each entry, but the titles of the books stay on the backend. The app says so.
+- [ ] **The chapter.** The frontend lead chose on Dec 27 that the app does not ask for it. The API
+      contract says that the app always asks, because circles need it to hide spoilers. Please
+      change that line. Circles then need another way to hide spoilers.
 - [ ] An author that can be left out for a book added by hand. Some people do not know it, and
       today they cannot add their book.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
@@ -107,13 +110,13 @@ Open the app, on your last book
 ```
 
 A book has reading sessions, and a session has entries, like chats in a chat app. The app
-asks for the chapter once in each session. The page is optional.
+does not ask for the chapter or the page. It is a journal, so people just talk.
 
 ## Screens
 
 | Screen | What it does | Phase |
 |---|---|---|
-| Home | The last book, its chapter, its recap, and the mic | 1 to 3 |
+| Home | The last book, its recap, and the mic | 1 to 3 |
 | Talk | Record, with a small hint. Shows time and sound level | 1 |
 | Add a book | Search, tap the right one, or "Add it myself" | 2 |
 | Journal | Every book, and the sessions inside it | 2 |
@@ -197,7 +200,7 @@ your laptop's address over plain HTTP will not record on the web.
 - [x] 2.3 "Add it myself", always visible, with title and author
 - [x] 2.4 A nice cover for books that have none
 - [x] 2.5 Home opens on the last book read, with one tap to change it
-- [x] 2.6 Ask for the chapter once in each session. If someone says "chapter 9", offer to move
+- [x] 2.6 Asking for the chapter: built, then removed on Dec 27, because this is a journal
 - [x] 2.7 Session screen: what the AI kept, with edit and delete for each
 - [x] 2.8 Show the full transcript behind a tap.
       Long ones are cut to 4 lines
@@ -376,6 +379,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 27:** The app no longer asks for the chapter or shows it. Every new entry has an empty
+  `chapter`, which the API allows. The tour has 4 steps now.
 - **Dec 27:** A short tour points at the main buttons the first time someone has a book. It uses
   `@wrack/react-native-tour-guide`, which works on the web and on Android. Settings can show it
   again. No internet, a slow recap, the daily limit and a recording without words each say what

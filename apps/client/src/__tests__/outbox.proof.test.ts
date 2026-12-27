@@ -120,7 +120,7 @@ function newWorld({ recordings, closes, slowWrites }: Limits): () => World {
           const name = String.fromCharCode(65 + said++);
           randomUUID.mockReturnValueOnce(name);
           void app.outbox
-            .say({ uri: '', seconds: 1, book_id: 'book', chapter: '1' })
+            .say({ uri: '', seconds: 1, book_id: 'book' })
             .then(() => promised.add(name));
         } else if (event.startsWith('retry')) {
           void app.outbox.send(id);

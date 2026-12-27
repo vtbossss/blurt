@@ -26,7 +26,7 @@ import { Button } from './Button';
 import { roomFor, Text } from './Text';
 
 /** What the tour can point at */
-export type Spot = 'mic' | 'bigMic' | 'recap' | 'chapter' | 'journal' | 'you';
+export type Spot = 'mic' | 'bigMic' | 'recap' | 'journal' | 'you';
 
 type TourSpotProps = { spot: Spot; style?: StyleProp<ViewStyle>; children: ReactNode };
 

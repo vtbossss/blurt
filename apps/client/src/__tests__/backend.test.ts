@@ -44,8 +44,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 const now = () => new AbortController().signal;
 const newBook = (title: string) =>
   addToShelf({ title, author: 'Premchand', cover_url: null, catalogue_id: null });
-const talk = async (book_id: string, chapter = '2') => {
-  await say({ uri: 'blob:1', seconds: 4, book_id, chapter });
+const talk = async (book_id: string) => {
+  await say({ uri: 'blob:1', seconds: 4, book_id });
   await settle();
 };
 const shelf = () => shelfOf(known.get(), sample.get());
@@ -64,12 +64,10 @@ beforeEach(async () => {
 test('what someone says becomes an entry, and the recording is deleted', async () => {
   const book = await newBook('Godan');
   await talk(book.id);
-  expect(entriesIn(book.id)).toMatchObject([
-    { chapter: '2', takeaways: ['He lied.', 'I am sure.'] },
-  ]);
+  expect(entriesIn(book.id)).toMatchObject([{ takeaways: ['He lied.', 'I am sure.'] }]);
   expect(removeRecording).toHaveBeenCalledTimes(1);
   await fetchBooks(now());
-  expect(shelf()).toMatchObject([{ id: book.id, last_chapter: '2', entry_count: 1 }]);
+  expect(shelf()).toMatchObject([{ id: book.id, entry_count: 1 }]);
 });
 
 test('a failed recording is kept, and two taps send it once', async () => {
@@ -99,7 +97,7 @@ test('after a daily limit, the recording waits until the app opens again', async
 test('a lost answer never brings a deleted entry back', async () => {
   const book = await newBook('Godan');
   const letGo = backend.holdNext(SENDING);
-  await say({ uri: 'blob:1', seconds: 4, book_id: book.id, chapter: '2' });
+  await say({ uri: 'blob:1', seconds: 4, book_id: book.id });
   await settle();
   // The backend saved it. Now the phone finds the entry by itself
   await fetchEntries(book.id, now());
@@ -152,8 +150,8 @@ test('corrects and deletes an entry', async () => {
   const book = await newBook('Godan');
   await talk(book.id);
   const [entry] = entriesIn(book.id);
-  await changeEntry(entry!.id, { chapter: '3', takeaways: [] });
-  expect(entriesIn(book.id)).toMatchObject([{ chapter: '3', takeaways: [] }]);
+  await changeEntry(entry!.id, { takeaways: [] });
+  expect(entriesIn(book.id)).toMatchObject([{ takeaways: [] }]);
   await removeEntry(entry!.id);
   expect(entriesIn(book.id)).toEqual([]);
   // Deleted on another device. Nothing is left to do
@@ -176,7 +174,7 @@ describe('the sample book', () => {
     expect(shelf()).toMatchObject([{ id: SAMPLE_ID, entry_count: 2 }]);
     expect(calls).toEqual([]);
 
-    await talk(SAMPLE_ID, '8');
+    await talk(SAMPLE_ID);
     await fetchBooks(now());
     expect(shelf()).toMatchObject([{ id: SAMPLE_ID, entry_count: 3 }]);
     expect(entriesIn(SAMPLE_ID)[0]).toMatchObject({ transcript: 'He lied. I am sure.' });
@@ -215,7 +213,7 @@ describe('delete my data', () => {
     const book = await newBook('Godan');
     await talk(book.id);
     const letGo = backend.holdNext(SENDING);
-    await say({ uri: 'blob:2', seconds: 4, book_id: book.id, chapter: '3' });
+    await say({ uri: 'blob:2', seconds: 4, book_id: book.id });
     await settle();
     const deleting = deleteMyData();
     await settle();

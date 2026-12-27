@@ -6,7 +6,6 @@ import { ApiError, type ErrorCode } from '@/lib/api/client';
 export type Unsent = {
   id: string;
   book_id: string;
-  chapter: string;
   seconds: number;
   created_at: string;
   /** Null while it is being sent */
@@ -30,7 +29,7 @@ type Outside = {
   refresh: () => Promise<unknown>;
 };
 
-export type Said = Pick<Unsent, 'book_id' | 'chapter' | 'seconds'> & { uri: string };
+export type Said = Pick<Unsent, 'book_id' | 'seconds'> & { uri: string };
 
 /** These pass by themselves. A daily limit ends at midnight, and being refused costs nothing */
 const WORTH_RETRYING: ErrorCode[] = [

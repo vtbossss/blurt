@@ -7,7 +7,6 @@ import { Loading } from '@/components/Loading';
 import { TalkButton } from '@/components/TalkButton';
 import { Text } from '@/components/Text';
 import { SessionView, useSessions } from '@/features/journal';
-import { PlaceChip } from '@/features/reading-session';
 import { goBack } from '@/lib/goBack';
 import { useTranslation } from '@/lib/i18n';
 import { startTalking } from '@/lib/stage';
@@ -45,7 +44,6 @@ export default function SessionScreen() {
             </Text>
           </View>
         </View>
-        <PlaceChip book={book} />
       </View>
       <SessionView book={book} session={open} onTalk={() => startTalking(false)} />
       <View

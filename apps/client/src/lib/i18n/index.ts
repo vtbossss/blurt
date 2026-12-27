@@ -56,7 +56,7 @@ export const t = i18n.t;
 
 export const currentLanguage = () => i18n.language as AppLanguage;
 
-/** For dates and times. With 0 to 9, because the chapters use them too */
+/** For dates and times. With 0 to 9, like every other number in the app */
 export const dateLocale = () => `${currentLanguage()}-IN-u-nu-latn`;
 
 async function show(language: AppLanguage) {

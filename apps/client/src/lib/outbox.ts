@@ -23,8 +23,7 @@ export const {
 } = createOutbox({
   list,
   recordings: { keep: keepRecording, remove: removeRecording, keepOnly },
-  save: ({ id, book_id, chapter }) =>
-    saveRecording({ clientId: id, bookId: book_id, chapter }),
+  save: ({ id, book_id }) => saveRecording({ clientId: id, bookId: book_id }),
   // The entry is on the screen already, so there is nothing to wait for
   refresh: async () => void refreshJournal(),
 });

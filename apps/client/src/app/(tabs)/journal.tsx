@@ -9,7 +9,7 @@ import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { SessionList, sessionKey, SessionView, useSessions } from '@/features/journal';
-import { BookShelf, PlaceChip } from '@/features/reading-session';
+import { BookShelf } from '@/features/reading-session';
 import { useTranslation } from '@/lib/i18n';
 import { openRecap, startTalking } from '@/lib/stage';
 import { radius, space, useTheme } from '@/lib/theme';
@@ -109,7 +109,6 @@ export default function Journal() {
                   {book.title}
                 </Text>
               </View>
-              <PlaceChip book={book} />
               <Button
                 kind="soft"
                 icon="play"

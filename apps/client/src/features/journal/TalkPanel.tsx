@@ -10,7 +10,6 @@ import { TourSpot } from '@/components/Tour';
 import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { say } from '@/lib/outbox';
-import { chapterLabel, chapterOf } from '@/lib/place';
 import { startTaken, useStage } from '@/lib/stage';
 import { radius, space, squareCorner, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
@@ -41,7 +40,7 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
 
   const onRecorded = useCallback(
     async ({ uri, seconds }: Recorded) => {
-      await say({ uri, seconds, book_id: book.id, chapter: chapterOf(book) });
+      await say({ uri, seconds, book_id: book.id });
       onSaid();
     },
     [book, onSaid],
@@ -92,9 +91,6 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
   };
 
   if (phase === 'recording' || phase === 'saving') {
-    const place = [wide ? book.title : null, chapterLabel(chapterOf(book))]
-      .filter(Boolean)
-      .join(', ');
     return (
       <View style={styles.panel}>
         <View style={styles.top}>
@@ -104,13 +100,11 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
             iconOnly={!wide}
             onPress={stopTalking}
           />
-          {place !== '' && (
-            <View style={styles.place}>
-              <Text weight="semibold" color="#FFFFFF" numberOfLines={1}>
-                {place}
-              </Text>
-            </View>
-          )}
+          <View style={styles.title}>
+            <Text weight="semibold" color="#FFFFFF" numberOfLines={1}>
+              {book.title}
+            </Text>
+          </View>
         </View>
         <View style={styles.middle}>
           {/* The hint helps people start, then leaves them alone */}
@@ -231,7 +225,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: space.md,
   },
-  place: {
+  title: {
     flexShrink: 1,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,

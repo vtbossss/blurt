@@ -2,25 +2,21 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
-import type { Book, Entry } from '@/lib/api/types';
+import type { Entry } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
-import { chapterLabel, setPlace, usePlace } from '@/lib/place';
-import { useUpdateEntry } from '@/lib/queries';
 import { radius, space, tapTarget, useTheme } from '@/lib/theme';
 import { timeOf } from '@/lib/time';
 
 import { Bubble } from './Bubble';
-import { chapterHint } from './chapterHint';
 
 const LONG_TRANSCRIPT = 220;
 
-type Props = { book: Book; entry: Entry; latest: boolean; onEdit: () => void };
+type Props = { entry: Entry; onEdit: () => void };
 
 /** What someone said on the right, and what Blurt kept from it on the left */
-export function EntryView({ book, entry, latest, onEdit }: Props) {
+export function EntryView({ entry, onEdit }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const long = entry.transcript_shown.length > LONG_TRANSCRIPT;
@@ -34,9 +30,7 @@ export function EntryView({ book, entry, latest, onEdit }: Props) {
         </Text>
         <View style={styles.row}>
           <Text size="small" weight="semibold" color={theme.onAccent}>
-            {[chapterLabel(entry.chapter), timeOf(entry.created_at)]
-              .filter(Boolean)
-              .join(', ')}
+            {timeOf(entry.created_at)}
           </Text>
           {long && (
             <Pressable role="button" hitSlop={12} onPress={() => setOpen(!open)}>
@@ -87,38 +81,7 @@ export function EntryView({ book, entry, latest, onEdit }: Props) {
           </Text>
         )}
       </Bubble>
-
-      {latest && <ChapterQuestion book={book} entry={entry} />}
     </>
-  );
-}
-
-/** Someone says "chapter 9" while Blurt has 7. Ask, never move by itself */
-function ChapterQuestion({ book, entry }: { book: Book; entry: Entry }) {
-  const { t } = useTranslation();
-  const { chapter, answered } = usePlace(book);
-  const update = useUpdateEntry();
-  const hint = chapterHint(entry.transcript, chapter);
-  if (!hint || answered === entry.id) return null;
-
-  const move = () => {
-    update.mutate({ id: entry.id, change: { chapter: hint } });
-    setPlace(book.id, hint, entry.id);
-  };
-  return (
-    <Bubble side="question">
-      <Text weight="semibold">{t('entry.newChapter', { number: hint })}</Text>
-      <View style={styles.answers}>
-        <Button label={t('entry.move')} onPress={move} />
-        <Button
-          kind="plain"
-          label={
-            chapter ? t('entry.keep', { place: chapterLabel(chapter) }) : t('entry.no')
-          }
-          onPress={() => setPlace(book.id, chapter, entry.id)}
-        />
-      </View>
-    </Bubble>
   );
 }
 
@@ -137,5 +100,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   takeaway: { flexDirection: 'row', gap: space.md },
   dot: { width: 7, height: 7, borderRadius: 4, marginTop: 10 },
-  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });
