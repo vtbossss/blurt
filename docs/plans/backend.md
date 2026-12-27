@@ -162,7 +162,7 @@
   - Get the sound from `audio_url`, on the same address as the API, with the token. It is an MP3 of up
     to about 500 KB, or 750 KB for a whole book. A recap's sound never changes, so you can keep it by the recap's `id`.
   - No entries, or nothing about the book, gives `nothing_to_recap`. A language Bulbul cannot speak
-    gives `language_not_supported`. After 5 new recaps in a day, or 50 for everyone, the last one
+    gives `language_not_supported`. After 10 new recaps in a day, or 50 for everyone, the last one
     plays. Only if there is none, you get `daily_limit`.
   - Correcting or deleting an entry deletes the recap. Ask again, and you get a new one.
   - The fake plays 8 seconds of soft notes, for free.
@@ -493,7 +493,7 @@ says nothing the reader did not say.
       entry deletes the recap at once, because its words are in the sound
 - [x] 3.7 Make the recap once, when the reader next opens the book, from what they said last time.
       Not after each entry, because that pays for recaps nobody plays. The first play takes a
-      few seconds to get ready. Daily limits: 5 new recaps for each reader and 50 for everyone
+      few seconds to get ready. Daily limits: 10 new recaps for each reader and 50 for everyone
       together, so about ₹50 to ₹75 a day at most. At the limit, or if Sarvam is down, the last recap plays.
       `make server-reset-limits` starts today's counts again
 - [x] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
@@ -546,7 +546,11 @@ is slow.
 - [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs. Their ID already comes off the
       `requests` and `sarvam_calls` rows by itself
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
-      person who hears their own recap of the sample book uses one of the 50 for everyone
+      person who hears their own recap of the sample book uses one of the 50 for everyone. Done: on
+      Dec 27 we had 1,063 credits, enough for about 10 days with every limit used up, so only the
+      recaps for each reader changed, from 5 to 10. Left: look at the balance every evening, and halve
+      the limits for everyone if it falls below 400 before judging ends. Look at Sarvam 105B's price on
+      Jan 1, because today's is an introductory price until the end of 2026
 - [ ] 5.9 Play a recap in every demo language on the live server
 - [ ] 5.10 Time the full loop on mobile data. Aim for takeaways in under 10 seconds
 - [ ] 5.11 README setup steps that work on a clean laptop
@@ -691,6 +695,11 @@ Newest first.
   not read out notes, because it is the first thing a new person hears. Sarvam 105B's words were not
   good enough: 10 of 11 left out the ending, and 4 said "me" instead of "you". So we wrote them by
   hand, and fixed the same problems in real recaps.
+- **Dec 27:** Each reader gets 10 new recaps a day instead of 5. A curious person could use 5 in one sitting,
+  with the sample book, their own book, a second entry and "whole book". Then the last recap plays,
+  without their newest words, which looks like a fault. The 50 for everyone stay, so a day cannot cost more.
+- **Dec 27:** The live docs page opened without its list of endpoints, because it did not know that the
+  backend is under `/api`. Now it does.
 - **Dec 27:** Real recaps keep their ending. With room for several sentences in one part, Sarvam 105B lost
   the last ones or made up others, so each sentence has its own part now. Our code changes the safe
   words for "me" to "you" itself, because asking Sarvam again often broke the sentence. The chapter is
