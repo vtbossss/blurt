@@ -146,6 +146,17 @@ header "Content-Type" == "audio/mpeg"
 bytes count > 1000
 
 
+# Say what did not sound right. Only these three reasons work: too_formal, odd_voice and
+# not_what_i_said. This sends a wrong one on purpose, so trying the live backend never counts as a
+# real reader's answer
+POST {{address}}/v1/recaps/{{recap}}/feedback
+Authorization: Bearer {{token}}
+{ "reason": "only_trying" }
+HTTP 422
+[Asserts]
+jsonpath "$.error.code" == "invalid_input"
+
+
 # Delete the entry. Then it is gone, and so is the recap made from it
 DELETE {{address}}/v1/entries/{{entry}}
 Authorization: Bearer {{token}}

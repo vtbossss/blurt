@@ -103,9 +103,28 @@ class Recap(Base):
     # An MP3 of up to about 450 KB. Only loaded when someone plays it
     audio: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
     seconds: Mapped[float]
+    # Who speaks it, and how they felt. Empty for recaps from before Dec 27, 2026
+    voice: Mapped[str | None]
+    mood: Mapped[str | None]
     # If the book has a newer entry than this, the recap is out of date
     newest_entry_id: Mapped[UUID]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RecapFeedback(Base):
+    """What someone did not like about a recap, for our private dashboard. Never who, what the recap
+    said, or at what time.
+    """
+
+    __tablename__ = "recap_feedback"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    day: Mapped[date] = mapped_column(Date)
+    reason: Mapped[str]
+    scope: Mapped[str]
+    language: Mapped[str]
+    voice: Mapped[str | None]
+    mood: Mapped[str | None]
 
 
 class RequestRow(Base):

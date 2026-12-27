@@ -19,6 +19,7 @@ from app.schemas.errors import ErrorResponse
 from app.services import usage
 from app.services.book_search import BookSearch
 from app.services.limits import NewGuests, RecapLimits, SpeechLimits
+from app.services.recap_feedback import FeedbackBox
 from app.services.recordings import Recordings
 from app.services.saved_recaps import RecapMaker
 
@@ -48,6 +49,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         RecapLimits(settings.daily_recaps_per_reader, settings.daily_recaps),
         timedelta(hours=settings.session_gap_hours),
     )
+    app.state.feedback_box = FeedbackBox(app.state.sessions)
     app.state.book_search = BookSearch(OpenLibrary())
     await usage.delete_old(app.state.sessions)
     tidying = asyncio.create_task(usage.delete_old_every_day(app.state.sessions))

@@ -532,3 +532,63 @@ def test_old_counts_are_deleted(client: TestClient) -> None:
     asyncio.run(tidy())
 
     assert used() == {}
+
+
+def tell(client: TestClient, recap_id: str, reason: str = "too_formal") -> httpx2.Response:
+    response: httpx2.Response = client.post(
+        f"/v1/recaps/{recap_id}/feedback", json={"reason": reason}
+    )
+    return response
+
+
+@pytest.fixture
+def no_feedback() -> Iterator[None]:
+    run("DELETE FROM recap_feedback")
+    yield
+    run("DELETE FROM recap_feedback")
+
+
+@pytest.mark.usefixtures("no_feedback", "fake")
+def test_a_reader_can_say_what_did_not_sound_right(client: TestClient, book: str) -> None:
+    say(book, "It scared me.")
+    recap = open_recap(client, book).json()
+
+    response = tell(client, recap["id"])
+
+    assert (response.status_code, response.content) == (204, b"")
+    [saved] = run("SELECT * FROM recap_feedback")
+    # Nothing else, so nobody can find out who it was
+    assert saved._asdict() == {
+        "id": saved.id,
+        "day": limits.today(),
+        "reason": "too_formal",
+        "scope": "recent",
+        "language": "en-IN",
+        "voice": "aparna_en_companion",
+        "mood": "tense",
+    }
+    query = "SELECT reader_id FROM requests WHERE endpoint LIKE '%/feedback'"
+    assert {row.reader_id for row in run(query)} == {None}
+
+
+@pytest.mark.usefixtures("no_feedback", "fake")
+def test_only_the_first_answer_for_a_recap_counts(client: TestClient, book: str) -> None:
+    say(book, "It scared me.")
+    recap = open_recap(client, book).json()
+
+    assert tell(client, recap["id"], "odd_voice").status_code == 204
+    assert tell(client, recap["id"], "too_formal").status_code == 204
+
+    assert [row.reason for row in run("SELECT reason FROM recap_feedback")] == ["odd_voice"]
+
+
+@pytest.mark.usefixtures("no_feedback", "fake")
+def test_feedback_is_only_for_your_own_recap(client: TestClient, book: str) -> None:
+    say(book, "It scared me.")
+    recap = open_recap(client, book).json()
+
+    assert error(tell(client, recap["id"], "boring")) == (422, "invalid_input")
+    assert error(tell(client, str(uuid4()))) == (404, "not_found")
+    client.headers.update(new_reader(client))
+    assert error(tell(client, recap["id"])) == (404, "not_found")
+    assert run("SELECT * FROM recap_feedback") == []

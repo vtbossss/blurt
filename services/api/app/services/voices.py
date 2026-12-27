@@ -84,17 +84,22 @@ def letters_in(seconds: float, language: str, mood: str) -> int:
     return int(seconds * LETTERS_PER_SECOND[language] * min(pace, 1))
 
 
+def speaker(language: str, voice: Voice | None = None) -> str:
+    """A woman's voice, unless the reader chose a man's."""
+    pair = VOICES[language]
+    return pair.man if voice == "man" else pair.woman
+
+
 async def speak(
     sarvam: Sarvam, text: str, language: str, mood: str, voice: Voice | None = None
 ) -> bytes:
-    """The text as an MP3. A woman's voice, unless the reader chose a man's."""
-    pair = VOICES[language]
+    """The text as an MP3."""
     delivery = DELIVERIES.get(mood, NORMAL)
     return await sarvam.speak(
         text,
         language,
         model=MODEL,
-        speaker=pair.man if voice == "man" else pair.woman,
+        speaker=speaker(language, voice),
         pace=delivery.pace,
         expression=delivery.expression,
     )

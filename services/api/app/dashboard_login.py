@@ -1,4 +1,5 @@
-"""Gives our private dashboard its own database login. It can read the usage rows, and no more.
+"""Gives our private dashboard its own database login. It can read the usage rows and what
+people thought of their recaps, and no more.
 
 Run it with `make dashboard`. It is safe to run again.
 """
@@ -7,11 +8,11 @@ from sqlalchemy import Engine, NullPool, create_engine, text
 
 from app.core.settings import load_settings
 from app.database_login import prepare_login
-from app.repositories.tables import RequestRow, SarvamCallRow
+from app.repositories.tables import RecapFeedback, RequestRow, SarvamCallRow
 
 LOGIN = "dashboard"
 MAX_CONNECTIONS = 10
-TABLES = f"{RequestRow.__tablename__}, {SarvamCallRow.__tablename__}"
+TABLES = ", ".join(table.__tablename__ for table in (RequestRow, SarvamCallRow, RecapFeedback))
 
 
 def allow_dashboard(engine: Engine, password: str) -> None:
