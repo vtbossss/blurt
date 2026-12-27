@@ -13,7 +13,7 @@ QUIET := docker compose --progress quiet --project-directory $(ROOT) -f $(ROOT)/
 TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 
-.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-check api-lint api-fix api-test api-add api-lock api-build api-client \
+.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-check api-lint api-fix api-test api-add api-lock api-build api-client \
 	dashboard deploy server-setup server-logs server-status server-db \
 	db-up db-down db-migrate db-migration db-shell
 
@@ -74,6 +74,12 @@ api-samples: ## Try our prompts on made-up samples. Uses credits, so it asks fir
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.samples
+
+api-recap-samples: ## Write recaps of made-up journals. Uses credits, so it asks first
+	@read -r -p "This sends about 15 made-up journals to the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
+		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
+	@$(QUIET) build api
+	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.recap_samples
 
 api-check: api-lint api-test ## Backend style, types and tests
 

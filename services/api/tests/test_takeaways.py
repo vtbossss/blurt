@@ -200,6 +200,14 @@ def test_an_answer_that_stops_early_keeps_its_notes() -> None:
     assert len(asked["stop"]) <= 4
 
 
+def test_an_answer_that_ran_out_of_room_keeps_its_notes() -> None:
+    whole = json.dumps({"mood": "sad", "notes": [note("one"), note("two")]})
+
+    written, _ = write(chat(whole.removesuffix("]}") + "," + " " * 50, finish_reason="length"))
+
+    assert written == Notes(takeaways=["one", "two"], mood="sad")
+
+
 def test_it_tries_once_more_if_sarvam_was_busy() -> None:
     written, sent = write(httpx2.Response(503), notes("one"))
 
