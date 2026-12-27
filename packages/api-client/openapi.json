@@ -192,6 +192,147 @@
           }
         ]
       }
+    },
+    "/v1/books/search": {
+      "get": {
+        "summary": "Search Books",
+        "description": "Find a book by title, author or both, best match first.\n\nThe list is empty if nothing matches, and also if the catalogue is slow or down, so always\noffer adding the book by hand.",
+        "operationId": "search_books_v1_books_search_get",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookMatch"
+                  },
+                  "title": "Response Search Books V1 Books Search Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/books": {
+      "get": {
+        "summary": "List Books",
+        "description": "The reader's books, last read first. A book with no entries counts from when it was added.",
+        "operationId": "list_books_v1_books_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Books V1 Books Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Add Book",
+        "description": "Add a book from a search, or by hand with only a title and an author.\n\nIf the reader already has it, they get that one back with status 200, and nothing changes.",
+        "operationId": "add_book_v1_books_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBook"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -210,6 +351,122 @@
           "audio"
         ],
         "title": "Body_create_transcript_v1_transcripts_post"
+      },
+      "BookMatch": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "catalogue_id": {
+            "type": "string",
+            "title": "Catalogue Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "author",
+          "cover_url",
+          "catalogue_id"
+        ],
+        "title": "BookMatch",
+        "description": "A book in the catalogue that the reader may mean. Not saved until they add it."
+      },
+      "BookResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "catalogue_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalogue Id"
+          },
+          "last_chapter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Chapter"
+          },
+          "last_read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Read At"
+          },
+          "entry_count": {
+            "type": "integer",
+            "title": "Entry Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "author",
+          "cover_url",
+          "catalogue_id",
+          "last_chapter",
+          "last_read_at",
+          "entry_count"
+        ],
+        "title": "BookResponse",
+        "description": "A book in the reader's journal."
       },
       "ErrorDetail": {
         "properties": {
@@ -284,6 +541,53 @@
           "database"
         ],
         "title": "Health"
+      },
+      "NewBook": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Author"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^https://covers\\.openlibrary\\.org/b/id/[0-9]{1,12}-M\\.jpg$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "catalogue_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^/works/OL[0-9]{1,12}W$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalogue Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "author"
+        ],
+        "title": "NewBook",
+        "description": "Send a match as it is. For a book added by hand, send only the title and the author."
       },
       "NewReaderResponse": {
         "properties": {

@@ -1,0 +1,101 @@
+# Runs Blurt on the live server. Use `make deploy` instead of calling this directly.
+#
+# Nothing here opens a port. The server's shared Caddy proxy reaches the backend by its name,
+# blurt-api, over the `edge` network. Only the backend can reach the database.
+name: blurt
+
+x-service: &service
+  # Comes back by itself after a crash or a server restart
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:17-alpine
+    # Short errors only. The long ones can repeat a whole saved row
+    command: [postgres, -c, log_error_verbosity=terse]
+    environment:
+      POSTGRES_USER: blurt
+      POSTGRES_DB: blurt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?is missing. Run make server-setup}
+    volumes:
+      # Not the name laptops use, so the two can never be mixed up
+      - live-postgres-data:/var/lib/postgresql/data
+    networks: [private]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "blurt"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+      start_interval: 1s
+
+  # Runs once in each deploy, as the database's owner: changes the tables, then gives the
+  # backend's own login its rights
+  update-database:
+    <<: *service
+    restart: "no"
+    profiles: [tools]
+    image: blurt-api:${TAG:-live}
+    command: [sh, -c, "alembic upgrade head && python -m app.api_login"]
+    environment:
+      DATABASE_URL: postgresql://blurt:${POSTGRES_PASSWORD}@postgres:5432/blurt
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?is missing. Run make server-setup}
+    networks: [private]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *service
+    build:
+      context: ..
+      target: prod
+    image: blurt-api:${TAG:-live}
+    # The Sarvam key, and any setting we want to change without changing code
+    env_file: ../../../.env
+    environment:
+      # A login that can use the rows, but not change the tables
+      DATABASE_URL: postgresql://blurt_api:${API_DB_PASSWORD}@postgres:5432/blurt
+      # The settings file also holds the owner's password. The backend must not know it
+      POSTGRES_PASSWORD: ""
+      # The live server never uses the fake
+      SARVAM_MODE: real
+      WEB_ORIGINS: ${WEB_ORIGINS:-https://${DOMAIN:?is missing. Run make server-setup}}
+      # Only the proxy can reach us, so believe it when it says who is calling. Without this,
+      # everyone would share one address, and one daily limit for new guests
+      FORWARDED_ALLOW_IPS: "*"
+    networks:
+      private: {}
+      edge: { aliases: [blurt-api] }
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 1g
+    cap_drop: [ALL]
+    # The backend saves no files. Large uploads pass through /tmp, which is only memory
+    read_only: true
+    tmpfs: ["/tmp:size=256m"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+
+networks:
+  # No way in or out, except through the backend
+  private:
+    internal: true
+  # Made by the shared proxy
+  edge:
+    external: true
+
+volumes:
+  live-postgres-data:

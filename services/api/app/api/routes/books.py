@@ -1,0 +1,48 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request, Response, status
+
+from app.api.reader import CurrentReader
+from app.schemas.books import BookMatch, BookResponse, NewBook
+from app.services import books
+from app.services.book_search import BookSearch
+
+router = APIRouter(prefix="/v1/books")
+
+
+@router.get("/search")
+async def search_books(
+    request: Request, _: CurrentReader, q: Annotated[str, Query(min_length=1, max_length=200)]
+) -> list[BookMatch]:
+    """Find a book by title, author or both, best match first.
+
+    The list is empty if nothing matches, and also if the catalogue is slow or down, so always
+    offer adding the book by hand.
+    """
+    book_search: BookSearch = request.app.state.book_search
+    return [BookMatch.model_validate(book) for book in await book_search.search(q)]
+
+
+@router.get("")
+async def list_books(request: Request, reader: CurrentReader) -> list[BookResponse]:
+    """The reader's books, last read first. A book with no entries counts from when it was added."""
+    found = await books.find_all(request.app.state.sessions, reader.id)
+    return [BookResponse.model_validate(book) for book in found]
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    responses={status.HTTP_200_OK: {"model": BookResponse, "description": "Already saved"}},
+)
+async def add_book(
+    request: Request, response: Response, reader: CurrentReader, book: NewBook
+) -> BookResponse:
+    """Add a book from a search, or by hand with only a title and an author.
+
+    If the reader already has it, they get that one back with status 200, and nothing changes.
+    """
+    saved, is_new = await books.add(request.app.state.sessions, reader.id, **book.model_dump())
+    if not is_new:
+        response.status_code = status.HTTP_200_OK
+    return BookResponse.model_validate(saved)

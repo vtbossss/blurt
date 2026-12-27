@@ -88,6 +88,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/books/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Books
+         * @description Find a book by title, author or both, best match first.
+         *
+         *     The list is empty if nothing matches, and also if the catalogue is slow or down, so always
+         *     offer adding the book by hand.
+         */
+        get: operations["search_books_v1_books_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Books
+         * @description The reader's books, last read first. A book with no entries counts from when it was added.
+         */
+        get: operations["list_books_v1_books_get"];
+        put?: never;
+        /**
+         * Add Book
+         * @description Add a book from a search, or by hand with only a title and an author.
+         *
+         *     If the reader already has it, they get that one back with status 200, and nothing changes.
+         */
+        post: operations["add_book_v1_books_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -99,6 +148,48 @@ export interface components {
              * Format: binary
              */
             audio: string;
+        };
+        /**
+         * BookMatch
+         * @description A book in the catalogue that the reader may mean. Not saved until they add it.
+         */
+        BookMatch: {
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Catalogue Id */
+            catalogue_id: string;
+        };
+        /**
+         * BookResponse
+         * @description A book in the reader's journal.
+         */
+        BookResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Catalogue Id */
+            catalogue_id: string | null;
+            /** Last Chapter */
+            last_chapter: string | null;
+            /** Last Read At */
+            last_read_at: string | null;
+            /**
+             * Entry Count
+             * @default 0
+             */
+            entry_count: number;
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -128,6 +219,20 @@ export interface components {
              * @enum {string}
              */
             database: "ok" | "unreachable";
+        };
+        /**
+         * NewBook
+         * @description Send a match as it is. For a book added by hand, send only the title and the author.
+         */
+        NewBook: {
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Catalogue Id */
+            catalogue_id?: string | null;
         };
         /** NewReaderResponse */
         NewReaderResponse: {
@@ -324,6 +429,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TranscriptResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_books_v1_books_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookMatch"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_books_v1_books_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResponse"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_book_v1_books_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBook"];
+            };
+        };
+        responses: {
+            /** @description Already saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResponse"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResponse"];
                 };
             };
             /** @description Error */

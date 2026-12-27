@@ -12,16 +12,19 @@
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
-- **Working on:** phase 1. Recordings up to 3 minutes work with the fake Sarvam, which can
+- **Working on:** phases 1 and 2. Recordings up to 3 minutes work with the fake Sarvam, which can
   also fail on purpose. Each request and Sarvam call leaves a row of numbers, and
-  `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Next: the
-  server (1.9)
+  `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
+  protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
+  with real speech. Book search works (2.1), and so does saving
+  books (2.2). Next: the takeaways prompt (2.3)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
   QuickTime recordings from a Mac. That was before we converted and split recordings, so
   test again with a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
-  `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me` and `POST /v1/transcripts`
+  `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me`, `POST /v1/transcripts` and
+  `GET /v1/books/search`, `GET /v1/books` and `POST /v1/books`
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -43,6 +46,18 @@
 - [ ] Test recordings made by the app, from Android and from Chrome: one of about 10 seconds
       and one of about 50 seconds each. Send them privately, never through this repo.
 - [ ] The web app's address once it is hosted, so the API can allow it.
+- [ ] A yes to one more rule in "Adding the right book" in the [API contract](../api-contract.md): a
+      book added by hand with the same title and author as an earlier one gives back the earlier
+      one. The backend already does this, so a double tap never splits a journal in two.
+- [ ] A yes to `daily_limit` also meaning "too many new guests from this internet address
+      today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
+      today". The app shows the message either way.
+- [ ] A yes to Google sign-in before we submit, but only after the recap works. This changes what we
+      decided on Dec 26, when accounts waited for phase 10. Guests still try everything first, with
+      limits: 5 minutes of speech in total and 1 book. After that, the app asks them to sign in, and
+      they keep their journal. The app needs a Google button, a message at the limit and a sign out.
+      The API needs two endpoints and the error `sign_in_needed`. The steps are 5.14 to 5.18, and
+      the exact API goes into the [contract](../api-contract.md) after your yes.
 - [x] One more error code, `server_error`, for when the backend itself breaks. Agreed on
       Dec 26.
 - [ ] Lint, types and a `make` command for everything on the app side, in
@@ -56,6 +71,14 @@
 
 ## Ready for the other side
 
+- **The live backend:** `https://blurt.vtbossss.com/api`. Use it as `EXPO_PUBLIC_API_URL` to test on
+  a real phone, for example `https://blurt.vtbossss.com/api/v1/readers`. The Android app can call it
+  now. A web page can only call it from `https://blurt.vtbossss.com`, until you tell us where the
+  web app lives. That address itself is free, so the web app could live there. Speech works there,
+  and uses real credits, so build with the fake on your laptop and use the live one for phone tests.
+- `make api-try` sends a request to every endpoint and checks the answers. Add `on=live` for the live
+  backend. The files in [`services/api/requests`](../../services/api/requests/README.md) also show
+  how to call each endpoint.
 - `GET /health`, and a typed client for it in `packages/api-client`.
 - `POST /v1/readers` gives a new guest a `reader_id` and a `token`, with status 201. The token
   is shown only once, so save it straight away. We cannot show it again.
@@ -67,10 +90,33 @@
 - `POST /v1/transcripts` turns a recording of up to 3 minutes into `text` and `language`. Send
   it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
   five languages, so it is free. `make api-real` uses the real Sarvam.
+- Daily limits: 10 minutes of speech for each reader, and 60 minutes for everyone together. Over
+  that, `POST /v1/transcripts` gives `daily_limit` with status 429, and `retry` is false. Show
+  the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
+  not counted. `POST /v1/readers` gives the same code after 100 new guests from one internet
+  address in a day.
+- `GET /v1/books/search?q=` finds up to 10 books by title, author or both, with the token. It gives
+  a plain list, best match first. Each match has `title`, `author`, `cover_url` (or `null`) and
+  `catalogue_id`. `author` is the first one only.
+  - The list is empty if nothing matches, and also if Open Library is slow or down. So always show
+    "Add it myself". An answer can take up to 5 seconds, and most take 1 to 3.
+  - Half-typed words work, and fewer than 3 letters always gives an empty list. All readers share one
+    search a second, so wait for a pause of about half a second before you search.
+  - Indian books are found best in English letters. Hindi and Tamil script work for some, and the
+    Malayalam and Bengali titles we tried gave nothing.
+  - It is not on the live backend until the next `make deploy`.
+- `POST /v1/books` adds a book, with the token. Send a search match as it is, or only `title` and
+  `author` for a book added by hand. A new book gives status 201. If the reader already has it, they
+  get that one back with status 200, so sending it twice is safe. Any other cover address or
+  catalogue ID than the ones from a search gives `invalid_input`.
+- `GET /v1/books` gives a plain list of the reader's books, last read first. A book with no entries
+  counts from when it was added, so a new book is at the top. Until entries work (2.5),
+  `last_chapter` and `last_read_at` are `null`, and `entry_count` is 0. Like search, both are on the
+  live backend after the next `make deploy`.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable` and `no_credits`. `make dev` goes back to normal.
-- The web app can call us from `http://localhost:8081`, with the token. The live address goes
-  into `WEB_ORIGINS` once we know it.
+- On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
+  address goes into `WEB_ORIGINS` on the server once we know it.
 - One error format, as in the [API contract](../api-contract.md#rules-for-every-endpoint).
   In the client it is the `ErrorResponse` type. If the backend itself breaks, the code is
   `server_error`, and `retry` is true.
@@ -90,7 +136,8 @@ App  ->  Caddy (HTTPS)  ->  FastAPI  ->  Postgres
 - Layers and rules: [architecture](../architecture.md)
 - Sarvam pages and limits: [Sarvam docs guide](../sarvam/README.md). Open the live page
   before writing each call.
-- Server: [decision 2](../decisions/0002-postgres-in-docker.md)
+- Server: [decision 2](../decisions/0002-postgres-in-docker.md), and
+  [how it runs](../../services/api/deploy/README.md)
 
 ## Commands
 
@@ -114,11 +161,14 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make db-shell` | Look inside the local database | 0 |
 | `make api-add name=...`, `make api-lock` | Add a Python library, or refresh the locked versions | 0 |
 | `make api-build` | Build the image the live server uses | 0 |
+| `make api-try` | Send real requests and check the answers. `on=live` or `on=https://...` tries another backend, `file=...` sends your own recording, `show=yes` shows the answers | 1 |
 | `make api-client` | Generate `packages/api-client` from the API | 0 |
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
 | `make api-samples` | Run the sample transcripts through the real prompts. Uses credits | 2 |
-| `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with 1.9 | 1 |
-| `make deploy` | Put the current `main` on the server | 1 |
+| `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with the rest of 1.13 | 1 |
+| `make deploy` | Put the current `main` on the server. Shows what changes and asks first | 1 |
+| `make server-setup` | Prepare the server, or change its Sarvam key | 1 |
+| `make server-db` | Look inside the live database, read-only | 1 |
 | `make rollback` | Go back to the last version | 5 |
 | `make backup`, `make restore file=...` | Back up or restore the live database. Restore asks first | 5 |
 | `make server-logs`, `make server-status` | See how the server is doing | 1 |
@@ -150,7 +200,8 @@ Our credits are limited, so every call has to earn its place. Prices are on
 - **Send less.** Sarvam 105B gets only the text it needs, with reasoning off, because reasoning
   is billed as output.
 - **Know where credits go.** Record how much each call used, never what was in it.
-- **Limits before links.** No public link calls Sarvam until the daily limits work.
+- **Limits before links.** No public link calls Sarvam until the daily limits work. Today they
+  allow 60 minutes of speech a day in all, which is about ₹30.
 
 The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 
@@ -189,14 +240,15 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | Table | Columns |
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
-| `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `last_read_at`, `created_at` |
+| `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `last_read_at`, `created_at` |
 | `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `takeaways` (JSON), `mood`, `source` (voice or typed), `created_at`, `edited_at` |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio_path`, `seconds`, `made_from` (entry IDs), `created_at` |
-| `usage` | `reader_id`, `day`, `ai_calls` |
+| `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
 | `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways or recap), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
 
-- One book per `catalogue_id` for each reader, and one entry per `client_id` for each book.
+- One book per `catalogue_id` for each reader. For books added by hand, one per title and author,
+  whatever the capitals and spaces. And one entry per `client_id` for each book.
 - Voice recordings are never saved. They are deleted as soon as the text is ready.
 - Recap audio is a file on the server's disk, not in the database.
 - Changing or deleting an entry deletes the recaps made from it.
@@ -278,8 +330,8 @@ This is the riskiest part, so it comes before anything that depends on it.
       180, as in the contract. Left: change it to 60 after the frontend lead agrees
 - [x] 1.7 Find the language automatically. Handle silence with `no_speech`
 - [x] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
-- [ ] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
-      needs this to test
+- [x] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
+      needs this to test. The [server guide](../../services/api/deploy/README.md) says how it works
 - [ ] 1.10 Compare with Dictate on the same recordings: quality, speed and cost. Pick one
       and write it in the log
 - [x] 1.11 Record each Sarvam call: how much it used (seconds, characters or tokens), how long
@@ -301,9 +353,9 @@ This is the riskiest part, so it comes before anything that depends on it.
 **Done when:** you can add a real book, speak, close the app, and find the takeaways
 under the right book.
 
-- [ ] 2.1 Search Open Library with a short timeout. If it fails, return no matches, so
+- [x] 2.1 Search Open Library with a short timeout. If it fails, return no matches, so
       adding by hand still works
-- [ ] 2.2 Add, list and reuse books. Same catalogue ID means same book
+- [x] 2.2 Add, list and reuse books. Same catalogue ID means same book
 - [ ] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
       fixed JSON
   - Keep only what the reader said. Never add facts about the book
@@ -323,7 +375,8 @@ under the right book.
       `recap_available` to false
 - [ ] 2.10 Daily limit for each reader and for the whole app, so a public link cannot use
       up our credits. Also limit how many readers one address can create. This must work before
-      any public link calls Sarvam, even if that link comes earlier
+      any public link calls Sarvam, even if that link comes earlier. Done, before 1.9: speech, and
+      new readers. Left: takeaways, and recaps once they exist (phase 3)
 - [ ] 2.11 Remove `POST /v1/transcripts`
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
@@ -377,11 +430,12 @@ is slow.
 
 **Done when:** a stranger can use the public link, and it keeps working after Dec 30.
 
-- [ ] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
-      themselves
-- [ ] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
+- [x] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
+      themselves. After a restart of the whole server, everything was back in 31 seconds
+- [x] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
 - [ ] 5.3 Daily backup copied off the server, and one test restore
-- [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real
+- [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real. Done: a deploy
+      saves a backup first, and goes back by itself if the new version does not start
 - [ ] 5.5 An uptime check that alerts us. It runs somewhere else, because the dashboard goes
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
@@ -396,6 +450,29 @@ is slow.
       what we can
 - [ ] 5.13 Dashboard alerts to our private Discord: too many errors, Sarvam failing, or credits
       running low. The Discord address is a secret, so it stays on the server
+
+**Sign in with Google.** Start only once the recap works (phase 3) and the frontend lead agrees. If
+it is not solid by midday on Dec 29, submit with guests only.
+
+| | Guest | Signed in |
+|---|---|---|
+| Speech | 5 minutes in total | 10 minutes a day |
+| Books | 1 | No limit |
+| Recap | Yes | Yes |
+| On a new phone | The journal is lost | The journal comes back |
+
+The daily limit for everyone together stays, because a guest can start again by reinstalling. A
+guest must be able to finish one full story, since judges may not sign in.
+
+- [ ] 5.14 Database: a Google ID on `readers`, empty for guests. Move tokens to their own table, so
+      one reader can use two phones. Everyone's token keeps working
+- [ ] 5.15 `POST /v1/sign-in`: check Google's proof on the backend, and keep the guest's journal. We
+      never see or store a password. Save as little about the person as we can
+- [ ] 5.16 If that Google account already has a journal, move the guest's books into it, and join
+      the books that are the same. Nothing is lost
+- [ ] 5.17 Sign out: only this phone's token stops working
+- [ ] 5.18 Guest limits as settings, with `sign_in_needed` once a guest reaches one. Refuse before
+      calling Sarvam
 
 # Phase 6: Sharing card
 
@@ -448,8 +525,7 @@ Build in this order. Each step needs the one before it.
 
 **Accounts**
 
-- [ ] 10.1 Sign in, and move the guest's journal from this phone into the account. Signing in
-      stays optional: only community features need it
+- [ ] 10.1 Sign in. Moved to phase 5 (5.14 to 5.18). Here, community features start to need it
 - [ ] 10.2 Anonymous profiles: a made-up name, never the email or phone number
 
 **Reading circle**, 2 to 5 friends reading the same book
@@ -494,7 +570,6 @@ Build in this order. Each step needs the one before it.
 
 ## Still to decide
 
-- Which domain?
 - Which 2 or 3 languages do we show in the demo?
 - Which track do we submit to: Read More Books or Beta Testers?
 
@@ -502,6 +577,23 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** Readers can save books. A book typed in by hand twice is saved once, the same as one from
+  a search, so a double tap or a retry never splits a journal.
+- **Dec 27:** Book search uses Open Library, waits 5 seconds at most, and shows each book once, in
+  its best copy. It remembers searches for an hour, only in memory and never with who searched.
+  Open Library sees the name Blurt and the search, and nothing about the reader. It allows one
+  search a second without a contact email, and three with one, so add an email if that is too few.
+- **Dec 27:** We want Google sign-in after the recap works, instead of in phase 10. Guests can still
+  try Blurt first, with limits. A journal belongs to its reader either way, so books, entries and
+  recaps are built the same. The frontend lead still has to agree.
+- **Dec 27:** The backend is online, on a VM in India that it shares with other apps. So it uses that
+  server's shared Caddy proxy instead of its own, under `/api` on `blurt.vtbossss.com`. The live
+  backend has a database login that cannot change the tables. Only updates and backups use the
+  owner's login. One computer-made Hindi clip of 5 seconds came back word for word, for about ₹0.04.
+- **Dec 27:** Daily limits come before the server, so a public address cannot use up our credits:
+  10 minutes of speech for each reader and 60 minutes for everyone. We count a recording before
+  sending it, and give the time back if Sarvam did no work. Internet addresses are counted only
+  in memory, never saved.
 - **Dec 27:** Nobody has to pick a language before they speak. Language and script start on
   Automatic, and a reader can choose one later in Settings. The frontend lead still has to agree.
 - **Dec 27:** We will have a private dashboard for credits, errors, speed and use. We chose

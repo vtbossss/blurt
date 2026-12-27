@@ -84,6 +84,7 @@ jobs:
       - run: make api-dev
       - name: Check the backend answers
         run: curl --fail --silent --show-error "http://127.0.0.1:$(sed -n 's/^API_PORT=//p' .env)/health"
+      - run: make api-try
       - run: make api-build
 
   app:
