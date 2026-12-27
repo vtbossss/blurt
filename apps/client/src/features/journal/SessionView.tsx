@@ -6,7 +6,9 @@ import { Notice } from '@/components/Notice';
 import { isSampleEntry, SAMPLE_ID } from '@/lib/api/sample';
 import type { Book, Entry } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
+import { openRecap } from '@/lib/stage';
 import { space } from '@/lib/theme';
+import { useIsWide } from '@/lib/useIsWide';
 
 import { EditEntrySheet } from './EditEntrySheet';
 import { EntryView } from './EntryView';
@@ -18,6 +20,7 @@ type Props = { book: Book; session: Session; onTalk: () => void };
 /** One reading session as a chat: what they said, and what Blurt kept */
 export function SessionView({ book, session, onTalk }: Props) {
   const { t } = useTranslation();
+  const wide = useIsWide();
   const scroll = useRef<ScrollViewInstance>(null);
   // Go to the newest words when they arrive, but stay put when someone opens a long text
   const shown = useRef('');
@@ -55,7 +58,8 @@ export function SessionView({ book, session, onTalk }: Props) {
         )}
         {triedTheSample && (
           <Notice
-            action={{
+            action={{ label: t('journal.playMine'), onPress: () => openRecap(wide) }}
+            other={{
               label: t('journal.addMyBook'),
               onPress: () => router.push('/add-book'),
             }}

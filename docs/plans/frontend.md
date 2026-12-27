@@ -58,8 +58,8 @@ The frontend lead said yes to these on Dec 27:
 The frontend lead still has to confirm these:
 
 - The "Didn't sound right?" line after a recap: not built. No answer yet.
-- "Play my recap" right after someone talks about the sample book: not built. No answer yet. Their
-  own recap already plays the next time they open the recap of that book.
+- "Play my recap" right after someone talks about the sample book: suggested yes, and built. It is
+  easy to take out.
 - The line "Your journal is only on this device": not built. No answer yet.
 - Sample entries in everyday words, like `recaps.json`: suggested yes. Not done yet.
 - `created_at` from the app, for something said without internet: suggested yes. Today such an
@@ -239,7 +239,7 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 - [x] 4.8 Open a sample book that already has entries. It leaves the shelf once there is a
       real book
 - [x] 4.9 Tap to talk, and say what stuck
-- [x] 4.10 See your own words in the session, then "Add my book"
+- [x] 4.10 See your own words in the session, then "Play my recap" and "Add my book"
 - [ ] 4.11 Skip on every step, and replay it later from Settings. Every step can be skipped.
       Left: the replay
 - [x] 4.12 If they do not speak or the mic is refused, play the ready example
