@@ -27,6 +27,15 @@ SPEECH = [
 ]
 
 
+# The same thoughts, for readers who like English letters
+IN_ENGLISH_LETTERS = {
+    SPEECH[0][1]: "Mujhe uske bhai pe bharosa nahi hai. Wo kuch chhupa raha hai, aur ending ne "
+    "mujhe shock kar diya.",
+    SPEECH[1][1]: "Indha chapter romba nalla irundhadhu. Avan yen poi sonnaannu enakku puriyala.",
+    SPEECH[2][1]: "Ee kadha enikku orupaadu ishtamaayi. Avasaanam vaayichappol njaan karanju.",
+    SPEECH[3][1]: "Golpota khub sundor, kintu sheshta amake kandiye dilo.",
+}
+
 MOODS: tuple[Mood, ...] = get_args(Mood)
 
 # The same codes as the real one
@@ -66,10 +75,20 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
         return httpx2.Response(500, json={"error": {"code": "internal_server_error"}})
     text = asked["messages"][-1]["content"]
     # The reader's own sentences. No AI, but right in every language
-    words = text.partition("\n\n")[2]
+    request, _, words = text.partition("\n\n")
+    if "English letters" in request:
+        for own_script, english_letters in IN_ENGLISH_LETTERS.items():
+            words = words.replace(own_script, english_letters)
+    if "text" in asked["response_format"]["json_schema"]["schema"]["properties"]:
+        return _chat_answer(asked, {"text": words})
     sentences = [part.strip() for part in re.split(r"(?<=[.!?।])\s+", words) if part.strip()]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
-    content = json.dumps({"takeaways": sentences, "mood": mood}, ensure_ascii=False)
+    return _chat_answer(asked, {"takeaways": sentences, "mood": mood})
+
+
+def _chat_answer(asked: dict[str, Any], answer: dict[str, Any]) -> httpx2.Response:
+    text = asked["messages"][-1]["content"]
+    content = json.dumps(answer, ensure_ascii=False)
     return httpx2.Response(
         200,
         json={

@@ -27,6 +27,7 @@ pytestmark = pytest.mark.usefixtures("tables")
 type Answer = httpx2.Response | Exception
 
 WORDS = "मुझे ending पसंद आई"
+LATIN = "Mujhe ending pasand aayi"
 # Three parts, of 20, 16 and 26 seconds
 LONG = to_wav(hum(20) + silence(0.6) + hum(15) + silence(0.6) + hum(26))
 
@@ -45,7 +46,11 @@ def heard(words: str = WORDS, language: str | None = "hi-IN") -> httpx2.Response
 
 
 def noted(*takeaways: str, mood: str = "happy") -> httpx2.Response:
-    content = json.dumps({"takeaways": takeaways, "mood": mood})
+    return answered({"takeaways": takeaways, "mood": mood})
+
+
+def answered(answer: object) -> httpx2.Response:
+    content = json.dumps(answer)
     return httpx2.Response(
         200,
         json={
@@ -58,9 +63,16 @@ def noted(*takeaways: str, mood: str = "happy") -> httpx2.Response:
 class FakeSarvam:
     """Answers in order, and remembers what it was sent. Notes are always the same."""
 
-    def __init__(self, *speech: Answer, notes: Answer | None = None, slow: float = 0) -> None:
+    def __init__(
+        self,
+        *speech: Answer,
+        notes: Answer | None = None,
+        rewritten: Answer | None = None,
+        slow: float = 0,
+    ) -> None:
         self._speech = iter(speech)
         self._notes = notes or noted("ending पसंद आई")
+        self._rewritten = rewritten or answered({"text": LATIN})
         self._slow = slow
         self.speech: list[httpx2.Request] = []
         self.chats: list[dict[str, Any]] = []
@@ -73,7 +85,8 @@ class FakeSarvam:
             answer = next(self._speech)
         else:
             self.chats.append(json.loads(request.content))
-            answer = self._notes
+            job = self.chats[-1]["response_format"]["json_schema"]["name"]
+            answer = self._rewritten if job == "script" else self._notes
         if isinstance(answer, Exception):
             raise answer
         return answer
@@ -539,3 +552,78 @@ def test_other_readers_cannot_see_change_or_delete_my_entries(
         ):
             assert error(response) == (404, "not_found")
     assert client.get(f"/v1/books/{book}/entries").json() == [entry]
+
+
+def test_a_reader_can_see_english_letters(client: TestClient, book: str) -> None:
+    client.patch("/v1/me", json={"script": "latin"})
+    fake = FakeSarvam(heard())
+
+    entry = speak(client, book).json()
+
+    assert (entry["transcript"], entry["transcript_shown"]) == (WORDS, LATIN)
+    asked = sorted(chat["messages"][1]["content"] for chat in fake.chats)
+    assert asked == [
+        f"Rewrite this in English letters:\n\n{WORDS}",
+        "Write the notes in Hindi, but in English letters, the way people type it in chats."
+        f" The reader said:\n\n{WORDS}",
+    ]
+
+
+@pytest.mark.parametrize("script", [None, "native"])
+def test_others_see_it_the_way_it_was_written(
+    client: TestClient, book: str, script: str | None
+) -> None:
+    client.patch("/v1/me", json={"script": script})
+    fake = FakeSarvam(heard())
+
+    assert speak(client, book).json()["transcript_shown"] == WORDS
+    assert len(fake.chats) == 1
+
+
+def test_english_needs_no_rewriting(client: TestClient, book: str) -> None:
+    client.patch("/v1/me", json={"script": "latin"})
+    fake = FakeSarvam(
+        heard("I don\u2019t trust him \u2014 a café, at 5 o\u2019clock\u2026", "en-IN")
+    )
+
+    speak(client, book)
+
+    [asked] = fake.chats
+    assert "Write the notes in English. " in asked["messages"][1]["content"]
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        httpx2.Response(500),
+        httpx2.ReadTimeout("slow"),
+        answered({"text": ""}),
+        answered({"text": WORDS}),
+        answered({"text": "Mujhe"}),
+        answered({"text": "I liked the ending. " * 5}),
+        answered({"other": LATIN}),
+    ],
+    ids=["failed", "slow", "empty", "not rewritten", "too short", "too long", "another shape"],
+)
+def test_if_rewriting_goes_wrong_the_words_stay_as_they_were(
+    client: TestClient, book: str, problem: Answer
+) -> None:
+    client.patch("/v1/me", json={"script": "latin"})
+    FakeSarvam(heard(), rewritten=problem)
+
+    response = speak(client, book)
+
+    assert response.status_code == 201
+    assert response.json()["transcript_shown"] == WORDS
+    assert response.json()["takeaways"] == ["ending पसंद आई"]
+
+
+def test_the_free_fake_can_write_english_letters(client: TestClient, book: str) -> None:
+    client.patch("/v1/me", json={"script": "latin"})
+
+    entries = [speak(client, book, audio=recording(0.1, 100 + n)).json() for n in range(20)]
+
+    assert len({entry["language"] for entry in entries}) == 5
+    for entry in entries:
+        for shown in (entry["transcript_shown"], *entry["takeaways"]):
+            assert shown.isascii()

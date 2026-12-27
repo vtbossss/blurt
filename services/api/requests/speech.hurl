@@ -35,6 +35,13 @@ HTTP 201
 book: jsonpath "$.id"
 
 
+# This reader likes English letters
+PATCH {{address}}/v1/me
+Authorization: Bearer {{token}}
+{ "script": "latin" }
+HTTP 200
+
+
 # The recording becomes an entry in it
 POST {{address}}/v1/books/{{book}}/entries
 Authorization: Bearer {{token}}
@@ -50,6 +57,7 @@ jsonpath "$.book_id" == "{{book}}"
 jsonpath "$.client_id" == "my-first-recording"
 jsonpath "$.chapter" == "4"
 jsonpath "$.transcript" not isEmpty
+jsonpath "$.transcript_shown" not isEmpty
 jsonpath "$.takeaways" isList
 jsonpath "$.mood" isString
 jsonpath "$.recap_available" isBoolean

@@ -1,5 +1,6 @@
 """What readers say about a book: from a recording to a saved entry, and changing it later."""
 
+import asyncio
 from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
@@ -13,6 +14,7 @@ from app.repositories.tables import Entry
 from app.services import takeaways, transcripts
 from app.services.limits import SpeechLimits
 from app.services.recordings import Recordings
+from app.services.script import show
 
 
 async def add(
@@ -27,6 +29,7 @@ async def add(
     chapter: str,
     recording: bytes,
     max_seconds: int,
+    script: str | None,
 ) -> tuple[Entry, bool]:
     """Turn a recording into a saved entry. Says whether it is new.
 
@@ -49,7 +52,11 @@ async def add(
             heard=recordings.heard(reader_id, recording),
             hints=_hints(book),
         )
-        notes = await takeaways.write(sarvam, said.text, said.language)
+        # Neither of these can fail. At worst, there are no takeaways, or the words stay as they are
+        notes, shown = await asyncio.gather(
+            takeaways.write(sarvam, said.text, said.language, script),
+            show(sarvam, said.text, script),
+        )
         added = await entries.add(
             sessions,
             book_id,
@@ -57,7 +64,7 @@ async def add(
             chapter=chapter,
             language=said.language,
             transcript=said.text,
-            transcript_shown=said.text,
+            transcript_shown=shown,
             takeaways=notes.takeaways,
             mood=notes.mood,
         )
