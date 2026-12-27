@@ -1,0 +1,46 @@
+"""Save and find the recap of a book."""
+
+from collections.abc import Sequence
+from uuid import UUID
+
+from sqlalchemy import delete, select
+
+from app.repositories.database import Sessions
+from app.repositories.tables import Book, Entry, Recap
+
+
+async def find(sessions: Sessions, book_id: UUID, scope: str) -> Recap | None:
+    async with sessions() as session:
+        query = select(Recap).where(Recap.book_id == book_id, Recap.scope == scope)
+        return await session.scalar(query)
+
+
+async def find_audio(sessions: Sessions, reader_id: UUID, recap_id: UUID) -> bytes | None:
+    """Nothing if it belongs to someone else."""
+    query = (
+        select(Recap.audio)
+        .join(Book, Book.id == Recap.book_id)
+        .where(Recap.id == recap_id, Book.reader_id == reader_id)
+    )
+    async with sessions() as session:
+        return await session.scalar(query)
+
+
+async def replace(sessions: Sessions, recap: Recap, made_from: Sequence[Entry]) -> bool:
+    """Save a recap in place of the book's last one.
+
+    Saves nothing if an entry it was made from has changed or gone since. The reader may have
+    deleted it for a reason, and its words are in this recap.
+    """
+    entries = {entry.id: entry.edited_at for entry in made_from}
+    async with sessions.begin() as session:
+        # Locked until the end, so nobody can delete one just before we save
+        query = select(Entry.id, Entry.edited_at).where(Entry.id.in_(entries))
+        now = {row.id: row.edited_at for row in await session.execute(query.with_for_update())}
+        if now != entries:
+            return False
+        await session.execute(
+            delete(Recap).where(Recap.book_id == recap.book_id, Recap.scope == recap.scope)
+        )
+        session.add(recap)
+    return True

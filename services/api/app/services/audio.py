@@ -75,6 +75,11 @@ def seconds(sound: Sound) -> float:
     return len(sound) / RATE
 
 
+def length(recording: bytes, longest: int) -> float:
+    """How many seconds a recording plays for."""
+    return seconds(_open(recording, stop_after=longest))
+
+
 def to_wav(sound: Sound) -> bytes:
     file = io.BytesIO()
     with wave.open(file, "wb") as wav:

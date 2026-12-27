@@ -104,13 +104,52 @@ jsonpath "$.takeaways[0]" == "Uska bhai kuch chhupa raha hai"
 jsonpath "$.chapter" == "4"
 
 
-# Delete it. Then it is gone
+# Next time they open the book, a recap of it
+POST {{address}}/v1/books/{{book}}/recaps
+Authorization: Bearer {{token}}
+{ "scope": "recent" }
+HTTP 201
+[Captures]
+recap: jsonpath "$.id"
+[Asserts]
+jsonpath "$.book_id" == "{{book}}"
+jsonpath "$.text_shown" not isEmpty
+jsonpath "$.seconds" > 1
+jsonpath "$.audio_url" == "/v1/recaps/{{recap}}/audio"
+
+
+# Opened again, it is the same recap. This costs nothing
+POST {{address}}/v1/books/{{book}}/recaps
+Authorization: Bearer {{token}}
+{ "scope": "recent" }
+HTTP 200
+[Asserts]
+jsonpath "$.id" == "{{recap}}"
+
+
+# Its sound
+GET {{address}}/v1/recaps/{{recap}}/audio
+Authorization: Bearer {{token}}
+HTTP 200
+[Asserts]
+header "Content-Type" == "audio/mpeg"
+bytes count > 1000
+
+
+# Delete the entry. Then it is gone, and so is the recap made from it
 DELETE {{address}}/v1/entries/{{entry}}
 Authorization: Bearer {{token}}
 HTTP 204
 
 
 DELETE {{address}}/v1/entries/{{entry}}
+Authorization: Bearer {{token}}
+HTTP 404
+[Asserts]
+jsonpath "$.error.code" == "not_found"
+
+
+GET {{address}}/v1/recaps/{{recap}}/audio
 Authorization: Bearer {{token}}
 HTTP 404
 [Asserts]

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the live server. From your laptop, use the `make` commands instead.
 # Never prints a key or password.
-#   server.sh config | deploy | version | logs | status | db
+#   server.sh config | deploy | version | logs | status | db | reset-limits [reader]
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -161,6 +161,9 @@ db() {
     --env PSQL_HISTORY=/dev/null postgres psql --username blurt blurt
 }
 
+# Asks before it changes anything
+reset_limits() { compose exec api python -m app.reset_limits ${1:+--reader "$1"}; }
+
 status() {
   local running
   running=$(version)
@@ -177,5 +180,6 @@ status() {
 
 case "${1:-}" in
   config | deploy | version | logs | status | db) "$1" ;;
-  *) stop "Use: server.sh config, deploy, version, logs, status or db" ;;
+  reset-limits) reset_limits "${2:-}" ;;
+  *) stop "Use: server.sh config, deploy, version, logs, status, db or reset-limits" ;;
 esac

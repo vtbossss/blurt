@@ -16,7 +16,8 @@ from app.clients.sarvam import Sarvam
 from app.core.errors import ApiError
 from app.core.settings import load_settings
 from app.main import app
-from app.repositories import database, speech_use
+from app.repositories import daily_use, database
+from app.repositories.tables import SpeechUse
 from app.services import limits, usage
 from app.services.audio import to_wav
 from app.services.limits import EVERYONE, NewGuests, SpeechLimits
@@ -154,7 +155,9 @@ def test_recordings_at_the_same_moment_cannot_share_the_last_seconds(client: Tes
         sessions = database.create_sessions(engine)
         results = await asyncio.gather(
             *(
-                speech_use.add(sessions, limits.today(), 10, {f"reader {n}": 100, EVERYONE: 50})
+                daily_use.add(
+                    sessions, SpeechUse, limits.today(), 10, {f"reader {n}": 100, EVERYONE: 50}
+                )
                 for n in range(12)
             )
         )
@@ -251,7 +254,7 @@ def test_nothing_is_sent_if_we_cannot_count_it(
 
     sent = answer()
     reader = new_reader(client)
-    monkeypatch.setattr("app.repositories.speech_use.add", broken)
+    monkeypatch.setattr("app.repositories.daily_use.add", broken)
 
     assert speak(client, reader, 1).json()["error"]["code"] == "server_error"
     assert sent == []
@@ -265,7 +268,7 @@ def test_the_reader_still_gets_an_answer_if_giving_back_fails(
 
     answer(httpx2.Response(400))
     reader = new_reader(client)
-    monkeypatch.setattr("app.repositories.speech_use.take_off", broken)
+    monkeypatch.setattr("app.repositories.daily_use.take_off", broken)
 
     assert speak(client, reader, 1).json()["error"]["code"] == "audio_unreadable"
     assert "Could not give back unused speech" in caplog.text
