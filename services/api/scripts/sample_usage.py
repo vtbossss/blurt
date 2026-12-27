@@ -38,7 +38,8 @@ def call(reader: UUID, when: datetime, job: str, result: str = "ok") -> SarvamCa
     unit, amount_in, amount_out, usual = {
         "speech": ("seconds", round(pick.uniform(5, 29), 2), None, 2200),
         "takeaways": ("tokens", pick.randint(300, 900), pick.randint(60, 250), 1800),
-        "recap": ("characters", pick.randint(280, 450), None, 3000),
+        "recap": ("tokens", pick.randint(700, 1100), pick.randint(60, 250), 800),
+        "voice": ("characters", pick.randint(100, 450), None, 3000),
     }[job]
     return SarvamCallRow(
         reader_id=reader,
@@ -102,6 +103,7 @@ def visits(start: datetime, hours: float, guests: int, readers: list[Reader]) ->
             rows += [
                 request(reader.id, when, RECAP, 200, None, 5200),
                 call(reader.id, when, "recap"),
+                call(reader.id, when, "voice"),
             ]
         for _ in range(pick.randint(1, 4)):
             when += timedelta(minutes=pick.uniform(1, 15))

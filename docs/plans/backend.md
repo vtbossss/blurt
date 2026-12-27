@@ -18,7 +18,7 @@
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
   entry with takeaways (2.5).
-  Next: speak the recap with Bulbul (3.3)
+  Next: choose the voices for the other 9 languages (3.4)
 - **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
   languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -55,6 +55,10 @@
       it reaches us, so it can land in the wrong reading session. Suggested: the app may also send
       `created_at`, the time they spoke, and we use it if it is in the last 7 days. This needs a yes,
       and a line in the [API contract](../api-contract.md).
+- [ ] A yes to a new setting, `voice`, in `/v1/me`: `woman`, `man`, or `null` until they choose, which
+      plays a woman's voice. It changes who speaks the recap. The app needs the choice in Settings,
+      and we choose the real voices behind it. It goes into the [API contract](../api-contract.md)
+      after your yes.
 - [ ] A yes to `daily_limit` also meaning "too many new guests from this internet address
       today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
       today". The app shows the message either way.
@@ -266,7 +270,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio_path`, `seconds`, `made_from` (entry IDs), `created_at` |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
-| `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways, script or recap), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
+| `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways, script, recap or voice), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
 
 - One book per `catalogue_id` for each reader. For books added by hand, one per title and author,
   whatever the capitals and spaces. And one entry per `client_id` for each book.
@@ -429,8 +433,11 @@ says nothing the reader did not say.
   - Uses only their journal. No outside facts, no spoilers
 - [x] 3.2 Write Indian words in native script for speaking, and a second version to show. Readers
       who chose English letters get those on screen. If that fails, they see what they hear
-- [ ] 3.3 Speak it with Bulbul. The model name comes from `SARVAM_TTS_MODEL`
-- [ ] 3.4 Choose a voice for each language, and set speed and expression from the mood
+- [x] 3.3 Speak it with Bulbul v4 Flash, as an MP3. The model and the voices are in one list,
+      `services/api/app/services/voices.py`, so we can change a voice in one line. Nothing calls it yet
+- [ ] 3.4 Choose a woman's and a man's voice for each language, and set speed and expression from
+      the mood. Done: Hindi and English. The other 9 have voices from Sarvam's list that nobody has
+      listened to
 - [ ] 3.5 Measure the length. If it is over 35 seconds, shorten the text once and try again.
       Speaking it twice costs twice, so limit the characters first and make this rare
 - [ ] 3.6 Save the recap and reuse it until the journal changes. Replaying it never calls Sarvam
@@ -475,8 +482,7 @@ is slow.
 - [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs. Their ID already comes off the
       `requests` and `sarvam_calls` rows by itself
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match
-- [ ] 5.9 Set `SARVAM_TTS_MODEL` to a public Bulbul model on the live server, and play a
-      recap in every demo language
+- [ ] 5.9 Play a recap in every demo language on the live server
 - [ ] 5.10 Time the full loop on mobile data. Aim for takeaways in under 10 seconds
 - [ ] 5.11 README setup steps that work on a clean laptop
 - [ ] 5.12 Review every Sarvam call together, using the numbers from 1.11, and remove or shrink
@@ -610,6 +616,10 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** Bulbul v4 Flash speaks the recaps. It is public, newer than v3 and costs less: ₹2 for 1,000
+  letters, so about ₹0.90 for a full recap. We listened to 8 voices and chose 4, for Hindi and
+  English. A voice works with only one model, so both are in the code, and `SARVAM_TTS_MODEL` is gone.
+- **Dec 27:** Readers will choose a woman's or a man's voice. We choose who that is in each language.
 - **Dec 27:** The recap prompt works with the real Sarvam, on made-up journals in 11 languages. Asked to
   write freely, Sarvam 105B often answered in English, and made things up when there was little to
   say. So our code decides the shape: the opening words, how many sentences each note gets, and
