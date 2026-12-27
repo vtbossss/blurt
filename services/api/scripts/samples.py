@@ -90,6 +90,37 @@ SAMPLES = [
         "મને આ વાર્તા બહુ ગમી. એ બંને મળ્યા ત્યારે મને ખૂબ આનંદ થયો.",
         "2 notes in Gujarati. Happy or romantic",
     ),
+    Sample(
+        "kn-IN",
+        "ಈ ಪುಸ್ತಕ ಸ್ವಲ್ಪ ನಿಧಾನ ಅನ್ನಿಸ್ತು, ಆದ್ರೆ ಕೊನೆಯ ಪುಟಗಳು ತುಂಬಾ ಚೆನ್ನಾಗಿದ್ವು.",
+        "1 or 2 notes in Kannada. Slow, but the last pages were good",
+    ),
+    Sample(
+        "pa-IN",
+        "ਮੈਨੂੰ ਉਹ ਕੁੜੀ ਬਹੁਤ ਪਸੰਦ ਆਈ। ਉਹ ਕਿਸੇ ਤੋਂ ਨਹੀਂ ਡਰਦੀ।",
+        "2 notes in Punjabi. Happy",
+    ),
+    Sample(
+        "od-IN",
+        "ଗପଟା ବହୁତ ଭଲ ଲାଗିଲା, ଶେଷରେ ମୁଁ କାନ୍ଦି ପକାଇଲି।",
+        "1 or 2 notes in Odia. Sad",
+    ),
+    Sample(
+        "hi-IN",
+        "आज traffic बहुत था, और मुझे कल sabzi भी लानी है। चलो, बाद में बात करते हैं।",
+        "No notes. Nothing is about a book",
+    ),
+    Sample(
+        "en-IN",
+        "I had dosa for lunch and then a long call with my sister. Anyway, the detective finally "
+        "found the key under the piano.",
+        "1 note, about the key. Nothing about the dosa",
+    ),
+    Sample(
+        "en-IN",
+        "The way she forgives her father, it made me want to call my own father tonight.",
+        "Both fathers stay. The second is not about the book, but the book made them think of it",
+    ),
 ]
 
 
@@ -106,13 +137,15 @@ async def main() -> None:
     for number, sample in enumerate(SAMPLES, 1):
         notes = await takeaways.write(sarvam, sample.words, sample.language)
         print(f"\n{number}. {sample.language}  {sample.words}")
+        print(f"   Good if: {sample.look_for}")
+        print(f"   Mood: {notes.mood}. Took {used.calls[-1].milliseconds / 1000:.1f} seconds")
+        shown, *shown_takeaways = await show(sarvam, [sample.words, *notes.takeaways], "latin")
         for takeaway in notes.takeaways:
             print(f"   - {takeaway}")
-        print(f"   Mood: {notes.mood}. Took {used.calls[-1].milliseconds / 1000:.1f} seconds")
-        print(f"   Good if: {sample.look_for}")
         if sample.language != "en-IN":
-            shown = await show(sarvam, sample.words, "latin")
             print(f"   In English letters: {shown}")
+            for takeaway in shown_takeaways:
+                print(f"   - {takeaway}")
     await sarvam.close()
     read = sum(call.amount_in for call in used.calls)
     wrote = sum(call.amount_out or 0 for call in used.calls)

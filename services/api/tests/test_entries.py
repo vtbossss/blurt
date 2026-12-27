@@ -28,6 +28,7 @@ type Answer = httpx2.Response | Exception
 
 WORDS = "मुझे ending पसंद आई"
 LATIN = "Mujhe ending pasand aayi"
+LATIN_TAKEAWAY = "ending pasand aayi"
 # Three parts, of 20, 16 and 26 seconds
 LONG = to_wav(hum(20) + silence(0.6) + hum(15) + silence(0.6) + hum(26))
 
@@ -46,7 +47,12 @@ def heard(words: str = WORDS, language: str | None = "hi-IN") -> httpx2.Response
 
 
 def noted(*takeaways: str, mood: str = "happy") -> httpx2.Response:
-    return answered({"takeaways": takeaways, "mood": mood})
+    notes = [{"note": takeaway, "about": "book"} for takeaway in takeaways]
+    return answered({"notes": notes, "mood": mood})
+
+
+def in_english_letters(*texts: str) -> httpx2.Response:
+    return answered({"texts_in_roman_script": texts})
 
 
 def answered(answer: object) -> httpx2.Response:
@@ -72,7 +78,7 @@ class FakeSarvam:
     ) -> None:
         self._speech = iter(speech)
         self._notes = notes or noted("ending पसंद आई")
-        self._rewritten = rewritten or answered({"text": LATIN})
+        self._rewritten = rewritten or in_english_letters(LATIN, LATIN_TAKEAWAY)
         self._slow = slow
         self.speech: list[httpx2.Request] = []
         self.chats: list[dict[str, Any]] = []
@@ -561,12 +567,29 @@ def test_a_reader_can_see_english_letters(client: TestClient, book: str) -> None
     entry = speak(client, book).json()
 
     assert (entry["transcript"], entry["transcript_shown"]) == (WORDS, LATIN)
-    asked = sorted(chat["messages"][1]["content"] for chat in fake.chats)
-    assert asked == [
-        f"Rewrite this in English letters:\n\n{WORDS}",
-        "Write the notes in Hindi, but in English letters, the way people type it in chats."
-        f" The reader said:\n\n{WORDS}",
+    assert entry["takeaways"] == [LATIN_TAKEAWAY]
+    assert [chat["messages"][1]["content"] for chat in fake.chats] == [
+        f"Write the notes in Hindi. The reader said:\n\n{WORDS}",
+        f'Rewrite these in English letters:\n\n["{WORDS}", "ending पसंद आई"]',
     ]
+
+
+def test_only_texts_in_another_script_are_rewritten(client: TestClient, book: str) -> None:
+    client.patch("/v1/me", json={"script": "latin"})
+    fake = FakeSarvam(
+        heard(),
+        notes=noted("Loved it", "ending पसंद आई"),
+        rewritten=in_english_letters("x" * 20, "y"),
+    )
+
+    entry = speak(client, book).json()
+
+    # The last one is far too short to be the same words
+    assert entry["transcript_shown"] == "x" * 20
+    assert entry["takeaways"] == ["Loved it", "ending पसंद आई"]
+    texts = fake.chats[1]["response_format"]["json_schema"]["schema"]["properties"]
+    assert texts["texts_in_roman_script"]["minItems"] == 2
+    assert texts["texts_in_roman_script"]["maxItems"] == 2
 
 
 @pytest.mark.parametrize("script", [None, "native"])
@@ -583,7 +606,8 @@ def test_others_see_it_the_way_it_was_written(
 def test_english_needs_no_rewriting(client: TestClient, book: str) -> None:
     client.patch("/v1/me", json={"script": "latin"})
     fake = FakeSarvam(
-        heard("I don\u2019t trust him \u2014 a café, at 5 o\u2019clock\u2026", "en-IN")
+        heard("I don\u2019t trust him \u2014 a café, at 5 o\u2019clock\u2026", "en-IN"),
+        notes=noted("I don\u2019t trust him"),
     )
 
     speak(client, book)
@@ -597,13 +621,23 @@ def test_english_needs_no_rewriting(client: TestClient, book: str) -> None:
     [
         httpx2.Response(500),
         httpx2.ReadTimeout("slow"),
-        answered({"text": ""}),
-        answered({"text": WORDS}),
-        answered({"text": "Mujhe"}),
-        answered({"text": "I liked the ending. " * 5}),
+        in_english_letters("", ""),
+        in_english_letters(WORDS, "ending पसंद आई"),
+        in_english_letters("Mujhe", "end"),
+        in_english_letters("I liked the ending. " * 5, "I liked the ending. " * 5),
+        in_english_letters(LATIN),
         answered({"other": LATIN}),
     ],
-    ids=["failed", "slow", "empty", "not rewritten", "too short", "too long", "another shape"],
+    ids=[
+        "failed",
+        "slow",
+        "empty",
+        "not rewritten",
+        "too short",
+        "too long",
+        "one is missing",
+        "another shape",
+    ],
 )
 def test_if_rewriting_goes_wrong_the_words_stay_as_they_were(
     client: TestClient, book: str, problem: Answer

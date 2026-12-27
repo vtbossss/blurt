@@ -39,7 +39,7 @@ def speak(
 
 
 def _no_takeaways() -> httpx2.Response:
-    message = {"content": '{"takeaways": [], "mood": "neutral"}'}
+    message = {"content": '{"notes": [], "mood": "neutral"}'}
     return httpx2.Response(
         200,
         json={
