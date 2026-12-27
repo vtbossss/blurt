@@ -22,7 +22,7 @@ import { Silk, SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
 import { TalkPanel } from '@/features/journal';
-import { useHomeTour } from '@/features/onboarding';
+import { showTourAgain, useHomeTour } from '@/features/onboarding';
 import { AddBook } from '@/features/reading-session';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
@@ -71,8 +71,8 @@ function FirstBook() {
   const insets = useSafeAreaInsets();
   const [searching, setSearching] = useState(false);
   const [height, setHeight] = useState(0);
-  // Hearing a recap shows what Blurt is for faster than words can
-  const trySample = () => void addSample().then(() => openRecap(wide));
+  // The tour shows them around first. No sound starts until they ask for it
+  const trySample = () => void addSample().then(showTourAgain);
 
   return (
     <View
