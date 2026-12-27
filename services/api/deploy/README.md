@@ -15,8 +15,10 @@ Run these on your laptop, from the top folder.
 | `make api-try on=live` | Send it real requests and check the answers. [More](../requests/README.md) |
 | `make server-logs` | Follow what the server says. Ctrl+C to leave |
 | `make server-db` | Look inside the live database, without a password. Read-only. It holds private journals, so open it only to fix a problem |
+| `make server-backup` | Save a backup now, with a copy in Oracle |
+| `make server-test-restore` | Check that the newest backup works. It fills an empty database of its own, compares how many rows there are, and never touches the live one |
 | `make server-reset-limits` | Start today's limits again for everyone, or with `reader=ID` for one reader. It shows what that can cost, and asks first |
-| `make server-setup` | Prepare the server, or change the Sarvam key. Safe to run again |
+| `make server-setup` | Prepare the server, or change the Sarvam key or the backup link. Safe to run again |
 
 `make deploy` builds the new version, saves a backup, updates the database, then swaps the
 backend. People keep getting answers while it does, only a little slower. If the new version is
@@ -35,8 +37,39 @@ before a deadline unless something is broken. One person deploys. AI agents ask 
 - **If the change fails,** Postgres undoes all of it, and the old backend keeps running.
 - **Add first, remove later.** The old backend runs for a few seconds after the change, so it must
   still work. Remove a column in a later deploy, once nothing uses it.
-- **Backups:** every deploy saves one in `/var/backups/blurt`, and deletes those over 14 days old.
-  They are on the same server, so they undo a bad change, but do not help if the server dies.
+- **Backups:** every deploy saves one first. See below.
+
+## Backups
+
+- **Every night,** the server saves the whole database in `/var/backups/blurt`, and deletes what is over
+  14 days old. The first deploy after Dec 27 sets this up, as one line in the server's own timetable
+  (`crontab -l`). What happened each night is in `nightly.log`, in the same folder.
+- **A copy goes to Oracle,** to the private bucket `blurt-backups`, in case the server dies. There are 14
+  names, such as `blurt-3-of-14.dump`, and each night replaces the copy from 14 days before.
+- **It stays free.** Oracle gives 10 GB for nothing. A backup over 500 MB is not copied, so 14 of them never
+  pass 7 GB.
+- **`make server-status`** warns you if there is no backup, or no copy, from the last day and a half.
+- **Someone who deletes their journal** is gone from every backup after about 14 days.
+
+### The link to Oracle
+
+The server gets one link that can only add files to that bucket, never read or list them. It is still a
+secret: never put it in a chat or in this repo.
+
+1. In Oracle Cloud, open the bucket `blurt-backups`, then **Pre-authenticated requests**, and create one.
+2. Choose the whole bucket, and the access that only **writes** objects. Leave listing off. Choose an end
+   date far away, and write that date down: the copies stop on that day.
+3. Oracle may show the link only once. Copy it, run `make server-setup`, and paste it when it asks.
+4. Run `make server-backup`. It says `Copied it to Oracle`.
+
+### If the server or its database is lost
+
+There is no command for this yet, so take your time, and ask for help:
+
+1. Download the newest copy from the bucket in Oracle Cloud, or take a file from `/var/backups/blurt`. It
+   holds private journals, so delete it from your laptop afterwards.
+2. Put Blurt on the server, as in "The first time" below, up to `make deploy`.
+3. Stop the backend, restore the file into the empty database with `pg_restore`, and deploy again.
 
 ## The first time
 
@@ -57,8 +90,8 @@ You need a login to the server, and permission from whoever looks after it.
    make server-setup
    ```
 
-   It copies Blurt to `/srv/blurt`, makes up the database passwords, and asks for the Sarvam key.
-   The key stays hidden while you paste it.
+   It copies Blurt to `/srv/blurt`, makes up the database passwords, and asks for the Sarvam key
+   and the link for backups. Both stay hidden while you paste them.
 
 3. **Put it online:**
 
@@ -99,5 +132,5 @@ Internet -> shared Caddy proxy (HTTPS) -> blurt-api -> Postgres
 
 ## Not here yet
 
-Backups kept somewhere else, `make restore`, `make rollback`, alerts and the live dashboard. They are in the
+`make restore`, `make rollback`, alerts and the live dashboard. They are in the
 [backend plan](../../../docs/plans/backend.md), phase 5 and step 1.13.

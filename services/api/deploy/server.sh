@@ -2,7 +2,10 @@
 # Runs on the live server. From your laptop, use the `make` commands instead.
 # Never prints a key or password.
 #   server.sh config | deploy | version | logs | status | db | reset-limits [reader]
+#   server.sh nightly | backup | test-restore
 set -euo pipefail
+# At night, the server's timer looks for commands in fewer places than your login does
+PATH=$PATH:/usr/local/bin:/usr/bin:/bin:/snap/bin
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 ENV_FILE=$ROOT/.env
@@ -11,6 +14,10 @@ ROUTES=${EDGE_APPS_DIR:-/srv/edge/apps}
 PROXY=${EDGE_CONTAINER:-edge-caddy}
 BACKUPS=${BACKUPS:-/var/backups/blurt}
 KEEP_BACKUPS_DAYS=14
+# Oracle keeps 10 GB for free. 14 copies of this size are 7 GB, so we never pay
+LARGEST_COPY_MB=500
+# Every day at this time on the server's clock. If that is UTC, it is 3 AM in India
+NIGHTLY="30 21 * * *"
 
 stop() {
   echo "$*" >&2
@@ -29,8 +36,10 @@ put() { # name, value. The value goes through the environment, not the command l
   local new
   new=$(mktemp "$ENV_FILE.XXXXXX")
   NAME=$1 VALUE=$2 awk '
-    index($0, ENVIRON["NAME"] "=") == 1 { print ENVIRON["NAME"] "=" ENVIRON["VALUE"]; next }
+    index($0, ENVIRON["NAME"] "=") == 1 { print ENVIRON["NAME"] "=" ENVIRON["VALUE"]; found = 1; next }
     { print }
+    # A setting that is newer than this file
+    END { if (!found) print ENVIRON["NAME"] "=" ENVIRON["VALUE"] }
   ' "$ENV_FILE" > "$new"
   chmod 600 "$new"
   mv "$new" "$ENV_FILE"
@@ -68,15 +77,39 @@ config() {
         echo "Saved the Sarvam key"
         ;;
     esac
+    config_backup_link
   fi
   [ -n "$(get SARVAM_API_KEY)" ] ||
     echo "There is no Sarvam key yet, so speech will not work. To add it: make server-setup"
 }
 
-# Only for undoing a bad update. It stays on this server, so it does not help if the server dies
-save_backup() {
+# Where copies of our backups go. It can only add files, but it is still a secret
+config_backup_link() {
+  local link
+  if [ -n "$(get BACKUP_LINK)" ]; then
+    printf 'There is a link for backups. Paste a new one, or press Enter to keep it (it stays hidden): '
+  else
+    printf "Paste Oracle's link for backups, or press Enter to skip (it stays hidden): "
+  fi
+  read -rs link
+  echo
+  [ -n "$link" ] || return 0
+  # Oracle leaves out the last slash in some places
+  link=${link%/}/
+  case "$link" in
+    *[!A-Za-z0-9_.~%:/-]*) stop "That does not look like Oracle's link, so nothing was saved. Try again." ;;
+    https://*.oraclecloud.com/p/*/b/*/o/ | https://*.customer-oci.com/p/*/b/*/o/)
+      put BACKUP_LINK "$link"
+      echo "Saved the link for backups. To try it now: make server-backup"
+      ;;
+    *) stop "That does not look like Oracle's link, so nothing was saved. Try again." ;;
+  esac
+}
+
+# Sets SAVED to the new file
+save_backup() { # why, for its name
   local file
-  file=$BACKUPS/$(date -u +%Y%m%d-%H%M%S)-before-$TAG.dump
+  file=$BACKUPS/$(date -u +%Y%m%d-%H%M%S)-$1.dump
   [ -w "$BACKUPS" ] || stop "$BACKUPS is missing. Run this first: make server-setup"
   (umask 077 && compose exec -T postgres pg_dump --username blurt --format custom blurt > "$file.part")
   # A backup that cannot be read is worse than none, so check it now
@@ -84,6 +117,124 @@ save_backup() {
   mv "$file.part" "$file"
   find "$BACKUPS" -name '*.dump*' -mtime "+$KEEP_BACKUPS_DAYS" -delete
   echo "Saved a backup: $file"
+  SAVED=$file
+}
+
+# Put a copy outside this server, in case the server dies
+copy_away() { # file
+  local link name ours theirs
+  link=$(get BACKUP_LINK)
+  if [ -z "$link" ]; then
+    echo "WARNING: there is no copy outside this server. To add Oracle's link: make server-setup"
+    return 0
+  fi
+  [ "$(stat -c %s "$1")" -le $((LARGEST_COPY_MB * 1024 * 1024)) ] ||
+    stop "The backup is over $LARGEST_COPY_MB MB, so it was not copied. It could cost money."
+  # One of 14 names, so each new copy replaces the one from 14 days ago. Nothing else has to
+  # delete them, and there are never more
+  name=blurt-$(($(date -u +%s) / 86400 % KEEP_BACKUPS_DAYS + 1))-of-$KEEP_BACKUPS_DAYS.dump
+  # The link goes in through a pipe, because other people on this server can see command lines
+  theirs=$(printf 'url = "%s%s"\n' "$link" "$name" |
+    curl --config - --fail --silent --show-error --upload-file "$1" --max-time 900 --retry 3 \
+      --dump-header - --output /dev/null | tr -d '\r' | sed -n 's/^opc-content-md5: *//Ip' | tail -n 1) ||
+    stop "The copy did not reach Oracle. The backup is still on this server."
+  ours=$(openssl dgst -md5 -binary "$1" | base64)
+  # Oracle says what it received, so we know that the copy is complete
+  [ "$theirs" = "$ours" ] || stop "Oracle's copy is not the same as ours. Try again: make server-backup"
+  touch "$BACKUPS/.copied"
+  echo "Copied it to Oracle as $name"
+}
+
+backup() {
+  # Not while a deploy changes the database. A deploy saves its own
+  exec 9> "$ROOT/.git/blurt-deploy.lock"
+  flock --timeout 900 9 || stop "A deploy is taking very long, so there is no backup. Try again later."
+  save_backup "${1:-by-hand}"
+  copy_away "$SAVED"
+}
+
+nightly() {
+  echo "--- $(date -u '+%Y-%m-%d %H:%M UTC')"
+  backup nightly
+}
+
+# Keeps every other line, because other apps on this server may have their own
+schedule_backups() {
+  local line="$NIGHTLY $HERE/server.sh nightly >> $BACKUPS/nightly.log 2>&1" old problem
+  if ! command -v crontab > /dev/null; then
+    echo "WARNING: this server has no cron, so there are no nightly backups"
+    return 0
+  fi
+  problem=$(mktemp)
+  if ! old=$(crontab -l 2> "$problem") && ! grep -qi "no crontab" "$problem"; then
+    rm -f "$problem"
+    echo "WARNING: could not read this server's timetable, so it was not changed"
+    return 0
+  fi
+  rm -f "$problem"
+  if grep -qxF "$line" <<< "$old"; then return 0; fi
+  {
+    [ -z "$old" ] || printf '%s\n' "$old" | grep -vF "$HERE/server.sh nightly" || true
+    printf '%s\n' "$line"
+  } | crontab -
+  echo "A backup is saved every night from now on"
+}
+
+# How many rows each table has. Never what is in them
+count_rows() { # a command that runs psql
+  "$@" psql --username blurt --no-align --tuples-only --field-separator ' ' --quiet blurt << 'SQL'
+SELECT format('SELECT %L, count(*) FROM %I', tablename, tablename)
+FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename COLLATE "C" \gexec
+SQL
+}
+
+# Put the newest backup in an empty database of its own. The live one is only counted
+test_restore() {
+  local file box live restored
+  file=$(newest_backup)
+  [ -n "$file" ] || stop "There is no backup yet. Run this first: make server-backup"
+  box=blurt-test-restore-$$
+  # shellcheck disable=SC2064
+  trap "docker rm --force --volumes $box > /dev/null 2>&1" EXIT
+  echo "Restoring $file into an empty database"
+  # No network and no password: nobody can reach it, and it is gone at the end
+  docker run --detach --name "$box" --network none --memory 1g --env POSTGRES_USER=blurt \
+    --env POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine > /dev/null
+  for _ in {1..60}; do
+    # It answers here only once it has finished setting up
+    ! docker exec "$box" pg_isready --quiet --host 127.0.0.1 --username blurt || break
+    sleep 1
+  done
+  docker exec --interactive "$box" pg_restore --username blurt --dbname blurt --no-owner \
+    --no-privileges --exit-on-error < "$file" || stop "The backup could NOT be restored."
+  restored=$(count_rows docker exec --interactive "$box")
+  live=$(count_rows docker compose --file "$HERE/compose.yaml" --env-file "$ENV_FILE" exec -T postgres)
+  [ "$(cut -d ' ' -f 1 <<< "$restored")" = "$(cut -d ' ' -f 1 <<< "$live")" ] ||
+    stop "The backup does not have the same tables as the live database."
+  echo
+  { echo "table in-the-backup live-now"; join <(echo "$restored") <(echo "$live"); } |
+    awk '{ printf "  %-18s %14s %10s\n", $1, $2, $3 }'
+  echo
+  echo "The backup works. The live numbers can differ a little, because people used Blurt since."
+}
+
+newest_backup() { find "$BACKUPS" -name '*.dump' 2> /dev/null | sort | tail -n 1; }
+
+say_backups() {
+  local file
+  file=$(newest_backup)
+  echo "Newest backup: $([ -z "$file" ] && echo none || date -u -r "$file" '+%b %d, %H:%M UTC')"
+  if [ -z "$file" ] || [ -n "$(find "$file" -mmin +2160)" ]; then
+    echo "WARNING: there is no backup from the last day and a half. See $BACKUPS/nightly.log"
+  fi
+  if [ ! -f "$BACKUPS/.copied" ]; then
+    echo "WARNING: no backup was ever copied to Oracle. See: make server-setup"
+  else
+    echo "Newest copy in Oracle: $(date -u -r "$BACKUPS/.copied" '+%b %d, %H:%M UTC')"
+    if [ -n "$(find "$BACKUPS/.copied" -mmin +2160)" ]; then
+      echo "WARNING: there is no copy from the last day and a half. See $BACKUPS/nightly.log"
+    fi
+  fi
 }
 
 put_routes_in_place() {
@@ -130,7 +281,7 @@ deploy() {
   compose run --rm --no-deps api python -c "import app.main" ||
     stop "Version $TAG is broken, so nothing was changed."
   compose up --detach --wait --quiet-pull postgres
-  save_backup
+  save_backup "before-$TAG"
   echo "Updating the database"
   compose run --rm update-database
   echo "Starting the backend"
@@ -146,6 +297,7 @@ deploy() {
   fi
   docker tag "blurt-api:$TAG" blurt-api:live
   put_routes_in_place
+  schedule_backups
   echo "Version $TAG is running."
   [ -n "$(get SARVAM_API_KEY)" ] ||
     echo "There is no Sarvam key yet, so speech will not work. To add it: make server-setup"
@@ -176,10 +328,13 @@ status() {
   echo "Shared proxy: $(docker inspect --format '{{.State.Status}}' "$PROXY" 2> /dev/null || echo missing)"
   echo "Disk: $(df -h / | awk 'NR == 2 { print $4 " free of " $2 }')"
   echo "Memory: $(free -h | awk 'NR == 2 { print $7 " free of " $2 }')"
+  say_backups
 }
 
 case "${1:-}" in
-  config | deploy | version | logs | status | db) "$1" ;;
+  config | deploy | version | logs | status | db | nightly) "$1" ;;
+  backup) backup ;;
+  test-restore) test_restore ;;
   reset-limits) reset_limits "${2:-}" ;;
-  *) stop "Use: server.sh config, deploy, version, logs, status, db or reset-limits" ;;
+  *) stop "Use: server.sh config, deploy, version, logs, status, db, reset-limits, backup or test-restore" ;;
 esac

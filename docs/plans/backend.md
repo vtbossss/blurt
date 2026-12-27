@@ -541,9 +541,12 @@ is slow.
 - [x] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
       themselves. After a restart of the whole server, everything was back in 31 seconds
 - [x] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
-- [ ] 5.3 Daily backup copied off the server, and one test restore
+- [ ] 5.3 Daily backup copied off the server, and one test restore. Done: built, and tried on a pretend server
+      with a pretend Oracle. The private bucket exists. Left: deploy it, paste Oracle's link, and try
+      `make server-backup` and `make server-test-restore` once for real
 - [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real. Done: a deploy
-      saves a backup first, and goes back by itself if the new version does not start
+      saves a backup first, and goes back by itself if the new version does not start.
+      `make server-backup` saves one now. The other two can wait until after the hackathon
 - [ ] 5.5 An uptime check that alerts us. It runs somewhere else, because the dashboard goes
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
@@ -721,6 +724,9 @@ Newest first.
 - **Dec 27:** Each reader gets 10 new recaps a day instead of 5. A curious person could use 5 in one sitting,
   with the sample book, their own book, a second entry and "whole book". Then the last recap plays,
   without their newest words, which looks like a fault. The 50 for everyone stay, so a day cannot cost more.
+- **Dec 27:** Copies of the backups go to a private bucket in Oracle, because we already have the account and
+  it is free up to 10 GB. The server gets a link that can only add files. It uses 14 names in turn, so old
+  copies go by themselves, and Oracle needs no other rights in the account.
 - **Dec 27:** One person could start 5 guests and use up all 50 recaps of the day, so a judge would hear
   "come back tomorrow". Now each internet address has a limit too. People in one office can share an
   address, so it is twice what one reader gets. We count an address under a made-up name, with a key
