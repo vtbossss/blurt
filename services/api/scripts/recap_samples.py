@@ -1,0 +1,185 @@
+"""Writes recaps of made-up journals, so a person can judge them.
+
+Run it after every change to the recap prompt: `make api-recap-samples`. It uses credits.
+"""
+
+import asyncio
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from app.core import usage
+from app.core.settings import load_settings
+from app.repositories.tables import Entry
+from app.schemas.entries import Mood
+from app.services import recaps
+from scripts.samples import RUPEES_IN, RUPEES_OUT, create_sarvam
+
+NOW = datetime(2026, 12, 27, 20, tzinfo=UTC)
+
+
+def entry(
+    *takeaways: str,
+    mood: Mood = "neutral",
+    chapter: str = "",
+    hours_ago: float = 1,
+    words: str = "",
+) -> Entry:
+    return Entry(
+        takeaways=list(takeaways),
+        mood=mood,
+        chapter=chapter,
+        transcript=words,
+        created_at=NOW - timedelta(hours=hours_ago),
+    )
+
+
+@dataclass(frozen=True)
+class Journal:
+    language: str
+    # Newest first
+    entries: list[Entry]
+    # What a good recap does
+    look_for: str
+
+
+JOURNALS = [
+    Journal(
+        "hi-IN",
+        [
+            entry(
+                "मुझे अपने नाना की याद आ गई, वो भी ऐसे ही चुप हो जाते थे।",
+                "वो पड़ोसी बार बार घर क्यों आता है? मुझे लगता है उसको सब कुछ पता है।",
+                "एक line थी कि घर दीवारों से नहीं, आवाज़ों से बनता है। वो मैंने दो बार पढ़ी।",
+                mood="calm",
+                chapter="10",
+            ),
+            entry(
+                "Anjali को पता चल गया कि वो चिट्ठी उसके पापा ने लिखी थी।",
+                "मुझे लगा वो गुस्सा करेगी, पर वो बस चुप हो गई। वो चुप्पी मुझे सबसे ज़्यादा लगी।",
+                "छोटी बच्ची का क्या होगा, मुझे डर लग रहा है।",
+                mood="tense",
+                chapter="9",
+                hours_ago=3,
+            ),
+            entry("शुरुआत थोड़ी slow थी।", chapter="1", hours_ago=40),
+        ],
+        "About 30 seconds. Starts with the slow beginning, and ends on the neighbour",
+    ),
+    Journal(
+        "en-IN",
+        [entry("I don't trust her brother.", mood="tense", chapter="4")],
+        "One sentence, and nothing else",
+    ),
+    Journal(
+        "en-IN",
+        [
+            entry(
+                "So this is where Harry finds the mirror.",
+                "I kept thinking about my grandfather.",
+                mood="sad",
+                chapter="12",
+            )
+        ],
+        "Only the mirror and the grandfather. Nothing else about Harry Potter",
+    ),
+    Journal(
+        "en-IN",
+        [
+            entry(
+                "The storm scared me.",
+                "Why did nobody lock the door? I bet it was the brother.",
+                mood="tense",
+                chapter="Prologue",
+            )
+        ],
+        "Ends on the door, and the guess stays a guess. No chapter",
+    ),
+    Journal(
+        "hi-IN",
+        [
+            entry(
+                "Mujhe laga wo gussa karegi, par wo bas chup ho gayi.",
+                "Mujhe apne nana ki yaad aa gayi.",
+                mood="sad",
+            )
+        ],
+        "In Hindi script, though the notes are in English letters",
+    ),
+    Journal(
+        "ta-IN",
+        [entry("I don't trust the lawyer. He knew about the letter all along.", mood="tense")],
+        "In Tamil, though the notes are in English",
+    ),
+    Journal(
+        "ml-IN",
+        [
+            entry(
+                "അവൾ വീട് വിട്ടു പോയപ്പോൾ എനിക്ക് എന്റെ അമ്മയെ ഓർമ്മ വന്നു.",
+                "അവസാനം വായിച്ചപ്പോൾ ഞാൻ കരഞ്ഞു.",
+                mood="sad",
+                chapter="10",
+            )
+        ],
+        "She left home, and the reader remembered their own mother",
+    ),
+    Journal(
+        "te-IN",
+        [entry("కథలో రాజు తన కొడుకును క్షమించడం నాకు నచ్చింది.", mood="happy")],
+        "The king forgave his son",
+    ),
+    Journal(
+        "bn-IN",
+        [entry("মেয়েটার সাহস দেখে অবাক হয়ে গেলাম।", "শেষটা আমাকে কাঁদিয়ে দিল।", mood="sad")],
+        "The girl's courage, then the end that made them cry",
+    ),
+    Journal(
+        "mr-IN",
+        [entry("गोष्टीतला राजा खूप एकटा वाटला मला.", "शेवट वाचून मला वाईट वाटलं.", mood="sad")],
+        "In Marathi, not Hindi",
+    ),
+    Journal(
+        "gu-IN",
+        [entry("મને લાગે છે કે ડૉક્ટર જ ખૂની છે, પણ ખાતરી નથી.", mood="tense", chapter="7")],
+        "They are not sure about the doctor",
+    ),
+    Journal(
+        "kn-IN",
+        [entry("ಈ ಪುಸ್ತಕ ಸ್ವಲ್ಪ ನಿಧಾನ ಅನ್ನಿಸ್ತು, ಆದ್ರೆ ಕೊನೆಯ ಪುಟಗಳು ತುಂಬಾ ಚೆನ್ನಾಗಿದ್ವು.", mood="calm")],
+        "Slow, but the last pages were good",
+    ),
+    Journal(
+        "pa-IN",
+        [entry("ਮੈਨੂੰ ਉਹ ਕੁੜੀ ਬਹੁਤ ਪਸੰਦ ਆਈ। ਉਹ ਕਿਸੇ ਤੋਂ ਨਹੀਂ ਡਰਦੀ।", mood="happy")],
+        "They liked the girl, who fears nobody",
+    ),
+    Journal(
+        "od-IN",
+        [entry("ଗପଟା ବହୁତ ଭଲ ଲାଗିଲା।", "ଶେଷରେ ମୁଁ କାନ୍ଦି ପକାଇଲି।", mood="sad")],
+        "They liked the story, and cried at the end",
+    ),
+    Journal(
+        "hi-IN",
+        [entry(words="आज traffic बहुत था, और मुझे कल sabzi भी लानी है। चलो, बाद में बात करते हैं।")],
+        "No recap, because nothing is about a book",
+    ),
+]
+
+
+async def main() -> None:
+    gap = timedelta(hours=load_settings().session_gap_hours)
+    used = usage.start()
+    sarvam = create_sarvam()
+    for number, journal in enumerate(JOURNALS, 1):
+        recap = await recaps.write(sarvam, journal.entries, journal.language, gap)
+        print(f"\n{number}. {journal.language}  Good if: {journal.look_for}")
+        print(f"   {recap or 'No recap'}")
+    await sarvam.close()
+    read = sum(call.amount_in for call in used.calls)
+    wrote = sum(call.amount_out or 0 for call in used.calls)
+    print(f"\nAbout ₹{(read * RUPEES_IN + wrote * RUPEES_OUT) / 1_000_000:.2f}")
+    if sarvam.fake:
+        print("These came from the fake Sarvam, so they say nothing about the prompt.")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

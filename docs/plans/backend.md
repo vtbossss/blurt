@@ -18,7 +18,7 @@
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
   entry with takeaways (2.5).
-  Next: the recap prompt (3.1)
+  Next: write the recap in two forms, to speak and to show (3.2)
 - **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
   languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -185,6 +185,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-client` | Generate `packages/api-client` from the API | 0 |
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
 | `make api-samples` | Run the sample transcripts through the real prompts. Uses credits, so it asks first | 2 |
+| `make api-recap-samples` | Write recaps of made-up journals with the real prompt. Uses credits, so it asks first | 3 |
 | `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with the rest of 1.13 | 1 |
 | `make deploy` | Put the current `main` on the server. Shows what changes and asks first | 1 |
 | `make server-setup` | Prepare the server, or change its Sarvam key | 1 |
@@ -413,8 +414,14 @@ prompt change.
 **Done when:** the recap plays on a real phone, is about 30 seconds, sounds natural, and
 says nothing the reader did not say.
 
-- [ ] 3.1 Recap prompt for Sarvam 105B
-  - Starts like "Previously in your book", in the reader's language
+- [x] 3.1 Recap prompt for Sarvam 105B. It writes the words, and nothing calls it yet
+  - Starts with "Last time", in the reader's language, and the chapter if it is a number
+  - Talks like a friend, with "you". The style is in its own file, so "TV show" can come later,
+    as a setting, once the recap works on a phone
+  - Made from the takeaways. If an entry has none, we look for them in the full words once more
+  - No more sentences than the notes have, so it is never padded. A little said makes a short
+    recap. Up to about 450 letters, which should be about 30 seconds. We measure it in 3.5
+  - Ends on a question the reader asked, with their guess, if there is one
   - Mostly the last reading session, with one line about earlier ones. A session is all the
     entries for a book with no gap of more than 3 hours between them, so several short
     recordings count as one. Make the gap a setting
@@ -602,6 +609,11 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** The recap prompt works with the real Sarvam, on made-up journals in 11 languages. Asked to
+  write freely, Sarvam 105B often answered in English, and made things up when there was little to
+  say. So our code decides the shape: the opening words, how many sentences each note gets, and
+  which note is the open question. In the last two runs of 15 journals nothing was made up. If a
+  recap still says "I" instead of "you", we ask once more and name the wrong word.
 - **Dec 27:** Hint words made no difference in our first real recording. The title and the characters came
   out right without them, and "Aravind" stayed "Arvind" in 4 different tries with them. We keep
   sending them, because Sarvam lists no extra price for them and they may help with rarer names.

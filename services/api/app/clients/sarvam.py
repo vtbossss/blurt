@@ -97,7 +97,7 @@ class Sarvam:
         if response.status_code in {400, 413, 422}:
             raise ApiError(422, "audio_unreadable", "We couldn't open that recording.")
         if response.status_code != 200:
-            raise _unavailable()
+            raise unavailable()
         body = response.json()
         call.language = body["language_code"]
         # The database cannot save this character
@@ -115,7 +115,8 @@ class Sarvam:
     ) -> str:
         """Ask Sarvam 105B for JSON in the given shape.
 
-        Check it before using it. If we stopped it at a blank line, the end is missing.
+        Check it before using it. The end is missing if we stopped it at a blank line, or if it
+        ran out of room.
         """
         response, call = await self._post(
             "/v2/chat/completions",
@@ -142,7 +143,7 @@ class Sarvam:
             },
         )
         if response.status_code != 200:
-            raise _unavailable()
+            raise unavailable()
         try:
             body = response.json()
             call.amount_in = body["usage"]["prompt_tokens"]
@@ -151,10 +152,11 @@ class Sarvam:
             content = choice["message"]["content"]
         except (ValueError, LookupError, TypeError):
             logger.warning("Sarvam answered in another shape")
-            raise _unavailable() from None
-        if choice.get("finish_reason") != "stop" or not isinstance(content, str):
+            raise unavailable() from None
+        if choice.get("finish_reason") != "stop":
             logger.warning("Sarvam did not finish its answer")
-            raise _unavailable()
+        if not isinstance(content, str):
+            raise unavailable()
         return content
 
     async def _post(
@@ -163,7 +165,7 @@ class Sarvam:
         """Send a request. Try once more only if Sarvam cannot have done the work."""
         if not self._has_key:
             logger.warning("There is no Sarvam key. Run: make config")
-            raise _unavailable(retry=False)
+            raise unavailable(retry=False)
         for last_try in (False, True):
             call = SarvamCall(job=job, model=model, fake=self.fake, unit=unit, amount_in=amount)
             try:
@@ -171,7 +173,7 @@ class Sarvam:
             except httpx2.TransportError as error:
                 logger.warning("No answer from Sarvam: %s", type(error).__name__)
                 if last_try or not isinstance(error, NEVER_ARRIVED):
-                    raise _unavailable() from None
+                    raise unavailable() from None
             else:
                 if response.status_code != 200:
                     logger.warning(
@@ -205,6 +207,6 @@ def _error_code(response: httpx2.Response) -> str:
         return ""
 
 
-def _unavailable(*, retry: bool = True) -> ApiError:
+def unavailable(*, retry: bool = True) -> ApiError:
     message = "We can't turn speech into text right now."
     return ApiError(503, "sarvam_unavailable", message, retry=retry)

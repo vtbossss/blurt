@@ -1,0 +1,269 @@
+"""Writing "Previously in your book", from what the reader said before."""
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+from pydantic import TypeAdapter
+from pydantic_core import from_json
+
+from app.clients.sarvam import Sarvam, unavailable
+from app.repositories.tables import Entry
+from app.schemas.text import on_one_line
+from app.services.takeaways import LANGUAGES
+from app.services.takeaways import write as write_takeaways
+
+PROMPTS = Path(__file__).parent.parent / "prompts"
+# How it talks is kept apart, so we can add another style later
+INSTRUCTIONS = (
+    (PROMPTS / "recap.md")
+    .read_text()
+    .replace("{style}", (PROMPTS / "recap_friend.md").read_text().strip())
+)
+MAX_TOKENS = 1024
+# About 30 seconds when spoken, in any of our languages
+LONGEST = 450
+# How many notes to use at first, and if that comes out too long
+MOST_NOTES, FEWER_NOTES = 6, 4
+SHORTER = "\nThe recap must be short. Use at most 12 words in each part."
+NOT_I = (
+    "\nYour last try had {wrong} in it. That is wrong. It was the reader who said these notes, so "
+    'write the {spoken} for "you" there, and change the verb to match.'
+)
+PUNCTUATION = ".,?!।:;"
+PARTS = TypeAdapter(dict[str, str])
+
+
+@dataclass(frozen=True)
+class Openings:
+    """How each part starts. Asked to translate these itself, Sarvam often wrote the whole recap in
+    English. None of them says if the reader is a man or a woman.
+    """
+
+    earlier: str
+    last_time: str
+    chapter: str
+    question: str
+
+
+OPENINGS = {
+    "bn-IN": Openings("আগে", "গতবার", "chapter {}-এ", "আর আপনার মনে একটা প্রশ্ন রয়ে গেল"),
+    "en-IN": Openings("Earlier", "Last time", "in chapter {}", "And you were left with a question"),
+    "gu-IN": Openings("પહેલાં", "ગયા વખતે", "chapter {} માં", "અને તમારા મનમાં એક સવાલ રહી ગયો"),
+    "hi-IN": Openings("पहले", "पिछली बार", "chapter {} में", "और आपके मन में एक सवाल रह गया"),
+    "kn-IN": Openings("ಮೊದಲು", "ಕಳೆದ ಸಲ", "chapter {}ರಲ್ಲಿ", "ಮತ್ತೆ ನಿಮ್ಮ ಮನಸ್ಸಲ್ಲಿ ಒಂದು ಪ್ರಶ್ನೆ ಉಳೀತು"),
+    "ml-IN": Openings(
+        "നേരത്തെ", "കഴിഞ്ഞ തവണ", "chapter {}-ൽ", "പിന്നെ നിങ്ങളുടെ മനസ്സിൽ ഒരു ചോദ്യം ബാക്കിയായി"
+    ),
+    "mr-IN": Openings("आधी", "मागच्या वेळी", "chapter {} मध्ये", "आणि तुमच्या मनात एक प्रश्न राहिला"),
+    "od-IN": Openings("ଆଗରୁ", "ଗତଥର", "chapter {}ରେ", "ଆଉ ଆପଣଙ୍କ ମନରେ ଗୋଟିଏ ପ୍ରଶ୍ନ ରହିଗଲା"),
+    "pa-IN": Openings("ਪਹਿਲਾਂ", "ਪਿਛਲੀ ਵਾਰ", "chapter {} ਵਿੱਚ", "ਅਤੇ ਤੁਹਾਡੇ ਮਨ ਵਿੱਚ ਇੱਕ ਸਵਾਲ ਰਹਿ ਗਿਆ"),
+    "ta-IN": Openings("முன்னாடி", "போன தடவை", "chapter {}-ல", "உங்க மனசுல ஒரு கேள்வி இருந்தது"),
+    "te-IN": Openings("ముందు", "పోయినసారి", "chapter {}లో", "మీ మనసులో ఒక ప్రశ్న మిగిలిపోయింది"),
+}
+# "I" and "my". The notes are full of them, but the recap says "you"
+FIRST_PERSON = {
+    "bn-IN": {"আমি", "আমার", "আমাকে"},
+    "en-IN": {"I", "I'm", "my", "me", "My"},
+    "gu-IN": {"હું", "મેં", "મને", "મારા", "મારી", "મારું", "મારો"},
+    "hi-IN": {"मैं", "मैंने", "मुझे", "मुझको", "मेरा", "मेरी", "मेरे"},
+    "kn-IN": {"ನಾನು", "ನನಗೆ", "ನನ್ನ", "ನನ್ನನ್ನು"},
+    "ml-IN": {"ഞാൻ", "എനിക്ക്", "എന്റെ", "എന്നെ"},
+    "mr-IN": {"मी", "मला", "माझा", "माझी", "माझे", "माझ्या"},
+    "od-IN": {"ମୁଁ", "ମୋତେ", "ମୋର", "ମୋ"},
+    "pa-IN": {"ਮੈਂ", "ਮੈਨੂੰ", "ਮੇਰਾ", "ਮੇਰੀ", "ਮੇਰੇ"},
+    "ta-IN": {"நான்", "எனக்கு", "என்", "என்னை", "என்னோட"},
+    "te-IN": {"నేను", "నాకు", "నా", "నన్ను"},
+}
+# How the recap should sound. Sarvam does not see the mood itself, or it says "you felt sad"
+TONES: dict[str, str] = {
+    "tense": "short, tight sentences",
+    "sad": "gentle and slow",
+    "happy": "light and warm",
+    "romantic": "warm and tender",
+    "funny": "light and playful",
+    "calm": "gentle and quiet",
+    "curious": "curious",
+}
+
+
+@dataclass(frozen=True)
+class Notes:
+    """What the reader said in one session."""
+
+    # Oldest first
+    said: list[str]
+    # From the newest entry that has one
+    chapter: str
+    mood: str
+
+
+def sessions(entries: Sequence[Entry], gap: timedelta) -> list[list[Entry]]:
+    """Entries grouped by when the reader sat down to read. Newest first, like the entries."""
+    grouped: list[list[Entry]] = []
+    for entry in entries:
+        if grouped and grouped[-1][-1].created_at - entry.created_at <= gap:
+            grouped[-1].append(entry)
+        else:
+            grouped.append([entry])
+    return grouped
+
+
+async def write(
+    sarvam: Sarvam, entries: Sequence[Entry], language: str, gap: timedelta
+) -> str | None:
+    """The words to speak, in their own script. Nothing if no entry is about the book.
+
+    Takes the book's entries, newest first.
+    """
+    # Older sessions than these two had their own recap
+    noted = [await _notes(sarvam, session) for session in sessions(entries, gap)[:2]]
+    noted = [notes for notes in noted if notes.said]
+    if not noted:
+        return None
+    last, *before = noted
+    spoken, opening = LANGUAGES[language], OPENINGS[language]
+    said, question = _open_question(last.said)
+    earlier = before[0].said if before else []
+
+    text = f"Write in {spoken}. Tone: {TONES.get(last.mood, 'plain and friendly')}.\n"
+    if earlier:
+        text += f"\nNotes for earlier:\n{_lines(earlier)}\n"
+    text += f"\nNotes from last time:\n{_lines(said)}\n"
+    if question:
+        text += f"\nNote for question:\n{_lines([question])}\n"
+    text += '\nTalk to the reader as "you". Never say "I" or "my".'
+
+    last_time = opening.last_time
+    # Only a number fits these words in every language, not "Prologue" or "Pages 4-10"
+    if last.chapter.isdecimal():
+        last_time += f", {opening.chapter.format(last.chapter)}"
+    openings = {"note_1": last_time}
+    if earlier:
+        openings["earlier"] = opening.earlier
+    if question:
+        openings["question"] = opening.question
+    text += "\n\nOpening words:\n"
+    text += "\n".join(f"{name}: {words}," for name, words in openings.items())
+
+    async def ask(most_notes: int, *, short: bool = False, more: str = "") -> str | None:
+        room = {"earlier": 1} if earlier else {}
+        # If Sarvam has to choose, any note can land in any place
+        notes = said if len(said) <= most_notes else [max(said, key=_sentences)] * most_notes
+        for number, note in enumerate(notes, 1):
+            room[f"note_{number}"] = 1 if short else _sentences(note)
+        if question:
+            room["question"] = _sentences(question)
+        written = await _ask(sarvam, text + more, room, spoken)
+        if written is None:
+            return None
+        return " ".join(
+            _after(openings[name], words) if name in openings else words
+            for name, words in zip(room, written, strict=True)
+        )
+
+    def says_i(recap: str) -> set[str]:
+        return FIRST_PERSON[language] & {word.strip(PUNCTUATION) for word in recap.split()}
+
+    recap = await ask(MOST_NOTES)
+    if recap is None or len(recap) > LONGEST or says_i(recap):
+        if recap and len(recap) > LONGEST:
+            again = await ask(FEWER_NOTES, short=True, more=SHORTER)
+        elif recap:
+            # Without naming the words, it makes the same mistake again
+            wrong = ", ".join(sorted(says_i(recap)))
+            again = await ask(MOST_NOTES, more=NOT_I.format(wrong=wrong, spoken=spoken))
+        else:
+            again = await ask(MOST_NOTES)
+        both = filter(None, (recap, again))
+        recap = min(both, key=lambda recap: (bool(says_i(recap)), len(recap)), default=None)
+    if recap is None:
+        raise unavailable()
+    return recap
+
+
+def _after(opening: str, words: str) -> str:
+    """Start with our opening words, once.
+
+    Sarvam mostly writes them itself. Made to, it got stuck in Tamil and Telugu.
+    """
+    # It may leave out the chapter, so look for each piece
+    for piece in opening.split(", "):
+        words = words.removeprefix(piece).lstrip(" ,:")
+    # In English, a sentence that goes on has no capital letter
+    if words.startswith(("You ", "Your ")):
+        words = words[0].lower() + words[1:]
+    return f"{opening}, {words}"
+
+
+async def _ask(sarvam: Sarvam, text: str, room: dict[str, int], spoken: str) -> list[str] | None:
+    """The parts, with at most this many sentences in each. Nothing if one is missing."""
+    answer = await sarvam.ask(
+        "recap",
+        instructions=INSTRUCTIONS,
+        text=text,
+        answer_shape=_shape(room, spoken),
+        max_tokens=MAX_TOKENS,
+    )
+    try:
+        written = PARTS.validate_python(from_json(answer, allow_partial=True))
+    except ValueError:
+        return None
+    if len(written) < len(room):
+        return None
+    return [on_one_line(words) for words in written.values()]
+
+
+def _open_question(said: list[str]) -> tuple[list[str], str | None]:
+    """The last thing they asked, apart from the rest. Asked to find it, Sarvam made some up."""
+    for place in range(len(said) - 1, -1, -1):
+        rest = said[:place] + said[place + 1 :]
+        if "?" in said[place] and rest:
+            return rest, said[place]
+    return said, None
+
+
+def _lines(notes: list[str]) -> str:
+    return "\n".join(f"- {note}" for note in notes)
+
+
+def _shape(room: dict[str, int], spoken: str) -> dict[str, Any]:
+    """The shape Sarvam 105B must answer in.
+
+    Its names say the language, so it keeps to it. With room for more sentences, it made things
+    up to fill them.
+    """
+    # A quotation mark would end the text too early
+    sentence = '[^".?!।\\\\]+[.?!।]'
+    parts = {
+        f"{name}_in_{spoken}": {"type": "string", "pattern": f"^({sentence}){{1,{sentences}}}$"}
+        for name, sentences in room.items()
+    }
+    return {
+        "type": "object",
+        "properties": parts,
+        "required": list(parts),
+        "additionalProperties": False,
+    }
+
+
+def _sentences(note: str) -> int:
+    return min(max(len(re.findall(r"[.?!।]+(?:\s|$)", note)), 1), 3)
+
+
+async def _notes(sarvam: Sarvam, session: Sequence[Entry]) -> Notes:
+    said, chapter, mood = [], "", "neutral"
+    for entry in reversed(session):
+        takeaways, felt = entry.takeaways, entry.mood
+        # If the reader removed them all, they stay out
+        if not takeaways and not entry.edited_at:
+            # Either Sarvam failed, or none of it was about the book. Trying again tells us which
+            again = await write_takeaways(sarvam, entry.transcript, entry.language)
+            takeaways, felt = again.takeaways, again.mood
+        if takeaways:
+            said += takeaways
+            chapter, mood = entry.chapter or chapter, felt
+    return Notes(said, chapter, mood)

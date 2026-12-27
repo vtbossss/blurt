@@ -78,12 +78,21 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     if asked["response_format"]["json_schema"]["name"] == "script":
         texts = [_in_english_letters(text) for text in json.loads(words)]
         return _chat_answer(asked, {"texts_in_roman_script": texts})
+    if asked["response_format"]["json_schema"]["name"] == "recap":
+        return _chat_answer(asked, _recap(asked, words))
     # The reader's own sentences. No AI, but right in every language
     notes = [
         {"note": sentence, "about": "book", "goes_on": False} for sentence in _sentences(words)
     ]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
     return _chat_answer(asked, {"notes": notes, "mood": mood})
+
+
+def _recap(asked: dict[str, Any], words: str) -> dict[str, str]:
+    """The reader's own notes."""
+    parts = asked["response_format"]["json_schema"]["schema"]["properties"]
+    notes = [line.removeprefix("- ") for line in words.splitlines() if line.startswith("- ")]
+    return dict(zip(parts, notes, strict=False))
 
 
 def _in_english_letters(text: str) -> str:
