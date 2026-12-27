@@ -3,7 +3,16 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Date, DateTime, ForeignKey, MetaData, String, UniqueConstraint, func
+from sqlalchemy import (
+    Date,
+    DateTime,
+    ForeignKey,
+    LargeBinary,
+    MetaData,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -78,6 +87,46 @@ class Entry(Base):
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class Recap(Base):
+    """The newest recap of a book, with its sound. Changing or deleting an entry deletes it."""
+
+    __tablename__ = "recaps"
+    __table_args__ = (UniqueConstraint("book_id", "scope"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    book_id: Mapped[UUID] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"))
+    scope: Mapped[str]
+    language: Mapped[str]
+    # In the language's own script. Only the voice gets it, never the app
+    text_spoken: Mapped[str]
+    text_shown: Mapped[str]
+    # An MP3 of up to about 450 KB. Only loaded when someone plays it
+    audio: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    seconds: Mapped[float]
+    # Who speaks it, and how they felt. Empty for recaps from before Dec 27, 2026
+    voice: Mapped[str | None]
+    mood: Mapped[str | None]
+    # If the book has a newer entry than this, the recap is out of date
+    newest_entry_id: Mapped[UUID]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RecapFeedback(Base):
+    """What someone did not like about a recap, for our private dashboard. Never who, what the recap
+    said, or at what time.
+    """
+
+    __tablename__ = "recap_feedback"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    day: Mapped[date] = mapped_column(Date)
+    reason: Mapped[str]
+    scope: Mapped[str]
+    language: Mapped[str]
+    voice: Mapped[str | None]
+    mood: Mapped[str | None]
+
+
 class RequestRow(Base):
     """One request, for our private dashboard. Never what was in it."""
 
@@ -124,4 +173,15 @@ class SpeechUse(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     # A reader's ID, or "everyone"
     who: Mapped[str] = mapped_column(primary_key=True)
-    seconds: Mapped[float]
+    amount: Mapped[float] = mapped_column("seconds")
+
+
+class RecapUse(Base):
+    """New recaps made in a day, for the daily limits. Old days are deleted."""
+
+    __tablename__ = "recap_use"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    # A reader's ID, or "everyone"
+    who: Mapped[str] = mapped_column(primary_key=True)
+    amount: Mapped[float] = mapped_column("recaps")

@@ -61,6 +61,8 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 | `make api-real` | The same, with the real Sarvam. Uses credits |
 | `make api-fake answer=busy` | The fake Sarvam fails on purpose. Run it without `answer` to see the choices |
 | `make api-samples` | Try our prompts on made-up samples. Uses credits, so it asks first |
+| `make reset-limits` | Start today's limits again on your laptop. Add `reader=ID` for one reader |
+| `make api-recap-samples` | Write recaps of made-up journals. Uses credits, so it asks first |
 | `make api-try` | Send real requests and check the answers, [locally or live](requests/README.md) |
 | `make dashboard` | Open our private dashboard: credits, errors, speed and use. The first time downloads about 2 GB |
 | `make api-check` | Style, types and tests |
@@ -72,5 +74,3 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 
 `make help` lists the rest. New here? Start with
 [Getting started](../../docs/getting-started.md).
-
-Today the backend is only a base: one `/health` page and its tests.

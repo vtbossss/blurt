@@ -68,26 +68,6 @@ export interface paths {
         patch: operations["change_settings_v1_me_patch"];
         trace?: never;
     };
-    "/v1/transcripts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Transcript
-         * @description Turn a recording into text. The recording is not saved.
-         */
-        post: operations["create_transcript_v1_transcripts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/books/search": {
         parameters: {
             query?: never;
@@ -190,6 +170,77 @@ export interface paths {
         patch: operations["change_entry_v1_entries__entry_id__patch"];
         trace?: never;
     };
+    "/v1/books/{book_id}/recaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Recap
+         * @description Get the recap to play when someone opens their book.
+         *
+         *     A new one, with status 201, only if they said something new since the last. That takes a few
+         *     seconds. Otherwise the saved one, with status 200, straight away and for free.
+         *
+         *     `recent` is about the last time they read, up to about 30 seconds. `whole_book` tells their
+         *     journey so far, up to about 45 seconds.
+         *
+         *     If we cannot make a new one now, such as after the daily limit, this gives the last one.
+         */
+        post: operations["open_recap_v1_books__book_id__recaps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recaps/{recap_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Play Recap
+         * @description The sound of a recap. It never changes, so the app can keep it.
+         */
+        get: operations["play_recap_v1_recaps__recap_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recaps/{recap_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell Us About A Recap
+         * @description Say what did not sound right. Only the first answer for each recap counts.
+         *
+         *     We save the reason, the language, the voice, the mood and the day. Never who answered, or what
+         *     the recap said.
+         */
+        post: operations["tell_us_about_a_recap_v1_recaps__recap_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -208,14 +259,6 @@ export interface components {
              * @default
              */
             chapter: string;
-        };
-        /** Body_create_transcript_v1_transcripts_post */
-        Body_create_transcript_v1_transcripts_post: {
-            /**
-             * Audio
-             * Format: binary
-             */
-            audio: string;
         };
         /**
          * BookMatch
@@ -362,6 +405,61 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** RecapFeedbackRequest */
+        RecapFeedbackRequest: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "too_formal" | "odd_voice" | "not_what_i_said";
+        };
+        /** RecapRequest */
+        RecapRequest: {
+            /**
+             * Scope
+             * @default recent
+             * @enum {string}
+             */
+            scope: "recent" | "whole_book";
+        };
+        /**
+         * RecapResponse
+         * @description What the reader said last time, or in the whole book so far, to hear before they read on.
+         */
+        RecapResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Book Id
+             * Format: uuid
+             */
+            book_id: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "recent" | "whole_book";
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "bn-IN" | "en-IN" | "gu-IN" | "hi-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "ta-IN" | "te-IN";
+            /** Text Shown */
+            text_shown: string;
+            /**
+             * Seconds
+             * @description How long the sound is
+             */
+            seconds: number;
+            /**
+             * Audio Url
+             * @description Where the sound is, on the same address as the API. It needs the token too.
+             */
+            readonly audio_url: string;
+        };
         /**
          * SettingsChange
          * @description Leave a setting out to keep it. Send `null` to go back to automatic.
@@ -381,13 +479,6 @@ export interface components {
             language: ("bn-IN" | "en-IN" | "gu-IN" | "hi-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "ta-IN" | "te-IN") | null;
             /** Script */
             script: ("native" | "latin") | null;
-        };
-        /** TranscriptResponse */
-        TranscriptResponse: {
-            /** Text */
-            text: string;
-            /** Language */
-            language: string | null;
         };
     };
     responses: never;
@@ -514,39 +605,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsResponse"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    create_transcript_v1_transcripts_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_create_transcript_v1_transcripts_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TranscriptResponse"];
                 };
             };
             /** @description Error */
@@ -789,6 +847,114 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EntryResponse"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    open_recap_v1_books__book_id__recaps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecapRequest"];
+            };
+        };
+        responses: {
+            /** @description Already saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapResponse"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    play_recap_v1_recaps__recap_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recap_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sound, as an MP3 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tell_us_about_a_recap_v1_recaps__recap_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recap_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecapFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

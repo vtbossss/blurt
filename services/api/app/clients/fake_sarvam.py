@@ -7,7 +7,9 @@ import asyncio
 import hashlib
 import json
 import re
+from base64 import b64encode
 from functools import partial
+from pathlib import Path
 from typing import Any, get_args
 
 import httpx2
@@ -36,6 +38,9 @@ IN_ENGLISH_LETTERS = {
     SPEECH[3][1]: "Golpota khub sundor, kintu sheshta amake kandiye dilo.",
 }
 
+# A few soft notes instead of a voice, so nobody takes it for a real recap
+VOICE = b64encode((Path(__file__).parent / "fake_voice.mp3").read_bytes()).decode()
+
 MOODS: tuple[Mood, ...] = get_args(Mood)
 
 # The same codes as the real one
@@ -58,6 +63,8 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
         return httpx2.Response(status, json={"error": {"code": code, "message": "Pretending"}})
     if request.url.path == "/v2/chat/completions":
         return _chat(answer, json.loads(request.content))
+    if request.url.path == "/text-to-speech":
+        return httpx2.Response(200, json={"request_id": "fake", "audios": [VOICE]})
     if request.url.path != "/speech-to-text":
         raise NotImplementedError(f"The fake Sarvam has no answer for {request.url.path} yet")
     if answer == "silence":
@@ -78,12 +85,25 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     if asked["response_format"]["json_schema"]["name"] == "script":
         texts = [_in_english_letters(text) for text in json.loads(words)]
         return _chat_answer(asked, {"texts_in_roman_script": texts})
+    if asked["response_format"]["json_schema"]["name"] == "recap":
+        return _chat_answer(asked, _recap(asked, words))
     # The reader's own sentences. No AI, but right in every language
     notes = [
         {"note": sentence, "about": "book", "goes_on": False} for sentence in _sentences(words)
     ]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
     return _chat_answer(asked, {"notes": notes, "mood": mood})
+
+
+def _recap(asked: dict[str, Any], words: str) -> dict[str, str]:
+    """The reader's own notes."""
+    parts = asked["response_format"]["json_schema"]["schema"]["properties"]
+    if any(name.startswith("part_") for name in parts):
+        # A whole book: each part has its own notes, so take the first of each
+        notes = re.findall(r"^Note.*\n- (.*)$", words, re.MULTILINE)
+    else:
+        notes = re.findall(r"^- (.*)$", words, re.MULTILINE)
+    return dict(zip(parts, notes, strict=False))
 
 
 def _in_english_letters(text: str) -> str:
