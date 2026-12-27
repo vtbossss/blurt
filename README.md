@@ -2,34 +2,58 @@
   <img src="docs/images/banner.svg" alt="Blurt. Read in one language. Journal in your own." width="100%">
 </p>
 
+<h3 align="center">Previously on… your book.</h3>
+
 <p align="center">
-  A voice reading journal for any kind of book: paper, digital or audio.<br>
-  Say what stuck after you read. Next time, hear a 30-second recap made from your own words.
+  After you read, say what stuck with you. Next time you open the book,<br>
+  Blurt plays you a short recap, like before a new episode, made from <b>your own thoughts</b>.
 </p>
 
 <p align="center">
   <a href="https://github.com/vtbossss/blurt/actions/workflows/checks.yml"><img src="https://github.com/vtbossss/blurt/actions/workflows/checks.yml/badge.svg?branch=main" alt="Checks on main"></a>
 </p>
 
-> **We are building this now** for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026.
-> The setup and the first backend features work today. The app does not exist yet. See
-> [what works today](#what-works-today).
+## Hear one now
+
+Imagine you read a chapter of Gandhi's "My Experiments with Truth" yesterday, and told Blurt what you
+thought. Today it says this. Pick a language, and it plays in your browser:
+
+[English](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/en-IN.mp3) ·
+[हिन्दी](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/hi-IN.mp3) ·
+[বাংলা](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/bn-IN.mp3) ·
+[ગુજરાતી](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/gu-IN.mp3) ·
+[ಕನ್ನಡ](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/kn-IN.mp3) ·
+[മലയാളം](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/ml-IN.mp3) ·
+[मराठी](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/mr-IN.mp3) ·
+[ଓଡ଼ିଆ](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/od-IN.mp3) ·
+[ਪੰਜਾਬੀ](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/pa-IN.mp3) ·
+[தமிழ்](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/ta-IN.mp3) ·
+[తెలుగు](https://raw.githubusercontent.com/vtbossss/blurt/main/packages/sample-recaps/te-IN.mp3)
+
+> Last time, Gandhi spelled "kettle" wrong at school. His teacher wanted him to copy from the next
+> boy, but he did not even understand that. **You loved how honest he was.** Then he stole a little
+> gold, and told his father everything in a letter. **You thought his father would be angry,** but he
+> just cried, and tore up the letter. **You cried too.**
+
+It does not sum up the book. It reminds you of what *you* felt.
+
+This one is our ready example, for people who are new. We wrote its words, and Bulbul speaks them. Your
+own recap is written by Sarvam 105B, only from what you said.
 
 ## Why
 
 - **Books fade.** You finish a chapter, and a week later the ideas are gone.
-- **Reading happens in gaps.** After days away, it is hard to remember where you were.
-- **Journaling is a chore.** Typing notes is slow, and recording yourself feels like a
-  performance.
-- **You may read in English and think in Hindi, Tamil or Bengali.** Your notes should not
-  have to be in the book's language.
+- **Reading happens in gaps.** After days away, you have lost the thread, so you stop.
+- **Notes are a chore.** Typing is slow, so most of us never do it.
+- **You may read in English and think in Hindi, Tamil or Bengali.** Your notes should not have to be
+  in the book's language.
 
 ## How it works
 
 <table>
   <tr>
     <td width="88"><img src="docs/images/step-hear.svg" width="64" alt=""></td>
-    <td><b>Hear your recap.</b><br>Open the app and it plays "Previously in your book", from what you said last time.</td>
+    <td><b>Hear your recap.</b><br>Open your book in Blurt, and it plays "Previously in your book", made from what you said last time.</td>
   </tr>
   <tr>
     <td><img src="docs/images/step-read.svg" width="64" alt=""></td>
@@ -54,18 +78,22 @@ You are reading an English thriller, and you talk about it in Hinglish.
 | **Blurt keeps** | Uska bhai kuch chhupa raha hai |
 | **Next time, you hear** | "Pichli baar, aapko uske bhai pe bharosa nahi tha. Aapko laga woh kuch chhupa raha hai…" |
 
-The recap follows your language and tone. It is made only from what you said, so
-it has nothing to spoil. You can also ask for the whole book so far.
+### Three things we decided early
 
-## Speak in your language
-
-**English** · **हिन्दी** Hindi · **বাংলা** Bengali · **ગુજરાતી** Gujarati · **ಕನ್ನಡ** Kannada ·
-**മലയാളം** Malayalam · **मराठी** Marathi · **ଓଡ଼ିଆ** Odia · **ਪੰਜਾਬੀ** Punjabi · **தமிழ்** Tamil ·
-**తెలుగు** Telugu
-
-These are the languages we are building for. Mixing them with English is fine too.
+- **Any book, anywhere.** Paper, Kindle, audiobook or borrowed. There is nothing to upload.
+- **No quiz, no score, no streak.** There is no wrong answer about what a book meant to you.
+- **Only what you said.** The recap is made from your journal, not from the book, so it has nothing to
+  spoil. You can correct or delete every note.
 
 ## What Sarvam AI does
+
+Take away any one of these three, and there is no Blurt:
+
+| | Its job |
+|---|---|
+| **Saaras v4** | Turns your voice into text, also when you mix languages in one sentence |
+| **Sarvam 105B** | Finds your takeaways and the mood, then writes the recap in your language |
+| **Bulbul v4 Flash** | Speaks it. A tense chapter sounds a little faster, and a sad one a little slower |
 
 <p align="center">
   <picture>
@@ -74,28 +102,56 @@ These are the languages we are building for. Mixing them with English is fine to
   </picture>
 </p>
 
-The app never calls Sarvam directly. It talks to our backend, which keeps the API key off
-people's devices.
+Some details that took the most work:
 
-## What works today
+- **The recap stays true to you.** Our code decides its shape, such as the opening, which notes go in
+  and how long it is. Sarvam 105B writes the sentences. That keeps it from adding things.
+- **Two scripts.** Bulbul reads Indian words best in their own script, but many people read them in
+  English letters. So we write both: one to hear, one to see.
+- **Long thoughts.** Longer recordings are cut at pauses, so words stay whole, and the parts are sent
+  together.
+- **It is quick.** A recap takes about 3 to 6 seconds the first time. After that, it is saved.
 
-| Stage | What is in it |
+The app never calls Sarvam directly. It talks to our backend, which keeps the API key off people's
+devices.
+
+## Speak in your language
+
+**English** · **हिन्दी** Hindi · **বাংলা** Bengali · **ગુજરાતી** Gujarati · **ಕನ್ನಡ** Kannada ·
+**മലയാളം** Malayalam · **मराठी** Marathi · **ଓଡ଼ିଆ** Odia · **ਪੰਜਾਬੀ** Punjabi · **தமிழ்** Tamil ·
+**తెలుగు** Telugu
+
+Mixing them with English is fine too. We chose the Hindi and English voices by ear. If you speak one
+of the others, please [tell us](https://github.com/vtbossss/blurt/issues) how it sounds.
+
+## Your words stay yours
+
+- **No sign-up.** We never ask for your name or email. Each phone or browser has its own private
+  journal.
+- **We do not keep your voice.** A recording goes to Sarvam AI to become text, and we never save it.
+- **Delete means delete.** Our backend can remove your whole journal in one go, and it is gone from our
+  backups after about 14 days.
+
+As a guest, only your device can open your journal. If you uninstall Blurt or clear your browser's
+data, you cannot get it back.
+
+## Where we are
+
+We are building Blurt for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026.
+
+| | |
 |---|---|
-| **Works now** | Local setup in three commands, and automatic checks on GitHub. In the backend: starting as a guest, and turning a recording of up to 3 minutes into text |
-| **Building for the hackathon** | Speaking, books and journal, the recap, and a first-time story, on Android and the web |
-| **Next** | A card to share a line you loved, typing instead of speaking, and checking a photo of a chapter summary |
-| **Later** | Ideas linked across your books, reading circles with friends, a wider community, and iPhone |
+| **Backend** | Live. Speaking, books, journal, takeaways, recaps with sound, and deleting everything |
+| **App** | Works on Android with the live backend, from your voice to your recap. It joins `main` with [#64](https://github.com/vtbossss/blurt/pull/64) |
+| **Coming next** | The web app at a public link, and a demo video |
+| **Later** | Keeping your journal on a new phone, reading circles with friends, and iPhone |
 
 The full order is in [the plans](docs/plans/README.md).
 
-**Your words stay yours.** There is no login in the first version: each phone or browser
-gets its own private journal. Recordings go to Sarvam to be turned into text, and we will not
-keep them ourselves.
-
 ## Run it
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/) and
-[Node](https://nodejs.org).
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and [Node](https://nodejs.org).
+You do **not** need a Sarvam key: on your laptop, a free, pretend Sarvam gives ready-made answers.
 
 ```bash
 git clone https://github.com/vtbossss/blurt.git
@@ -105,11 +161,15 @@ make setup    # installs everything
 make dev      # starts it
 ```
 
+Until the app joins `main`, this starts the backend only.
+
+Want the real voices? Run `make config` to add your Sarvam key, then `make api-real`. It uses your
+credits. The key stays on your laptop.
+
+`make check` runs every style, type and test check, the same as GitHub.
+
 New here? [Getting started](docs/getting-started.md) explains every step, or
 [your AI can do it for you](docs/ask-your-ai.md). `make help` lists every command.
-
-The Sarvam API key is optional for now, and belongs only in `services/api/.env`.
-`make config` puts it there.
 
 ## What is inside
 
