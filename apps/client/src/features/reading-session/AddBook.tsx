@@ -1,10 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+  type StyleProp,
+  type TextInputInstance,
+  type ViewStyle,
+} from 'react-native';
 
 import { BookCover, coverHeight } from '@/components/BookCover';
 import { Button } from '@/components/Button';
 import { Expand } from '@/components/Expand';
+import { FadingScroll } from '@/components/FadingScroll';
 import { Field } from '@/components/Field';
 import { GlassButton } from '@/components/GlassButton';
 import { IconButton } from '@/components/IconButton';
@@ -42,7 +51,10 @@ type Props = {
   onOpen?: (open: boolean) => void;
 };
 
-/** Search for a book, and add it with one tap. Everything happens in the same place */
+/**
+ * Search for a book, and add it with one tap. Everything happens in the same place. Only the
+ * books scroll, so put it in something with a fixed height
+ */
 export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -60,6 +72,12 @@ export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
     placeholderData: (before) => before,
   });
   const add = useAddBook();
+  const books = useRef<ScrollViewInstance>(null);
+
+  // Other books start at the top again
+  useEffect(() => {
+    books.current?.scrollTo({ y: 0, animated: false });
+  }, [paused]);
 
   const change = (text: string) => {
     setQuery(text);
@@ -90,12 +108,10 @@ export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
         }}
       />
     );
-    return onSilk ? (
-      <View style={[styles.panel, styles.narrow, { backgroundColor: theme.background }]}>
-        {form}
-      </View>
-    ) : (
-      <View style={styles.narrow}>{form}</View>
+    return (
+      <Box onSilk={onSilk} style={styles.narrow}>
+        <View style={onSilk ? styles.inPanel : styles.atEnd}>{form}</View>
+      </Box>
     );
   }
 
@@ -139,13 +155,16 @@ export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
         />
         {onSilk ? <GlassButton {...button} iconOnly /> : <IconButton {...button} />}
       </View>
-      <Expand open={enough}>
-        <View
-          style={[
-            styles.found,
-            onSilk && [styles.panel, { backgroundColor: theme.background }],
-          ]}
-        >
+      <Expand
+        open={enough}
+        above={onSilk ? space.xl : 0}
+        scroll={(content) => (
+          <Box ref={books} onSilk={onSilk}>
+            {content}
+          </Box>
+        )}
+      >
+        <View style={[styles.found, onSilk ? styles.inPanel : styles.onPage]}>
           {status !== null && (
             <Text role="status" color={theme.muted} style={styles.centred}>
               {status}
@@ -174,7 +193,42 @@ export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
           {other}
         </View>
       </Expand>
-      {!onSilk && !enough && <View style={styles.found}>{other}</View>}
+      {!onSilk && !enough && <View style={[styles.found, styles.onPage]}>{other}</View>}
+    </View>
+  );
+}
+
+type BoxProps = {
+  ref?: Ref<ScrollViewInstance>;
+  onSilk: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+};
+
+/** The part that scrolls. On the silk it is a light panel, and only what is in it fades */
+function Box({ ref, onSilk, style, children }: BoxProps) {
+  const { theme } = useTheme();
+  const wide = useIsWide();
+  return (
+    <View
+      style={[
+        styles.box,
+        onSilk && [styles.panel, { backgroundColor: theme.background }],
+        style,
+      ]}
+    >
+      <FadingScroll
+        ref={ref}
+        fade={space.xl}
+        bar={theme.muted}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        // The keyboard of a phone covers books
+        keyboardDismissMode={wide ? 'none' : 'on-drag'}
+        style={styles.boxScroll}
+      >
+        {children}
+      </FadingScroll>
     </View>
   );
 }
@@ -295,7 +349,7 @@ function ByHand({ title: typed, saving, failed, onSave, onBack }: ByHandProps) {
 }
 
 const styles = StyleSheet.create({
-  all: { width: '100%', alignItems: 'center' },
+  all: { width: '100%', flexShrink: 1, minHeight: 0, alignItems: 'center' },
   content: { gap: space.lg },
   fill: { flex: 1 },
   centred: { textAlign: 'center' },
@@ -308,9 +362,14 @@ const styles = StyleSheet.create({
   },
   field: { flex: 1 },
   onSilk: { backgroundColor: '#FFFFFF', color: '#2B1512', borderColor: '#FFFFFF' },
-  found: { width: '100%', marginTop: space.xl, alignItems: 'center', gap: space.xl },
-  panel: { padding: space.xl, borderRadius: radius.xl },
-  narrow: { width: '100%', maxWidth: 560, alignSelf: 'center' },
+  found: { width: '100%', alignItems: 'center', gap: space.xl },
+  box: { width: '100%', flexShrink: 1, minHeight: 0 },
+  boxScroll: { flexGrow: 0 },
+  panel: { borderRadius: radius.xl, overflow: 'hidden' },
+  inPanel: { padding: space.xl },
+  onPage: { paddingVertical: space.xl },
+  atEnd: { paddingVertical: space.xl },
+  narrow: { maxWidth: 560, alignSelf: 'center' },
   list: { width: '100%' },
   grid: {
     width: '100%',

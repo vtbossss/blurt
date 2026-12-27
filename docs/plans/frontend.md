@@ -376,6 +376,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 27:** While someone looks for a book, the question and the search stay in view. Only the
+  box with the books scrolls, on Home and on the screen for another book.
 - **Dec 27:** The text of a recap fades at its edges, and its scroll bar is at the edge of the
   panel. No ring around a selected text box. "Currently reading" stands above the book on Home.
 - **Dec 27:** Adding a first book stays on one page: the books open under the search. Skeletons

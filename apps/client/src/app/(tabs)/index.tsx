@@ -57,6 +57,11 @@ export default function Home() {
   );
 }
 
+/** On a lower page the question makes room for the books */
+const ROOM_FOR_QUESTION = 560;
+/** Below this the page scrolls after all, or no book fits */
+const LOWEST = 440;
+
 /** Nobody can talk about a book before there is one, so ask for it first */
 function FirstBook() {
   const { t } = useTranslation();
@@ -64,6 +69,7 @@ function FirstBook() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const [searching, setSearching] = useState(false);
+  const [height, setHeight] = useState(0);
   // Hearing a recap shows what Blurt is for faster than words can
   const trySample = () => void addSample().then(() => openRecap(wide));
 
@@ -78,8 +84,11 @@ function FirstBook() {
       <SilkStage style={[styles.fill, wide && styles.rounded]}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
+          onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
           contentContainerStyle={[
             styles.first,
+            // Only the books scroll. The question and the search stay where they are
+            searching && height > 0 && { height: Math.max(height, LOWEST) },
             // The mic in the menu stands out over the page
             !wide && { paddingTop: insets.top + space.xl, paddingBottom: space.xxl * 2 },
           ]}
@@ -91,7 +100,7 @@ function FirstBook() {
           )}
           <View style={styles.firstMiddle}>
             {/* While someone looks for a book, the page makes room for the books */}
-            <Expand open={wide || !searching}>
+            <Expand open={!searching || height >= ROOM_FOR_QUESTION}>
               <Text
                 role="heading"
                 size={wide ? 'hero' : 'display'}
@@ -291,7 +300,13 @@ const styles = StyleSheet.create({
   rounded: { borderRadius: radius.stage },
 
   first: { flexGrow: 1, padding: space.xl, gap: space.md },
-  firstMiddle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  firstMiddle: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minHeight: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   question: { paddingBottom: space.xl },
   sample: { alignItems: 'center', paddingTop: space.xl },
 
