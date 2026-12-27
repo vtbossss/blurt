@@ -1,6 +1,9 @@
-"""Daily limits, so a public link cannot use up our Sarvam credits."""
+"""Daily limits, so a public link cannot use up our Sarvam credits, and one person cannot use up the
+day for everyone."""
 
+import hmac
 import logging
+import secrets
 from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -22,6 +25,9 @@ INDIA = timezone(timedelta(hours=5, minutes=30))
 EVERYONE = "everyone"
 # Homes and phones get a whole block of IPv6 addresses this size, so count the block as one
 IPV6_BLOCK = 64
+# Internet addresses are counted under a made-up name. Only this key, which is never saved, could
+# lead back to one. Starting the backend again makes a new key, so their counts start again too
+KEY = secrets.token_bytes(32)
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +37,7 @@ class SpeechLimits:
     """Seconds a day."""
 
     each_reader: int
+    each_address: int
     everyone: int
     # A shorter recording counts as this much
     at_least: int = 0
@@ -41,12 +48,13 @@ class RecapLimits:
     """New recaps a day. Playing a saved one is free, and never counts."""
 
     each_reader: int
+    each_address: int
     everyone: int
 
 
 @asynccontextmanager
 async def count_speech(
-    sessions: Sessions, limits: SpeechLimits, reader_id: UUID, seconds: float
+    sessions: Sessions, limits: SpeechLimits, reader_id: UUID, address: str, seconds: float
 ) -> AsyncIterator[None]:
     """Count a recording before Sarvam gets it, or refuse it if it goes over a limit.
 
@@ -54,13 +62,16 @@ async def count_speech(
     """
     counted = max(seconds, limits.at_least)
     day = today()
-    counts = {str(reader_id): limits.each_reader, EVERYONE: limits.everyone}
+    counts = _counts(limits, reader_id, address)
     full = await daily_use.add(sessions, SpeechUse, day, counted, counts)
     if full == EVERYONE:
         logger.warning("Everyone together reached today's speech limit")
         raise _over("Blurt has reached its limit for today. You can talk again tomorrow.")
-    if full:
+    if full == str(reader_id):
         raise _over("That goes over your limit for today. You can talk again tomorrow.")
+    if full:
+        logger.warning("One internet address reached today's speech limit")
+        raise _over("Your internet connection has reached its limit for today. Try again tomorrow.")
     try:
         yield
     finally:
@@ -76,20 +87,23 @@ async def count_speech(
 
 @asynccontextmanager
 async def count_recap(
-    sessions: Sessions, limits: RecapLimits, reader_id: UUID
+    sessions: Sessions, limits: RecapLimits, reader_id: UUID, address: str
 ) -> AsyncIterator[None]:
     """Count a new recap before we make it, or refuse it if it goes over a limit.
 
     Afterwards, give it back if Sarvam cannot have charged for speaking it.
     """
     day = today()
-    counts = {str(reader_id): limits.each_reader, EVERYONE: limits.everyone}
+    counts = _counts(limits, reader_id, address)
     full = await daily_use.add(sessions, RecapUse, day, 1, counts)
     if full == EVERYONE:
         logger.warning("Everyone together reached today's recap limit")
         raise _over("Blurt has made all its recaps for today. Come back tomorrow for yours.")
-    if full:
+    if full == str(reader_id):
         raise _over("You've had all your new recaps for today. Come back tomorrow for the next.")
+    if full:
+        logger.warning("One internet address reached today's recap limit")
+        raise _over("Your internet connection has had all its new recaps for today. Try tomorrow.")
     try:
         yield
     finally:
@@ -124,6 +138,17 @@ class NewGuests:
 
 def today() -> date:
     return datetime.now(UTC).astimezone(INDIA).date()
+
+
+def _counts(limits: SpeechLimits | RecapLimits, reader_id: UUID, address: str) -> dict[str, float]:
+    """What to count, with the limit of each. Always in this order, so two requests at the same
+    moment never block each other."""
+    hidden = hmac.new(KEY, _place(address).encode(), "sha256").hexdigest()
+    return {
+        str(reader_id): limits.each_reader,
+        f"address {hidden}": limits.each_address,
+        EVERYONE: limits.everyone,
+    }
 
 
 def _place(address: str) -> str:

@@ -1,8 +1,8 @@
 # The live server
 
 Blurt's backend runs at `https://blurt.vtbossss.com/api`. For example, its health check is
-[`/api/health`](https://blurt.vtbossss.com/api/health), and every endpoint is listed at
-[`/api/docs`](https://blurt.vtbossss.com/api/docs). The app uses that address, plus `/v1/...`.
+[`/api/health`](https://blurt.vtbossss.com/api/health). The app uses that address, plus `/v1/...`.
+The page that lists every endpoint is only on laptops, so it does not invite strangers.
 
 ## Everyday use
 

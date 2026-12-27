@@ -123,6 +123,8 @@
   status 429, and `retry` is false. Show the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
   not counted. `POST /v1/readers` gives the same code after 100 new guests from one internet
   address in a day.
+  - All the readers on one internet address together get 25 minutes of speech and 20 new recaps a day.
+    Over that, it is the same `daily_limit`, with its own message.
 - `GET /v1/books/search?q=` finds up to 10 books by title, author or both, with the token. It gives
   a plain list, best match first. Each match has `title`, `author`, `cover_url` (or `null`) and
   `catalogue_id`. `author` is the first one only.
@@ -136,6 +138,7 @@
   `author` for a book added by hand. A new book gives status 201. If the reader already has it, they
   get that one back with status 200, so sending it twice is safe. Any other cover address or
   catalogue ID than the ones from a search gives `invalid_input`.
+  A reader can have up to 200 books. One more gives `invalid_input`, with a message to show.
 - `GET /v1/books` gives a plain list of the reader's books, last read first. A book with no entries
   counts from when it was added, so a new book is at the top. `last_chapter` is from the newest
   entry that has a chapter.
@@ -559,6 +562,9 @@ is slow.
       what we can
 - [ ] 5.13 Dashboard alerts to our private Discord: too many errors, Sarvam failing, or credits
       running low. The Discord address is a secret, so it stays on the server
+- [x] 5.14 One person cannot use up the day for everyone. Each internet address gets 20 of the 50 new recaps
+      and 25 of the 60 minutes. A reader can have 200 books. The live server has no page that lists every
+      endpoint. If someone still uses up a day, `make server-reset-limits` starts it again
 
 **Signing in** is not part of this phase. Everyone is a guest with every feature until we submit, and the
 daily limits are the same for everyone. The plan for later is in phase 10.
@@ -715,8 +721,12 @@ Newest first.
 - **Dec 27:** Each reader gets 10 new recaps a day instead of 5. A curious person could use 5 in one sitting,
   with the sample book, their own book, a second entry and "whole book". Then the last recap plays,
   without their newest words, which looks like a fault. The 50 for everyone stay, so a day cannot cost more.
-- **Dec 27:** The live docs page opened without its list of endpoints, because it did not know that the
-  backend is under `/api`. Now it does.
+- **Dec 27:** One person could start 5 guests and use up all 50 recaps of the day, so a judge would hear
+  "come back tomorrow". Now each internet address has a limit too. People in one office can share an
+  address, so it is twice what one reader gets. We count an address under a made-up name, with a key
+  that is never saved, so nobody can find the address in our database.
+- **Dec 27:** The page that lists every endpoint is hidden on the live server. Our code is public anyway, but
+  the page invites strangers to press buttons. It stays on laptops.
 - **Dec 27:** Real recaps keep their ending. With room for several sentences in one part, Sarvam 105B lost
   the last ones or made up others, so each sentence has its own part now. Our code changes the safe
   words for "me" to "you" itself, because asking Sarvam again often broke the sentence. The chapter is

@@ -44,6 +44,9 @@ api/
   `DAILY_SPEECH_SECONDS` for everyone together is 3600, and `DAILY_GUESTS_PER_ADDRESS` is 100.
   A recording counts as at least `MIN_COUNTED_SPEECH_SECONDS`, which is 10, because every entry also
   pays for takeaways.
+  One internet address gets `DAILY_SPEECH_SECONDS_PER_ADDRESS`, which is 1500, and
+  `DAILY_RECAPS_PER_ADDRESS`, which is 20, so one person with many guests cannot use up the day for
+  everyone. We never save the address itself, only a made-up name for it.
   Setting a speech limit to 0 turns speech off. Calls to the fake Sarvam are not counted. New
   guests are counted in memory, so run only one backend process.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas

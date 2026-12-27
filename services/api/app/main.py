@@ -34,6 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.max_recording_seconds = settings.max_recording_seconds
     app.state.speech_limits = SpeechLimits(
         each_reader=settings.daily_speech_seconds_per_reader,
+        each_address=settings.daily_speech_seconds_per_address,
         everyone=settings.daily_speech_seconds,
         at_least=settings.min_counted_speech_seconds,
     )
@@ -46,7 +47,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.recap_maker = RecapMaker(
         app.state.sarvam,
         app.state.sessions,
-        RecapLimits(settings.daily_recaps_per_reader, settings.daily_recaps),
+        RecapLimits(
+            each_reader=settings.daily_recaps_per_reader,
+            each_address=settings.daily_recaps_per_address,
+            everyone=settings.daily_recaps,
+        ),
         timedelta(hours=settings.session_gap_hours),
     )
     app.state.feedback_box = FeedbackBox(app.state.sessions)
@@ -62,10 +67,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await app.state.engine.dispose()
 
 
+settings_at_start = load_settings()
+
 app = FastAPI(
     title="Blurt API",
     version="0.1.0",
     lifespan=lifespan,
+    openapi_url="/openapi.json" if settings_at_start.show_docs else None,
     # Tells the generated app client that every endpoint can answer with an error
     responses={"default": {"model": ErrorResponse, "description": "Error"}},
 )
@@ -76,7 +84,7 @@ app.add_middleware(RecordUsage)
 # Keep this after the error handlers, so a browser can read our errors too
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=load_settings().allowed_origins,
+    allow_origins=settings_at_start.allowed_origins,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
