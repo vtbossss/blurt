@@ -20,21 +20,28 @@ class Settings(BaseSettings):
     fake_sarvam: FakeAnswer = "speech"
     # Web addresses that may call us from a browser, with commas between. None by default
     web_origins: str = ""
+    # The page at /docs that lists every endpoint. Only for laptops: on the live server, it would
+    # invite strangers to use up our limits
+    show_docs: bool = False
     # For the dashboard's own database login. The backend itself never uses it
     dashboard_password: SecretStr = SecretStr("")
     # The same for the live backend's login, which `make deploy` sets up
     api_db_password: SecretStr = SecretStr("")
     # Agreed in docs/api-contract.md. The app stops recording at the same time
     max_recording_seconds: int = Field(default=180, gt=0)
-    # Protect our Sarvam credits. The fake is free, so these two do not count it. 0 turns
+    # Protect our Sarvam credits. The fake is free, so these do not count it. 0 turns
     # speech off
     daily_speech_seconds_per_reader: int = Field(default=10 * 60, ge=0)
+    # One person can start many guests, so this keeps them from using up the day for everyone.
+    # People on one Wi-Fi or mobile network can share an address, so it is more than one reader's
+    daily_speech_seconds_per_address: int = Field(default=25 * 60, ge=0)
     daily_speech_seconds: int = Field(default=60 * 60, ge=0)
     # Even a word makes us write takeaways, which costs too. So a short recording counts as this
     # much, and nobody can send thousands of them in a day
     min_counted_speech_seconds: int = Field(default=10, ge=0)
     # New recaps. Each costs up to about ₹1.50. 0 turns new ones off, and saved ones still play
     daily_recaps_per_reader: int = Field(default=10, ge=0)
+    daily_recaps_per_address: int = Field(default=20, ge=0)
     daily_recaps: int = Field(default=50, ge=0)
     # Entries closer together than this belong to one reading session, for the recap
     session_gap_hours: float = Field(default=3, gt=0)

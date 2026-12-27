@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request, status
 
+from app.api.address import Address
 from app.api.reader import CurrentReader
 from app.schemas.readers import NewReaderResponse, SettingsChange, SettingsResponse
 from app.services import readers
@@ -8,10 +9,9 @@ router = APIRouter(prefix="/v1")
 
 
 @router.post("/readers", status_code=status.HTTP_201_CREATED)
-async def create_reader(request: Request) -> NewReaderResponse:
+async def create_reader(request: Request, address: Address) -> NewReaderResponse:
     """Start as a guest. The token is shown only this once, so the app must keep it."""
     state = request.app.state
-    address = request.client.host if request.client else ""
     reader = await readers.create(state.sessions, state.new_guests, address)
     return NewReaderResponse.model_validate(reader)
 

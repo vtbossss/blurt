@@ -36,8 +36,10 @@ async def add(
     author: str,
     cover_url: str | None,
     catalogue_id: str | None,
-) -> tuple[SavedBook, bool]:
-    """Save a book, or find the one this reader already has. Says whether it is new.
+    at_most: int,
+) -> tuple[SavedBook, bool] | None:
+    """Save a book, or find the one this reader already has. Says whether it is new. Nothing if they
+    have too many.
 
     Postgres checks and saves in one step, so two taps at the same moment save one book.
     """
@@ -54,10 +56,16 @@ async def add(
         .on_conflict_do_nothing(index_elements=[Book.reader_id, Book.same_book])
         .returning(Book.id)
     )
-    async with sessions.begin() as session:
+    async with sessions() as session:
         new = await session.scalar(query)
+        count = select(func.count()).select_from(Book).where(Book.reader_id == reader_id)
+        if new and (await session.scalar(count) or 0) > at_most:
+            # Leaving without a commit takes the book away again
+            return None
         saved = await session.execute(_books(reader_id).where(Book.same_book == same_book))
-        return SavedBook(**saved.one()._mapping), new is not None
+        book = SavedBook(**saved.one()._mapping)
+        await session.commit()
+        return book, new is not None
 
 
 async def find(sessions: Sessions, reader_id: UUID, book_id: UUID) -> SavedBook | None:

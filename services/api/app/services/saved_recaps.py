@@ -45,7 +45,9 @@ class RecapMaker:
     # Newest entries of books where nothing is about the book, so we do not pay to look again
     _nothing: OrderedDict[tuple[UUID, Scope], None] = field(default_factory=OrderedDict)
 
-    async def open(self, reader: Reader, book_id: UUID, scope: Scope) -> tuple[Recap, bool]:
+    async def open(
+        self, reader: Reader, address: str, book_id: UUID, scope: Scope
+    ) -> tuple[Recap, bool]:
         """The recap to play. Says whether it is new.
 
         If we cannot make a new one now, the last one is better than silence.
@@ -64,9 +66,9 @@ class RecapMaker:
             try:
                 if scope == "whole_book" and len(writing.sessions(journal, self.gap)) == 1:
                     # The whole book is only what they said last time, so do not pay for it twice
-                    recent, _ = await self.open(reader, book_id, "recent")
+                    recent, _ = await self.open(reader, address, book_id, "recent")
                     return await self._copy(recent, journal), True
-                return await self._make(reader, book_id, journal, language, scope), True
+                return await self._make(reader, address, book_id, journal, language, scope), True
             except ApiError as problem:
                 if saved is None:
                     raise
@@ -76,6 +78,7 @@ class RecapMaker:
     async def _make(
         self,
         reader: Reader,
+        address: str,
         book_id: UUID,
         journal: Sequence[Entry],
         language: str,
@@ -89,7 +92,7 @@ class RecapMaker:
             # Free, so there is nothing to count
             counted = nullcontext()
         else:
-            counted = count_recap(self.sessions, self.limits, reader.id)
+            counted = count_recap(self.sessions, self.limits, reader.id, address)
         async with counted:
             words = await WRITERS[scope](self.sarvam, journal, language, reader.script, self.gap)
             if words is None:

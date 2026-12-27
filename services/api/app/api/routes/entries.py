@@ -3,6 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Form, Request, Response, UploadFile, status
 
+from app.api.address import Address
 from app.api.reader import CurrentReader
 from app.api.recording import read_recording
 from app.schemas.entries import Chapter, ClientId, EntryChange, EntryResponse
@@ -20,6 +21,7 @@ async def add_entry(
     request: Request,
     response: Response,
     reader: CurrentReader,
+    address: Address,
     book_id: UUID,
     audio: UploadFile,
     client_id: Annotated[ClientId, Form()],
@@ -39,6 +41,7 @@ async def add_entry(
         state.speech_limits,
         state.recordings,
         reader.id,
+        address,
         book_id,
         client_id=client_id,
         chapter=chapter,

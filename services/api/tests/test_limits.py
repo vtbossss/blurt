@@ -1,9 +1,11 @@
 """Daily limits. If these break, strangers could use up our Sarvam credits."""
 
 import asyncio
+import hashlib
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
+from uuid import uuid4
 
 import httpx2
 import pytest
@@ -19,7 +21,7 @@ from app.repositories import daily_use, database
 from app.repositories.tables import SpeechUse
 from app.services import limits, usage
 from app.services.audio import to_wav
-from app.services.limits import EVERYONE, NewGuests, SpeechLimits
+from app.services.limits import EVERYONE, NewGuests, RecapLimits, SpeechLimits
 from tests import speaking
 from tests.sounds import hum, recording, silence
 from tests.speaking import create_sarvam
@@ -39,7 +41,9 @@ def run(query: str, **values: object) -> list[Row[Any]]:
 
 
 def counts() -> dict[str, float]:
-    return {row.who: row.seconds for row in run("SELECT * FROM speech_use")}
+    """Without the internet addresses, which have their own tests."""
+    query = "SELECT * FROM speech_use WHERE who NOT LIKE 'address %'"
+    return {row.who: row.seconds for row in run(query)}
 
 
 @pytest.fixture
@@ -222,7 +226,9 @@ def test_a_second_try_counts_once(client: TestClient) -> None:
 
 def test_a_short_recording_counts_as_10_seconds(client: TestClient) -> None:
     """Even one word makes us write takeaways, so thousands of them would cost a lot."""
-    app.state.speech_limits = SpeechLimits(each_reader=25, everyone=100, at_least=10)
+    app.state.speech_limits = SpeechLimits(
+        each_reader=25, each_address=100, everyone=100, at_least=10
+    )
     answer(httpx2.Response(200, json=HEARD), httpx2.Response(400))
     reader = new_reader(client)
 
@@ -345,3 +351,62 @@ def test_one_ipv6_block_is_one_address() -> None:
     guests.add("2001:db8:0:2::1")
     with pytest.raises(ApiError):
         guests.add("2001:db8:0:1:ffff::2")
+
+
+def from_address(address: str) -> TestClient:
+    """The same running backend, called from somewhere else. Only use it inside another client."""
+    return TestClient(app, client=(address, 1))
+
+
+def test_one_address_cannot_use_up_the_day_for_everyone(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DAILY_SPEECH_SECONDS_PER_READER", "10")
+    monkeypatch.setenv("DAILY_SPEECH_SECONDS_PER_ADDRESS", "15")
+    monkeypatch.setenv("DAILY_SPEECH_SECONDS", "100")
+    monkeypatch.setenv("MIN_COUNTED_SPEECH_SECONDS", "0")
+    run("DELETE FROM speech_use")
+    with from_address("203.0.113.1") as client:
+        sent = answer(httpx2.Response(400))
+        # Sarvam refused this one, so it comes back
+        assert speak(client, new_reader(client), 10).status_code == 422
+        assert speak(client, new_reader(client), 10).status_code == 201
+        last = new_reader(client)
+        response = speak(client, last, 10)
+        # What is left can still be used
+        assert speak(client, last, 5).status_code == 201
+
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "daily_limit"
+    assert "Your internet connection" in response.json()["error"]["message"]
+    assert len(sent) == 3
+    assert counts()[EVERYONE] == 15
+
+    # Everyone else goes on
+    with from_address("203.0.113.2") as client:
+        answer()
+        assert speak(client, new_reader(client), 10).status_code == 201
+    run("DELETE FROM speech_use")
+
+
+def test_the_address_itself_is_never_saved() -> None:
+    run("DELETE FROM speech_use")
+    with from_address("203.0.113.1") as client:
+        answer()
+        speak(client, new_reader(client), 1)
+
+    [row] = run("SELECT who FROM speech_use WHERE who LIKE 'address %'")
+    assert "203.0.113" not in row.who
+    # Anyone could try every address, unless a secret is mixed in
+    assert hashlib.sha256(b"203.0.113.1").hexdigest() not in row.who
+    run("DELETE FROM speech_use")
+
+
+def test_one_ipv6_block_has_one_count() -> None:
+    reader, some_limits = uuid4(), RecapLimits(each_reader=1, each_address=1, everyone=1)
+
+    first, second, other = (
+        limits._counts(some_limits, reader, address).keys()
+        for address in ("2001:db8:0:1::1", "2001:db8:0:1:ffff::2", "2001:db8:0:2::1")
+    )
+
+    assert first == second
+    assert first != other
