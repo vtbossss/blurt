@@ -74,3 +74,36 @@ HTTP 200
 jsonpath "$[0].entry_count" == 1
 jsonpath "$[0].last_chapter" == "4"
 jsonpath "$[0].last_read_at" isIsoDate
+
+
+# The entry is in the list
+GET {{address}}/v1/books/{{book}}/entries
+Authorization: Bearer {{token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+jsonpath "$[0].id" == "{{entry}}"
+
+
+# Correct the takeaways. The chapter stays as it was
+PATCH {{address}}/v1/entries/{{entry}}
+Authorization: Bearer {{token}}
+{ "takeaways": ["Uska bhai kuch chhupa raha hai"] }
+HTTP 200
+[Asserts]
+jsonpath "$.takeaways" count == 1
+jsonpath "$.takeaways[0]" == "Uska bhai kuch chhupa raha hai"
+jsonpath "$.chapter" == "4"
+
+
+# Delete it. Then it is gone
+DELETE {{address}}/v1/entries/{{entry}}
+Authorization: Bearer {{token}}
+HTTP 204
+
+
+DELETE {{address}}/v1/entries/{{entry}}
+Authorization: Bearer {{token}}
+HTTP 404
+[Asserts]
+jsonpath "$.error.code" == "not_found"

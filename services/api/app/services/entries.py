@@ -1,5 +1,7 @@
-"""What readers say about a book: from a recording to a saved entry."""
+"""What readers say about a book: from a recording to a saved entry, and changing it later."""
 
+from collections.abc import Sequence
+from typing import Any
 from uuid import UUID
 
 from app.clients.sarvam import LONGEST_HINT, Sarvam
@@ -61,6 +63,30 @@ async def add(
         )
     recordings.forget(reader_id, recording)
     return added
+
+
+async def find_all(sessions: Sessions, reader_id: UUID, book_id: UUID) -> Sequence[Entry]:
+    if await books.find(sessions, reader_id, book_id) is None:
+        raise not_found()
+    return await entries.find_all(sessions, book_id)
+
+
+async def change(
+    sessions: Sessions, reader_id: UUID, entry_id: UUID, changes: dict[str, Any]
+) -> Entry:
+    """Save only what is in `changes`, and keep the rest."""
+    if changes:
+        entry = await entries.change(sessions, reader_id, entry_id, changes)
+    else:
+        entry = await entries.find(sessions, reader_id, entry_id)
+    if entry is None:
+        raise not_found()
+    return entry
+
+
+async def remove(sessions: Sessions, reader_id: UUID, entry_id: UUID) -> None:
+    if not await entries.remove(sessions, reader_id, entry_id):
+        raise not_found()
 
 
 def _hints(book: SavedBook) -> list[str]:

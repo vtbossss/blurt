@@ -26,7 +26,8 @@
   test again with a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
   `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me`, `POST /v1/transcripts` and
-  `GET /v1/books/search`, `GET /v1/books`, `POST /v1/books` and `POST /v1/books/{id}/entries`
+  `GET /v1/books/search`, `GET /v1/books`, `POST /v1/books`, and everything for
+  entries: add, list, correct and delete
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -97,8 +98,8 @@
   it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
   five languages, so it is free. `make api-real` uses the real Sarvam.
 - Daily limits: 10 minutes of speech for each reader, and 60 minutes for everyone together. Each
-  recording counts as at least 10 seconds. Over that, `POST /v1/transcripts` gives `daily_limit` with status 429, and `retry` is false. Show
-  the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
+  recording counts as at least 10 seconds. Over that, sending a recording gives `daily_limit` with
+  status 429, and `retry` is false. Show the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
   not counted. `POST /v1/readers` gives the same code after 100 new guests from one internet
   address in a day.
 - `GET /v1/books/search?q=` finds up to 10 books by title, author or both, with the token. It gives
@@ -126,6 +127,10 @@
   - The words are always saved. If only the takeaways fail, `takeaways` is empty and `mood` is
     `neutral`. Try it with `make api-fake answer=no_takeaways`.
   - The errors are the same as for `POST /v1/transcripts`, and `not_found` for a wrong book.
+- `GET /v1/books/{id}/entries` gives a plain list of a book's entries, newest first.
+- `PATCH /v1/entries/{id}` changes `takeaways`, `chapter` or both, and gives back the entry. Leave one
+  out to keep it. `takeaways` replaces the whole list. What the reader said cannot be changed.
+- `DELETE /v1/entries/{id}` deletes an entry for good, and gives status 204 with no body.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable`, `no_credits` and `no_takeaways`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -385,7 +390,7 @@ under the right book.
       keep the text of the others, so trying again does not pay for them twice
 - [x] 2.6 If the takeaways step fails, still save the transcript. Never lose what someone said
 - [ ] 2.7 Show text in the reader's `script`. Test Sarvam's transliteration for English letters
-- [ ] 2.8 List, correct and delete entries
+- [x] 2.8 List, correct and delete entries
 - [x] 2.9 If someone speaks a language Bulbul cannot, save the entry and set
       `recap_available` to false
 - [x] 2.10 Daily limit for each reader and for the whole app, so a public link cannot use

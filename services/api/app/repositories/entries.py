@@ -1,8 +1,10 @@
 """Save and find the entries in a book."""
 
+from collections.abc import Sequence
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.repositories.database import Sessions
@@ -52,3 +54,42 @@ async def add(
             return new, True
         saved = select(Entry).where(Entry.book_id == book_id, Entry.client_id == client_id)
         return (await session.scalars(saved)).one(), False
+
+
+async def find_all(sessions: Sessions, book_id: UUID) -> Sequence[Entry]:
+    """Newest first."""
+    query = select(Entry).where(Entry.book_id == book_id)
+    async with sessions() as session:
+        return (await session.scalars(query.order_by(Entry.created_at.desc(), Entry.id))).all()
+
+
+async def find(sessions: Sessions, reader_id: UUID, entry_id: UUID) -> Entry | None:
+    """Nothing if it belongs to someone else."""
+    async with sessions() as session:
+        return await session.scalar(select(Entry).where(*_own(reader_id, entry_id)))
+
+
+async def change(
+    sessions: Sessions, reader_id: UUID, entry_id: UUID, changes: dict[str, Any]
+) -> Entry | None:
+    """Nothing if it belongs to someone else."""
+    query = (
+        update(Entry)
+        .where(*_own(reader_id, entry_id))
+        .values(**changes, edited_at=func.now())
+        .returning(Entry)
+    )
+    async with sessions.begin() as session:
+        return await session.scalar(query)
+
+
+async def remove(sessions: Sessions, reader_id: UUID, entry_id: UUID) -> bool:
+    """Says whether there was one. False if it belongs to someone else."""
+    query = delete(Entry).where(*_own(reader_id, entry_id)).returning(Entry.id)
+    async with sessions.begin() as session:
+        return await session.scalar(query) is not None
+
+
+def _own(reader_id: UUID, entry_id: UUID) -> tuple[ColumnElement[bool], ...]:
+    own_books = select(Book.id).where(Book.reader_id == reader_id)
+    return Entry.id == entry_id, Entry.book_id.in_(own_books)

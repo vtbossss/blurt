@@ -432,3 +432,110 @@ def test_it_works_with_the_free_fake(client: TestClient, book: str) -> None:
 
     assert entry["transcript"]
     assert entry["takeaways"]
+
+
+def test_entries_are_listed_newest_first(client: TestClient, book: str) -> None:
+    FakeSarvam(heard("one"), heard("two"), heard("other"))
+    assert client.get(f"/v1/books/{book}/entries").json() == []
+    first, second = speak(client, book).json(), speak(client, book).json()
+    speak(client, add_book(client, "Another"))
+
+    response = client.get(f"/v1/books/{book}/entries")
+
+    assert response.status_code == 200
+    assert response.json() == [second, first]
+
+
+def test_takeaways_and_chapter_can_be_corrected(client: TestClient, book: str) -> None:
+    FakeSarvam(heard())
+    entry = speak(client, book).json()
+    address = f"/v1/entries/{entry['id']}"
+
+    corrected = client.patch(address, json={"takeaways": [" It was  his\nuncle ", "Loved it"]})
+    entry |= {"takeaways": ["It was his uncle", "Loved it"]}
+    assert (corrected.status_code, corrected.json()) == (200, entry)
+
+    entry |= {"chapter": "Prologue"}
+    assert client.patch(address, json={"chapter": "Prologue"}).json() == entry
+    entry |= {"takeaways": [], "chapter": ""}
+    assert client.patch(address, json={"takeaways": [], "chapter": ""}).json() == entry
+    assert client.get(f"/v1/books/{book}/entries").json() == [entry]
+
+
+@pytest.mark.parametrize("change", [{}, {"chapter": None, "takeaways": None}])
+def test_changing_nothing_changes_nothing(
+    client: TestClient, book: str, change: dict[str, None]
+) -> None:
+    FakeSarvam(heard())
+    entry = speak(client, book).json()
+
+    assert client.patch(f"/v1/entries/{entry['id']}", json=change).json() == entry
+    [row] = run("SELECT edited_at FROM entries WHERE id = :id", id=entry["id"])
+    assert row.edited_at is None
+
+
+def test_what_was_said_cannot_be_changed(client: TestClient, book: str) -> None:
+    FakeSarvam(heard())
+    entry = speak(client, book).json()
+
+    changed = client.patch(f"/v1/entries/{entry['id']}", json={"transcript": "x", "mood": "sad"})
+
+    assert changed.json() == entry
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"takeaways": ["fine", " "]}, "takeaways"),
+        ({"takeaways": ["x" * 1001]}, "takeaways"),
+        ({"takeaways": ["x"] * 51}, "takeaways"),
+        ({"takeaways": "one"}, "takeaways"),
+        ({"chapter": "x" * 101}, "chapter"),
+    ],
+)
+def test_a_wrong_correction_is_refused(
+    client: TestClient, book: str, change: dict[str, object], field: str
+) -> None:
+    FakeSarvam(heard())
+    entry = speak(client, book).json()
+
+    response = client.patch(f"/v1/entries/{entry['id']}", json=change)
+
+    assert error(response) == (422, "invalid_input")
+    assert response.json()["error"]["message"] == f"Something is missing or wrong: {field}."
+    assert client.get(f"/v1/books/{book}/entries").json() == [entry]
+
+
+def test_an_entry_can_be_deleted(client: TestClient, book: str) -> None:
+    FakeSarvam(heard(), heard())
+    keep, drop = speak(client, book, chapter="1").json(), speak(client, book, chapter="2").json()
+
+    response = client.delete(f"/v1/entries/{drop['id']}")
+
+    assert (response.status_code, response.content) == (204, b"")
+    assert client.get(f"/v1/books/{book}/entries").json() == [keep]
+    [saved] = client.get("/v1/books").json()
+    assert (saved["last_chapter"], saved["entry_count"]) == ("1", 1)
+    assert run("SELECT id FROM entries WHERE id = :id", id=drop["id"]) == []
+
+
+def test_other_readers_cannot_see_change_or_delete_my_entries(
+    client: TestClient, book: str
+) -> None:
+    FakeSarvam(heard())
+    entry = speak(client, book).json()
+    stranger = new_reader(client)
+
+    for reader, book_id, entry_id in (
+        (stranger, book, entry["id"]),
+        (None, str(uuid4()), str(uuid4())),
+    ):
+        address = f"/v1/entries/{entry_id}"
+        for response in (
+            client.get(f"/v1/books/{book_id}/entries", headers=reader),
+            client.patch(address, headers=reader, json={"chapter": "x"}),
+            client.patch(address, headers=reader, json={}),
+            client.delete(address, headers=reader),
+        ):
+            assert error(response) == (404, "not_found")
+    assert client.get(f"/v1/books/{book}/entries").json() == [entry]

@@ -144,7 +144,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Entries
+         * @description Everything the reader said about one book, newest first.
+         */
+        get: operations["list_entries_v1_books__book_id__entries_get"];
         put?: never;
         /**
          * Add Entry
@@ -160,6 +164,30 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Entry
+         * @description Delete an entry for good.
+         */
+        delete: operations["delete_entry_v1_entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Entry
+         * @description Correct the takeaways, the chapter or both. What the reader said stays as it was.
+         */
+        patch: operations["change_entry_v1_entries__entry_id__patch"];
         trace?: never;
     };
 }
@@ -227,6 +255,16 @@ export interface components {
             last_read_at: string | null;
             /** Entry Count */
             entry_count: number;
+        };
+        /**
+         * EntryChange
+         * @description Leave one out to keep it. `takeaways` replaces the whole list, so it can also be empty.
+         */
+        EntryChange: {
+            /** Takeaways */
+            takeaways?: string[] | null;
+            /** Chapter */
+            chapter?: string | null;
         };
         /**
          * EntryResponse
@@ -624,6 +662,37 @@ export interface operations {
             };
         };
     };
+    list_entries_v1_books__book_id__entries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryResponse"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     add_entry_v1_books__book_id__entries_post: {
         parameters: {
             query?: never;
@@ -650,6 +719,70 @@ export interface operations {
             };
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_entry_v1_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_entry_v1_entries__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
