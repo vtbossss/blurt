@@ -13,6 +13,7 @@ from pydantic_core import from_json
 from app.clients.sarvam import Sarvam, unavailable
 from app.repositories.tables import Entry
 from app.schemas.text import on_one_line
+from app.services.first_person import still_says_i, to_you
 from app.services.script import show
 from app.services.takeaways import LANGUAGES
 from app.services.takeaways import write as write_takeaways
@@ -34,14 +35,19 @@ def read_instructions(parts: str) -> str:
 INSTRUCTIONS = read_instructions("recap_parts_recent.md")
 MAX_TOKENS = 1024
 LONGEST_SECONDS = 30
-# How many notes to use at first, and if that comes out too long
-MOST_NOTES, FEWER_NOTES = 6, 4
-SHORTER = "\nThe recap must be short. Use at most 12 words in each part."
+MOST_NOTES = 6
+# A few seconds more do no harm, and are cheaper than writing it again
+A_LITTLE_OVER = 1.1
+# A dot after these does not end a sentence
+SHORT_FORM = re.compile(r"(?:^|\s)(?:Dr|Mr|Mrs|Ms|St|[A-Z]|डॉ)\.$")
+# About how long one sentence about an earlier session is, in letters
+EARLIER_LETTERS = 80
+SHORTER = "\nThe recap must be short. Use at most 12 words in each sentence."
 NOT_I = (
     "\nYour last try had {wrong} in it. That is wrong. It was the reader who said these notes, so "
-    'write the {spoken} for "you" there, and change the verb to match.'
+    'write the {spoken} for "you" there, and change the verb to match. What someone else did stays '
+    'theirs: "he" is still "he".'
 )
-PUNCTUATION = ".,?!।:;"
 PARTS = TypeAdapter(dict[str, str])
 
 
@@ -150,20 +156,6 @@ OPENINGS = {
         "తర్వాత",
     ),
 }
-# "I" and "my". The notes are full of them, but the recap says "you"
-FIRST_PERSON = {
-    "bn-IN": {"আমি", "আমার", "আমাকে"},
-    "en-IN": {"I", "I'm", "my", "me", "My"},
-    "gu-IN": {"હું", "મેં", "મને", "મારા", "મારી", "મારું", "મારો"},
-    "hi-IN": {"मैं", "मैंने", "मुझे", "मुझको", "मेरा", "मेरी", "मेरे"},
-    "kn-IN": {"ನಾನು", "ನನಗೆ", "ನನ್ನ", "ನನ್ನನ್ನು"},
-    "ml-IN": {"ഞാൻ", "എനിക്ക്", "എന്റെ", "എന്നെ"},
-    "mr-IN": {"मी", "मला", "माझा", "माझी", "माझे", "माझ्या"},
-    "od-IN": {"ମୁଁ", "ମୋତେ", "ମୋର", "ମୋ"},
-    "pa-IN": {"ਮੈਂ", "ਮੈਨੂੰ", "ਮੇਰਾ", "ਮੇਰੀ", "ਮੇਰੇ"},
-    "ta-IN": {"நான்", "எனக்கு", "என்", "என்னை", "என்னோட"},
-    "te-IN": {"నేను", "నాకు", "నా", "నన్ను"},
-}
 # How the recap should sound. Sarvam does not see the mood itself, or it says "you felt sad"
 TONES: dict[str, str] = {
     "tense": "short, tight sentences",
@@ -182,7 +174,7 @@ class Notes:
 
     # Oldest first
     said: list[str]
-    # From the newest entry that has one
+    # Empty if they talked about more than one
     chapter: str
     mood: str
 
@@ -229,14 +221,6 @@ async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
     said, question = open_question(last.said)
     earlier = before[0].said if before else []
 
-    text = f"Write in {spoken}. Tone: {TONES.get(last.mood, 'plain and friendly')}.\n"
-    if earlier:
-        text += f"\nNotes for earlier:\n{lines(earlier)}\n"
-    text += f"\nNotes from last time:\n{lines(said)}\n"
-    if question:
-        text += f"\nNote for question:\n{lines([question])}\n"
-    text += '\nTalk to the reader as "you". Never say "I" or "my".'
-
     last_time = opening.last_time
     # Only a number fits these words in every language, not "Prologue" or "Pages 4-10"
     if last.chapter.isdecimal():
@@ -246,15 +230,32 @@ async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
         openings["earlier"] = opening.earlier
     if question:
         openings["question"] = opening.question
-    text += "\n\nOpening words:\n"
-    text += "\n".join(f"{name}: {words}," for name, words in openings.items())
 
-    async def ask(most_notes: int, *, short: bool = False, more: str = "") -> str | None:
+    longest = letters_in(LONGEST_SECONDS, language, last.mood)
+    taken = sum(len(words) for words in openings.values()) + len(question or "")
+    if earlier:
+        taken += EARLIER_LETTERS
+
+    async def ask(letters: int, more: str) -> str | None:
+        notes = newest_that_fit(said, letters)
+        # One part for each sentence. With room for more in one part, Sarvam joined some, and
+        # made up others to fill it, or lost the last ones
+        told = [sentence for note in notes for sentence in split(note)]
+        text = f"Write in {spoken}. Tone: {TONES.get(last.mood, 'plain and friendly')}.\n"
+        if earlier:
+            text += f"\nNotes for earlier:\n{lines(earlier)}\n"
+        text += f"\nNotes from last time:\n{lines(told)}\n"
+        if question:
+            text += f"\nNote for question:\n{lines([question])}\n"
+        # Without them, "he stole it" once became "you stole it"
+        if left_out := said[: len(said) - len(notes)][-MOST_NOTES:]:
+            text += f"\nSaid just before that, so you know who is who:\n{lines(left_out)}\n"
+        text += '\nTalk to the reader as "you". Never say "I" or "my".'
+        text += "\n\nOpening words:\n"
+        text += "\n".join(f"{name}: {words}," for name, words in openings.items())
+
         room = {"earlier": 1} if earlier else {}
-        # If Sarvam has to choose, any note can land in any place
-        notes = said if len(said) <= most_notes else [max(said, key=sentences)] * most_notes
-        for number, note in enumerate(notes, 1):
-            room[f"note_{number}"] = 1 if short else sentences(note)
+        room |= {f"note_{number}": 1 for number in range(1, len(told) + 1)}
         if question:
             room["question"] = sentences(question)
         written = await ask_for_parts(sarvam, INSTRUCTIONS, text + more, room, spoken)
@@ -267,38 +268,52 @@ async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
 
     return await best_of_two(
         language,
-        letters_in(LONGEST_SECONDS, language, last.mood),
-        lambda more: ask(MOST_NOTES, more=more),
-        lambda: ask(FEWER_NOTES, short=True, more=SHORTER),
+        longest,
+        lambda more: ask(longest - taken, more),
+        lambda more: ask(longest * 2 // 3 - taken, SHORTER + more),
     )
+
+
+def newest_that_fit(notes: list[str], letters: int) -> list[str]:
+    """What they said last, as whole thoughts. Asked to choose, Sarvam took the first ones, and left
+    out how it ended. A recap is about as long as its notes.
+    """
+    kept: list[str] = []
+    for note in reversed(notes[-MOST_NOTES:]):
+        letters -= len(note)
+        if kept and letters < 0:
+            break
+        kept.append(note)
+    return kept[::-1]
 
 
 async def best_of_two(
     language: str,
     longest: int,
     ask: Callable[[str], Awaitable[str | None]],
-    ask_shorter: Callable[[], Awaitable[str | None]],
+    ask_shorter: Callable[[str], Awaitable[str | None]],
 ) -> str:
     """Ask once more if the first recap is broken, is too long, or says "I"."""
 
-    def says_i(recap: str) -> set[str]:
-        return FIRST_PERSON[language] & {word.strip(PUNCTUATION) for word in recap.split()}
-
-    recap = await ask("")
-    if recap is None or len(recap) > longest or says_i(recap):
-        if recap and len(recap) > longest:
-            again = await ask_shorter()
-        elif recap:
-            # Without naming the words, it makes the same mistake again
-            wrong = ", ".join(sorted(says_i(recap)))
-            again = await ask(NOT_I.format(wrong=wrong, spoken=LANGUAGES[language]))
-        else:
-            again = await ask("")
+    recap = _to_you(await ask(""), language)
+    wrong = still_says_i(recap or "", language)
+    too_long = recap is not None and len(recap) > longest * A_LITTLE_OVER
+    if recap is None or too_long or wrong:
+        # Without naming the words, it makes the same mistake again
+        named = ", ".join(sorted(wrong))
+        more = NOT_I.format(wrong=named, spoken=LANGUAGES[language]) if wrong else ""
+        again = _to_you(await (ask_shorter if too_long else ask)(more), language)
         both = filter(None, (recap, again))
-        recap = min(both, key=lambda recap: (bool(says_i(recap)), len(recap)), default=None)
+        recap = min(
+            both, key=lambda recap: (bool(still_says_i(recap, language)), len(recap)), default=None
+        )
     if recap is None:
         raise unavailable()
     return recap
+
+
+def _to_you(recap: str | None, language: str) -> str | None:
+    return to_you(recap, language) if recap else None
 
 
 def after(opening: str, words: str) -> str:
@@ -374,13 +389,24 @@ def _shape(room: dict[str, int], spoken: str) -> dict[str, Any]:
     }
 
 
+def split(note: str) -> list[str]:
+    """Its sentences."""
+    found: list[str] = []
+    for sentence in re.split(r"(?<=[.?!।])\s+", note.strip()):
+        if found and SHORT_FORM.search(found[-1]):
+            found[-1] += f" {sentence}"
+        else:
+            found.append(sentence)
+    return found
+
+
 def sentences(note: str) -> int:
     return min(max(len(re.findall(r"[.?!।]+(?:\s|$)", note)), 1), 3)
 
 
 async def notes_from(sarvam: Sarvam, session: Sequence[Entry]) -> Notes:
     """What one session's entries say, oldest first."""
-    said, chapter, mood = [], "", "neutral"
+    said, noted, mood = [], [], "neutral"
     for entry in reversed(session):
         takeaways, felt = entry.takeaways, entry.mood
         # If the reader removed them all, they stay out
@@ -390,5 +416,14 @@ async def notes_from(sarvam: Sarvam, session: Sequence[Entry]) -> Notes:
             takeaways, felt = again.takeaways, again.mood
         if takeaways:
             said += takeaways
-            chapter, mood = entry.chapter or chapter, felt
-    return Notes(said, chapter, mood)
+            noted.append(entry)
+            mood = felt
+    return Notes(said, only_chapter(noted), mood)
+
+
+def only_chapter(entries: Sequence[Entry]) -> str:
+    """The chapter these entries are about. None if there are more, because the recap names it once,
+    before the first note, and it would be wrong for some of them.
+    """
+    chapters = {entry.chapter for entry in entries if entry.chapter}
+    return chapters.pop() if len(chapters) == 1 else ""

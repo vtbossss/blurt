@@ -12,6 +12,7 @@ from app.core.settings import load_settings
 from app.repositories.tables import Entry
 from app.schemas.entries import Mood
 from app.services import recaps, whole_book
+from scripts.sample_recaps import SAID
 from scripts.samples import RUPEES_IN, RUPEES_OUT, create_sarvam
 
 NOW = datetime(2026, 12, 27, 20, tzinfo=UTC)
@@ -206,6 +207,15 @@ JOURNALS = [
         ],
         "About 45 seconds. The start, the end, and parts in between, in order",
         whole_book=True,
+    ),
+    # Long ones, where the ending once got lost
+    *(
+        Journal(
+            language,
+            [entry(words=words) for words in reversed(SAID[language])],
+            'He stole the gold, not "you". Ends on "you cried too"',
+        )
+        for language in ("en-IN", "hi-IN", "od-IN", "ta-IN")
     ),
 ]
 

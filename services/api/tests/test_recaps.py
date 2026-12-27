@@ -14,6 +14,7 @@ from app.clients.sarvam import Sarvam
 from app.core.errors import ApiError
 from app.repositories.tables import Entry
 from app.services import recaps, whole_book
+from app.services.first_person import NEEDS_SARVAM, SAME_SENTENCE, still_says_i, to_you
 from app.services.recaps import Recap
 from app.services.takeaways import LANGUAGES
 from app.services.voices import letters_in
@@ -116,18 +117,23 @@ def test_there_is_one_part_for_each_note() -> None:
     assert "- First\n- Second\n- Third\n" in asked
 
 
-def test_a_part_has_no_more_sentences_than_its_note() -> None:
-    """With room for more, Sarvam made things up."""
+def test_each_sentence_has_its_own_part() -> None:
+    """With room for more in one part, Sarvam made things up, or lost the last ones."""
     fake = FakeSarvam()
 
     fake.write(entry("It scared me", "He lied. I knew it!"))
 
-    one, two = (part["pattern"] for part in fake.shapes[0].values())
-    assert re.search(one, "It scared you.")
-    assert not re.search(one, "It scared you. You wondered why.")
-    assert re.search(two, "He lied. You knew it.")
-    assert not re.search(two, "He lied. You knew it. You were angry.")
-    assert not re.search(one, 'It "scared" you.')
+    assert "- It scared me\n- He lied.\n- I knew it!\n" in fake.asked[0]
+    patterns = [part["pattern"] for name, part in fake.shapes[0].items() if "note" in name]
+    for one in patterns:
+        assert re.search(one, "It scared you.")
+        assert not re.search(one, "It scared you. You wondered why.")
+        assert not re.search(one, 'It "scared" you.')
+
+
+def test_a_short_word_with_a_dot_is_not_a_sentence() -> None:
+    assert recaps.split("I met Dr. Rao. He lied. No!") == ["I met Dr. Rao.", "He lied.", "No!"]
+    assert recaps.split("No dot") == ["No dot"]
 
 
 @pytest.mark.parametrize(
@@ -198,6 +204,16 @@ def test_the_chapter_is_said_if_it_is_a_number(chapter: str, opening: str) -> No
     assert recap == f"{opening}note_1_in_English. note_2_in_English."
 
 
+def test_no_chapter_is_said_if_they_talked_about_two() -> None:
+    """It comes before the first note, so it would be wrong for that one."""
+    two = [entry("Later", chapter="8"), entry("Sooner", chapter="2", hours_ago=1)]
+
+    assert FakeSarvam().write(*two) == "Last time, note_1_in_English. note_2_in_English."
+
+    told, _ = journey(*two)
+    assert "chapter" not in told
+
+
 def test_the_mood_only_changes_how_it_sounds() -> None:
     fake = FakeSarvam()
 
@@ -236,15 +252,48 @@ def test_takeaways_the_reader_removed_stay_out() -> None:
     assert fake.write(entry(edited_at=NOW)) is None
 
 
+def test_a_long_note_keeps_its_ending() -> None:
+    fake = FakeSarvam()
+
+    recap = fake.write(
+        entry("He stole gold. He wrote a letter. I was afraid. His father cried. So did I.")
+    )
+
+    assert recap
+    assert recap.endswith("note_5_in_English.")
+
+
+def test_only_the_newest_notes_that_fit_are_sent() -> None:
+    fake = FakeSarvam()
+
+    fake.write(entry("Oldest " + "x" * 200, "Middle " + "x" * 200, "Newest " + "x" * 100))
+
+    sent, only_to_know = fake.asked[0].split("Said just before that")
+    assert "Oldest" not in sent
+    assert "Oldest" in only_to_know
+    assert fake.asked[0].index("Middle") < fake.asked[0].index("Newest")
+    assert list(fake.shapes[0]) == ["note_1_in_English", "note_2_in_English"]
+
+
+def test_one_long_note_is_sent_anyway() -> None:
+    fake = FakeSarvam()
+
+    fake.write(entry("x" * 1000))
+
+    assert "x" * 1000 in fake.asked[0]
+
+
 def test_a_long_one_is_written_again_with_fewer_notes() -> None:
-    notes = [f"Note {n}" for n in range(8)]
-    long = {f"note_{n}_in_English": "x" * 100 + "." for n in range(1, 7)}
+    notes = [f"Note {n} " + "x" * 90 for n in range(4)]
+    long = {f"note_{n}_in_English": "x" * 120 + "." for n in range(1, 5)}
     fake = FakeSarvam(chat(json.dumps(long)))
 
     recap = fake.write(entry(*notes))
 
-    assert [len(shape) for shape in fake.shapes] == [6, 4]
+    assert [len(shape) for shape in fake.shapes] == [4, 2]
     assert "must be short" in fake.asked[1]
+    # The newest ones stay
+    assert "Note 3" in fake.asked[1]
     assert recap
     assert len(recap) < letters_in(recaps.LONGEST_SECONDS, "en-IN", "tense")
 
@@ -288,10 +337,59 @@ def test_it_is_written_again_if_it_says_i(language: str, slip: str, right: str) 
 
     assert recap == f"{recaps.OPENINGS[language].last_time}, {right}"
     assert len(fake.asked) == 2
-    [wrong] = recaps.FIRST_PERSON[language] & set(slip.split())
+    [wrong] = NEEDS_SARVAM[language] & set(slip.split())
     assert f"Your last try had {wrong} in it" in fake.asked[1]
     # With every note, because it was not too long
     assert "must be short" not in fake.asked[1]
+
+
+def test_a_long_one_that_says_i_is_told_about_both() -> None:
+    long = {f"note_{n}_in_English": "I cried " + "x" * 120 + "." for n in range(1, 5)}
+    fake = FakeSarvam(chat(json.dumps(long)))
+
+    fake.write(entry("One", "Two", "Three", "Four"))
+
+    assert "must be short" in fake.asked[1]
+    assert "Your last try had I in it" in fake.asked[1]
+
+
+@pytest.mark.parametrize(
+    ("language", "said", "told"),
+    [
+        ("hi-IN", "मुझे भी रोना आ गया।", "आपको भी रोना आ गया।"),
+        ("kn-IN", "ನನಗೂ ಅಳು ಬಂತು.", "ನಿಮಗೂ ಅಳು ಬಂತು."),
+        ("ta-IN", "அப்பா கோபப்படுவார் என்று நினைத்தேன்.", "அப்பா கோபப்படுவார் என்று நினைத்தீர்கள்."),
+        ("en-IN", "It reminded me of my mother.", "It reminded you of your mother."),
+        ("od-IN", "ମୁଁ ଭାବିଥିଲି ବାପା ରାଗିବେ।", "ଆପଣ ଭାବିଥିଲେ ବାପା ରାଗିବେ।"),
+        # Only whole words
+        ("en-IN", "The enemy came home.", "The enemy came home."),
+    ],
+)
+def test_safe_words_are_changed_without_asking_again(language: str, said: str, told: str) -> None:
+    assert to_you(said, language) == told
+
+    name = f"note_1_in_{LANGUAGES[language]}"
+    fake = FakeSarvam(chat(json.dumps({name: said}, ensure_ascii=False)))
+
+    recap = fake.write(entry("One"), language=language)
+
+    assert recap
+    assert told.split()[-1] in recap
+    assert len(fake.asked) == 1
+
+
+def test_i_stays_if_we_do_not_know_the_verb() -> None:
+    both = "ମୁଁ ଭାବିଲି। ମୁଁ କାନ୍ଦିଲି।"
+
+    # Half a change would be wrong, so Sarvam has to do it
+    assert to_you(both, "od-IN") == "ଆପଣ ଭାବିଲେ। ମୁଁ କାନ୍ଦିଲି।"
+    assert still_says_i(to_you(both, "od-IN"), "od-IN") == {"ମୁଁ"}
+
+
+def test_words_we_change_are_never_left_as_i() -> None:
+    for language, words in SAME_SENTENCE.items():
+        assert not words.keys() & NEEDS_SARVAM[language]
+        assert not still_says_i(" ".join(words.values()), language)
 
 
 def test_a_recap_that_still_says_i_is_better_than_none() -> None:
@@ -301,7 +399,7 @@ def test_a_recap_that_still_says_i_is_better_than_none() -> None:
 
 
 def test_every_language_has_its_own_words() -> None:
-    assert set(recaps.OPENINGS) == set(recaps.FIRST_PERSON) == set(LANGUAGES)
+    assert set(recaps.OPENINGS) == set(SAME_SENTENCE) == set(NEEDS_SARVAM) == set(LANGUAGES)
     for language, spoken in LANGUAGES.items():
         fake = FakeSarvam()
         recap = fake.write(entry("One", "Why?", chapter="4"), language=language)

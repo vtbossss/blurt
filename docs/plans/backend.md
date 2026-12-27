@@ -457,7 +457,8 @@ says nothing the reader did not say.
   - Talks like a friend, with "you". The style is in its own file, so "TV show" can come later,
     as a setting, once the recap works on a phone
   - Made from the takeaways. If an entry has none, we look for them in the full words once more
-  - No more sentences than the notes have, so it is never padded. A little said makes a short
+  - One place for each sentence of the notes, so it is never padded and never loses its ending. If
+    they said a lot, the newest thoughts that fit are told. A little said makes a short
     recap. Up to about 30 seconds (3.5)
   - Ends on a question the reader asked, with their guess, if there is one
   - Mostly the last reading session, with one line about earlier ones. A session is all the
@@ -672,7 +673,12 @@ Newest first.
   because the app already has it in 11 languages. Its ready recap talks like a real one, and does
   not read out notes, because it is the first thing a new person hears. Sarvam 105B's words were not
   good enough: 10 of 11 left out the ending, and 4 said "me" instead of "you". So we wrote them by
-  hand, and still have to fix the same problems in real recaps.
+  hand, and fixed the same problems in real recaps.
+- **Dec 27:** Real recaps keep their ending. With room for several sentences in one part, Sarvam 105B lost
+  the last ones or made up others, so each sentence has its own part now. Our code changes the safe
+  words for "me" to "you" itself, because asking Sarvam again often broke the sentence. The chapter is
+  left out if a session has two. A takeaway that stops halfway no longer loses the others. On the
+  same 11 texts, nearly every recap is now right at the first try, and costs about 20% less.
 - **Dec 27:** The first Hindi recap sounded unnatural, because its words were too formal. Everyday
   Hindi, with short sentences and English words in English letters, sounded better. Roopa at normal
   speed won over Roopa a little slower, and over a voice made for mixed Hindi and English.
