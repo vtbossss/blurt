@@ -16,6 +16,7 @@ from app.schemas.text import on_one_line
 from app.services.script import show
 from app.services.takeaways import LANGUAGES
 from app.services.takeaways import write as write_takeaways
+from app.services.voices import letters_in
 
 PROMPTS = Path(__file__).parent.parent / "prompts"
 
@@ -32,8 +33,7 @@ def read_instructions(parts: str) -> str:
 
 INSTRUCTIONS = read_instructions("recap_parts_recent.md")
 MAX_TOKENS = 1024
-# About 30 seconds when spoken, in any of our languages
-LONGEST = 450
+LONGEST_SECONDS = 30
 # How many notes to use at first, and if that comes out too long
 MOST_NOTES, FEWER_NOTES = 6, 4
 SHORTER = "\nThe recap must be short. Use at most 12 words in each part."
@@ -269,7 +269,7 @@ async def _write(
 
     return await best_of_two(
         language,
-        LONGEST,
+        letters_in(LONGEST_SECONDS, language),
         lambda more: ask(MOST_NOTES, more=more),
         lambda: ask(FEWER_NOTES, short=True, more=SHORTER),
     )

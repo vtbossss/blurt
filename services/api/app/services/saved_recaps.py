@@ -23,8 +23,11 @@ from app.services.takeaways import LANGUAGES
 
 type Scope = Literal["recent", "whole_book"]
 WRITERS = {"recent": writing.write, "whole_book": whole_book.write}
+SECONDS = {"recent": writing.LONGEST_SECONDS, "whole_book": whole_book.LONGEST_SECONDS}
 # Far longer than any recap. It only stops us from reading a broken file forever
 LONGEST_SECONDS = 120
+# How far over its usual length a recap can be before we want to know
+A_LITTLE_OVER = 1.2
 REMEMBER_AT_MOST = 1000
 
 logger = logging.getLogger(__name__)
@@ -95,6 +98,11 @@ class RecapMaker:
                     self._nothing.popitem(last=False)
                 raise _nothing_to_recap()
             sound = await voices.speak(self.sarvam, words.spoken, language)
+        seconds = await asyncio.to_thread(audio.length, sound, LONGEST_SECONDS)
+        if seconds > SECONDS[scope] * A_LITTLE_OVER:
+            # Speaking it again would cost as much again. If we see this often, lower the
+            # language's speed in voices.py
+            logger.warning("A %s recap in %s is %.0f seconds long", scope, language, seconds)
         recap = Recap(
             id=uuid4(),
             book_id=book_id,
@@ -103,7 +111,7 @@ class RecapMaker:
             text_spoken=words.spoken,
             text_shown=words.shown,
             audio=sound,
-            seconds=await asyncio.to_thread(audio.length, sound, LONGEST_SECONDS),
+            seconds=seconds,
             newest_entry_id=newest,
         )
         return await self._save(recap, journal)

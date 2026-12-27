@@ -24,10 +24,10 @@ from app.services.recaps import (
 )
 from app.services.script import show
 from app.services.takeaways import LANGUAGES
+from app.services.voices import letters_in
 
 INSTRUCTIONS = read_instructions("recap_parts_whole_book.md")
-# About 45 seconds when spoken, in any of our languages
-LONGEST = 730
+LONGEST_SECONDS = 45
 # How many parts to use at first, and if that comes out too long
 MOST_PARTS, FEWER_PARTS = 8, 6
 # In each part, so a long journal does not cost more and more
@@ -84,7 +84,7 @@ async def _write(sarvam: Sarvam, journey: list[Notes], language: str) -> str:
 
     return await best_of_two(
         language,
-        LONGEST,
+        letters_in(LONGEST_SECONDS, language),
         lambda more: ask(MOST_PARTS, more),
         lambda: ask(FEWER_PARTS, SHORTER),
     )
