@@ -18,7 +18,7 @@
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
   entry with takeaways (2.5).
-  Next: speak the ready recaps of the sample book in the other 9 languages (4.2)
+  Next: check that credits last through judging, and set the daily limits (5.8)
 - **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
   languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -74,8 +74,8 @@
     [`packages/sample-recaps`](../../packages/sample-recaps/README.md), instead of the five notes.
     It talks like a real recap, so a new person hears what Blurt really does. "Whole book" can play
     the same one. Metro has to be told about the folder, like for `packages/api-client`.
-  - The other 9 languages get their sound once a friend has read the words. If `seconds` is `null`,
-    there is no sound yet.
+  - All 11 languages have their sound now. No native speaker has checked the 9 besides Hindi and
+    English, so tell us if you know someone who can.
   - Your sample texts are quite formal, like a book. The recap now has everyday words, such as
     "school में kettle की spelling". Please make the two sample entries talk like that too, so they
     match. The words in `recaps.json` can help.
@@ -169,14 +169,14 @@
   - Correcting or deleting an entry deletes the recap. Ask again, and you get a new one.
   - The fake plays 8 seconds of soft notes, for free.
   - `{ "scope": "whole_book" }` gives the reader's journey through the whole book so far, up to about 45
-    seconds. It counts as a new recap too. It is on the live backend after the next `make deploy`.
+    seconds. It counts as a new recap too.
 - Ready recaps of the sample book: [`packages/sample-recaps`](../../packages/sample-recaps/README.md).
-  `recaps.json` has the words in 11 languages. Hindi and English have sound, as an MP3 of about 400 KB,
-  such as `hi-IN.mp3`. The others follow. On the web, load only the one you play.
+  `recaps.json` has the words and seconds in 11 languages, and each has an MP3 of about 400 KB, such as
+  `hi-IN.mp3`. All of them together are 4.4 MB, so on the web, load only the one you play.
 - `POST /v1/recaps/{id}/feedback` with `{ "reason": "too_formal" }` says what did not sound right, with
   the token. The reasons are `too_formal`, `odd_voice` and `not_what_i_said`. It gives status 204 with
   no body. Only the first answer for each recap counts, so sending it twice is safe. We never save who
-  answered, or what the recap said. It is on the live backend after the next `make deploy`.
+  answered, or what the recap said.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable`, `no_credits` and `no_takeaways`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -521,8 +521,9 @@ is slow.
       lead's yes
 - [ ] 4.2 Make a ready recap for it in all 11 languages, and give the sound to the app in
       [`packages/sample-recaps`](../../packages/sample-recaps/README.md), so it plays instantly. It
-      talks like a real recap, in everyday words. Done: Hindi and English. Left: speak
-      the words of the other 9 as they are, for about ₹7. We skip the check by friends for now
+      talks like a real recap, in everyday words. Done: all 11. Only Hindi was
+      chosen by ear. We skip the check by friends for now, and making one again costs about 80 paise.
+      Left: the app plays them
 - [ ] 4.3 Let people talk about the sample book with the normal entry and recap endpoints. The app
       already saves it as a normal book, and hides it once there is a real one. Never hide it from
       `GET /v1/books`: the app would forget its entries, and "Delete my data" would miss it. A mark is
