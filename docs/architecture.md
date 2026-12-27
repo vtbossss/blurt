@@ -72,7 +72,9 @@ reasons and the VM checklist are in
 `https://blurt.vtbossss.com/api`, and the
 [server guide](../services/api/deploy/README.md) says how it runs.
 
-## Still open
+The web app is only files. They are in a small container of their own on the same VM, at
+`https://blurt.vtbossss.com`, so the app and the backend deploy separately.
 
-- Whether people need accounts for the demo
-- Where the web version of the app is hosted
+## Decided on Dec 27
+
+- Nobody needs an account for the demo. Everyone is a guest, with every feature.

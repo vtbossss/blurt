@@ -20,8 +20,10 @@ __DOMAIN__ {
 		}
 	}
 
-	# Free for the web app
+	# Everything else is the web app
 	handle {
-		respond "Not found" 404
+		reverse_proxy blurt-web:8080 {
+			lb_try_duration 15s
+		}
 	}
 }
