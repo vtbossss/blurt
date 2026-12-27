@@ -1,6 +1,7 @@
 import asyncio
 import json
 from base64 import b64encode
+from typing import get_args
 
 import httpx2
 import pytest
@@ -11,6 +12,7 @@ from app.clients.sarvam import Sarvam
 from app.core import usage
 from app.core.errors import ApiError
 from app.core.usage import SarvamCall
+from app.schemas.entries import Mood
 from app.services import voices
 from app.services.takeaways import LANGUAGES
 from app.services.voices import Voice
@@ -26,7 +28,7 @@ MP3 = sound(b64encode(b"an MP3").decode())
 
 
 def speak(
-    *answers: httpx2.Response | Exception, language: str = "hi-IN", voice: Voice | None = None
+    *answers: httpx2.Response | Exception, mood: str = "neutral", voice: Voice | None = None
 ) -> tuple[bytes, list[dict[str, object]], list[SarvamCall]]:
     """What came back, what we sent, and what it used."""
     sent = []
@@ -44,7 +46,7 @@ def speak(
         used = usage.start()
         client = Sarvam("key", transport=httpx2.MockTransport(answer))
         try:
-            return await voices.speak(client, TEXT, language, voice), used.calls
+            return await voices.speak(client, TEXT, "hi-IN", mood, voice), used.calls
         finally:
             await client.close()
 
@@ -66,6 +68,8 @@ def test_a_recap_becomes_an_mp3() -> None:
         "language_code": "hi-IN",
         "model": voices.MODEL,
         "speaker": "roopa_hi_companion",
+        "pace": 1,
+        "temperature": 0.6,
         "output_audio_codec": "mp3",
         "speech_sample_rate": 24000,
     }
@@ -97,11 +101,30 @@ def test_every_language_has_two_voices_made_for_it() -> None:
             assert speaker.split("_")[1] == language[:2].replace("od", "or")
 
 
+def test_the_mood_changes_the_voice_a_little() -> None:
+    delivery = {}
+    for mood in get_args(Mood):
+        _, [sent], _ = speak(MP3, mood=mood)
+        delivery[mood] = (sent["pace"], sent["temperature"])
+
+    assert delivery["sad"] == delivery["calm"] == delivery["romantic"] == (0.93, 0.6)
+    assert delivery["tense"] == delivery["happy"] == delivery["funny"] == (1.05, 0.75)
+    assert delivery["neutral"] == delivery["curious"] == (1, 0.6)
+
+
+def test_a_slower_voice_gets_fewer_letters() -> None:
+    normal, sad, tense = (voices.letters_in(30, "hi-IN", m) for m in ("neutral", "sad", "tense"))
+
+    assert sad < normal
+    # A faster one does not get more, so it stays under its time
+    assert tense == normal
+
+
 def test_every_language_has_a_speed() -> None:
     assert set(voices.LETTERS_PER_SECOND) == set(LANGUAGES)
     for language in LANGUAGES:
         # Nobody speaks much slower or faster than this
-        assert 300 < voices.letters_in(30, language) < 600
+        assert 300 < voices.letters_in(30, language, "neutral") < 600
 
 
 @pytest.mark.parametrize(
@@ -137,7 +160,7 @@ def test_the_free_fake_makes_a_short_sound() -> None:
     async def ask() -> bytes:
         fake = create_fake_sarvam()
         try:
-            return await voices.speak(fake, TEXT, "hi-IN")
+            return await voices.speak(fake, TEXT, "hi-IN", "neutral")
         finally:
             await fake.close()
 

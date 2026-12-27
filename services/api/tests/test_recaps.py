@@ -246,7 +246,7 @@ def test_a_long_one_is_written_again_with_fewer_notes() -> None:
     assert [len(shape) for shape in fake.shapes] == [6, 4]
     assert "must be short" in fake.asked[1]
     assert recap
-    assert len(recap) < letters_in(recaps.LONGEST_SECONDS, "en-IN")
+    assert len(recap) < letters_in(recaps.LONGEST_SECONDS, "en-IN", "tense")
 
 
 @pytest.mark.parametrize(("language", "times"), [("hi-IN", 1), ("od-IN", 2)])
@@ -327,7 +327,7 @@ def test_a_reader_can_see_english_letters_but_hears_the_real_script() -> None:
 
     recap = fake.write_both(entry("मुझे डर लगा।"), language="hi-IN", script="latin")
 
-    assert recap == Recap(spoken=SPOKEN, shown=SHOWN)
+    assert recap == Recap(spoken=SPOKEN, shown=SHOWN, mood="tense")
     [asked] = fake.rewrites
     assert SPOKEN in asked
 
@@ -338,7 +338,7 @@ def test_others_see_what_they_hear(script: str | None) -> None:
 
     recap = fake.write_both(entry("मुझे डर लगा।"), language="hi-IN", script=script)
 
-    assert recap == Recap(spoken=SPOKEN, shown=SPOKEN)
+    assert recap == Recap(spoken=SPOKEN, shown=SPOKEN, mood="tense")
     assert fake.rewrites == []
 
 
@@ -357,7 +357,7 @@ def test_if_rewriting_fails_they_see_what_they_hear() -> None:
 
     recap = fake.write_both(entry("मुझे डर लगा।"), language="hi-IN", script="latin")
 
-    assert recap == Recap(spoken=SPOKEN, shown=SPOKEN)
+    assert recap == Recap(spoken=SPOKEN, shown=SPOKEN, mood="tense")
 
 
 def test_no_recap_has_no_second_version() -> None:
@@ -482,7 +482,7 @@ def test_a_whole_book_that_is_too_long_is_written_again() -> None:
 
     assert [len(shape) for shape in fake.shapes] == [8, 6]
     assert recap
-    assert len(recap.spoken) < letters_in(whole_book.LONGEST_SECONDS, "en-IN")
+    assert len(recap.spoken) < letters_in(whole_book.LONGEST_SECONDS, "en-IN", "tense")
 
 
 def test_every_language_can_tell_a_whole_book() -> None:

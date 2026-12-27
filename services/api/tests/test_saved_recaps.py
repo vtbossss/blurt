@@ -53,7 +53,7 @@ class FakeSarvam:
 
     def __init__(self) -> None:
         self.jobs: list[str] = []
-        self.spoken: list[dict[str, str]] = []
+        self.spoken: list[dict[str, Any]] = []
         self.voice = httpx2.Response(200, json={"audios": [b64encode(SOUND).decode()]})
         self.slow = 0.0
         # Runs just before we answer with the sound
@@ -164,6 +164,8 @@ def test_a_recap_can_be_opened_and_played(client: TestClient, fake: FakeSarvam, 
     # Private, so nothing between us and the reader may keep it
     assert "private" in played.headers["cache-control"]
     assert fake.spoken[0]["text"] == recap["text_shown"]
+    # The entry was tense, so the voice is livelier
+    assert fake.spoken[0]["pace"] == 1.05
 
 
 def test_replaying_is_free(client: TestClient, fake: FakeSarvam, book: str) -> None:

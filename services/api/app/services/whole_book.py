@@ -50,7 +50,7 @@ async def write(
         return None
     spoken = await _write(sarvam, journey, language)
     [shown] = await show(sarvam, [spoken], script)
-    return Recap(spoken, shown)
+    return Recap(spoken, shown, mood=journey[-1].mood)
 
 
 async def _write(sarvam: Sarvam, journey: list[Notes], language: str) -> str:
@@ -84,7 +84,7 @@ async def _write(sarvam: Sarvam, journey: list[Notes], language: str) -> str:
 
     return await best_of_two(
         language,
-        letters_in(LONGEST_SECONDS, language),
+        letters_in(LONGEST_SECONDS, language, newest.mood),
         lambda more: ask(MOST_PARTS, more),
         lambda: ask(FEWER_PARTS, SHORTER),
     )
