@@ -31,8 +31,12 @@ def chat(content: object, finish_reason: str = "stop") -> httpx2.Response:
     )
 
 
-def notes(*lines: str, mood: str = "tense") -> httpx2.Response:
-    return chat(json.dumps({"takeaways": lines, "mood": mood}))
+def notes(*lines: str, mood: str = "tense", about: str = "book") -> httpx2.Response:
+    return chat(json.dumps({"notes": [note(line, about) for line in lines], "mood": mood}))
+
+
+def note(line: str, about: str) -> dict[str, str]:
+    return {"note": line, "about": about}
 
 
 def write(*answers: Answer, language: str | None = "hi-IN") -> tuple[Notes, list[dict[str, Any]]]:
@@ -89,8 +93,25 @@ def test_the_answer_must_have_our_shape() -> None:
     wanted = asked["response_format"]["json_schema"]
     assert wanted["strict"] is True
     assert wanted["schema"]["additionalProperties"] is False
-    assert wanted["schema"]["required"] == ["takeaways", "mood"]
+    assert wanted["schema"]["required"] == ["notes", "mood"]
     assert "tense" in wanted["schema"]["properties"]["mood"]["enum"]
+
+
+def test_unrelated_talk_is_left_out() -> None:
+    lines = [
+        note("The king scared me", "book"),
+        note("I miss my grandfather", "reader"),
+        note("Traffic was bad", "unrelated"),
+    ]
+    written, _ = write(chat(json.dumps({"notes": lines, "mood": "tense"})))
+
+    assert written.takeaways == ["The king scared me", "I miss my grandfather"]
+
+
+def test_only_unrelated_talk_gives_no_takeaways() -> None:
+    written, _ = write(notes("Traffic was bad", mood="calm", about="unrelated"))
+
+    assert written == Notes(takeaways=[], mood="calm")
 
 
 @pytest.mark.parametrize("language", [None, "ur-IN"])
@@ -119,9 +140,11 @@ def test_takeaways_are_tidied() -> None:
         httpx2.Response(200, json=["odd"]),
         chat(None),
         chat("not JSON"),
-        chat('{"takeaways": ["cut o', finish_reason="length"),
-        chat('{"takeaways": ["fine"], "mood": "angry"}'),
-        chat('{"takeaways": "one", "mood": "sad"}'),
+        chat('{"notes": [{"note": "cut o', finish_reason="length"),
+        chat('{"notes": [], "mood": "angry"}'),
+        chat('{"notes": "one", "mood": "sad"}'),
+        chat('{"notes": ["one"], "mood": "sad"}'),
+        notes("one", about="something else"),
         chat('{"mood": "sad"}'),
     ],
 )
@@ -160,7 +183,7 @@ def test_the_tokens_are_counted() -> None:
 def test_logs_say_nothing_about_what_was_said(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)
 
-    write(chat('{"takeaways": ["भरोसा"], "mood": "angry"}'))
+    write(notes("भरोसा", mood="angry"))
 
     assert "no takeaways" in caplog.text
     assert "भरोसा" not in caplog.text

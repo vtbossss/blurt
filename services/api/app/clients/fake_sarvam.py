@@ -74,16 +74,26 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     if answer == "no_takeaways":
         return httpx2.Response(500, json={"error": {"code": "internal_server_error"}})
     text = asked["messages"][-1]["content"]
+    words = text.partition("\n\n")[2]
+    if asked["response_format"]["json_schema"]["name"] == "script":
+        texts = [_in_english_letters(text) for text in json.loads(words)]
+        return _chat_answer(asked, {"texts_in_roman_script": texts})
     # The reader's own sentences. No AI, but right in every language
-    request, _, words = text.partition("\n\n")
-    if "English letters" in request:
-        for own_script, english_letters in IN_ENGLISH_LETTERS.items():
-            words = words.replace(own_script, english_letters)
-    if "text" in asked["response_format"]["json_schema"]["schema"]["properties"]:
-        return _chat_answer(asked, {"text": words})
-    sentences = [part.strip() for part in re.split(r"(?<=[.!?।])\s+", words) if part.strip()]
+    notes = [{"note": sentence, "about": "book"} for sentence in _sentences(words)]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
-    return _chat_answer(asked, {"takeaways": sentences, "mood": mood})
+    return _chat_answer(asked, {"notes": notes, "mood": mood})
+
+
+def _in_english_letters(text: str) -> str:
+    for own_script, english_letters in IN_ENGLISH_LETTERS.items():
+        both = zip(_sentences(own_script), _sentences(english_letters), strict=True)
+        for sentence, rewritten in both:
+            text = text.replace(sentence, rewritten)
+    return text
+
+
+def _sentences(text: str) -> list[str]:
+    return [part.strip() for part in re.split(r"(?<=[.!?।])\s+", text) if part.strip()]
 
 
 def _chat_answer(asked: dict[str, Any], answer: dict[str, Any]) -> httpx2.Response:
