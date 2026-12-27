@@ -1,7 +1,9 @@
 """Every call to Sarvam AI. Nothing else in the app talks to it."""
 
 import asyncio
+import json
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from time import perf_counter
 from typing import Any, TypedDict, Unpack
@@ -14,6 +16,7 @@ from app.core.usage import Job, Result, SarvamCall, Unit
 
 BASE_URL = "https://api.sarvam.ai"
 SPEECH_TO_TEXT_MODEL = "saaras:v4"
+LONGEST_HINT = 64
 CHAT_MODEL = "sarvam-105b"
 # Low, so it stays close to what the reader said
 TEMPERATURE = 0.2
@@ -69,8 +72,16 @@ class Sarvam:
     async def close(self) -> None:
         await self._http.aclose()
 
-    async def transcribe(self, wav: bytes, seconds: float) -> Transcript:
-        """Turn up to 30 seconds of speech into text, and find its language."""
+    async def transcribe(self, wav: bytes, seconds: float, hints: Sequence[str] = ()) -> Transcript:
+        """Turn up to 30 seconds of speech into text, and find its language.
+
+        Hints are names that may come up, so they are spelled right. At most 50, each up to
+        `LONGEST_HINT` letters.
+        """
+        # codemix keeps English words in English, and the rest in native script
+        data = {"model": SPEECH_TO_TEXT_MODEL, "mode": "codemix", "language_code": "unknown"}
+        if hints:
+            data["keyterms"] = json.dumps(list(hints), ensure_ascii=False)
         response, call = await self._post(
             "/speech-to-text",
             job="speech",
@@ -78,12 +89,7 @@ class Sarvam:
             unit="seconds",
             amount=seconds,
             files={"file": ("recording.wav", wav, "audio/wav")},
-            # codemix keeps English words in English, and the rest in native script
-            data={
-                "model": SPEECH_TO_TEXT_MODEL,
-                "mode": "codemix",
-                "language_code": "unknown",
-            },
+            data=data,
         )
         if response.status_code in {400, 413, 422}:
             raise ApiError(422, "audio_unreadable", "We couldn't open that recording.")
@@ -91,7 +97,9 @@ class Sarvam:
             raise _unavailable()
         body = response.json()
         call.language = body["language_code"]
-        return Transcript(text=body["transcript"].strip(), language=body["language_code"])
+        # The database cannot save this character
+        text = body["transcript"].replace("\x00", "").strip()
+        return Transcript(text=text, language=body["language_code"])
 
     async def ask(
         self,

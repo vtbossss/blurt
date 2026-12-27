@@ -1,13 +1,30 @@
 """Save and find a reader's books."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.repositories.database import Sessions
-from app.repositories.tables import Book
+from app.repositories.tables import Book, Entry
+
+
+@dataclass(frozen=True)
+class SavedBook:
+    """A book, with what its entries say about it."""
+
+    id: UUID
+    title: str
+    author: str
+    cover_url: str | None
+    catalogue_id: str | None
+    last_read_at: datetime | None
+    last_chapter: str | None
+    entry_count: int
 
 
 async def add(
@@ -19,7 +36,7 @@ async def add(
     author: str,
     cover_url: str | None,
     catalogue_id: str | None,
-) -> tuple[Book, bool]:
+) -> tuple[SavedBook, bool]:
     """Save a book, or find the one this reader already has. Says whether it is new.
 
     Postgres checks and saves in one step, so two taps at the same moment save one book.
@@ -35,22 +52,46 @@ async def add(
             catalogue_id=catalogue_id,
         )
         .on_conflict_do_nothing(index_elements=[Book.reader_id, Book.same_book])
-        .returning(Book)
+        .returning(Book.id)
     )
     async with sessions.begin() as session:
         new = await session.scalar(query)
-        if new:
-            return new, True
-        saved = select(Book).where(Book.reader_id == reader_id, Book.same_book == same_book)
-        return (await session.scalars(saved)).one(), False
+        saved = await session.execute(_books(reader_id).where(Book.same_book == same_book))
+        return SavedBook(**saved.one()._mapping), new is not None
 
 
-async def find_all(sessions: Sessions, reader_id: UUID) -> Sequence[Book]:
+async def find(sessions: Sessions, reader_id: UUID, book_id: UUID) -> SavedBook | None:
+    """Nothing if it belongs to someone else."""
+    async with sessions() as session:
+        row = (await session.execute(_books(reader_id).where(Book.id == book_id))).one_or_none()
+    return SavedBook(**row._mapping) if row else None
+
+
+async def find_all(sessions: Sessions, reader_id: UUID) -> Sequence[SavedBook]:
     """Last read first. A book with no entries yet counts from when it was added."""
-    query = (
-        select(Book)
-        .where(Book.reader_id == reader_id)
-        .order_by(func.coalesce(Book.last_read_at, Book.created_at).desc(), Book.id)
+    query = _books(reader_id).order_by(
+        func.coalesce(Book.last_read_at, Book.created_at).desc(), Book.id
     )
     async with sessions() as session:
-        return (await session.scalars(query)).all()
+        return [SavedBook(**row._mapping) for row in await session.execute(query)]
+
+
+def _books(reader_id: UUID) -> Select[*tuple[Any, ...]]:
+    last_chapter = (
+        select(Entry.chapter)
+        .where(Entry.book_id == Book.id, Entry.chapter != "")
+        .order_by(Entry.created_at.desc(), Entry.id)
+        .limit(1)
+        .scalar_subquery()
+    )
+    entry_count = select(func.count()).where(Entry.book_id == Book.id).scalar_subquery()
+    return select(
+        Book.id,
+        Book.title,
+        Book.author,
+        Book.cover_url,
+        Book.catalogue_id,
+        Book.last_read_at,
+        last_chapter.label("last_chapter"),
+        entry_count.label("entry_count"),
+    ).where(Book.reader_id == reader_id)

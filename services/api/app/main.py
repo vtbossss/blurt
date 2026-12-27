@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import books, health, readers, transcripts
+from app.api.routes import books, entries, health, readers, transcripts
 from app.api.usage import RecordUsage
 from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.open_library import OpenLibrary
@@ -18,6 +18,7 @@ from app.schemas.errors import ErrorResponse
 from app.services import usage
 from app.services.book_search import BookSearch
 from app.services.limits import NewGuests, SpeechLimits
+from app.services.recordings import Recordings
 
 set_up_logs()
 
@@ -31,12 +32,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.speech_limits = SpeechLimits(
         each_reader=settings.daily_speech_seconds_per_reader,
         everyone=settings.daily_speech_seconds,
+        at_least=settings.min_counted_speech_seconds,
     )
     app.state.new_guests = NewGuests(settings.daily_guests_per_address)
     if settings.sarvam_mode == "fake":
         app.state.sarvam = create_fake_sarvam(settings.fake_sarvam)
     else:
         app.state.sarvam = Sarvam(settings.sarvam_api_key.get_secret_value())
+    app.state.recordings = Recordings()
     app.state.book_search = BookSearch(OpenLibrary())
     await usage.delete_old(app.state.sessions)
     tidying = asyncio.create_task(usage.delete_old_every_day(app.state.sessions))
@@ -71,3 +74,4 @@ app.include_router(health.router)
 app.include_router(readers.router)
 app.include_router(transcripts.router)
 app.include_router(books.router)
+app.include_router(entries.router)

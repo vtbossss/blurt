@@ -12,6 +12,7 @@ from sqlalchemy.exc import OperationalError
 from app.clients import sarvam
 from app.clients.sarvam import Sarvam
 from app.core.settings import load_settings
+from app.core.usage import start
 from app.main import app
 from app.repositories import database
 from app.services import usage
@@ -146,20 +147,25 @@ def test_not_reaching_sarvam_is_counted_twice(client: TestClient) -> None:
     assert [call.result for call in sarvam_calls()] == ["unreachable", "unreachable"]
 
 
-def test_a_call_we_stopped_waiting_for_still_counts(client: TestClient) -> None:
+def test_a_call_we_stopped_waiting_for_still_counts() -> None:
     """Sarvam may charge for it, because it already had the recording."""
+    used = start()
 
-    async def handler(request: httpx2.Request) -> httpx2.Response:
-        if len(request.content) < 15 * 32_000:
-            return httpx2.Response(500)
+    async def handler(_: httpx2.Request) -> httpx2.Response:
         await asyncio.sleep(30)
         raise AssertionError("Nobody waits this long")
 
-    app.state.sarvam = Sarvam("fake", transport=httpx2.MockTransport(handler))
+    async def stop_early() -> None:
+        sarvam = Sarvam("fake", transport=httpx2.MockTransport(handler))
+        with pytest.raises(TimeoutError):
+            async with asyncio.timeout(0.05):
+                await sarvam.transcribe(recording(), 1)
+        await sarvam.close()
 
-    send(client, to_wav(hum(20) + silence(0.6) + hum(12)))
+    asyncio.run(stop_early())
 
-    assert [call.result for call in sarvam_calls()] == ["failed", "stopped"]
+    assert [call.result for call in used.calls] == ["stopped"]
+    assert used.speech_seconds_charged() == 1
 
 
 def test_a_refused_recording_uses_nothing(client: TestClient) -> None:

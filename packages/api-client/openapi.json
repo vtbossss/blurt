@@ -333,10 +333,103 @@
           }
         ]
       }
+    },
+    "/v1/books/{book_id}/entries": {
+      "post": {
+        "summary": "Add Entry",
+        "description": "Turn a recording into a journal entry. The recording itself is not saved.\n\n`client_id` is the app's own random name for the recording. Sending the same one again gives\nback the same entry with status 200, so trying again is always safe.\n\nIf only the takeaways fail, the entry is still saved, with an empty list.",
+        "operationId": "add_entry_v1_books__book_id__entries_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_add_entry_v1_books__book_id__entries_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Body_add_entry_v1_books__book_id__entries_post": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          },
+          "client_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Client Id"
+          },
+          "chapter": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Chapter",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio",
+          "client_id"
+        ],
+        "title": "Body_add_entry_v1_books__book_id__entries_post"
+      },
       "Body_create_transcript_v1_transcripts_post": {
         "properties": {
           "audio": {
@@ -450,8 +543,7 @@
           },
           "entry_count": {
             "type": "integer",
-            "title": "Entry Count",
-            "default": 0
+            "title": "Entry Count"
           }
         },
         "type": "object",
@@ -467,6 +559,95 @@
         ],
         "title": "BookResponse",
         "description": "A book in the reader's journal."
+      },
+      "EntryResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Book Id"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
+          "chapter": {
+            "type": "string",
+            "title": "Chapter"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "mood": {
+            "type": "string",
+            "enum": [
+              "tense",
+              "sad",
+              "happy",
+              "romantic",
+              "funny",
+              "calm",
+              "curious",
+              "neutral"
+            ],
+            "title": "Mood"
+          },
+          "transcript": {
+            "type": "string",
+            "title": "Transcript"
+          },
+          "transcript_shown": {
+            "type": "string",
+            "title": "Transcript Shown"
+          },
+          "takeaways": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Takeaways"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "recap_available": {
+            "type": "boolean",
+            "title": "Recap Available",
+            "description": "Saaras hears more languages than Bulbul can speak.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "book_id",
+          "client_id",
+          "chapter",
+          "language",
+          "mood",
+          "transcript",
+          "transcript_shown",
+          "takeaways",
+          "created_at",
+          "recap_available"
+        ],
+        "title": "EntryResponse",
+        "description": "What a reader said once about a book."
       },
       "ErrorDetail": {
         "properties": {

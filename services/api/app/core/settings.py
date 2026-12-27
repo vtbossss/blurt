@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # speech off
     daily_speech_seconds_per_reader: int = Field(default=10 * 60, ge=0)
     daily_speech_seconds: int = Field(default=60 * 60, ge=0)
+    # Even a word makes us write takeaways, which costs too. So a short recording counts as this
+    # much, and nobody can send thousands of them in a day
+    min_counted_speech_seconds: int = Field(default=10, ge=0)
     # High, because many phones on mobile data can share one address
     daily_guests_per_address: int = Field(default=100, ge=0)
 

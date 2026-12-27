@@ -19,7 +19,7 @@ from app.main import app
 from app.repositories import database, speech_use
 from app.services import limits, usage
 from app.services.audio import to_wav
-from app.services.limits import EVERYONE, NewGuests
+from app.services.limits import EVERYONE, NewGuests, SpeechLimits
 from tests.sounds import hum, recording, silence
 
 pytestmark = pytest.mark.usefixtures("tables")
@@ -45,6 +45,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """Each reader may speak for 10 seconds a day, and everyone together for 15."""
     monkeypatch.setenv("DAILY_SPEECH_SECONDS_PER_READER", "10")
     monkeypatch.setenv("DAILY_SPEECH_SECONDS", "15")
+    monkeypatch.setenv("MIN_COUNTED_SPEECH_SECONDS", "0")
     monkeypatch.setattr(sarvam, "RETRY_AFTER_SECONDS", 0)
     run("DELETE FROM speech_use")
     with TestClient(app) as test_client:
@@ -214,6 +215,22 @@ def test_a_second_try_counts_once(client: TestClient) -> None:
 
     assert len(sent) == 2
     assert counts()[EVERYONE] == 6
+
+
+def test_a_short_recording_counts_as_10_seconds(client: TestClient) -> None:
+    """Even one word makes us write takeaways, so thousands of them would cost a lot."""
+    app.state.speech_limits = SpeechLimits(each_reader=25, everyone=100, at_least=10)
+    answer(httpx2.Response(200, json=HEARD), httpx2.Response(400))
+    reader = new_reader(client)
+
+    assert speak(client, reader, 1).status_code == 200
+    assert counts()[EVERYONE] == 10
+    # Sarvam refused this one, so all of it comes back
+    assert speak(client, reader, 1).status_code == 422
+    assert counts()[EVERYONE] == 10
+    assert speak(client, reader, 12).status_code == 200
+    assert counts()[EVERYONE] == 22
+    assert speak(client, reader, 1).status_code == 429
 
 
 def test_every_part_of_a_long_recording_counts(monkeypatch: pytest.MonkeyPatch) -> None:

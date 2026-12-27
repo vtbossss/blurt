@@ -6,7 +6,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.routes.transcripts import MAX_BYTES
+from app.api.recording import MAX_BYTES
 from app.clients import sarvam
 from app.clients.sarvam import Sarvam
 from app.main import app
