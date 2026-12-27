@@ -71,8 +71,7 @@ export function PageRadiance() {
 }
 
 /** Rich light for the one large card on a page. Words at its bottom are white */
-export function CardRadiance() {
-  const { silk } = useTheme().theme;
+export function CardRadiance({ silk }: Pick<Theme, 'silk'>) {
   return (
     <View aria-hidden style={[styles.fill, { backgroundColor: silk[3] }]}>
       <Lights

@@ -580,6 +580,12 @@ is slow.
       and 25 of the 60 minutes. A reader can have 200 books. The live server has no page that lists every
       endpoint. If someone still uses up a day, `make server-reset-limits` starts it again
 
+- [ ] 5.15 The web app at `https://blurt.vtbossss.com`, in its own small container, next to the backend.
+      `make deploy-app` changes only the app, `make deploy-api` only the backend, and `make deploy` both.
+      Done: the frontend lead wrote it, and it was tried on a pretend server. Left: put it online
+- [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that, and
+      see its status and logs. A change in `services/api/deploy` then needs the backend lead's yes
+
 **Signing in** is not part of this phase. Everyone is a guest with every feature until we submit, and the
 daily limits are the same for everyone. The plan for later is in phase 10.
 
@@ -718,6 +724,9 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** The web app gets its own container on the same server, and its own deploy command. So a small
+  change in a button never restarts the backend. It is only files, and needs about 15 MB of memory while it
+  runs. A second server would cost money.
 - **Dec 27:** We submit to the Read More Books track, because Blurt helps people remember what they read.
 - **Dec 27:** Guests only until we submit. Both leads agree. It is the simplest, and leaves time for the
   recap's sound and tests on a phone. Guests also lose the planned limits of 5 minutes and 1 book,

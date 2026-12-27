@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { IconButton } from '@/components/IconButton';
 import { PageRadiance } from '@/components/Radiance';
 import { Text } from '@/components/Text';
 import { Feelings, Pins, ProfileCard } from '@/features/profile';
@@ -13,7 +14,7 @@ import { space } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 /** Leaves the top of the pinned phrases in view, so people know that there is more */
-const SHARE_OF_PHONE = 0.66;
+const SHARE_OF_PHONE = 0.6;
 const TALLEST = 600;
 /** The card on a wide screen */
 const WIDEST = 440;
@@ -37,7 +38,6 @@ export default function You() {
       entries={entries}
       height={wide ? '100%' : Math.min(TALLEST, Math.round(height * SHARE_OF_PHONE))}
       cover={Math.round(Math.min(wide ? side : width * 0.8, WIDEST) * 0.35)}
-      onSettings={() => router.push('/settings')}
     />
   );
   const rest = (
@@ -74,6 +74,16 @@ export default function You() {
         <ScrollView
           contentContainerStyle={[styles.phone, { paddingTop: insets.top + space.md }]}
         >
+          <View style={styles.header}>
+            <Text role="heading" size="title" weight="medium">
+              {t('menu.you')}
+            </Text>
+            <IconButton
+              icon="settings"
+              label={t('settings.title')}
+              onPress={() => router.push('/settings')}
+            />
+          </View>
           {card}
           <View style={styles.phoneRest}>{rest}</View>
         </ScrollView>
@@ -84,8 +94,14 @@ export default function You() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  phone: { paddingHorizontal: space.md, paddingBottom: space.xxl * 2, gap: space.xl },
-  phoneRest: { paddingHorizontal: space.sm, gap: space.lg },
+  phone: { paddingHorizontal: space.md, paddingBottom: space.xxl * 2, gap: space.md },
+  header: {
+    paddingHorizontal: space.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  phoneRest: { paddingTop: space.md, paddingHorizontal: space.sm, gap: space.lg },
   wide: { flex: 1, flexDirection: 'row', gap: space.xl, paddingLeft: space.xl },
   side: { flexGrow: 0, flexShrink: 0 },
   grow: { flexGrow: 1, paddingVertical: space.xl },

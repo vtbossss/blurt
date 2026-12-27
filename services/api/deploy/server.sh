@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the live server. From your laptop, use the `make` commands instead.
 # Never prints a key or password.
-#   server.sh config | deploy | version | logs | status | db | reset-limits [reader]
+#   server.sh config | deploy | deploy-api | deploy-app | version | app-version | logs | status | db | reset-limits [reader]
 #   server.sh nightly | backup | test-restore
 set -euo pipefail
 # At night, the server's timer looks for commands in fewer places than your login does
@@ -253,17 +253,17 @@ put_routes_in_place() {
   rm -f "$old" "$old.log"
 }
 
-# What people are using now. Nothing if Blurt is not running
-version() {
+# What people are using now. Nothing if it is not running
+running() { # api or web
   local container
-  container=$(compose ps --quiet api 2> /dev/null) || true
-  [ -z "$container" ] || docker inspect --format '{{.Config.Image}}' "$container" | sed 's/^blurt-api://'
+  container=$(compose ps --quiet "$1" 2> /dev/null) || true
+  [ -z "$container" ] || docker inspect --format '{{.Config.Image}}' "$container" | sed 's/^blurt-[a-z]*://'
 }
+version() { running api; }
+app_version() { running web; }
 
-start_backend() { compose up --detach --wait --wait-timeout 45 api; }
-
-deploy() {
-  local before
+# Both deploys need this first. Sets TAG
+get_ready() {
   [ -f "$ENV_FILE" ] || stop "The server has no settings yet. Run this first: make server-setup"
   [ "$(docker inspect --format '{{.State.Running}}' "$PROXY" 2> /dev/null)" = true ] ||
     stop "The shared proxy is not running. See services/api/deploy/README.md"
@@ -274,8 +274,16 @@ deploy() {
 
   TAG=$(git -C "$ROOT" describe --always --dirty)
   export TAG
+}
+
+start_backend() { compose up --detach --wait --wait-timeout 45 api; }
+
+# Only the backend and its database. The web app keeps running
+deploy_api() {
+  local before
+  get_ready
   before=$(version)
-  echo "Building version $TAG"
+  echo "Building the backend, version $TAG"
   compose build --quiet api
   # Most broken versions fail here, before we change anything
   compose run --rm --no-deps api python -c "import app.main" ||
@@ -298,9 +306,46 @@ deploy() {
   docker tag "blurt-api:$TAG" blurt-api:live
   put_routes_in_place
   schedule_backups
-  echo "Version $TAG is running."
+  echo "Version $TAG of the backend is running."
   [ -n "$(get SARVAM_API_KEY)" ] ||
     echo "There is no Sarvam key yet, so speech will not work. To add it: make server-setup"
+}
+
+build_app() {
+  echo "Building the web app, version $TAG. This takes a few minutes the first time"
+  compose build --quiet web || stop "The web app of version $TAG is broken, so nothing was changed."
+}
+
+start_app() { compose up --detach --wait --wait-timeout 45 web; }
+
+# Only the web app. The backend and the database keep running, and do not notice
+deploy_app() {
+  local before
+  get_ready
+  before=$(app_version)
+  build_app
+  echo "Starting the web app"
+  if ! start_app; then
+    compose logs --tail 20 web
+    [ -n "$before" ] || stop "The web app did not start. Fix it and deploy it again."
+    echo "The web app did not start. Going back to $before"
+    docker tag blurt-web:live "blurt-web:$before"
+    export TAG=$before
+    start_app || stop "Version $before did not start either. The web app is DOWN. See: make server-logs"
+    stop "The web app is back on version $before."
+  fi
+  docker tag "blurt-web:$TAG" blurt-web:live
+  put_routes_in_place
+  echo "Version $TAG of the web app is running."
+}
+
+# Both. The backend goes first, because a new app can need it. If the app does not even build,
+# nothing changes
+deploy() {
+  get_ready
+  build_app
+  deploy_api
+  deploy_app
 }
 
 logs() { compose logs --follow --tail 100; }
@@ -317,9 +362,11 @@ db() {
 reset_limits() { compose exec api python -m app.reset_limits ${1:+--reader "$1"}; }
 
 status() {
-  local running
-  running=$(version)
-  echo "Version: ${running:-nothing is running}"
+  local backend app
+  backend=$(version)
+  app=$(app_version)
+  echo "Backend: ${backend:-nothing is running}"
+  echo "Web app: ${app:-nothing is running}"
   echo
   compose ps --format 'table {{.Service}}\t{{.Status}}'
   echo
@@ -335,6 +382,9 @@ case "${1:-}" in
   config | deploy | version | logs | status | db | nightly) "$1" ;;
   backup) backup ;;
   test-restore) test_restore ;;
+  deploy-api) deploy_api ;;
+  deploy-app) deploy_app ;;
+  app-version) app_version ;;
   reset-limits) reset_limits "${2:-}" ;;
-  *) stop "Use: server.sh config, deploy, version, logs, status, db, reset-limits, backup or test-restore" ;;
+  *) stop "Use: server.sh config, deploy, deploy-api, deploy-app, version, app-version, logs, status, db, reset-limits, backup or test-restore" ;;
 esac

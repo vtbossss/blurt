@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import You from '@/app/(tabs)/you';
+import { cardLook } from '@/features/profile/about';
 import { feelingsIn, languagesIn } from '@/features/profile/moods';
 import type { Entry, Mood } from '@/lib/api/types';
 import { addSample, addToShelf, known, removeEntry, saveRecording } from '@/lib/journal';
@@ -86,6 +87,18 @@ test('pin a phrase, change it, and take it down', async () => {
   await fireEvent.press(screen.getByText('“A cow is a hope.”'));
   await fireEvent.press(screen.getByText('Unpin'));
   expect(pins.get()).toEqual([]);
+});
+
+test('the card can have its own colours and picture', async () => {
+  await addToShelf(godan);
+  await open();
+  await fireEvent.press(screen.getByLabelText('Make this card yours'));
+  await fireEvent.changeText(screen.getByLabelText('Your name'), 'Asha');
+  await fireEvent.press(screen.getByLabelText('Blue Dream'));
+  await fireEvent.press(screen.getByLabelText('My first letter'));
+  await fireEvent.press(screen.getByText('Save'));
+  expect(cardLook.get()).toEqual({ colours: 'dream', picture: 'letter' });
+  expect(screen.getByText('A', { includeHiddenElements: true })).toBeTruthy();
 });
 
 test('settings are one tap away, on their own page', async () => {

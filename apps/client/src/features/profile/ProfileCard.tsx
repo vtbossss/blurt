@@ -2,19 +2,17 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BookCover, coverHeight } from '@/components/BookCover';
-import { Button } from '@/components/Button';
-import { Field } from '@/components/Field';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { CardRadiance } from '@/components/Radiance';
-import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import type { Book, Entry } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
-import { radius, space, useTheme } from '@/lib/theme';
+import { radius, space, themes, useTheme } from '@/lib/theme';
 
-import { about, LONGEST_LINE, LONGEST_NAME } from './about';
+import { about, cardLook } from './about';
+import { EditCard } from './EditCard';
 import { languagesIn } from './moods';
 
 /** How the books lie, from the back to the front. Places are a share of a cover's width */
@@ -34,13 +32,15 @@ type Props = {
   height: number | '100%';
   /** How wide each book in the picture is */
   cover: number;
-  onSettings: () => void;
 };
 
 /** Who this reader is. Their books take the place of a photo */
-export function ProfileCard({ books, entries, height, cover, onSettings }: Props) {
+export function ProfileCard({ books, entries, height, cover }: Props) {
   const { t } = useTranslation();
   const { name, line } = usePersisted(about);
+  const { theme } = useTheme();
+  const { colours, picture } = usePersisted(cardLook);
+  const { silk } = colours ? themes[colours] : theme;
   const [editing, setEditing] = useState(false);
   const facts = [
     books.length > 0 && t('profile.books', { count: books.length }),
@@ -50,28 +50,24 @@ export function ProfileCard({ books, entries, height, cover, onSettings }: Props
 
   return (
     <View style={[styles.card, { minHeight: height }]}>
-      <CardRadiance />
+      <CardRadiance silk={silk} />
       <View style={styles.buttons}>
         <GlassButton
-          icon="edit"
+          icon="customize"
           iconOnly
-          label={t('profile.about')}
+          label={t('profile.card')}
           onPress={() => setEditing(true)}
-        />
-        <GlassButton
-          icon="settings"
-          iconOnly
-          label={t('settings.title')}
-          onPress={onSettings}
         />
       </View>
       <View style={styles.portrait}>
-        <Portrait books={books} name={name} cover={cover} />
+        <Portrait books={picture === 'letter' ? [] : books} name={name} cover={cover} />
       </View>
       <View style={styles.words}>
-        <Text role="heading" size="display" weight="semibold" color="#FFFFFF">
-          {name || t('menu.you')}
-        </Text>
+        {name !== '' && (
+          <Text role="heading" size="display" weight="semibold" color="#FFFFFF">
+            {name}
+          </Text>
+        )}
         {line !== '' && <Text color="#FFFFFF">{line}</Text>}
         {facts.length > 0 && (
           <View style={styles.facts}>
@@ -94,12 +90,14 @@ export function ProfileCard({ books, entries, height, cover, onSettings }: Props
           </View>
         )}
       </View>
-      {editing && <EditAbout onClose={() => setEditing(false)} />}
+      {editing && (
+        <EditCard hasBooks={books.length > 0} onClose={() => setEditing(false)} />
+      )}
     </View>
   );
 }
 
-/** The last three books. Before the first one, their letter */
+/** The last three books. Without books, their letter */
 function Portrait({
   books,
   name,
@@ -144,46 +142,6 @@ function Portrait({
   );
 }
 
-function EditAbout({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation();
-  const { theme } = useTheme();
-  const [name, setName] = useState(about.get().name);
-  const [line, setLine] = useState(about.get().line);
-  const save = () => {
-    void about.set(() => ({ name: name.trim(), line: line.trim() }));
-    onClose();
-  };
-  return (
-    <Sheet title={t('profile.about')} open onClose={onClose}>
-      <Text size="small" weight="semibold" color={theme.muted}>
-        {t('profile.name')}
-      </Text>
-      <Field
-        aria-label={t('profile.name')}
-        autoComplete="given-name"
-        maxLength={LONGEST_NAME}
-        value={name}
-        onChangeText={setName}
-        onSubmitEditing={save}
-      />
-      <Text size="small" weight="semibold" color={theme.muted}>
-        {t('profile.line')}
-      </Text>
-      <Field
-        aria-label={t('profile.line')}
-        multiline
-        maxLength={LONGEST_LINE}
-        value={line}
-        onChangeText={setLine}
-      />
-      <Text size="small" color={theme.muted}>
-        {t('profile.onlyHere')}
-      </Text>
-      <Button label={t('common.save')} onPress={save} />
-    </Sheet>
-  );
-}
-
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.stage,
@@ -191,7 +149,7 @@ const styles = StyleSheet.create({
     padding: space.xl,
     gap: space.lg,
   },
-  buttons: { flexDirection: 'row', justifyContent: 'space-between' },
+  buttons: { flexDirection: 'row', justifyContent: 'flex-end' },
   portrait: {
     flexGrow: 1,
     minHeight: 200,

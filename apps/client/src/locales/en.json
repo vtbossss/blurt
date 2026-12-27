@@ -153,7 +153,7 @@
     "journal": "Find everything you said",
     "journalText": "Your thoughts are here, book by book. You can correct or delete them.",
     "you": "This page is about you",
-    "youText": "Keep the phrases you love here. The button at the top opens Settings, for the language and the colours."
+    "youText": "Keep the phrases you love here. The language and the colours are in Settings."
   },
   "share": {
     "title": "Share a line",
@@ -175,9 +175,14 @@
   },
   "profile": {
     "addName": "Add your name",
-    "about": "About you",
+    "card": "Make this card yours",
     "name": "Your name",
     "line": "What kind of reader are you?",
+    "colours": "Colours",
+    "likeApp": "Same as the app",
+    "picture": "Picture",
+    "myBooks": "My books",
+    "myLetter": "My first letter",
     "onlyHere": "Your name, this line and your pinned phrases stay on this device.",
     "books_one": "{{count}} book",
     "books_other": "{{count}} books",

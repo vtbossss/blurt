@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Looks after the live server from your laptop, through your own login to it.
-#   server.sh setup | deploy | logs | status | db | reset-limits | backup | test-restore
+#   server.sh setup | deploy | deploy-api | deploy-app | logs | status | db | reset-limits | backup | test-restore
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -8,6 +8,9 @@ REPO=https://github.com/vtbossss/blurt.git
 FOLDER=/srv/blurt
 BACKUPS=/var/backups/blurt
 THERE=$FOLDER/services/api/deploy/server.sh
+# What ends up in each of the two. A change in one does not need a deploy of the other
+APP_PARTS=(apps/client packages services/api/deploy/web.*)
+BACKEND_PARTS=(services/api ':!services/api/deploy/web.*' ':!services/api/tests')
 DOMAIN=$(sed -n 's/^DOMAIN=//p' services/api/deploy/.env.example)
 
 # Your login stays in your own .env, because this repo is public
@@ -21,6 +24,11 @@ fi
 on_server() { ssh -o ConnectTimeout=15 "$SERVER" "$@"; }
 
 is_healthy() { curl --fail --silent --max-time 10 "https://$DOMAIN/api/health" > /dev/null; }
+
+shows_app() {
+  local page
+  page=$(curl --fail --silent --max-time 10 "https://$DOMAIN/") && [[ $page == *'<title>Blurt</title>'* ]]
+}
 
 setup() {
   on_server "set -e
@@ -65,27 +73,67 @@ success
   esac
 }
 
-# Show what is about to change, and stop unless a person agrees
-ask_first() { # commit
-  local live answer
+# Show what is about to change in the backend
+say_changes() { # commit
+  local live
   live=$(on_server "[ ! -x $THERE ] || $THERE version")
   live=${live%-dirty}
   echo
   if [ -z "$live" ]; then
-    echo "Blurt is not online yet. This puts it online:"
+    echo "The backend is not online yet. This puts it online:"
     git log -1 --format='  %h %s' "$1"
   elif ! git merge-base --is-ancestor "$live" "$1" 2> /dev/null; then
-    echo "WARNING: the live version, $live, is not part of main. This replaces it with:"
+    echo "WARNING: the live backend, $live, is not part of main. This replaces it with:"
     git log -1 --format='  %h %s' "$1"
-  elif [ -z "$(git rev-list "$live..$1")" ]; then
-    echo "The live version is already the newest: $live. This starts it again."
+  elif [ -z "$(git rev-list "$live..$1" -- "${BACKEND_PARTS[@]}")" ]; then
+    echo "The live backend already has every change: $live. This starts it again."
   else
-    echo "This goes online:"
-    git log --format='  %h %s' "$live..$1"
+    echo "This goes online in the backend:"
+    git log --format='  %h %s' "$live..$1" -- "${BACKEND_PARTS[@]}"
     if [ -n "$(git diff --name-only "$live" "$1" -- services/api/migrations/versions)" ]; then
       echo "  It also CHANGES THE DATABASE. A backup is saved first"
     fi
   fi
+}
+
+# Show what is about to change in the web app
+say_app_changes() { # commit
+  local live
+  # A server from before the web app does not know this command
+  live=$(on_server "[ ! -x $THERE ] || $THERE app-version 2> /dev/null || true")
+  live=${live%-dirty}
+  echo
+  if [ -z "$live" ]; then
+    echo "The web app is not online yet. This puts it online:"
+    git log -1 --format='  %h %s' "$1"
+  elif ! git merge-base --is-ancestor "$live" "$1" 2> /dev/null; then
+    echo "WARNING: the live web app, $live, is not part of main. This replaces it with:"
+    git log -1 --format='  %h %s' "$1"
+  elif [ -z "$(git rev-list "$live..$1" -- "${APP_PARTS[@]}")" ]; then
+    echo "The live web app already has every change: $live. This builds it again."
+  else
+    echo "This goes online in the web app:"
+    git log --format='  %h %s' "$live..$1" -- "${APP_PARTS[@]}"
+  fi
+}
+
+# The app can need a newer backend than the one that is running
+warn_about_backend() { # commit
+  local backend
+  backend=$(on_server "[ ! -x $THERE ] || $THERE version")
+  backend=${backend%-dirty}
+  if [ -z "$backend" ]; then
+    echo "WARNING: the backend is not running. Run this first: make deploy-api"
+  elif git merge-base --is-ancestor "$backend" "$1" 2> /dev/null &&
+    [ -n "$(git rev-list "$backend..$1" -- "${BACKEND_PARTS[@]}")" ]; then
+    echo "WARNING: these backend changes are not online. If the app needs them, use make deploy instead:"
+    git log --format='  %h %s' "$backend..$1" -- "${BACKEND_PARTS[@]}"
+  fi
+}
+
+# Stop unless a person agrees
+ask_first() { # commit, command
+  local answer
   say_checks "$1"
   echo
 
@@ -95,7 +143,7 @@ ask_first() { # commit
   if [ ! -t 0 ]; then
     echo "Nobody is at the keyboard, so nothing was changed."
     echo "AI agents: show your person the lines above. Only after they say yes to this deploy, run:"
-    echo "  make deploy confirmed=yes"
+    echo "  make $2 confirmed=yes"
     exit 1
   fi
   printf 'Type yes to put this in front of real people: '
@@ -106,28 +154,65 @@ ask_first() { # commit
   fi
 }
 
-deploy() {
-  local commit
+newest_main() {
   git fetch --quiet origin main
-  commit=$(git rev-parse origin/main)
-  ask_first "$commit"
+  git rev-parse origin/main
+}
+
+put_online() { # commit, command
   on_server "set -e
     [ -d $FOLDER/.git ] || { echo 'Run this first: make server-setup' >&2; exit 1; }
     cd $FOLDER
+    # The app and the backend share this folder, so never change it while the other one is built
+    flock --nonblock .git/blurt-deploy.lock true ||
+      { echo 'Someone else is deploying right now. Try again in a few minutes.' >&2; exit 1; }
     git fetch --quiet origin main
-    git checkout --quiet --force --detach $commit
-    exec $THERE deploy"
-  echo "Checking https://$DOMAIN/api/health from here"
-  # The first time, the proxy needs a moment to get its HTTPS certificate
+    git checkout --quiet --force --detach $1
+    exec $THERE $2"
+}
+
+# The first time, the proxy needs a moment to get its HTTPS certificate
+wait_for() { # check, what it is, address
+  echo "Checking $3 from here"
   for _ in {1..30}; do
-    if is_healthy; then
-      echo "Blurt is online: https://$DOMAIN/api"
-      exit 0
+    if "$1"; then
+      echo "$2 is online: $3"
+      return
     fi
     sleep 2
   done
   echo "The server says it is running, but this laptop cannot reach it. See: make server-logs"
   exit 1
+}
+
+deploy() {
+  local commit
+  commit=$(newest_main)
+  say_changes "$commit"
+  say_app_changes "$commit"
+  ask_first "$commit" deploy
+  put_online "$commit" deploy
+  wait_for is_healthy "The backend" "https://$DOMAIN/api/health"
+  wait_for shows_app "The web app" "https://$DOMAIN"
+}
+
+deploy_api() {
+  local commit
+  commit=$(newest_main)
+  say_changes "$commit"
+  ask_first "$commit" deploy-api
+  put_online "$commit" deploy-api
+  wait_for is_healthy "The backend" "https://$DOMAIN/api/health"
+}
+
+deploy_app() {
+  local commit
+  commit=$(newest_main)
+  say_app_changes "$commit"
+  warn_about_backend "$commit"
+  ask_first "$commit" deploy-app
+  put_online "$commit" deploy-app
+  wait_for shows_app "The web app" "https://$DOMAIN"
 }
 
 logs() { ssh -t "$SERVER" "$THERE logs"; }
@@ -156,14 +241,22 @@ status() {
     echo "From here: https://$DOMAIN/api does NOT answer"
     exit 1
   fi
+  if shows_app; then
+    echo "From here: https://$DOMAIN shows the web app"
+  else
+    echo "From here: https://$DOMAIN does NOT show the web app. To put it online: make deploy-app"
+    exit 1
+  fi
 }
 
 case "${1:-}" in
   setup | deploy | logs | status | db) "$1" ;;
+  deploy-api) deploy_api ;;
+  deploy-app) deploy_app ;;
   reset-limits) reset_limits ;;
   backup | test-restore) on_server "$THERE $1" ;;
   *)
-    echo "Use: make server-setup, deploy, server-logs, server-status, server-db, server-reset-limits, server-backup or server-test-restore"
+    echo "Use: make server-setup, deploy, deploy-api, deploy-app, server-logs, server-status, server-db, server-reset-limits, server-backup or server-test-restore"
     exit 2
     ;;
 esac

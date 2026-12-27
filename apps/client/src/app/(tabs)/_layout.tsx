@@ -3,7 +3,7 @@ import { TabList, Tabs, TabSlot } from 'expo-router/ui';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { menuTab, Wordmark } from '@/components/Menu';
+import { menuTab, SettingsLink, Wordmark } from '@/components/Menu';
 import { TalkButton } from '@/components/TalkButton';
 import { startTalking } from '@/lib/stage';
 import { space, useTheme } from '@/lib/theme';
@@ -32,6 +32,7 @@ export default function TabsLayout() {
           {menuTab('circle')}
           {menuTab('you')}
           <View style={styles.gap} />
+          <SettingsLink />
           {/* Home already has the big one */}
           {!onHome && <TalkButton kind="row" onPress={() => startTalking(true)} />}
         </TabList>
