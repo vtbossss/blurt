@@ -6,7 +6,7 @@ import type { Entry } from './types';
  * A book for people who want to try Blurt before they add their own: Gandhi's autobiography.
  * It is in print in every language that Blurt speaks, so each one can be tried and shown with
  * the same book. What the reader says about it is ours, in `src/locales`, and nothing is
- * copied from the book. The entries are ready-made, so the recap works at once.
+ * copied from the book. The entries are ready-made, and so is the recap: see `sampleRecaps.ts`.
  *
  * The sample leaves the shelf as soon as there is a real book.
  */

@@ -2,9 +2,9 @@
  * A small backend in memory, for tests. Import it before anything else: the client keeps the
  * fetch it finds when it loads. It follows docs/api-contract.md and the backend plan.
  */
-import type { Book, Entry } from '@/lib/api/types';
+import type { Book, Entry, Recap } from '@/lib/api/types';
 
-type Saved = { owner: string; book: Book; entries: Entry[] };
+type Saved = { owner: string; book: Book; entries: Entry[]; recaps: Recap[] };
 
 let books: Saved[] = [];
 let readers: string[] = [];
@@ -89,7 +89,7 @@ async function answer(request: Request, call: string): Promise<Response> {
     );
     if (same) return json(200, withCounts(same));
     const book = { ...match, id: `book-${++made}` };
-    const saved = { owner, book, entries: [] };
+    const saved = { owner, book, entries: [], recaps: [] };
     books.unshift(saved);
     return json(201, withCounts(saved));
   }
@@ -119,9 +119,39 @@ async function answer(request: Request, call: string): Promise<Response> {
     saved.entries.unshift(entry);
     return json(201, entry);
   }
+  const recapOf = /^\/v1\/books\/([^/]+)\/recaps$/.exec(path)?.[1];
+  if (recapOf) {
+    const saved = own.find(({ book }) => book.id === recapOf);
+    const newest = saved?.entries[0];
+    if (!saved) return refuse(404, 'not_found');
+    if (!newest) return refuse(422, 'nothing_to_recap');
+    const { scope } = (await request.json()) as Pick<Recap, 'scope'>;
+    const text_shown = `${scope}: ${newest.takeaways.join(' ')}`;
+    const same = saved.recaps.find((recap) => recap.text_shown === text_shown);
+    if (same) return json(200, same);
+    const id = `recap-${++made}`;
+    const recap: Recap = {
+      id,
+      book_id: recapOf,
+      scope,
+      language: 'en-IN',
+      text_shown,
+      seconds: 8,
+      audio_url: `/v1/recaps/${id}/audio`,
+    };
+    saved.recaps.push(recap);
+    return json(201, recap);
+  }
+  const heardOf = /^\/v1\/recaps\/([^/]+)\/audio$/.exec(path)?.[1];
+  if (heardOf) {
+    const found = own.some(({ recaps }) => recaps.some(({ id }) => id === heardOf));
+    return found ? new Response('sound') : refuse(404, 'not_found');
+  }
   const id = /^\/v1\/entries\/([^/]+)$/.exec(path)?.[1];
   const home = own.find(({ entries }) => entries.some((entry) => entry.id === id));
   if (!home) return refuse(404, 'not_found');
+  // Like the real one: a recap must not tell what they corrected or deleted
+  home.recaps = [];
   if (method === 'DELETE') {
     home.entries = home.entries.filter((entry) => entry.id !== id);
     return json(204, null);

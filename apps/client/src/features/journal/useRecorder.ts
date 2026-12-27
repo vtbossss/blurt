@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { recorderMachine, type Microphone } from './recorderMachine';
 
 /** Agreed in docs/api-contract.md. The backend refuses anything longer */
-export const MAX_SECONDS = 180;
+export const MAX_SECONDS = 60;
 const WARN_SECONDS = 15;
 export const LEVELS_SHOWN = 40;
 const TICK_MS = 90;

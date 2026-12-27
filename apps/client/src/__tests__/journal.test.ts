@@ -1,7 +1,6 @@
 import { chapterHint } from '@/features/journal/chapterHint';
 import { chaptersOf, type Session } from '@/features/journal/journalItems';
 import { splitForReading } from '@/features/recap/splitForReading';
-import { sentencesOf } from '@/lib/api/recaps';
 import { chapterLabel } from '@/lib/place';
 import { groupIntoSessions } from '@/lib/sessions';
 import { clock, dayOf } from '@/lib/time';
@@ -45,7 +44,11 @@ test('names the chapters of a session', () => {
 });
 
 test('cuts words into sentences, also at the danda', () => {
-  expect(sentencesOf('मुझे शक है। He lies! Why')).toEqual(['मुझे शक है।', 'He lies!', 'Why']);
+  expect(splitForReading('मुझे शक है। He lies! Why').map(({ text }) => text)).toEqual([
+    'मुझे शक है।',
+    'He lies!',
+    'Why',
+  ]);
   const parts = splitForReading('One two. Three four.');
   expect(parts.map(({ text }) => text)).toEqual(['One two.', 'Three four.']);
   expect(parts[0]?.startsAt).toBe(0);

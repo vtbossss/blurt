@@ -4,6 +4,7 @@ import { emptyOutbox } from '@/lib/outbox';
 import { emptyPersisted } from '@/lib/persisted';
 import { queryClient, refreshJournal } from '@/lib/queries';
 import { keepOnly } from '@/lib/recordings';
+import { forgetSounds } from '@/lib/sounds';
 
 /**
  * Deletes everything this person said, from the backend and from this device. Their theme and
@@ -25,6 +26,7 @@ export async function deleteMyData(): Promise<void> {
   }
   await queryClient.cancelQueries();
   await keepOnly([]);
+  forgetSounds();
   await forgetReader();
   await emptyPersisted();
   // The next reader is new, so there is nothing to wait for

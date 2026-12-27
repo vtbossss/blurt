@@ -20,6 +20,7 @@ import { openOutbox, say, send } from '@/lib/outbox';
 import { emptyPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
 import { keepOnly, keepRecording, removeRecording } from '@/lib/recordings';
+import { forgetSounds } from '@/lib/sounds';
 import { forgetReader, getReaderToken } from '@/lib/api/reader';
 
 jest.mock('@/lib/recordings', () => ({
@@ -28,6 +29,7 @@ jest.mock('@/lib/recordings', () => ({
   removeRecording: jest.fn(async () => {}),
   keepOnly: jest.fn(async () => {}),
 }));
+jest.mock('@/lib/sounds', () => ({ forgetSounds: jest.fn(), loadSound: jest.fn() }));
 const mockDisk = new Map<string, string>();
 jest.mock('@/lib/storage', () => ({
   storage: {
@@ -226,6 +228,7 @@ describe('delete my data', () => {
     expect(known.get().entries).toEqual({});
     expect(currentBookId.get()).toBeNull();
     expect(keepOnly).toHaveBeenLastCalledWith([]);
+    expect(forgetSounds).toHaveBeenCalled();
     expect(mockDisk.has('blurt.reader-token')).toBe(false);
   });
 

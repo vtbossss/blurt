@@ -12,46 +12,56 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 ## Where we are
 
 - **Updated:** Dec 27, 2026
-- **Working on:** phases 1 to 6 are built, as far as they can go without recaps on the backend.
-  They work in Chrome with the real backend and the fake Sarvam. Nobody has tried them on an
-  Android phone or in Safari
+- **Working on:** phases 1 to 6 are built, recaps with sound too. They work in Chrome with the
+  real backend and the fake Sarvam. Nobody has tried them on an Android phone or in Safari
 - **Real today:** the reader's token and settings, book search, books, and entries with
-  takeaways: add, list, correct and delete. The device keeps a copy, so the app opens at once
+  takeaways: add, list, correct and delete. Recaps with their sound, and the ready recaps of the
+  sample book in all 11 languages. The device keeps a copy, so the app opens at once
   and works without internet
-- **Still a stand-in:** the recap, in `src/lib/api/recaps.ts`. It shows the takeaways again, and
-  has no sound
-- **Everything together:** the branch `claude/staging` has all the app's drafts. The app no longer
-  calls `POST /v1/transcripts`, so the backend can remove it
-- **Blocked by:** nothing. Recaps (phase 3) are the next thing the app needs
+- **Still a stand-in:** nothing
+- **Everything together:** the branch `claude/staging` has all the app's drafts. Recaps with sound
+  are in `claude/recap-sound`, on top of it
+- **Blocked by:** nothing. Next: a real Android phone, Safari, and a real voice
 
 ## Need from the other side
 
 - [x] The API agreed and moved into the [API contract](../api-contract.md).
 - [x] CORS (0.14), `POST /v1/readers` (0.12), `POST /v1/transcripts` (1.8) and Node 22.
 - [x] Books and entries, with `client_id` in each entry.
-- [ ] **First: recaps** (phase 3 of the contract). Only `src/lib/api/recaps.ts` changes here.
+- [x] Recaps (phase 3 of the contract).
+- [ ] **The `voice` setting** in `/v1/me`. The frontend lead said yes on Dec 27: a woman's voice
+      first, and a man's voice as a choice. We add it to Settings once it is on `main`.
+- [ ] The 1 minute limit on the backend and in the [API contract](../api-contract.md). The app stops
+      at 1 minute from now on, so you can change yours at any time after this is live.
 - [ ] `DELETE /v1/me` (5.7). Until then, "Delete my data" deletes each entry, but the titles of the
       books stay on the backend. The app says so.
 - [ ] An author that can be left out for a book added by hand. Some people do not know it, and
       today they cannot add their book.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
 - [x] The backend's public HTTPS address, needed to test on a real phone.
-- [ ] Ready-made audio for the sample book, in all 11 languages of the app. The words to
-      speak are `sample.spellingKept1` to `sample.confessionKept3` in each file of
-      `apps/client/src/locales`. Please wait until a native speaker has checked them.
+- [x] Ready-made audio for the sample book, in all 11 languages of the app.
 - [ ] Reading inside the app is dropped: no "Start reading", no zen mode, no PDF reader.
       Please update the shared pages that still show it: the main `README.md`, phases 4
       and 8 in [README.md](README.md), and 8.4 and 8.5 in the backend plan.
 
 ## Answers for the other side
 
-The frontend lead still has to confirm these.
+The frontend lead said yes to these on Dec 27:
 
-- 1 minute for each recording: suggested yes. The app still stops at 3 minutes, as in the
-  contract. It is one number, `MAX_SECONDS` in `useRecorder.ts`. Change both sides together.
-- A new reading session after a gap of 3 hours: suggested yes. The app already does this.
-- No language question on first use: suggested yes. Built that way, with an Automatic choice
-  in Settings.
+- **1 minute for each recording.** The app stops at 1 minute. The backend can still take 3, so
+  nobody is refused while the two change.
+- **A new reading session after a gap of 3 hours.** The app already does this.
+- **No language question on first use,** because Sarvam hears by itself which language it is.
+  Built that way, with an Automatic choice in Settings.
+- **A choice of voice for the recap,** with the woman's voice first.
+
+The frontend lead still has to confirm these:
+
+- The "Didn't sound right?" line after a recap: not built. No answer yet.
+- "Play my recap" right after someone talks about the sample book: not built. No answer yet. Their
+  own recap already plays the next time they open the recap of that book.
+- The line "Your journal is only on this device": not built. No answer yet.
+- Sample entries in everyday words, like `recaps.json`: suggested yes. Not done yet.
 - `created_at` from the app, for something said without internet: suggested yes. Today such an
   entry gets the time it arrived, and can land in the wrong session.
 - The same title and author by hand give back the same book: suggested yes. The app counts on it
@@ -163,7 +173,7 @@ This is the riskiest part, so do it before designing more screens.
       Works in Chrome. Still to check on Android
 - [x] 1.3 Talk screen: big button, time, moving sound level, stop, cancel
 - [x] 1.4 The small hint: "What stuck with you?" It fades once they start talking
-- [x] 1.5 Stop at the 3 minute limit, with a warning 15 seconds before
+- [x] 1.5 Stop at the 1 minute limit, with a warning 15 seconds before
 - [x] 1.6 Send the recording and show the text
 - [x] 1.7 Keep the recording on the phone until the backend confirms it is saved.
       On the web it stays in the browser
@@ -202,14 +212,17 @@ your laptop's address over plain HTTP will not record on the web.
 This is the moment judges should remember.
 
 - [x] 3.1 "Previously in your book" card on Home, ready to play in one tap
-- [ ] 3.2 Recap screen: play, pause, replay, progress, and the text as it speaks.
-      Built with a silent timer, until there is audio
+- [x] 3.2 Recap screen: play, pause, replay, progress, and the text as it speaks. Long text
+      moves along with the voice
 - [ ] 3.3 Make it feel like the start of a series episode. Let the look follow the mood
 - [x] 3.4 "Whole book so far", as a second choice under the main recap
 - [x] 3.5 Go straight from the end of the recap to the mic
-- [ ] 3.6 A waiting state if the recap is not ready yet
-- [ ] 3.7 Handle silent mode, headphones, and a phone call in the middle
-- [ ] 3.8 Browsers block sound that starts by itself, so on web it always needs a tap
+- [x] 3.6 A waiting state if the recap is not ready yet. The words come first, and their sound can
+      take a moment more
+- [ ] 3.7 Handle silent mode, headphones, and a phone call in the middle. Built: it plays with the
+      ringer off, other music stops, and it pauses for a call. Still to check on a real phone
+- [ ] 3.8 The tap that opens the recap also starts the sound. If a browser refuses, for example
+      after a reload, Play is there. Works in Chrome. Still to check in Safari
 
 # Phase 4: First time
 
@@ -221,20 +234,20 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 **First time**
 
 - 4.6 is dropped. Nobody picks a language before they speak
-- [ ] 4.7 Hear a ready recap straight away. The audio is inside the app, so it is instant.
-      The recap opens in one tap. Left: the audio, from the backend side
+- [x] 4.7 Hear a ready recap straight away, in the language of the app. It needs no backend. On the
+      web only that one language is loaded, about 400 KB
 - [x] 4.8 Open a sample book that already has entries. It leaves the shelf once there is a
       real book
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words in the session, then "Add my book"
 - [ ] 4.11 Skip on every step, and replay it later from Settings. Every step can be skipped.
-      Left: the replay, once the story has sound
+      Left: the replay
 - [x] 4.12 If they do not speak or the mic is refused, play the ready example
 
 **Settings**
 
 - [x] 4.13 Recap language, and native script or English letters. Saved with `/v1/me`. The
-      letters work for new entries. The language waits for the recap, and the app says so
+      letters work for new entries, and the language for the next recap
 - [x] 4.14 The app itself in 10 Indian languages and English. It follows the phone or browser,
       and Settings can change it. One file for each language, in `src/locales`
 - [x] 4.15 The sample book in all 11 languages, so that each one can be tested and shown
@@ -362,6 +375,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 27:** Recaps come from the backend, and speak. The sample book plays its ready recap. A new
+  entry does not cut off a recap that is playing, but a correction takes the old one away. The
+  sound of a recap is private: a browser keeps it only until the page closes, and "Delete my data"
+  removes it from a phone. Recordings stop at 1 minute.
 - **Dec 27:** Book search, books and entries come from the backend. The device keeps a copy. A
   review found and fixed: a chapter that was forgotten after closing the app, private data that
   stayed after "Delete my data", a recording that two open tabs could lose, and a deleted entry

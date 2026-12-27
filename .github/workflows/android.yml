@@ -11,11 +11,13 @@ on:
       - apps/client/package-lock.json
       - apps/client/Makefile
       - apps/client/assets/**
+      - packages/sample-recaps/**
   push:
     branches: [main]
     paths:
       - apps/client/**
       - packages/api-client/**
+      - packages/sample-recaps/**
 
 permissions:
   contents: read

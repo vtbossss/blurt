@@ -78,6 +78,11 @@ export function entriesOf(
 export const backendIdOf = (bookId: string): string | null =>
   bookId === SAMPLE_ID ? (sample.get()?.savedAs ?? null) : bookId;
 
+/** True until they say something about the sample book themselves */
+export const onlySample = (bookId: string): boolean =>
+  bookId === SAMPLE_ID &&
+  !entriesOf(known.get(), sample.get(), bookId)?.some(({ id }) => !isSampleEntry(id));
+
 /** Someone new has no books, so do not make them wait to hear that */
 export async function openJournal(): Promise<void> {
   if (!(await hasReader())) forgetBooks();

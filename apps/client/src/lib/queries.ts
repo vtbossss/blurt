@@ -1,10 +1,13 @@
 import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { EntryChange } from '@/lib/api/entries';
+import { openRecap } from '@/lib/api/recaps';
+import { sampleRecap, type SampleRecap } from '@/lib/api/sampleRecaps';
 import { changeSettings, getSettings, type Settings } from '@/lib/api/settings';
-import type { Book, BookMatch } from '@/lib/api/types';
+import type { Book, BookMatch, Recap } from '@/lib/api/types';
 import { currentBookId } from '@/lib/currentBook';
+import { useTranslation } from '@/lib/i18n';
 import {
   addToShelf,
   backendIdOf,
@@ -13,11 +16,16 @@ import {
   fetchBooks,
   fetchEntries,
   known,
+  onlySample,
   removeEntry,
   sample,
   shelfOf,
 } from '@/lib/journal';
 import { usePersisted } from '@/lib/persisted';
+import { forgetSounds, loadSound } from '@/lib/sounds';
+
+/** A real recap, or the ready one of the sample book */
+export type PlayableRecap = Recap | SampleRecap;
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,13 +35,20 @@ export const queryClient = new QueryClient({
   },
 });
 
-/** Call after anything in a journal changes. Books hold counts, and recaps use entries */
+/** Call after anything in a journal changes. Books hold counts */
 export const refreshJournal = () =>
   Promise.all(
-    ['books', 'entries', 'recap'].map((key) =>
-      queryClient.invalidateQueries({ queryKey: [key] }),
-    ),
+    ['books', 'entries'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   );
+
+/**
+ * An open recap still tells what they corrected or deleted, so take it away and ask again.
+ * Not after a new entry: that must not cut off a recap that someone hears.
+ */
+function forgetRecap() {
+  forgetSounds();
+  void queryClient.resetQueries({ queryKey: ['recap'] });
+}
 
 /** Something from the journal. While the backend is slow or away, it is what we last saw */
 type Seen<T> = {
@@ -107,11 +122,42 @@ export const useUpdateEntry = () =>
   useMutation({
     mutationFn: ({ id, change }: { id: string; change: EntryChange }) =>
       changeEntry(id, change),
-    onSuccess: () => void refreshJournal(),
+    onSuccess: afterEntryChanged,
   });
 
 export const useDeleteEntry = () =>
-  useMutation({ mutationFn: removeEntry, onSuccess: () => void refreshJournal() });
+  useMutation({ mutationFn: removeEntry, onSuccess: afterEntryChanged });
+
+function afterEntryChanged() {
+  forgetRecap();
+  void refreshJournal();
+}
+
+/** The recap to hear, asked for each time it opens. It then stays, so it never changes midway */
+export function useRecap(book: Book, scope: Recap['scope']) {
+  const { i18n } = useTranslation();
+  // The sample is spoken in the language of the app, until they said something about it
+  const [ready] = useState(() => onlySample(book.id));
+  return useQuery({
+    queryKey: ready ? ['recap', 'ready', i18n.language] : ['recap', book.id, scope],
+    queryFn: async (): Promise<PlayableRecap> =>
+      ready ? sampleRecap() : openRecap(backendIdOf(book.id) ?? book.id, scope),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+export const useRecapSound = (recap: PlayableRecap) =>
+  useQuery({
+    queryKey: ['recap', 'sound', recap.id],
+    queryFn: async ({ signal }): Promise<string | number> =>
+      'sound' in recap ? recap.sound : loadSound(recap, signal),
+    staleTime: Infinity,
+    gcTime: 0,
+    // Play is the button to try again
+    retry: false,
+  });
 
 export const useSettings = () =>
   useQuery({ queryKey: ['settings'], queryFn: getSettings });
@@ -128,5 +174,9 @@ export const useChangeSettings = () =>
     },
     onError: (_error, _change, result) =>
       queryClient.setQueryData(['settings'], result?.before),
+    onSuccess: (_settings, { language }) => {
+      // The recap is in this language. It is remade when it is next opened
+      if (language !== undefined) forgetRecap();
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['settings'] }),
   });

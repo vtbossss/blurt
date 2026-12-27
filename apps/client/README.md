@@ -73,8 +73,11 @@ merge to `main`. To start one by hand, use **Run workflow**.
   `src/lib/theme`.
 - **Add a screen:** add a file in `src/app`. Its name is its address.
 - **Add an icon:** add its path to `src/components/Icon.tsx`.
-- **Replace the last stand-in:** the recap. When its endpoint exists, change only
-  `src/lib/api/recaps.ts` to call it, as `entries.ts` does.
+- **Change how a recap plays:** `usePlayback.ts` in `src/features/recap` holds the player, and
+  `src/lib/sounds.ts` gets the sound with the reader's token. A browser needs its own way, in
+  `sounds.web.ts`.
+- **Change the ready recap of the sample book:** it is in `packages/sample-recaps`, with its own
+  README. The app picks the one in its own language, in `src/lib/api/sampleRecaps.ts`.
 - **Change what is in the journal:** go through `src/lib/journal.ts`. It calls the backend and
   updates the copy on the device, which the screens show.
 - **Save something on the device:** use `persisted` from `src/lib/persisted.ts`. "Delete my data"

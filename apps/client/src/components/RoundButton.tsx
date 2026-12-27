@@ -20,6 +20,7 @@ export function RoundButton({ label, size, children, ...rest }: Props) {
         styles.button,
         { width: size, height: size, borderRadius: squareCorner(size) },
         pressed && styles.pressed,
+        rest.disabled && styles.waiting,
       ]}
     >
       {children}
@@ -30,4 +31,5 @@ export function RoundButton({ label, size, children, ...rest }: Props) {
 const styles = StyleSheet.create({
   button: { backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.8 },
+  waiting: { opacity: 0.5 },
 });

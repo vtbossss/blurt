@@ -1,5 +1,5 @@
-import { createRecap } from '@/lib/api/recaps';
 import { SAMPLE_ID } from '@/lib/api/sample';
+import { sampleRecap } from '@/lib/api/sampleRecaps';
 import { chooseLanguage, languageIds, languages, texts } from '@/lib/i18n';
 import {
   addSample,
@@ -9,6 +9,7 @@ import {
   shelfOf,
   translateSample,
 } from '@/lib/journal';
+import { splitByScript } from '@/lib/theme/scripts';
 
 jest.mock('@/lib/storage', () => ({
   storage: { get: async () => null, set: async () => {}, remove: async () => {} },
@@ -19,7 +20,8 @@ test('the sample has a recap at once, in every language', async () => {
   await addSample();
   const entries = () => entriesOf(known.get(), sample.get(), SAMPLE_ID)!;
   expect(entries()).toHaveLength(2);
-  expect((await createRecap(entries())).text_shown).toContain('tore up the letter');
+  expect(sampleRecap().text_shown).toContain('tore up the letter');
+  const heard = new Set<string>();
 
   for (const id of languageIds) {
     await chooseLanguage(id);
@@ -30,16 +32,14 @@ test('the sample has a recap at once, in every language', async () => {
       transcript: words.confessionSaid,
       language: languages[id].spoken,
     });
-    expect((await createRecap(entries())).text_shown).toContain(words.confessionKept2);
+    // Sarvam also writes everyday English words, so only look for some of its own letters
+    const recap = sampleRecap();
+    expect(recap.id).toBe(`sample-${languages[id].spoken}`);
+    expect(recap.seconds).toBeGreaterThan(15);
+    expect(recap.sound).toBeDefined();
+    const own = splitByScript(languages[id].own)[0]!.script;
+    expect(splitByScript(recap.text_shown).map(({ script }) => script)).toContain(own);
+    heard.add(recap.text_shown);
   }
-});
-
-test('the recap uses their own words when there are no takeaways', async () => {
-  await chooseLanguage('en');
-  await translateSample();
-  const [entry] = entriesOf(known.get(), sample.get(), SAMPLE_ID)!;
-  const recap = await createRecap([{ ...entry!, takeaways: [] }]);
-  expect(recap.text_shown).toContain(
-    'He stole a little gold, and could not live with it.',
-  );
+  expect(heard.size).toBe(languageIds.length);
 });

@@ -39,10 +39,6 @@ export function VoiceSettings() {
         title={t('settings.recapLanguage')}
         value={waiting ?? (spoken ? languages[spoken].own : t('settings.automatic'))}
       >
-        <Text size="small" color={theme.muted}>
-          {/* The backend only saves it, until it can write recaps */}
-          {t('settings.later')}
-        </Text>
         <OptionGroup label={t('settings.recapLanguage')}>
           <Option
             label={t('settings.automatic')}

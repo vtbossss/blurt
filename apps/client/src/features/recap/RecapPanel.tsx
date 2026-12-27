@@ -1,39 +1,33 @@
-import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { RoundButton } from '@/components/RoundButton';
 import { Text } from '@/components/Text';
 import { ApiError } from '@/lib/api/client';
-import { createRecap } from '@/lib/api/recaps';
 import type { Book, Recap } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
-import { useEntries } from '@/lib/queries';
+import { useRecap, useRecapSound, type PlayableRecap } from '@/lib/queries';
 import { space, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { splitForReading } from './splitForReading';
-import { usePlayback } from './usePlayback';
+import { usePlayback, type Playback } from './usePlayback';
 
 type Props = { book: Book; onClose: () => void; onTalk: () => void };
 
-/** "Previously in your book", from their own words. Put it on a SilkStage */
+/** "Previously in your book", in their own words and out loud. Put it on a SilkStage */
 export function RecapPanel({ book, onClose, onTalk }: Props) {
   const { t } = useTranslation();
   const wide = useIsWide();
   const [scope, setScope] = useState<Recap['scope']>('recent');
-  const entries = useEntries(book.id);
-  const recap = useQuery({
-    queryKey: ['recap', book.id, scope, entries.data],
-    queryFn: () => createRecap(entries.data!, scope),
-    enabled: entries.data !== undefined,
-    retry: false,
-  });
-  const failed = entries.isError || recap.isError;
+  const recap = useRecap(book, scope);
   const other = scope === 'recent' ? 'whole_book' : 'recent';
+  // The sample book has one ready recap, so there is nothing to choose
+  const choice = !recap.data || !('sound' in recap.data);
 
   return (
     <View style={styles.panel}>
@@ -44,30 +38,58 @@ export function RecapPanel({ book, onClose, onTalk }: Props) {
           iconOnly={!wide}
           onPress={onClose}
         />
-        <GlassButton
-          label={other === 'whole_book' ? t('recap.whole') : t('recap.recent')}
-          onPress={() => setScope(other)}
-        />
+        {choice && (
+          <GlassButton
+            label={other === 'whole_book' ? t('recap.whole') : t('recap.recent')}
+            onPress={() => setScope(other)}
+          />
+        )}
       </View>
-      {recap.isPending && !failed && <Message>{t('recap.preparing')}</Message>}
-      {failed &&
-        (recap.error instanceof ApiError && recap.error.code === 'nothing_to_recap' ? (
-          <Message action={{ label: t('talk.start'), onPress: onTalk }}>
-            {t('recap.empty')}
-          </Message>
-        ) : (
-          <Message
-            action={{
-              label: t('common.tryAgain'),
-              onPress: entries.isError ? entries.refetch : () => void recap.refetch(),
-            }}
-          >
-            {t('recap.failed')}
-          </Message>
-        ))}
-      {recap.data && <Player key={recap.data.id} recap={recap.data} onTalk={onTalk} />}
+      {recap.isFetching && <Message>{t('recap.preparing')}</Message>}
+      {recap.isError && !recap.isFetching && (
+        <Problem
+          error={recap.error}
+          onTalk={onTalk}
+          onRetry={() => void recap.refetch()}
+        />
+      )}
+      {recap.data && <Spoken key={recap.data.id} recap={recap.data} onTalk={onTalk} />}
     </View>
   );
+}
+
+type ProblemProps = { error: Error; onTalk: () => void; onRetry: () => void };
+
+function Problem({ error, onTalk, onRetry }: ProblemProps) {
+  const { t } = useTranslation();
+  switch (error instanceof ApiError ? error.code : null) {
+    case 'nothing_to_recap':
+      return (
+        <Message action={{ label: t('talk.start'), onPress: onTalk }}>
+          {t('recap.empty')}
+        </Message>
+      );
+    case 'language_not_supported':
+      return (
+        <Message
+          action={{ label: t('recap.choose'), onPress: () => router.push('/you') }}
+        >
+          {t('recap.cannotSpeak')}
+        </Message>
+      );
+    case 'daily_limit':
+      return (
+        <Message action={{ label: t('talk.start'), onPress: onTalk }}>
+          {t('recap.tomorrow')}
+        </Message>
+      );
+    default:
+      return (
+        <Message action={{ label: t('common.tryAgain'), onPress: onRetry }}>
+          {t('recap.failed')}
+        </Message>
+      );
+  }
 }
 
 type MessageProps = {
@@ -86,46 +108,97 @@ function Message({ children, action }: MessageProps): ReactNode {
   );
 }
 
-function Player({ recap, onTalk }: { recap: Recap; onTalk: () => void }) {
+type SpokenProps = { recap: PlayableRecap; onTalk: () => void };
+
+/** The words are there first. Their sound can take a moment more on a weak connection */
+function Spoken({ recap, onTalk }: SpokenProps) {
+  const sound = useRecapSound(recap);
+  if (sound.data !== undefined) {
+    return <Player sound={sound.data} recap={recap} onTalk={onTalk} />;
+  }
+  return (
+    <Words
+      recap={recap}
+      onTalk={onTalk}
+      playback={{
+        position: 0,
+        playing: false,
+        ended: false,
+        broken: sound.isError && !sound.isFetching,
+        toggle: () => void sound.refetch(),
+        replay: () => void sound.refetch(),
+      }}
+      loading={sound.isFetching}
+    />
+  );
+}
+
+const Player = ({ sound, ...rest }: SpokenProps & { sound: string | number }) => (
+  <Words {...rest} playback={usePlayback(sound)} />
+);
+
+/** Space above the sentence that is spoken, so that the one before it still shows */
+const LINES_BEFORE = 96;
+
+type WordsProps = SpokenProps & { playback: Playback; loading?: boolean };
+
+function Words({ recap, onTalk, playback, loading = false }: WordsProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
-  const { position, playing, ended, toggle, replay } = usePlayback(recap.seconds);
-  const progress = recap.seconds > 0 ? position / recap.seconds : 0;
+  const { position, playing, ended, broken, toggle, replay } = playback;
+  const progress = ended ? 1 : Math.min(1, position / recap.seconds);
   const started = position > 0;
+  const parts = splitForReading(recap.text_shown);
+  const current = parts.findLastIndex(({ startsAt }) => progress >= startsAt);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const tops = useRef<number[]>([]);
+
+  // A recap can be longer than the screen, so the words follow the voice
+  useEffect(() => {
+    if (!started) return;
+    const y = Math.max(0, (tops.current[current] ?? 0) - LINES_BEFORE);
+    scroll.current?.scrollTo({ y, animated: true });
+  }, [current, started]);
 
   return (
     <View style={styles.player}>
-      <ScrollView contentContainerStyle={styles.words}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.words}>
         <Text role="heading" weight="semibold" color="#FFFFFF">
           {t('recap.heading')}
         </Text>
-        {splitForReading(recap.text_shown).map(({ text, startsAt }, index) => (
-          <Text
+        {parts.map(({ text }, index) => (
+          <View
             key={index}
-            size={wide ? 'display' : 'title'}
-            weight="medium"
-            color="#FFFFFF"
-            style={{ opacity: !started || ended || progress >= startsAt ? 1 : 0.6 }}
+            onLayout={({ nativeEvent }) => {
+              tops.current[index] = nativeEvent.layout.y;
+            }}
           >
-            {text}
-          </Text>
+            <Text
+              size={wide ? 'display' : 'title'}
+              weight="medium"
+              color="#FFFFFF"
+              style={{ opacity: !started || ended || index <= current ? 1 : 0.6 }}
+            >
+              {text}
+            </Text>
+          </View>
         ))}
-        {recap.audio_url === null && (
-          <Text size="small" color="#FFFFFF">
+        {broken && (
+          <Text role="status" color="#FFFFFF">
             {t('recap.noSound')}
           </Text>
         )}
       </ScrollView>
       <View style={styles.progress}>
         <Text size="small" weight="semibold" color="#FFFFFF" style={styles.time}>
-          {clock(position)}
+          {clock(Math.min(position, recap.seconds))}
         </Text>
         <View
           role="progressbar"
           aria-label={t('recap.label')}
           aria-valuemin={0}
-          aria-valuemax={recap.seconds}
+          aria-valuemax={Math.round(recap.seconds)}
           aria-valuenow={Math.round(position)}
           style={styles.track}
         >
@@ -136,10 +209,18 @@ function Player({ recap, onTalk }: { recap: Recap; onTalk: () => void }) {
         </Text>
       </View>
       <View style={styles.controls}>
-        <GlassButton icon="replay" label={t('recap.again')} iconOnly onPress={replay} />
+        <GlassButton
+          icon="replay"
+          label={t('recap.again')}
+          iconOnly
+          disabled={loading}
+          onPress={replay}
+        />
         <RoundButton
           label={playing ? t('recap.pause') : t('recap.play')}
           size={80}
+          disabled={loading}
+          aria-busy={loading}
           onPress={toggle}
         >
           <Icon
