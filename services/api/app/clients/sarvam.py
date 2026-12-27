@@ -20,6 +20,9 @@ LONGEST_HINT = 64
 CHAT_MODEL = "sarvam-105b"
 # Low, so it stays close to what the reader said
 TEMPERATURE = 0.2
+# Sometimes it adds blank lines to its JSON until it runs out of room. Good JSON has none, so this
+# stops it at the first one
+BLANK_LINES = ["\n\n", "\n \n", "\n  \n"]
 TIMEOUT = httpx2.Timeout(20, connect=5)
 RETRY_AFTER_SECONDS = 1.0
 
@@ -110,7 +113,10 @@ class Sarvam:
         answer_shape: dict[str, Any],
         max_tokens: int,
     ) -> str:
-        """Ask Sarvam 105B for JSON in the given shape. Check it before using it."""
+        """Ask Sarvam 105B for JSON in the given shape.
+
+        Check it before using it. If we stopped it at a blank line, the end is missing.
+        """
         response, call = await self._post(
             "/v2/chat/completions",
             job=job,
@@ -129,6 +135,7 @@ class Sarvam:
                     "json_schema": {"name": job, "strict": True, "schema": answer_shape},
                 },
                 "max_tokens": max_tokens,
+                "stop": BLANK_LINES,
                 "temperature": TEMPERATURE,
                 # Off. It is on if we leave this out, and is billed as output
                 "reasoning_effort": None,
