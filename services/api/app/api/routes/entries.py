@@ -5,7 +5,7 @@ from fastapi import APIRouter, Form, Request, Response, UploadFile, status
 
 from app.api.reader import CurrentReader
 from app.api.recording import read_recording
-from app.schemas.entries import Chapter, ClientId, EntryResponse
+from app.schemas.entries import Chapter, ClientId, EntryChange, EntryResponse
 from app.services import entries
 
 router = APIRouter(prefix="/v1")
@@ -48,3 +48,29 @@ async def add_entry(
     if not is_new:
         response.status_code = status.HTTP_200_OK
     return EntryResponse.model_validate(entry)
+
+
+@router.get("/books/{book_id}/entries")
+async def list_entries(
+    request: Request, reader: CurrentReader, book_id: UUID
+) -> list[EntryResponse]:
+    """Everything the reader said about one book, newest first."""
+    found = await entries.find_all(request.app.state.sessions, reader.id, book_id)
+    return [EntryResponse.model_validate(entry) for entry in found]
+
+
+@router.patch("/entries/{entry_id}")
+async def change_entry(
+    request: Request, reader: CurrentReader, entry_id: UUID, change: EntryChange
+) -> EntryResponse:
+    """Correct the takeaways, the chapter or both. What the reader said stays as it was."""
+    changed = await entries.change(
+        request.app.state.sessions, reader.id, entry_id, change.model_dump(exclude_none=True)
+    )
+    return EntryResponse.model_validate(changed)
+
+
+@router.delete("/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_entry(request: Request, reader: CurrentReader, entry_id: UUID) -> None:
+    """Delete an entry for good."""
+    await entries.remove(request.app.state.sessions, reader.id, entry_id)
