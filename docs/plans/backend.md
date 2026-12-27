@@ -580,11 +580,12 @@ is slow.
       and 25 of the 60 minutes. A reader can have 200 books. The live server has no page that lists every
       endpoint. If someone still uses up a day, `make server-reset-limits` starts it again
 
-- [ ] 5.15 The web app at `https://blurt.vtbossss.com`, in its own small container, next to the backend.
+- [x] 5.15 The web app at `https://blurt.vtbossss.com`, in its own small container, next to the backend.
       `make deploy-app` changes only the app, `make deploy-api` only the backend, and `make deploy` both.
-      Done: the frontend lead wrote it, and it was tried on a pretend server. Left: put it online
-- [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that, and
-      see its status and logs. A change in `services/api/deploy` then needs the backend lead's yes
+      The frontend lead wrote it. Online since Dec 28
+- [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that,
+      undo it, and see the status and logs. If `main` changes the deploy scripts, the backend lead has
+      to deploy it once first. Left: let the frontend lead in with `make server-let-in`
 
 **Signing in** is not part of this phase. Everyone is a guest with every feature until we submit, and the
 daily limits are the same for everyone. The plan for later is in phase 10.
@@ -724,6 +725,10 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** The frontend lead gets a side door to the server and not a normal login. Whoever can use Docker
+  there can open everything: journals, keys and the other apps. The rules are in a program on the server,
+  because a laptop's rules can be changed on that laptop. We do not tie the key to an internet address,
+  because home addresses change often.
 - **Dec 28:** The web app gets its own container on the same server, and its own deploy command. So a small
   change in a button never restarts the backend. It is only files, and needs about 15 MB of memory while it
   runs. A second server would cost money.
