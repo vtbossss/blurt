@@ -10,6 +10,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { SessionList, sessionKey, SessionView, useSessions } from '@/features/journal';
 import { BookShelf } from '@/features/reading-session';
+import { APP_NAME } from '@/lib/appName';
 import { useTranslation } from '@/lib/i18n';
 import { openRecap, startTalking } from '@/lib/stage';
 import { radius, space, useTheme } from '@/lib/theme';
@@ -46,7 +47,7 @@ export default function Journal() {
   }
 
   const empty = (
-    <Notice action={{ label: t('talk.talk'), onPress: () => startTalking(wide) }}>
+    <Notice action={{ label: APP_NAME, onPress: () => startTalking(wide) }}>
       {t('journal.nothing')}
     </Notice>
   );
