@@ -1,8 +1,10 @@
 """Every call to Sarvam AI. Nothing else in the app talks to it."""
 
 import asyncio
+import binascii
 import json
 import logging
+from base64 import b64decode
 from collections.abc import Sequence
 from dataclasses import dataclass
 from time import perf_counter
@@ -23,6 +25,8 @@ TEMPERATURE = 0.2
 # Sometimes it adds blank lines to its JSON until it runs out of room. Good JSON has none, so this
 # stops it at the first one
 BLANK_LINES = ["\n\n", "\n \n", "\n  \n"]
+# Clear for a voice, and small enough for mobile data
+VOICE_SAMPLE_RATE = 24000
 TIMEOUT = httpx2.Timeout(20, connect=5)
 RETRY_AFTER_SECONDS = 1.0
 
@@ -159,6 +163,36 @@ class Sarvam:
             raise unavailable()
         return content
 
+    async def speak(self, text: str, language: str, *, model: str, speaker: str) -> bytes:
+        """Say the text out loud, as an MP3. This is our most expensive call, so save the result."""
+        response, call = await self._post(
+            "/text-to-speech",
+            job="voice",
+            model=model,
+            unit="characters",
+            amount=len(text),
+            json={
+                "text": text,
+                "language_code": language,
+                "model": model,
+                "speaker": speaker,
+                "output_audio_codec": "mp3",
+                "speech_sample_rate": VOICE_SAMPLE_RATE,
+            },
+        )
+        call.language = language
+        if response.status_code != 200:
+            raise unavailable()
+        try:
+            [audio] = response.json()["audios"]
+            mp3 = b64decode(audio, validate=True)
+        except (ValueError, LookupError, TypeError, binascii.Error):
+            mp3 = b""
+        if not mp3:
+            logger.warning("Sarvam sent no sound")
+            raise unavailable()
+        return mp3
+
     async def _post(
         self, path: str, *, job: Job, model: str, unit: Unit, amount: float, **body: Unpack[_Body]
     ) -> tuple[httpx2.Response, SarvamCall]:
@@ -208,5 +242,5 @@ def _error_code(response: httpx2.Response) -> str:
 
 
 def unavailable(*, retry: bool = True) -> ApiError:
-    message = "We can't turn speech into text right now."
+    message = "Blurt can't listen or speak right now. Please try again soon."
     return ApiError(503, "sarvam_unavailable", message, retry=retry)

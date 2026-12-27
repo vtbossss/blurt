@@ -7,7 +7,9 @@ import asyncio
 import hashlib
 import json
 import re
+from base64 import b64encode
 from functools import partial
+from pathlib import Path
 from typing import Any, get_args
 
 import httpx2
@@ -36,6 +38,9 @@ IN_ENGLISH_LETTERS = {
     SPEECH[3][1]: "Golpota khub sundor, kintu sheshta amake kandiye dilo.",
 }
 
+# A few soft notes instead of a voice, so nobody takes it for a real recap
+VOICE = b64encode((Path(__file__).parent / "fake_voice.mp3").read_bytes()).decode()
+
 MOODS: tuple[Mood, ...] = get_args(Mood)
 
 # The same codes as the real one
@@ -58,6 +63,8 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
         return httpx2.Response(status, json={"error": {"code": code, "message": "Pretending"}})
     if request.url.path == "/v2/chat/completions":
         return _chat(answer, json.loads(request.content))
+    if request.url.path == "/text-to-speech":
+        return httpx2.Response(200, json={"request_id": "fake", "audios": [VOICE]})
     if request.url.path != "/speech-to-text":
         raise NotImplementedError(f"The fake Sarvam has no answer for {request.url.path} yet")
     if answer == "silence":

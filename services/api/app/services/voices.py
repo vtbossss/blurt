@@ -1,0 +1,44 @@
+"""The voices that speak a recap. To try a better one, change its name here.
+
+Recaps that are already saved keep the voice they have. Every voice works with only one model, so
+the model is here too. Use only models that Sarvam has released, because this repo is public.
+"""
+
+from dataclasses import dataclass
+from typing import Literal
+
+from app.clients.sarvam import Sarvam
+
+MODEL = "bulbul:v4-flash"
+
+type Voice = Literal["woman", "man"]
+
+
+@dataclass(frozen=True)
+class Pair:
+    woman: str
+    man: str
+
+
+VOICES = {
+    # Chosen by ear
+    "en-IN": Pair(woman="aparna_en_companion", man="sarang_en_narration"),
+    "hi-IN": Pair(woman="roopa_hi_companion", man="shubh_hi_stories_mixed"),
+    # Only chosen from Sarvam's list. Nobody has listened to these yet
+    "bn-IN": Pair(woman="roopa_bn_conversational", man="arnab_bn_conversation"),
+    "gu-IN": Pair(woman="pooja_gu_conversational", man="bhavik_gu_conversation"),
+    "kn-IN": Pair(woman="chaitra_kn_narration", man="prajwal_kn_narration"),
+    "ml-IN": Pair(woman="anagha_ml_companion", man="midhun_ml_companion"),
+    "mr-IN": Pair(woman="mrunal_mr_narration", man="soham_mr_narration"),
+    "od-IN": Pair(woman="barsha_or_stories", man="debasish_or_narration"),
+    "pa-IN": Pair(woman="harpreet_pa_narration", man="anand_pa_conversation"),
+    "ta-IN": Pair(woman="meenakshi_ta_narration", man="gokul_ta_narration"),
+    "te-IN": Pair(woman="lavanya_te_narration", man="tarun_te_narration"),
+}
+
+
+async def speak(sarvam: Sarvam, text: str, language: str, voice: Voice | None = None) -> bytes:
+    """The text as an MP3. A woman's voice, unless the reader chose a man's."""
+    pair = VOICES[language]
+    speaker = pair.man if voice == "man" else pair.woman
+    return await sarvam.speak(text, language, model=MODEL, speaker=speaker)

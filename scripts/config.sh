@@ -125,7 +125,6 @@ check() {
     *) bad "EXPO_PUBLIC_API_URL in $APP_ENV does not match the backend. Run: make config-laptop" ;;
   esac
   [ -n "$(get $API_ENV SARVAM_API_KEY)" ] || echo "  note  SARVAM_API_KEY is empty. Fine unless you run: make api-real"
-  [ -n "$(get $API_ENV SARVAM_TTS_MODEL)" ] || echo "  note  SARVAM_TTS_MODEL is empty. Fine until we make recaps"
 
   [ "$problems" = 0 ] || return 1
   echo "Config looks good."
