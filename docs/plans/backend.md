@@ -18,7 +18,7 @@
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
   entry with takeaways (2.5).
-  Next: write the recap in two forms, to speak and to show (3.2)
+  Next: speak the recap with Bulbul (3.3)
 - **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
   languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -427,7 +427,8 @@ says nothing the reader did not say.
     recordings count as one. Make the gap a setting
   - Matches the reader's tone and the mood: a thrilling chapter gets a thrilling recap
   - Uses only their journal. No outside facts, no spoilers
-- [ ] 3.2 Write Indian words in native script for speaking, and a second version to show
+- [x] 3.2 Write Indian words in native script for speaking, and a second version to show. Readers
+      who chose English letters get those on screen. If that fails, they see what they hear
 - [ ] 3.3 Speak it with Bulbul. The model name comes from `SARVAM_TTS_MODEL`
 - [ ] 3.4 Choose a voice for each language, and set speed and expression from the mood
 - [ ] 3.5 Measure the length. If it is over 35 seconds, shorten the text once and try again.

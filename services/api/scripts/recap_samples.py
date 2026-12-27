@@ -170,9 +170,11 @@ async def main() -> None:
     used = usage.start()
     sarvam = create_sarvam()
     for number, journal in enumerate(JOURNALS, 1):
-        recap = await recaps.write(sarvam, journal.entries, journal.language, gap)
+        recap = await recaps.write(sarvam, journal.entries, journal.language, "latin", gap)
         print(f"\n{number}. {journal.language}  Good if: {journal.look_for}")
-        print(f"   {recap or 'No recap'}")
+        print(f"   {recap.spoken if recap else 'No recap'}")
+        if recap and recap.shown != recap.spoken:
+            print(f"   {recap.shown}")
     await sarvam.close()
     read = sum(call.amount_in for call in used.calls)
     wrote = sum(call.amount_out or 0 for call in used.calls)
