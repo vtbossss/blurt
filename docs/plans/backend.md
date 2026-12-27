@@ -18,13 +18,14 @@
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
   entry with takeaways (2.5), but the whole path has only run with the fake Sarvam.
-  Next: decide how many notes a long recording gets (2.3)
+  Next: check with a real recording that names come out right (2.4)
 - **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
   languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. Left: a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
-  `/health`, new readers, their settings, book search, books, and entries: add, list, correct and
-  delete
+  `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me`, `POST /v1/transcripts` and
+  `GET /v1/books/search`, `GET /v1/books`, `POST /v1/books`, and everything for
+  entries: add, list, correct and delete
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -91,6 +92,9 @@
   to keep it, or send `null` to go back to Automatic. A wrong value gives `invalid_input`, and
   nothing changes. The client lists the 11 languages it takes. Script changes
   new entries. Language is only saved for now, and changes the recap in phase 3.
+- `POST /v1/transcripts` turns a recording of up to 3 minutes into `text` and `language`. Send
+  it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
+  five languages, so it is free. `make api-real` uses the real Sarvam.
 - Daily limits: 10 minutes of speech for each reader, and 60 minutes for everyone together. Each
   recording counts as at least 10 seconds. Over that, sending a recording gives `daily_limit` with
   status 429, and `retry` is false. Show the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
@@ -120,9 +124,7 @@
   - Each entry also has its `client_id`, as you asked in your plan.
   - The words are always saved. If only the takeaways fail, `takeaways` is empty and `mood` is
     `neutral`. Try it with `make api-fake answer=no_takeaways`.
-  - On a laptop it gives ready-made answers in five languages, so it is free. `make api-real` uses the
-    real Sarvam.
-  - `POST /v1/transcripts` is gone. This does the same job, and saves the words too.
+  - The errors are the same as for `POST /v1/transcripts`, and `not_found` for a wrong book.
 - With `script` set to `latin`, new entries have `transcript_shown` and `takeaways` in English letters.
   On Automatic and `native`, they are the way Sarvam writes them. Changing the setting does not
   change older entries. If rewriting fails, `transcript_shown` is the same as `transcript`.
@@ -373,10 +375,9 @@ under the right book.
 - [x] 2.1 Search Open Library with a short timeout. If it fails, return no matches, so
       adding by hand still works
 - [x] 2.2 Add, list and reuse books. Same catalogue ID means same book
-- [ ] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
-      fixed JSON. Done: the prompt, the call, and 18 made-up samples in 11 languages, which came back
-      right from the real Sarvam. Left: a 1-minute recording gives 10 to 13 notes, almost one for
-      each sentence. Decide if that is too many
+- [x] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
+      fixed JSON. Tried with the real Sarvam on 18 made-up samples in 11 languages. A 1-minute
+      recording gives about 4 to 12 takeaways
   - Keep only what the reader said. Never add facts about the book
   - One takeaway or many. Do not force a number
   - Send only the text it needs, with reasoning off. Check the live docs for how
@@ -400,7 +401,7 @@ under the right book.
       any public link calls Sarvam, even if that link comes earlier. Takeaways need no limit of
       their own: each recording counts as at least 10 seconds, so 360 a day at most, or about ₹5.
       Recaps get theirs in 3.7
-- [x] 2.11 Remove `POST /v1/transcripts`
+- [ ] 2.11 Remove `POST /v1/transcripts`
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every
@@ -600,11 +601,13 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
-- **Dec 27:** `POST /v1/transcripts` is gone, as planned. It was only for the first test.
 - **Dec 27:** The first real try of our prompts found what the fake could not. Sarvam 105B sometimes
   added blank lines to its JSON until it ran out of room, so 4 of 16 texts got no takeaways. We
-  now ask for one line. It also gave back English letters for none of 11 texts. The name of the
+  now ask for one line, stop it at the first blank line, and keep the notes it wrote by then. At
+  worst the last thought is missing, but the transcript has it. It also gave back English letters for none of 11 texts. The name of the
   answer's field and a pattern for plain letters fixed that.
+- **Dec 27:** Sentences about the same thought become one takeaway, up to 220 letters. Sarvam 105B only
+  marks which ones belong together and our code joins them, so the reader's words stay theirs.
 - **Dec 27:** Sarvam 105B names what each note is about, and we leave out the unrelated ones. Asked
   only to skip them, it kept too many or dropped everything.
 - **Dec 27:** We compared both ways to write English letters. Sarvam's transliteration service changed

@@ -27,7 +27,7 @@ You can combine them, such as `make api-try on=live file=me.m4a show=yes`.
 | [`guest.hurl`](guest.hurl) | A new guest, and their settings |
 | [`refused.hurl`](refused.hurl) | What strangers must not be able to do |
 | [`books.hurl`](books.hurl) | Search for a book, add books and list them. It uses the real Open Library, which is free |
-| [`speech.hurl`](speech.hurl) | A recording becomes an entry in a book. Then the entry is changed and deleted |
+| [`speech.hurl`](speech.hurl) | A recording becomes text, and an entry in a book. Then the entry is changed and deleted |
 
 **New endpoint?** Add its request to one of these files. A test fails until you do. To colour the
 files in your editor, install its Hurl extension.

@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import books, entries, health, readers
+from app.api.routes import books, entries, health, readers, transcripts
 from app.api.usage import RecordUsage
 from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.open_library import OpenLibrary
@@ -72,5 +72,6 @@ app.add_middleware(
 )
 app.include_router(health.router)
 app.include_router(readers.router)
+app.include_router(transcripts.router)
 app.include_router(books.router)
 app.include_router(entries.router)

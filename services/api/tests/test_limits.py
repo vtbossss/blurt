@@ -12,6 +12,7 @@ from sqlalchemy import Row, create_engine, text
 from sqlalchemy.exc import OperationalError
 
 from app.clients import sarvam
+from app.clients.sarvam import Sarvam
 from app.core.errors import ApiError
 from app.core.settings import load_settings
 from app.main import app
@@ -19,9 +20,7 @@ from app.repositories import database, speech_use
 from app.services import limits, usage
 from app.services.audio import to_wav
 from app.services.limits import EVERYONE, NewGuests, SpeechLimits
-from tests import speaking
 from tests.sounds import hum, recording, silence
-from tests.speaking import create_sarvam
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -71,20 +70,21 @@ def answer(*answers: httpx2.Response | Exception) -> list[httpx2.Request]:
             raise found
         return found
 
-    app.state.sarvam = create_sarvam(handler)
+    app.state.sarvam = Sarvam("key", transport=httpx2.MockTransport(handler))
     return sent
 
 
 def speak(client: TestClient, reader: dict[str, str], seconds: float) -> httpx2.Response:
-    return speaking.speak(client, recording(seconds), reader)
+    files = {"audio": ("a.wav", recording(seconds), "audio/wav")}
+    return client.post("/v1/transcripts", headers=reader, files=files)
 
 
 def test_a_reader_can_use_all_their_time_but_no_more(client: TestClient) -> None:
     sent = answer()
     reader = new_reader(client)
 
-    assert speak(client, reader, 6).status_code == 201
-    assert speak(client, reader, 4).status_code == 201
+    assert speak(client, reader, 6).status_code == 200
+    assert speak(client, reader, 4).status_code == 200
     response = speak(client, reader, 1)
 
     assert response.status_code == 429
@@ -104,14 +104,14 @@ def test_a_shorter_recording_still_fits_after_a_refused_one(client: TestClient) 
     speak(client, reader, 6)
 
     assert speak(client, reader, 5).status_code == 429
-    assert speak(client, reader, 4).status_code == 201
+    assert speak(client, reader, 4).status_code == 200
 
 
 def test_one_reader_does_not_use_up_another(client: TestClient) -> None:
     answer()
     speak(client, new_reader(client), 10)
 
-    assert speak(client, new_reader(client), 5).status_code == 201
+    assert speak(client, new_reader(client), 5).status_code == 200
 
 
 def test_new_guests_cannot_get_past_the_limit_for_everyone(client: TestClient) -> None:
@@ -186,11 +186,11 @@ def test_time_comes_back_if_sarvam_did_no_work(
     answer(problem, problem)
     reader = new_reader(client)
 
-    assert speak(client, reader, 10).status_code != 201
+    assert speak(client, reader, 10).status_code != 200
 
     assert counts() == {reader["X-Test-Reader"]: 0, EVERYONE: 0}
     answer()
-    assert speak(client, reader, 10).status_code == 201
+    assert speak(client, reader, 10).status_code == 200
 
 
 @pytest.mark.parametrize(
@@ -211,7 +211,7 @@ def test_a_second_try_counts_once(client: TestClient) -> None:
     sent = answer(httpx2.Response(503))
     reader = new_reader(client)
 
-    assert speak(client, reader, 6).status_code == 201
+    assert speak(client, reader, 6).status_code == 200
 
     assert len(sent) == 2
     assert counts()[EVERYONE] == 6
@@ -223,12 +223,12 @@ def test_a_short_recording_counts_as_10_seconds(client: TestClient) -> None:
     answer(httpx2.Response(200, json=HEARD), httpx2.Response(400))
     reader = new_reader(client)
 
-    assert speak(client, reader, 1).status_code == 201
+    assert speak(client, reader, 1).status_code == 200
     assert counts()[EVERYONE] == 10
     # Sarvam refused this one, so all of it comes back
     assert speak(client, reader, 1).status_code == 422
     assert counts()[EVERYONE] == 10
-    assert speak(client, reader, 12).status_code == 201
+    assert speak(client, reader, 12).status_code == 200
     assert counts()[EVERYONE] == 22
     assert speak(client, reader, 1).status_code == 429
 
@@ -237,7 +237,8 @@ def test_every_part_of_a_long_recording_counts(monkeypatch: pytest.MonkeyPatch) 
     run("DELETE FROM speech_use")
     with TestClient(app) as client:
         answer()
-        speaking.speak(client, to_wav(hum(20) + silence(0.6) + hum(20)), new_reader(client))
+        files = {"audio": ("a.wav", to_wav(hum(20) + silence(0.6) + hum(20)), "audio/wav")}
+        client.post("/v1/transcripts", headers=new_reader(client), files=files)
 
     assert counts()[EVERYONE] == pytest.approx(40.6)
 
@@ -274,7 +275,7 @@ def test_the_free_fake_is_not_counted(client: TestClient) -> None:
     reader = new_reader(client)
 
     for _ in range(3):
-        assert speak(client, reader, 10).status_code == 201
+        assert speak(client, reader, 10).status_code == 200
 
     assert counts() == {}
 
@@ -301,7 +302,7 @@ def test_yesterday_does_not_count_and_is_deleted(client: TestClient) -> None:
     speak(client, reader, 10)
     run("UPDATE speech_use SET day = day - 1")
 
-    assert speak(client, reader, 10).status_code == 201
+    assert speak(client, reader, 10).status_code == 200
 
     async def tidy() -> None:
         engine = database.create_engine(load_settings().sqlalchemy_url)

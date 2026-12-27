@@ -35,8 +35,13 @@ def notes(*lines: str, mood: str = "tense", about: str = "book") -> httpx2.Respo
     return chat(json.dumps({"notes": [note(line, about) for line in lines], "mood": mood}))
 
 
-def note(line: str, about: str) -> dict[str, str]:
-    return {"note": line, "about": about}
+def note(line: str, about: str = "book", *, goes_on: bool = False) -> dict[str, object]:
+    return {"note": line, "about": about, "goes_on": goes_on}
+
+
+def joined(*lines: dict[str, object]) -> list[str]:
+    written, _ = write(chat(json.dumps({"notes": lines, "mood": "tense"})))
+    return written.takeaways
 
 
 def write(*answers: Answer, language: str | None = "hi-IN") -> tuple[Notes, list[dict[str, Any]]]:
@@ -93,7 +98,7 @@ def test_the_answer_must_have_our_shape() -> None:
     wanted = asked["response_format"]["json_schema"]
     assert wanted["strict"] is True
     assert wanted["schema"]["additionalProperties"] is False
-    assert wanted["schema"]["required"] == ["notes", "mood"]
+    assert wanted["schema"]["required"] == ["mood", "notes"]
     assert "tense" in wanted["schema"]["properties"]["mood"]["enum"]
 
 
@@ -106,6 +111,35 @@ def test_unrelated_talk_is_left_out() -> None:
     written, _ = write(chat(json.dumps({"notes": lines, "mood": "tense"})))
 
     assert written.takeaways == ["The king scared me", "I miss my grandfather"]
+
+
+def test_notes_about_the_same_thought_become_one_takeaway() -> None:
+    assert joined(
+        note("I thought the king would shout."),
+        note("He only smiled", goes_on=True),
+        note("that scared me.", goes_on=True),
+        note("My uncle smiled like that too.", "reader"),
+    ) == [
+        "I thought the king would shout. He only smiled, that scared me.",
+        "My uncle smiled like that too.",
+    ]
+
+
+def test_joined_takeaways_stay_short_and_lose_nothing() -> None:
+    lines = [letter * 100 + "." for letter in "abc"]
+
+    first, *others = (note(line, goes_on=True) for line in lines)
+
+    assert joined(first, *others) == [f"{lines[0]} {lines[1]}", lines[2]]
+
+
+def test_nothing_is_joined_across_unrelated_talk() -> None:
+    assert joined(
+        note("Traffic was bad.", "unrelated"),
+        note("The king scared me.", goes_on=True),
+        note("My phone is dying.", "unrelated", goes_on=True),
+        note("The queen left.", goes_on=True),
+    ) == ["The king scared me.", "The queen left."]
 
 
 def test_only_unrelated_talk_gives_no_takeaways() -> None:
@@ -153,6 +187,17 @@ def test_a_problem_gives_no_takeaways_and_is_not_paid_for_twice(answer: Answer) 
 
     assert written == NOTHING
     assert len(sent) == 1
+
+
+def test_an_answer_that_stops_early_keeps_its_notes() -> None:
+    whole = json.dumps({"mood": "sad", "notes": [note("one"), note("two")]})
+
+    # Sarvam was adding blank lines after the last note
+    written, [asked] = write(chat(whole.removesuffix("]}") + "\n"))
+
+    assert written == Notes(takeaways=["one", "two"], mood="sad")
+    assert "\n\n" in asked["stop"]
+    assert len(asked["stop"]) <= 4
 
 
 def test_it_tries_once_more_if_sarvam_was_busy() -> None:

@@ -1,28 +1,38 @@
-# Turn a recording into a journal entry. With the real Sarvam, this uses credits.
+# Turn a recording into text, and into a journal entry. With the real Sarvam, this uses credits.
 POST {{address}}/v1/readers
 HTTP 201
 [Captures]
 token: jsonpath "$.token" redact
 
 
-# A book to talk about
+# A file that is not a recording. Refused before Sarvam hears anything
+POST {{address}}/v1/transcripts
+Authorization: Bearer {{token}}
+[Multipart]
+audio: file,health.hurl;
+HTTP 422
+[Asserts]
+jsonpath "$.error.code" == "audio_unreadable"
+
+
+POST {{address}}/v1/transcripts
+Authorization: Bearer {{token}}
+[Multipart]
+audio: file,{{recording}};
+HTTP 200
+[Asserts]
+jsonpath "$.text" isString
+jsonpath "$.text" not isEmpty
+jsonpath "$.language" matches "^[a-z]{2,3}-IN$"
+
+
+# Now for real: a book to talk about
 POST {{address}}/v1/books
 Authorization: Bearer {{token}}
 { "title": "Godan", "author": "Premchand" }
 HTTP 201
 [Captures]
 book: jsonpath "$.id"
-
-
-# A file that is not a recording. Refused before Sarvam hears anything
-POST {{address}}/v1/books/{{book}}/entries
-Authorization: Bearer {{token}}
-[Multipart]
-audio: file,health.hurl;
-client_id: not-a-recording
-HTTP 422
-[Asserts]
-jsonpath "$.error.code" == "audio_unreadable"
 
 
 # This reader likes English letters
@@ -47,7 +57,6 @@ jsonpath "$.book_id" == "{{book}}"
 jsonpath "$.client_id" == "my-first-recording"
 jsonpath "$.chapter" == "4"
 jsonpath "$.transcript" not isEmpty
-jsonpath "$.language" matches "^[a-z]{2,3}-IN$"
 jsonpath "$.transcript_shown" not isEmpty
 jsonpath "$.takeaways" isList
 jsonpath "$.mood" isString

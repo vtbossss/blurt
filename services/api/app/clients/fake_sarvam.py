@@ -79,7 +79,9 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
         texts = [_in_english_letters(text) for text in json.loads(words)]
         return _chat_answer(asked, {"texts_in_roman_script": texts})
     # The reader's own sentences. No AI, but right in every language
-    notes = [{"note": sentence, "about": "book"} for sentence in _sentences(words)]
+    notes = [
+        {"note": sentence, "about": "book", "goes_on": False} for sentence in _sentences(words)
+    ]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
     return _chat_answer(asked, {"notes": notes, "mood": mood})
 

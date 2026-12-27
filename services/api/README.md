@@ -72,3 +72,5 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 
 `make help` lists the rest. New here? Start with
 [Getting started](../../docs/getting-started.md).
+
+Today the backend is only a base: one `/health` page and its tests.

@@ -13,7 +13,7 @@ pytestmark = pytest.mark.usefixtures("tables")
 def ask_first(client: TestClient, origin: str, method: str = "POST") -> dict[str, str]:
     """What a browser sends before the real request. Returns the headers it gets back."""
     response = client.options(
-        "/v1/books",
+        "/v1/transcripts",
         headers={
             "Origin": origin,
             "Access-Control-Request-Method": method,
@@ -38,7 +38,7 @@ def test_the_web_app_can_read_answers_and_errors() -> None:
         responses = [
             client.get("/health"),
             client.post("/v1/readers"),
-            client.post("/v1/books"),
+            client.post("/v1/transcripts"),
             client.get("/nowhere"),
         ]
 

@@ -20,8 +20,8 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
   and works without internet
 - **Still a stand-in:** the recap, in `src/lib/api/recaps.ts`. It shows the takeaways again, and
   has no sound
-- **Everything together:** the branch `claude/staging` has all the app's drafts, and the backend's
-  pull requests 42 to 46, which the app needs
+- **Everything together:** the branch `claude/staging` has all the app's drafts. The app no longer
+  calls `POST /v1/transcripts`, so the backend can remove it
 - **Blocked by:** nothing. Recaps (phase 3) are the next thing the app needs
 
 ## Need from the other side
