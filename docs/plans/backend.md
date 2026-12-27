@@ -65,8 +65,9 @@
       today". The app shows the message either way.
 - [x] Guests only until we submit. Agreed on Dec 27. Guests have every feature, and signing in waits for
       phase 10. So there is no Google button, no limit message and no `sign_in_needed`.
-- [ ] One plain line in the app, for example in Settings: "Your journal is only on this device. If you
-      uninstall Blurt or clear your browser, you cannot open it again."
+- [ ] One plain line in the app, for example in Settings: "Only this device can open your journal. If you
+      uninstall Blurt or clear your browser's data, you can't get it back." The journal is on our
+      server, and the device has the only key to it, so please do not say that it is only on the device.
 - [ ] **For the sample book** (phase 4), a yes to these:
   - The book is Gandhi's "My Experiments with Truth", as you built it. We say yes too.
   - The ready recap plays our sound and shows our words, from
@@ -544,8 +545,7 @@ is slow.
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
 - [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs. Their ID already comes off the
-      `requests` and `sarvam_calls` rows by itself. Once people can sign in, their passkeys and
-      email go too
+      `requests` and `sarvam_calls` rows by itself
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
       person who hears their own recap of the sample book uses one of the 50 for everyone
 - [ ] 5.9 Play a recap in every demo language on the live server
@@ -636,7 +636,8 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
       [API contract](../api-contract.md)
 - [ ] 10.16 If the new device already has a guest journal, move its books into the one they sign in to,
       and join the books that are the same. Nothing is lost
-- [ ] 10.17 Sign out: only this device's token stops working
+- [ ] 10.17 Sign out: only this device's token stops working. `DELETE /v1/me` (5.7) also deletes passkeys
+      and the email
 - [ ] 10.18 An optional email to get the journal back. We send a 6-digit code to check the address first,
       because a typo could give the journal to a stranger. A code lasts 10 minutes, with few tries
       and a daily limit. It needs a mail service, and a few DNS records on our domain. How we save the
