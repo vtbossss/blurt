@@ -467,7 +467,7 @@ let_in() { # name
   if grep -qiE '^(allowusers|allowgroups) ' <<< "$(sudo sshd -T 2> /dev/null)"; then
     echo "WARNING: this server only lets some logins in. Until $VISITOR is one of them, $name cannot get in"
   fi
-  echo "$name can now deploy the web app, undo that, and read the status and logs. Nothing else."
+  echo "$name can now deploy the web app, undo that, and see the status, logs and dashboard. Nothing else."
   echo "Their login is: $VISITOR@this-server"
 }
 

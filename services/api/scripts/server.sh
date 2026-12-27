@@ -263,27 +263,33 @@ let_in() {
     read -r key
   fi
   echo
-  echo "$NAME will be able to deploy the web app, undo that, and read the status and logs."
+  echo "$NAME will be able to deploy the web app, undo that, and see the status, logs and dashboard."
   echo "The key's fingerprint. Ask $NAME if it is the same on their side, with ssh-keygen -lf:"
   ssh-keygen -lf - <<< "$key" | sed 's/^/  /' || { echo "That is not a public key."; exit 1; }
   confirm "server-let-in name=$NAME"
   printf '%s\n' "$key" | on_server "$THERE let-in $NAME"
 }
 
-# Through a private tunnel in your own login. The dashboard has no address on the internet
+# Through your own login. The dashboard has no address on the internet
 dashboard() {
   local address port tunnel page
-  address=$(on_server "$THERE dashboard-address")
+  only_the_app || address=$(on_server "$THERE dashboard-address")
   for port in {3003..3012}; do (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null || break; done
-  ssh -N -o ConnectTimeout=15 -o ExitOnForwardFailure=yes -L "127.0.0.1:$port:$address:3000" "$SERVER" &
+  if only_the_app; then
+    python3 -I services/api/scripts/dashboard_pipe.py "$port" "$SERVER" &
+  else
+    ssh -N -o ConnectTimeout=15 -o ExitOnForwardFailure=yes -L "127.0.0.1:$port:$address:3000" "$SERVER" &
+  fi
   tunnel=$!
   # shellcheck disable=SC2064
   trap "kill $tunnel 2> /dev/null || true" EXIT
   for _ in {1..30}; do
-    ! curl --silent --fail --noproxy '*' --max-time 3 --output /dev/null "http://127.0.0.1:$port/api/health" || break
-    kill -0 "$tunnel" 2> /dev/null || { echo "The tunnel to the server did not open."; exit 1; }
+    ! curl --silent --fail --noproxy '*' --max-time 5 --output /dev/null "http://127.0.0.1:$port/api/health" || break
+    kill -0 "$tunnel" 2> /dev/null || { echo "The way to the dashboard did not open."; exit 1; }
     sleep 1
   done
+  curl --silent --fail --noproxy '*' --max-time 5 --output /dev/null "http://127.0.0.1:$port/api/health" ||
+    { echo "The dashboard does not answer. Is it running? See: make server-status"; exit 1; }
   page="http://localhost:$port/d/blurt?kiosk"
   echo "The LIVE dashboard is open: $page"
   echo "Only this laptop can see it. Keep this window open, and press Ctrl+C to close it."
@@ -330,9 +336,9 @@ status() {
 
 if only_the_app; then
   case "${1:-}" in
-    deploy-app | undo-app | logs | status) ;;
+    deploy-app | undo-app | logs | status | dashboard) ;;
     *)
-      echo "Your login is only for the web app: make deploy-app, undo-app, server-status and server-logs."
+      echo "Your login is only for the web app: make deploy-app, undo-app, server-status, server-logs and dashboard on=live."
       echo "For the rest, ask the backend lead."
       exit 1
       ;;

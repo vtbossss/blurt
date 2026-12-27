@@ -52,8 +52,8 @@ that you should look closer.
 | Do recaps sound right? | What readers did not like, in each language |
 | Is the server healthy? | Memory, disk, the newest backup and its copy, and what was put online when |
 
-- **Nobody else can open it.** It has no address and no open port. The command makes a tunnel through your own
-  login, and closing the window closes it.
+- **Only the two leads can open it.** It has no address and no open port. The command goes through your own login
+  to the server, and closing the window closes it.
 - **It holds no journals.** Its database login can read only numbers, and a test fails if that changes.
 - **The server checks itself** every 5 minutes, with a line in its own timetable, so the dashboard also shows
   when the backend was down.
@@ -65,8 +65,8 @@ that you should look closer.
 ## Someone who may only deploy the web app
 
 They get their own login, and it opens a side door: [`door.sh`](door.sh). It knows only `make deploy-app`,
-`make undo-app`, `make server-status` and `make server-logs`. It never gives a command line, and they do
-not need your login, the Oracle account or any key of ours.
+`make undo-app`, `make server-status`, `make server-logs` and `make dashboard on=live`. It never gives a
+command line or a tunnel, and they do not need your login, the Oracle account or any key of ours.
 
 **You, the backend lead:**
 
