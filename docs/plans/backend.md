@@ -46,10 +46,9 @@
       it was. Our two endpoints already work this way.
 - [ ] Test recordings made by the app, from Android and from Chrome: one of about 10 seconds
       and one of about 50 seconds each. Send them privately, never through this repo.
-- [ ] A yes to the web app's address. We suggest `https://blurt.vtbossss.com`, with the app at `/` and
-      the API at `/api`, as now. It is free, and the API already allows it. Please think of it as a
-      long-term choice, because a passkey only works on the address where it was made. If you want a
-      Blurt domain, we buy it before sign-in goes live.
+- [x] The web app's address: `https://blurt.vtbossss.com`, with the app at `/` and the API at `/api`, as
+      now. Agreed on Dec 27. The API already allows it. We do not move it during judging, because a
+      browser remembers a guest only on the address where they started.
 - [ ] A yes to one more rule in "Adding the right book" in the [API contract](../api-contract.md): a
       book added by hand with the same title and author as an earlier one gives back the earlier
       one. The backend already does this, so a double tap never splits a journal in two.
@@ -64,22 +63,10 @@
 - [ ] A yes to `daily_limit` also meaning "too many new guests from this internet address
       today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
       today". The app shows the message either way.
-- [ ] **For signing in,** a yes to a passkey instead of Google (5.14 to 5.18). People unlock a passkey with
-      a fingerprint, their face or the screen lock, and it tells us no name or email. Guests keep every
-      feature, and nobody has to sign in. Do this only after real recaps, "Play my recap" and a test on
-      a phone. The exact API goes into the [contract](../api-contract.md) after your yes. The app would
-      need:
-  - One small nudge after someone hears their first own recap: "Keep this journal if you lose your
-    phone? No email, no password." The buttons are "Keep it safe" and "Not now". It stays in Settings.
-    Is this the right moment?
-  - "I already have a journal" on the first screen. Without it, people on a second device start an
-    empty journal by accident.
-  - The newest journal from the backend each time the app opens, so something said on the phone shows on
-    the laptop. Does it do this already?
-  - A sign out, only for this device.
-  - Later, if there is time: two small screens for an optional email, one for the address and one for
-    the code we send.
-  - Can the Android app use passkeys? If not, we suggest the web first.
+- [x] Guests only until we submit. Agreed on Dec 27. Guests have every feature, and signing in waits for
+      phase 10. So there is no Google button, no limit message and no `sign_in_needed`.
+- [ ] One plain line in the app, for example in Settings: "Your journal is only on this device. If you
+      uninstall Blurt or clear your browser, you cannot open it again."
 - [ ] **For the sample book** (phase 4), a yes to these:
   - The book is Gandhi's "My Experiments with Truth", as you built it. We say yes too.
   - The ready recap plays our sound and shows our words, from
@@ -557,7 +544,8 @@ is slow.
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
 - [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs. Their ID already comes off the
-      `requests` and `sarvam_calls` rows by itself. With 5.14 and 5.18, their passkeys and email go too
+      `requests` and `sarvam_calls` rows by itself. Once people can sign in, their passkeys and
+      email go too
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
       person who hears their own recap of the sample book uses one of the 50 for everyone
 - [ ] 5.9 Play a recap in every demo language on the live server
@@ -568,39 +556,8 @@ is slow.
 - [ ] 5.13 Dashboard alerts to our private Discord: too many errors, Sarvam failing, or credits
       running low. The Discord address is a secret, so it stays on the server
 
-**Keep my journal.** Signing in is a passkey, so there is no password, and we learn no name or email. It
-can bring the journal back after an uninstall, after clearing the browser, or on a new phone. Start only
-once the app plays real recaps on a phone and the frontend lead agrees. If it is not solid by midday
-on Dec 29, submit with guests only.
-
-- **Guests keep every feature.** Nobody has to sign in. The app only asks, once, after the first own
-  recap. The daily limits are the same for everyone, because they protect our credits.
-- **Several devices.** The journal is on the server, so a device only has to show who it is. Passkeys
-  usually sync inside one Google or one Apple account. Between the two, people scan a QR code with
-  their phone, or use their email.
-- **An email is optional,** and only brings the journal back. It comes after the passkey works on a real
-  phone.
-- **Plan B is a recovery code:** a few random words, saved only as a hash. We use it if email is not ready
-  by midday on Dec 29. If email works, the code waits until after the hackathon, as a quiet line in
-  Settings.
-- **We cannot help everyone.** Someone with no email who loses their passkey loses the journal, and the
-  app must say so.
-
-- [ ] 5.14 Database: passkeys and tokens each get their own table, so one reader can have several
-      passkeys and several devices. Everyone's token keeps working. A guest is a reader without a
-      passkey
-- [ ] 5.15 Make a passkey for a guest, who keeps their journal, and sign in with one on another device. We
-      save only its public key, never a fingerprint or a face. For the Android app, also a small file on
-      the web address that says the two belong together. First agree on the endpoints in the
-      [API contract](../api-contract.md)
-- [ ] 5.16 If the new device already has a guest journal, move its books into the one they sign in to,
-      and join the books that are the same. Nothing is lost
-- [ ] 5.17 Sign out: only this device's token stops working
-- [ ] 5.18 An optional email to get the journal back. We send a 6-digit code to check the address first,
-      because a typo could give the journal to a stranger. A code lasts 10 minutes, with few tries
-      and a daily limit. We save the address only scrambled, with a secret key, so we cannot read it in
-      the database. The mail service still sees it, so the app must say that. It needs a mail service,
-      and a few DNS records on our domain
+**Signing in** is not part of this phase. Everyone is a guest with every feature until we submit, and the
+daily limits are the same for everyone. The plan for later is in phase 10.
 
 # Phase 6: Sharing card
 
@@ -653,8 +610,37 @@ Build in this order. Each step needs the one before it.
 
 **Accounts**
 
-- [ ] 10.1 Sign in. Moved to phase 5 (5.14 to 5.18). Here, community features start to need it
+- [ ] 10.1 Sign in, after the hackathon. The steps are 10.14 to 10.18
 - [ ] 10.2 Anonymous profiles: a made-up name, never the email or phone number
+
+Our idea for signing in is a passkey: a fingerprint, a face or the screen lock, so there is no password
+and it tells us no name or email. It can bring the journal back after an uninstall, after clearing the
+browser, or on a new phone. The frontend lead has not agreed to these steps yet.
+
+- **Guests keep every feature.** Nobody has to sign in. The app only asks, once, after the first own
+  recap: "Keep this journal if you lose your phone?"
+- **Several devices.** The journal is on the server, so a device only has to show who it is. Passkeys
+  usually sync inside one Google or one Apple account. Between the two, people scan a QR code with
+  their phone, or use their email.
+- **A passkey only works on the address where it was made.** So choose the long-term address first.
+- **A recovery code** is a quiet choice in Settings, for people who do not want to give an email.
+- **We cannot help everyone.** Someone with no email who loses their passkey loses the journal, and the
+  app must say so.
+
+- [ ] 10.14 Database: passkeys and tokens each get their own table, so one reader can have several
+      passkeys and several devices. Everyone's token keeps working. A guest is a reader without a
+      passkey
+- [ ] 10.15 Make a passkey for a guest, who keeps their journal, and sign in with one on another device.
+      We save only its public key, never a fingerprint or a face. For the Android app, also a small
+      file on the web address that says the two belong together. First agree on the endpoints in the
+      [API contract](../api-contract.md)
+- [ ] 10.16 If the new device already has a guest journal, move its books into the one they sign in to,
+      and join the books that are the same. Nothing is lost
+- [ ] 10.17 Sign out: only this device's token stops working
+- [ ] 10.18 An optional email to get the journal back. We send a 6-digit code to check the address first,
+      because a typo could give the journal to a stranger. A code lasts 10 minutes, with few tries
+      and a daily limit. It needs a mail service, and a few DNS records on our domain. How we save the
+      address is under "Still to decide"
 
 **Reading circle**, 2 to 5 friends reading the same book
 
@@ -694,22 +680,24 @@ Build in this order. Each step needs the one before it.
 | Sarvam is slow or down during judging | Saved recaps, ready-made sample audio, one retry |
 | Credits run out | Daily limits, reused recaps, fake Sarvam in tests |
 | The AI invents things | Strict prompts, sample checks, and the reader can correct entries |
-| A reader clears their browser and loses the journal | Accepted for guests. A passkey brings it back (5.14 to 5.18) |
+| A reader clears their browser and loses the journal | Accepted until we submit. We ask the app to say so. Signing in fixes it in phase 10 |
 
 ## Still to decide
 
 - Which 2 or 3 languages do we show in the demo?
 - Which track do we submit to: Read More Books or Beta Testers?
+- After the hackathon: what is an email for? Only to get the journal back, then we save it scrambled and
+  cannot read it. For news and feedback too, then we must be able to read it. We suggest asking for each
+  one separately, with the news box not ticked, because people like guest mode for their privacy.
 
 ## Log
 
 Newest first.
 
-- **Dec 27:** We plan to use a passkey instead of Google sign-in. Many people like guest mode because they do
-  not want to share their data, and a passkey gives us no name or email. Guests also lose their limits
-  of 5 minutes and 1 book, because the daily limits already protect our credits, and a judge should
-  never be stopped to sign in. An email is optional, and a recovery code is only plan B: most people
-  lose such codes. The frontend lead still has to agree.
+- **Dec 27:** Guests only until we submit. Both leads agree. It is the simplest, and leaves time for the
+  recap's sound and tests on a phone. Guests also lose the planned limits of 5 minutes and 1 book,
+  because the daily limits already protect our credits. After that, we suggest a passkey instead of
+  Google: many people like guest mode because they do not want to share their data.
 - **Dec 27:** Readers can tell us what did not sound right in a recap. We asked for three reasons instead of
   one "didn't like it", because that does not say what to fix. We cannot read the recap itself: it is
   private. Making a new one on the spot would cost up to ₹1 for each tap, so we do not. We look at the
