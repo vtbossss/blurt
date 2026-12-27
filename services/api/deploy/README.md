@@ -14,6 +14,7 @@ Run these on your laptop, from the top folder.
 | `make deploy` | Put the current `main` online: the backend, then the web app. Merge your pull request first. It shows what changes, and asks you to type `yes` |
 | `make deploy-api` | The same, but only for the backend. The web app keeps running |
 | `make deploy-app` | The same, but only for the web app. The backend and the database keep running |
+| `make undo-app` | Put the web app back to the version before. The next deploy brings the newest one again |
 | `make server-status` | See the version, health, memory and disk space |
 | `make api-try on=live` | Send it real requests and check the answers. [More](../requests/README.md) |
 | `make server-logs` | Follow what the server says. Ctrl+C to leave |
@@ -33,7 +34,38 @@ start, people keep the last one. It warns you if `main` has backend changes that
 **If a change needs both, use `make deploy`.** It changes nothing if the web app does not build.
 
 **Before you deploy:** only from `main`, only after GitHub's checks pass, and not in the last hours
-before a deadline unless something is broken. One person deploys. AI agents ask every time.
+before a deadline unless something is broken. Only the backend lead deploys the backend. AI agents ask
+every time.
+
+## Someone who may only deploy the web app
+
+They get their own login, and it opens a side door: [`door.sh`](door.sh). It knows only `make deploy-app`,
+`make undo-app`, `make server-status` and `make server-logs`. It never gives a command line, and they do
+not need your login, the Oracle account or any key of ours.
+
+**You, the backend lead:**
+
+1. Ask for their **public** key. It is one line that starts with `ssh-ed25519`. Never take a private key.
+2. Run `make server-let-in name=asha`, and paste the key. It shows a fingerprint. Ask them if it is the same
+   on their side.
+3. Send them the server's address in private. Neither the address nor their key belongs in this repo.
+
+To take it away: `make server-keep-out name=asha`. `make server-status` shows who has a door, and what they
+did last.
+
+**They:** put `SERVER=blurt-app@the-address` in `.env` in the top folder. If their key does not have the usual
+name, they also need an entry for the server in `~/.ssh/config`. Then they try `make server-status`.
+
+**What the server checks each time,** whatever their laptop says:
+
+- Only the newest `main`, and only after GitHub's checks passed.
+- If `main` changes anything in this folder besides guides, you have to deploy it once yourself. So nobody can
+  open their own door wider with a pull request.
+- The logs are the app's and the backend's, never the database's. They hold no journals, voices or keys.
+- It writes down who did what, in `.git/blurt-door.log` on the server.
+
+The door itself belongs to `root`, outside this repo. After a change to `door.sh`, `make server-status`
+reminds you to run `make server-let-in` again.
 
 ## Changing the database
 
