@@ -37,6 +37,9 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [ ] **The chapter.** The frontend lead chose on Dec 27 that the app does not ask for it. The API
       contract says that the app always asks, because circles need it to hide spoilers. Please
       change that line. Circles then need another way to hide spoilers.
+- [ ] A place for the reader's name, their line about themselves and their pinned phrases. Today
+      they are only on the device, so they are lost with it. A pin has `text`, an optional
+      `book_id` and an optional `entry_id`. Not needed before the submission.
 - [ ] An author that can be left out for a book added by hand. Some people do not know it, and
       today they cannot add their book.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
@@ -123,7 +126,8 @@ does not ask for the chapter or the page. It is a journal, so people just talk.
 | Session | What was said and what was kept, with edit | 2 |
 | Recap | Plays "Previously in your book" with its text | 3 |
 | First time | A sample book, in the language of the phone or browser | 4 |
-| You | App language, recap language, theme, script, delete my data. Later, the reader's profile | 0 to 5 |
+| You | The reader: name, pinned phrases, how their books felt, their books | 9 |
+| Settings | App language, recap language, theme, script, the tour, delete my data. Opens from You | 0 to 5 |
 | Card | Design and share a line | 6 |
 | Circle | Friends who read the same book | 10 |
 
@@ -319,6 +323,9 @@ Items 8.3 to 8.5 were the PDF reader, which is dropped.
 
 # Phase 9: The reader's profile
 
+- [x] 9.0 The You screen is about the reader: name, a line about them, pinned phrases, their most
+      common moods, languages and books. It uses what the backend already sends. The name
+      and the pins stay on the device
 - [ ] 9.1 One book: how your thoughts changed from start to finish
 - [ ] 9.2 Many books: what you care about, and what stays with you
 - [ ] 9.3 Map: ideas linked across books. It must work on a small screen
@@ -353,7 +360,8 @@ Build in this order, together with the backend.
 
 **Wider community**
 
-- [ ] 10.13 Pin books and lines to your profile, like pinned repos on GitHub
+- [ ] 10.13 Pin books and lines to your profile, like pinned repos on GitHub. Pinning lines works,
+      but only the reader sees them
 - [ ] 10.14 Channels
 - [ ] 10.15 Anonymous book reviews
 - [ ] 10.16 Report and block, on everything other people can post
@@ -379,6 +387,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 27:** You is now about the reader, and Settings has its own page behind the button at the
+  top. A phrase can be typed on You, or pinned from an entry. Deleting an entry also takes its
+  pinned phrase away.
 - **Dec 27:** The app no longer asks for the chapter or shows it. Every new entry has an empty
   `chapter`, which the API allows. The tour has 4 steps now.
 - **Dec 27:** A short tour points at the main buttons the first time someone has a book. It uses

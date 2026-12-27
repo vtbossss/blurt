@@ -105,7 +105,7 @@ function Problem({ error, onTalk, onRetry }: ProblemProps) {
     case 'language_not_supported':
       return (
         <Message
-          action={{ label: t('recap.choose'), onPress: () => router.push('/you') }}
+          action={{ label: t('recap.choose'), onPress: () => router.push('/settings') }}
         >
           {t('recap.cannotSpeak')}
         </Message>

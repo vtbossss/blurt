@@ -19,10 +19,12 @@ type Props = {
    * The page itself does not scroll, so its content must
    */
   full?: boolean;
+  /** A button beside the title */
+  action?: ReactNode;
   children: ReactNode;
 };
 
-export function Screen({ title, back = false, full = false, children }: Props) {
+export function Screen({ title, back = false, full = false, action, children }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -39,14 +41,17 @@ export function Screen({ title, back = false, full = false, children }: Props) {
     // A screen in the menu is already inside the main part of the page
     <View role={back ? 'main' : undefined} style={[styles.column, full && styles.full]}>
       {back && <IconButton icon="back" label={t('common.back')} onPress={goBack} />}
-      <Text
-        role="heading"
-        size={wide ? 'display' : 'title'}
-        weight="medium"
-        style={full && styles.centred}
-      >
-        {title}
-      </Text>
+      <View style={styles.header}>
+        <Text
+          role="heading"
+          size={wide ? 'display' : 'title'}
+          weight="medium"
+          style={[styles.title, full && styles.centred]}
+        >
+          {title}
+        </Text>
+        {action}
+      </View>
       {children}
     </View>
   );
@@ -64,5 +69,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 760, gap: space.lg, alignItems: 'stretch' },
   fill: { flex: 1 },
   full: { flex: 1, minHeight: 0, maxWidth: '100%', gap: space.xl },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  title: { flex: 1 },
   centred: { textAlign: 'center' },
 });

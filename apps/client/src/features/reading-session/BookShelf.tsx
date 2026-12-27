@@ -9,8 +9,16 @@ import { radius, space, useTheme } from '@/lib/theme';
 
 const COVER = 76;
 
-/** Every book in a row. The chosen one has a ring */
-export function BookShelf({ books, current }: { books: Book[]; current: Book }) {
+type Props = {
+  books: Book[];
+  /** The chosen one has a ring */
+  current?: Book;
+  /** After a tap has chosen a book */
+  onOpen?: () => void;
+};
+
+/** Every book in a row. A tap chooses one */
+export function BookShelf({ books, current, onOpen }: Props) {
   const { theme } = useTheme();
   return (
     <ScrollView
@@ -20,14 +28,17 @@ export function BookShelf({ books, current }: { books: Book[]; current: Book }) 
       contentContainerStyle={styles.content}
     >
       {books.map((book) => {
-        const chosen = book.id === current.id;
+        const chosen = book.id === current?.id;
         return (
           <Pressable
             key={book.id}
             role="button"
-            {...chosenButton(chosen)}
+            {...(current && chosenButton(chosen))}
             aria-label={book.title}
-            onPress={() => currentBookId.set(() => book.id)}
+            onPress={() => {
+              void currentBookId.set(() => book.id);
+              onOpen?.();
+            }}
             style={({ pressed }) => [styles.book, pressed && styles.pressed]}
           >
             <View
