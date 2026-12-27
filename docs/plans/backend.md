@@ -89,11 +89,12 @@
       it only after the app plays our recaps and has "Play my recap", which matter more. The ready
       recap of the sample book has no ID, so leave the line out there. It goes into the
       [API contract](../api-contract.md) after your yes.
-- [ ] A yes to how `DELETE /v1/me` answers, in ["Deleting everything"](../api-contract.md#deleting-everything).
-      You asked for it, so "Delete my data" can remove the book titles too. In `deleteMyData.ts`, it
+- [x] How `DELETE /v1/me` answers, in ["Deleting everything"](../api-contract.md#deleting-everything). Agreed
+      on Dec 27.
+- [ ] Use `DELETE /v1/me` in "Delete my data", so the book titles go too. In `deleteMyData.ts`, it
       replaces `deleteAllEntries`. Please call it without `asReader`: after an `unauthorized`, that makes a
-      new guest and tries again. The text in the app can then say that everything is deleted. Please add
-      that copies in our backups are gone within about two weeks only once 5.3 is done.
+      new guest and tries again. The text in the app can then say that everything is deleted, and that
+      copies in our backups are gone within about two weeks.
 - [x] One more error code, `server_error`, for when the backend itself breaks. Agreed on
       Dec 26.
 - [ ] Lint, types and a `make` command for everything on the app side, in
@@ -549,9 +550,10 @@ is slow.
 - [x] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
       themselves. After a restart of the whole server, everything was back in 31 seconds
 - [x] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
-- [ ] 5.3 Daily backup copied off the server, and one test restore. Done: built, and tried on a pretend server
-      with a pretend Oracle. The private bucket exists. Left: deploy it, paste Oracle's link, and try
-      `make server-backup` and `make server-test-restore` once for real
+- [ ] 5.3 Daily backup copied off the server, and one test restore. Done: on Dec 27, two
+      real backups reached Oracle, the second one replaced the first, and a test restore had the same
+      number of rows as the live database in every table. Left: see that the first automatic one ran.
+      Oracle's link stops working on Dec 31, 2027
 - [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real. Done: a deploy
       saves a backup first, and goes back by itself if the new version does not start.
       `make server-backup` saves one now. The other two can wait until after the hackathon
@@ -751,9 +753,8 @@ Newest first.
   Hindi, with short sentences and English words in English letters, sounded better. Roopa at normal
   speed won over Roopa a little slower, and over a voice made for mixed Hindi and English.
 - **Dec 27:** A reader can delete everything of theirs at once. If a recording is still on its way, it is not
-  saved, but what it cost is still counted, without who. Copies stay in our backups. Old
-  ones are deleted only when a new one is saved, so until there is one every night (5.3), we cannot
-  promise when they are gone.
+  saved, but what it cost is still counted, without who. Copies in our backups are gone
+  after about 14 days, because there is a new one every night (5.3).
 - **Dec 27:** The voice changes a little with the mood of the last reading session. We compared three
   strengths by ear, and chose the small one.
 - **Dec 27:** The same number of letters takes 28 seconds in Hindi and 39 in Odia. So each language has its

@@ -111,8 +111,7 @@ recaps with their sound. It gives status 204.
 - So `unauthorized` as the answer to `DELETE /v1/me` means it is already done. The app must not make a
   new guest and try again.
 - A recording that is still on its way is not saved. It gives `not_found` or `unauthorized`.
-- Copies stay in our backups for a while. Once we make a backup every night, they are gone after about
-  14 days.
+- Copies in our backups are gone after about 14 days.
 
 ## Adding the right book
 
