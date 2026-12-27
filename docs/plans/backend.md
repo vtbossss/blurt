@@ -18,7 +18,7 @@
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
   entry with takeaways (2.5), but the whole path has only run with the fake Sarvam.
-  Next: decide how many notes a long recording gets (2.3)
+  Next: check with a real recording that names come out right (2.4)
 - **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
   languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. Left: a phone, Chrome and one over 30 seconds (1.3)
@@ -373,10 +373,9 @@ under the right book.
 - [x] 2.1 Search Open Library with a short timeout. If it fails, return no matches, so
       adding by hand still works
 - [x] 2.2 Add, list and reuse books. Same catalogue ID means same book
-- [ ] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
-      fixed JSON. Done: the prompt, the call, and 18 made-up samples in 11 languages, which came back
-      right from the real Sarvam. Left: a 1-minute recording gives 10 to 13 notes, almost one for
-      each sentence. Decide if that is too many
+- [x] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
+      fixed JSON. Tried with the real Sarvam on 18 made-up samples in 11 languages. A 1-minute
+      recording gives about 4 to 12 takeaways
   - Keep only what the reader said. Never add facts about the book
   - One takeaway or many. Do not force a number
   - Send only the text it needs, with reasoning off. Check the live docs for how
@@ -603,8 +602,11 @@ Newest first.
 - **Dec 27:** `POST /v1/transcripts` is gone, as planned. It was only for the first test.
 - **Dec 27:** The first real try of our prompts found what the fake could not. Sarvam 105B sometimes
   added blank lines to its JSON until it ran out of room, so 4 of 16 texts got no takeaways. We
-  now ask for one line. It also gave back English letters for none of 11 texts. The name of the
+  now ask for one line, stop it at the first blank line, and keep the notes it wrote by then. At
+  worst the last thought is missing, but the transcript has it. It also gave back English letters for none of 11 texts. The name of the
   answer's field and a pattern for plain letters fixed that.
+- **Dec 27:** Sentences about the same thought become one takeaway, up to 220 letters. Sarvam 105B only
+  marks which ones belong together and our code joins them, so the reader's words stay theirs.
 - **Dec 27:** Sarvam 105B names what each note is about, and we leave out the unrelated ones. Asked
   only to skip them, it kept too many or dropped everything.
 - **Dec 27:** We compared both ways to write English letters. Sarvam's transliteration service changed

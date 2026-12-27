@@ -47,7 +47,7 @@ def heard(words: str = WORDS, language: str | None = "hi-IN") -> httpx2.Response
 
 
 def noted(*takeaways: str, mood: str = "happy") -> httpx2.Response:
-    notes = [{"note": takeaway, "about": "book"} for takeaway in takeaways]
+    notes = [{"note": takeaway, "about": "book", "goes_on": False} for takeaway in takeaways]
     return answered({"notes": notes, "mood": mood})
 
 
