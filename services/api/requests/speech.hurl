@@ -127,6 +127,16 @@ HTTP 200
 jsonpath "$.id" == "{{recap}}"
 
 
+# The whole book. After one reading session, it is the same recap
+POST {{address}}/v1/books/{{book}}/recaps
+Authorization: Bearer {{token}}
+{ "scope": "whole_book" }
+HTTP 201
+[Asserts]
+jsonpath "$.scope" == "whole_book"
+jsonpath "$.id" != "{{recap}}"
+
+
 # Its sound
 GET {{address}}/v1/recaps/{{recap}}/audio
 Authorization: Bearer {{token}}

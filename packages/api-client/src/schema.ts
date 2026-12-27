@@ -206,6 +206,9 @@ export interface paths {
          *     A new one, with status 201, only if they said something new since the last. That takes a few
          *     seconds. Otherwise the saved one, with status 200, straight away and for free.
          *
+         *     `recent` is about the last time they read, up to about 30 seconds. `whole_book` tells their
+         *     journey so far, up to about 45 seconds.
+         *
          *     If we cannot make a new one now, such as after the daily limit, this gives the last one.
          */
         post: operations["open_recap_v1_books__book_id__recaps_post"];
@@ -412,13 +415,13 @@ export interface components {
             /**
              * Scope
              * @default recent
-             * @constant
+             * @enum {string}
              */
-            scope: "recent";
+            scope: "recent" | "whole_book";
         };
         /**
          * RecapResponse
-         * @description What the reader said last time, to hear before they read on.
+         * @description What the reader said last time, or in the whole book so far, to hear before they read on.
          */
         RecapResponse: {
             /**
@@ -433,9 +436,9 @@ export interface components {
             book_id: string;
             /**
              * Scope
-             * @constant
+             * @enum {string}
              */
-            scope: "recent";
+            scope: "recent" | "whole_book";
             /**
              * Language
              * @enum {string}

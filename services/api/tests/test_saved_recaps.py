@@ -110,14 +110,15 @@ def add_book(client: TestClient, title: str = "Godan") -> str:
     return book_id
 
 
-def say(book: str, *takeaways: str, language: str | None = "en-IN") -> str:
+def say(book: str, *takeaways: str, language: str | None = "en-IN", hours_ago: float = 0) -> str:
     """Save an entry straight away, without a recording."""
     entry_id = str(uuid4())
     run(
         "INSERT INTO entries (id, book_id, client_id, chapter, language, transcript,"
         " transcript_shown, takeaways, mood, created_at)"
         " VALUES (:id, :book, :client, '4', :language, 'words', 'words',"
-        " CAST(:takeaways AS jsonb), 'tense', clock_timestamp())",
+        " CAST(:takeaways AS jsonb), 'tense', clock_timestamp() - :ago * interval '1 hour')",
+        ago=hours_ago,
         id=entry_id,
         client=entry_id,
         book=book,
@@ -127,8 +128,8 @@ def say(book: str, *takeaways: str, language: str | None = "en-IN") -> str:
     return entry_id
 
 
-def open_recap(client: TestClient, book: str) -> httpx2.Response:
-    response: httpx2.Response = client.post(f"/v1/books/{book}/recaps", json={"scope": "recent"})
+def open_recap(client: TestClient, book: str, scope: str = "recent") -> httpx2.Response:
+    response: httpx2.Response = client.post(f"/v1/books/{book}/recaps", json={"scope": scope})
     return response
 
 
@@ -368,10 +369,68 @@ def test_others_cannot_open_or_play_it(client: TestClient, fake: FakeSarvam, boo
     assert error(open_recap(client, book)) == (401, "unauthorized")
 
 
-def test_the_whole_book_comes_later(client: TestClient, book: str) -> None:
-    response = client.post(f"/v1/books/{book}/recaps", json={"scope": "whole_book"})
+def test_the_whole_book_is_another_recap(client: TestClient, fake: FakeSarvam, book: str) -> None:
+    say(book, "It was slow.", hours_ago=50)
+    say(book, "It scared me.")
+    recent = open_recap(client, book).json()
 
-    assert error(response) == (422, "invalid_input")
+    whole = open_recap(client, book, "whole_book")
+
+    assert whole.status_code == 201
+    assert whole.json()["scope"] == "whole_book"
+    assert whole.json()["text_shown"] == (
+        "At first, in chapter 4, you were scared. Last time, in chapter 4, you were scared."
+    )
+    assert client.get(whole.json()["audio_url"]).content == SOUND
+    # Both are kept, and both are free from now on
+    assert open_recap(client, book).json() == recent
+    assert open_recap(client, book, "whole_book").status_code == 200
+    assert fake.jobs == ["recap", "voice"] * 2
+    # It counts as one of today's
+    assert set(used().values()) == {2}
+
+
+def test_after_one_session_the_whole_book_is_the_same_recap_and_free(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    say(book, "It scared me.")
+
+    whole = open_recap(client, book, "whole_book")
+    recent = open_recap(client, book)
+
+    assert (whole.status_code, recent.status_code) == (201, 200)
+    assert whole.json()["text_shown"] == recent.json()["text_shown"]
+    assert whole.json()["id"] != recent.json()["id"]
+    assert client.get(whole.json()["audio_url"]).content == SOUND
+    assert fake.jobs == ["recap", "voice"]
+
+
+def test_deleting_an_entry_deletes_both_recaps(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    say(book, "It was slow.", hours_ago=50)
+    entry = say(book, "It scared me.")
+    addresses = [open_recap(client, book, s).json()["audio_url"] for s in ("recent", "whole_book")]
+
+    client.delete(f"/v1/entries/{entry}")
+
+    for address in addresses:
+        assert error(client.get(address)) == (404, "not_found")
+
+
+def test_a_book_without_takeaways_has_no_whole_book_recap(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    say(book, hours_ago=50)
+    say(book)
+
+    assert error(open_recap(client, book, "whole_book")) == (422, "nothing_to_recap")
+    # Looking for missing takeaways in a whole book could cost a lot
+    assert fake.jobs == []
+
+
+def test_there_is_no_other_kind_of_recap(client: TestClient, book: str) -> None:
+    assert error(open_recap(client, book, "one_chapter")) == (422, "invalid_input")
 
 
 def test_it_works_with_the_free_fake_and_counts_nothing(client: TestClient, book: str) -> None:
@@ -414,7 +473,7 @@ def test_everyones_limits_can_start_again(
     printed = capsys.readouterr().out
     assert "New recaps: 3 of 3" in printed
     assert "1.0 of 60 minutes" in printed
-    assert "about ₹3 more" in printed
+    assert "about ₹5 more" in printed
 
 
 def test_one_readers_limits_can_start_again(

@@ -5,20 +5,21 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from app.schemas.readers import Language
 
+Scope = Literal["recent", "whole_book"]
+
 
 class RecapRequest(BaseModel):
-    # `whole_book` comes later
-    scope: Literal["recent"] = "recent"
+    scope: Scope = "recent"
 
 
 class RecapResponse(BaseModel):
-    """What the reader said last time, to hear before they read on."""
+    """What the reader said last time, or in the whole book so far, to hear before they read on."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     book_id: UUID
-    scope: Literal["recent"]
+    scope: Scope
     language: Language
     text_shown: str
     seconds: float = Field(description="How long the sound is")

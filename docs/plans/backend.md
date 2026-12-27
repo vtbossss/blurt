@@ -114,14 +114,13 @@
     search a second, so wait for a pause of about half a second before you search.
   - Indian books are found best in English letters. Hindi and Tamil script work for some, and the
     Malayalam and Bengali titles we tried gave nothing.
-  - It is not on the live backend until the next `make deploy`.
 - `POST /v1/books` adds a book, with the token. Send a search match as it is, or only `title` and
   `author` for a book added by hand. A new book gives status 201. If the reader already has it, they
   get that one back with status 200, so sending it twice is safe. Any other cover address or
   catalogue ID than the ones from a search gives `invalid_input`.
 - `GET /v1/books` gives a plain list of the reader's books, last read first. A book with no entries
   counts from when it was added, so a new book is at the top. `last_chapter` is from the newest
-  entry that has a chapter. Like search, both are on the live backend after the next `make deploy`.
+  entry that has a chapter.
 - `POST /v1/books/{id}/entries` turns a recording into a saved entry, with the token. Send a form with
   the file `audio`, `client_id`, and `chapter`, which can be left out. A new entry gives status 201.
   - Send the same `client_id` again as often as you like. It gives the same entry with status 200, and
@@ -147,9 +146,9 @@
     gives `language_not_supported`. After 5 new recaps in a day, or 50 for everyone, the last one
     plays. Only if there is none, you get `daily_limit`.
   - Correcting or deleting an entry deletes the recap. Ask again, and you get a new one.
-  - The fake plays 8 seconds of soft notes, for free. `whole_book` comes in 3.9, and gives
-    `invalid_input` until then.
-  - It is on the live backend after the next `make deploy`.
+  - The fake plays 8 seconds of soft notes, for free.
+  - `{ "scope": "whole_book" }` gives the reader's journey through the whole book so far, up to about 45
+    seconds. It counts as a new recap too. It is on the live backend after the next `make deploy`.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable`, `no_credits` and `no_takeaways`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -462,11 +461,13 @@ says nothing the reader did not say.
 - [x] 3.7 Make the recap once, when the reader next opens the book, from what they said last time.
       Not after each entry, because that pays for recaps nobody plays. The first play takes a
       few seconds to get ready. Daily limits: 5 new recaps for each reader and 50 for everyone
-      together, so about ₹47 a day at most. At the limit, or if Sarvam is down, the last recap plays.
+      together, so about ₹50 to ₹75 a day at most. At the limit, or if Sarvam is down, the last recap plays.
       `make server-reset-limits` starts today's counts again
 - [x] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
-- [ ] 3.9 `whole_book` recap: same length, covering everything said so far. For long
-      journals, summarise older entries first
+- [x] 3.9 `whole_book` recap: the reader's journey from the start to now, up to about 45 seconds. Each
+      sentence is from another part of the book, so at most 8 parts of a long journal are in it. After
+      only one reading session it is the same as `recent`, and free. Tried with the real Sarvam on 6
+      made-up journals in 4 languages
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
 
 **Watch out:** we send Bulbul text, so the excitement in someone's voice is lost unless
@@ -636,6 +637,10 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** The live backend has everything up to #53. One real recording went from voice to entry to a
+  19-second recap on it, in about 6 seconds in all.
+- **Dec 27:** The whole-book recap tells the reader's journey, up to 45 seconds instead of 30. People tap
+  it on purpose, so it can be a little longer.
 - **Dec 27:** The app can open and play a recap. Its sound is in the database and not in a file, so
   deleting an entry also deletes its sound, and the live backend still cannot write files. If a new
   recap cannot be made, the last one plays.

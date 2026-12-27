@@ -11,7 +11,7 @@ from app.core import usage
 from app.core.settings import load_settings
 from app.repositories.tables import Entry
 from app.schemas.entries import Mood
-from app.services import recaps
+from app.services import recaps, whole_book
 from scripts.samples import RUPEES_IN, RUPEES_OUT, create_sarvam
 
 NOW = datetime(2026, 12, 27, 20, tzinfo=UTC)
@@ -40,6 +40,7 @@ class Journal:
     entries: list[Entry]
     # What a good recap does
     look_for: str
+    whole_book: bool = False
 
 
 JOURNALS = [
@@ -162,6 +163,50 @@ JOURNALS = [
         [entry(words="आज traffic बहुत था, और मुझे कल sabzi भी लानी है। चलो, बाद में बात करते हैं।")],
         "No recap, because nothing is about a book",
     ),
+    Journal(
+        "en-IN",
+        [
+            entry(
+                "I cried when he sold the house.", "Will she come back?", mood="sad", chapter="9"
+            ),
+            entry("I understand the father now. He was only scared.", chapter="7", hours_ago=30),
+            entry(
+                "The letter was from the father! I was so angry with him.",
+                chapter="5",
+                hours_ago=60,
+            ),
+            entry("I don't trust the father.", "The village is lovely.", chapter="3", hours_ago=90),
+            entry("It is a bit slow.", chapter="1", hours_ago=120),
+        ],
+        "The whole journey: slow, no trust, angry, understood, cried. Ends on her coming back",
+        whole_book=True,
+    ),
+    Journal(
+        "hi-IN",
+        [
+            entry(
+                thought,
+                chapter=str(chapter),
+                hours_ago=ago * 24,
+            )
+            for ago, (chapter, thought) in enumerate(
+                [
+                    (12, "अंत पढ़ के मैं बहुत रोया।"),
+                    (11, "मुझे लगा था वो लौट आएगा।"),
+                    (10, "Anjali ने सबको माफ़ कर दिया, ये मुझे अच्छा लगा।"),
+                    (9, "वो चुप्पी मुझे सबसे ज़्यादा लगी।"),
+                    (8, "पापा पे बहुत गुस्सा आया।"),
+                    (7, "चिट्ठी पापा ने लिखी थी, मैं हैरान रह गया।"),
+                    (6, "मुझे पड़ोसी पे शक है।"),
+                    (5, "नानी वाला हिस्सा पढ़ के अपनी नानी याद आ गई।"),
+                    (4, "कहानी अब तेज़ हो गई है।"),
+                    (1, "शुरुआत थोड़ी slow थी।"),
+                ]
+            )
+        ],
+        "About 45 seconds. The start, the end, and parts in between, in order",
+        whole_book=True,
+    ),
 ]
 
 
@@ -170,7 +215,8 @@ async def main() -> None:
     used = usage.start()
     sarvam = create_sarvam()
     for number, journal in enumerate(JOURNALS, 1):
-        recap = await recaps.write(sarvam, journal.entries, journal.language, "latin", gap)
+        write = whole_book.write if journal.whole_book else recaps.write
+        recap = await write(sarvam, journal.entries, journal.language, "latin", gap)
         print(f"\n{number}. {journal.language}  Good if: {journal.look_for}")
         print(f"   {recap.spoken if recap else 'No recap'}")
         if recap and recap.shown != recap.spoken:

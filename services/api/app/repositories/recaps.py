@@ -26,6 +26,12 @@ async def find_audio(sessions: Sessions, reader_id: UUID, recap_id: UUID) -> byt
         return await session.scalar(query)
 
 
+async def find_audio_of(sessions: Sessions, recap_id: UUID) -> bytes | None:
+    """Only for our own use. It does not check whose it is."""
+    async with sessions() as session:
+        return await session.scalar(select(Recap.audio).where(Recap.id == recap_id))
+
+
 async def replace(sessions: Sessions, recap: Recap, made_from: Sequence[Entry]) -> bool:
     """Save a recap in place of the book's last one.
 

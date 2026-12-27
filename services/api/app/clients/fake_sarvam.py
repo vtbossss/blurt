@@ -98,7 +98,11 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
 def _recap(asked: dict[str, Any], words: str) -> dict[str, str]:
     """The reader's own notes."""
     parts = asked["response_format"]["json_schema"]["schema"]["properties"]
-    notes = [line.removeprefix("- ") for line in words.splitlines() if line.startswith("- ")]
+    if any(name.startswith("part_") for name in parts):
+        # A whole book: each part has its own notes, so take the first of each
+        notes = re.findall(r"^Note.*\n- (.*)$", words, re.MULTILINE)
+    else:
+        notes = re.findall(r"^- (.*)$", words, re.MULTILINE)
     return dict(zip(parts, notes, strict=False))
 
 

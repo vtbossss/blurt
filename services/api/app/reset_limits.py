@@ -13,8 +13,8 @@ from app.repositories.database import Sessions, create_engine, create_sessions
 from app.repositories.tables import RecapUse, SpeechUse
 from app.services.limits import EVERYONE, today
 
-# The longest recap and a minute of speech, with Sarvam's prices of Dec 27, 2026
-RUPEES_FOR_A_RECAP = 0.94
+# The longest recap, of a whole book, and a minute of speech, with Sarvam's prices of Dec 27, 2026
+RUPEES_FOR_A_RECAP = 1.5
 RUPEES_FOR_A_MINUTE = 0.49
 
 
@@ -32,7 +32,7 @@ async def reset(sessions: Sessions, settings: Settings, reader: UUID | None) -> 
         print("They can use it all again. What they used still counts for everyone together.")
     else:
         print("Every reader can use it all again.")
-    print(f"That can cost about ₹{rupees:.0f} more today.")
+    print(f"That can cost up to about ₹{rupees:.0f} more today.")
     try:
         answer = await asyncio.to_thread(input, "Type yes to start today's counts again: ")
     except EOFError:
