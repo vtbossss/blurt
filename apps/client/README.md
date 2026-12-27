@@ -35,7 +35,8 @@ client/
 - Show text with `components/Text`. It picks the right font for each script.
 - Never write words in a screen. Put them in `src/locales` and show them with `t('...')`.
 - Take colours from `useTheme()`. Never write a colour in a screen.
-- The gradient (`Silk`) always means voice. Do not use it for anything else.
+- The silk (`Silk`) always means voice. Do not use it for anything else. The soft light
+  (`Radiance`) is for the reader's own page.
 
 ## Setup
 

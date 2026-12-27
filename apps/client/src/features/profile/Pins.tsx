@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { BookCover } from '@/components/BookCover';
 import { IconButton } from '@/components/IconButton';
 import { Notice } from '@/components/Notice';
 import { PinSheet } from '@/components/PinSheet';
+import { CornerRadiance } from '@/components/Radiance';
 import { Text } from '@/components/Text';
 import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
@@ -35,7 +37,7 @@ export function Pins({ books }: { books: Book[] }) {
         </Notice>
       ) : (
         <View style={styles.pins}>
-          {all.map((pin) => (
+          {all.map((pin, index) => (
             <Pressable
               key={pin.id}
               role="button"
@@ -46,13 +48,26 @@ export function Pins({ books }: { books: Book[] }) {
                 pressed && styles.pressed,
               ]}
             >
-              <Text size="heading" weight="medium">
+              <CornerRadiance turn={index} />
+              <Text weight="medium" style={styles.phrase}>
                 {pin.entryId ? pin.text : `“${pin.text}”`}
               </Text>
               {pin.book && (
-                <Text size="small" color={theme.muted}>
-                  {`${pin.book.title}, ${pin.book.author}`}
-                </Text>
+                <View style={styles.source}>
+                  <BookCover
+                    title={pin.book.title}
+                    url={books.find(({ id }) => id === pin.book?.id)?.cover_url ?? null}
+                    width={34}
+                  />
+                  <View style={styles.title}>
+                    <Text size="small" weight="semibold" numberOfLines={2}>
+                      {pin.book.title}
+                    </Text>
+                    <Text size="small" numberOfLines={1}>
+                      {pin.book.author}
+                    </Text>
+                  </View>
+                </View>
               )}
             </Pressable>
           ))}
@@ -78,11 +93,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: 280,
     maxWidth: '100%',
-    padding: space.lg,
+    padding: space.xl,
     borderWidth: 2,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
     justifyContent: 'space-between',
-    gap: space.md,
+    gap: space.xl,
   },
+  phrase: { fontSize: 25, lineHeight: 36 },
+  source: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   pressed: { opacity: 0.7 },
 });

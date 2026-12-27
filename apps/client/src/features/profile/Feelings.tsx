@@ -1,11 +1,20 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/Card';
+import { CornerRadiance } from '@/components/Radiance';
 import { Text } from '@/components/Text';
 import type { Entry } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
-import { radius, space, useTheme } from '@/lib/theme';
+import { space, useTheme } from '@/lib/theme';
 
 import { feelingsIn } from './moods';
+
+const SMALLEST = 92;
+const LARGEST = 136;
+
+/** What they felt more often is larger */
+const sizeFor = (count: number, most: number) =>
+  Math.round(SMALLEST + ((LARGEST - SMALLEST) * count) / most);
 
 /** How their books made them feel. It grows by itself, each time they talk */
 export function Feelings({ entries }: { entries: Entry[] }) {
@@ -18,17 +27,33 @@ export function Feelings({ entries }: { entries: Entry[] }) {
         {t('profile.feelings')}
       </Text>
       {feelings.length === 0 ? (
-        <Text color={theme.muted}>{t('profile.noFeelings')}</Text>
+        <Card>
+          <Text>{t('profile.noFeelings')}</Text>
+        </Card>
       ) : (
         <View style={styles.row}>
-          {feelings.map(({ mood, count }) => (
-            <View key={mood} style={[styles.feeling, { backgroundColor: theme.tint }]}>
-              <Text weight="semibold" color={theme.accent}>
-                {t(`mood.${mood}`)}
-              </Text>
-              <Text color={theme.muted}>{String(count)}</Text>
-            </View>
-          ))}
+          {feelings.map(({ mood, count }, index) => {
+            const size = sizeFor(count, feelings[0]!.count);
+            return (
+              <View
+                key={mood}
+                style={[
+                  styles.feeling,
+                  {
+                    minWidth: size,
+                    height: size,
+                    borderRadius: size / 2,
+                    backgroundColor: theme.tint,
+                    borderColor: theme.card,
+                  },
+                ]}
+              >
+                <CornerRadiance turn={index} />
+                <Text weight="semibold">{t(`mood.${mood}`)}</Text>
+                <Text size="small">{String(count)}</Text>
+              </View>
+            );
+          })}
         </View>
       )}
     </>
@@ -36,12 +61,13 @@ export function Feelings({ entries }: { entries: Entry[] }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   feeling: {
+    // Longer words make it wider, not cut
     paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderRadius: radius.md,
-    flexDirection: 'row',
-    gap: space.sm,
+    borderWidth: 2,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

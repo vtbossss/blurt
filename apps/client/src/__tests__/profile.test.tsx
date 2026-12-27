@@ -69,7 +69,6 @@ test('a name and a line about them stay on the page', async () => {
   );
   await fireEvent.press(screen.getByText('Save'));
   expect(screen.getByText('Asha')).toBeTruthy();
-  expect(screen.getByText('A')).toBeTruthy();
   expect(screen.getByText('Slow, and only at night')).toBeTruthy();
 });
 
@@ -79,7 +78,7 @@ test('pin a phrase, change it, and take it down', async () => {
   await fireEvent.press(screen.getByText('Pin a phrase'));
   await fireEvent.changeText(screen.getByLabelText('The phrase'), 'A cow is a wish.');
   await fireEvent.press(screen.getByText('Pin it'));
-  expect(screen.getByText('Godan, Premchand')).toBeTruthy();
+  expect(screen.getByText('Premchand')).toBeTruthy();
 
   await fireEvent.press(screen.getByText('“A cow is a wish.”'));
   await fireEvent.changeText(screen.getByLabelText('The phrase'), 'A cow is a hope.');

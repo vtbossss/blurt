@@ -88,8 +88,8 @@ The frontend lead still has to confirm these:
   work on a phone.
 - **Phone menu:** Home, Journal, the mic in the middle, Circle, You.
 - **Font:** Fredoka. It has no Indian letters, so each Indian script uses its Baloo font.
-- **Colours:** Fever Silk, with Blue Dream as one of the extra themes. The gradient always
-  means voice.
+- **Colours:** Fever Silk, with Blue Dream as one of the extra themes. The silk always means
+  voice. Soft light behind the You page is for the reader.
 - **Buttons are flat.** No shadow or edge under them.
 
 ## How it should feel
@@ -387,6 +387,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** You has a tall profile card with the last three books in place of a photo, and soft
+  light behind the page. The light is drawn as SVG, because older Android cannot blur.
 - **Dec 27:** You is now about the reader, and Settings has its own page behind the button at the
   top. A phrase can be typed on You, or pinned from an entry. Deleting an entry also takes its
   pinned phrase away.
