@@ -5,12 +5,16 @@ It replaces only the network, so our real client code still runs.
 
 import asyncio
 import hashlib
+import json
+import re
 from functools import partial
+from typing import Any, get_args
 
 import httpx2
 
 from app.clients.sarvam import TIMEOUT, Sarvam
 from app.core.settings import FakeAnswer
+from app.schemas.entries import Mood
 
 # Made-up thoughts about made-up books, written the way Saaras writes: English words stay in
 # English, and the rest is in native script
@@ -22,6 +26,17 @@ SPEECH = [
     ("en-IN", "I don't trust the lawyer. He knew about the letter all along."),
 ]
 
+
+# The same thoughts, for readers who like English letters
+IN_ENGLISH_LETTERS = {
+    SPEECH[0][1]: "Mujhe uske bhai pe bharosa nahi hai. Wo kuch chhupa raha hai, aur ending ne "
+    "mujhe shock kar diya.",
+    SPEECH[1][1]: "Indha chapter romba nalla irundhadhu. Avan yen poi sonnaannu enakku puriyala.",
+    SPEECH[2][1]: "Ee kadha enikku orupaadu ishtamaayi. Avasaanam vaayichappol njaan karanju.",
+    SPEECH[3][1]: "Golpota khub sundor, kintu sheshta amake kandiye dilo.",
+}
+
+MOODS: tuple[Mood, ...] = get_args(Mood)
 
 # The same codes as the real one
 ERRORS = {"busy": (503, "model_overloaded"), "no_credits": (402, "insufficient_quota_error")}
@@ -41,6 +56,8 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
     if answer in ERRORS:
         status, code = ERRORS[answer]
         return httpx2.Response(status, json={"error": {"code": code, "message": "Pretending"}})
+    if request.url.path == "/v2/chat/completions":
+        return _chat(answer, json.loads(request.content))
     if request.url.path != "/speech-to-text":
         raise NotImplementedError(f"The fake Sarvam has no answer for {request.url.path} yet")
     if answer == "silence":
@@ -50,6 +67,34 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
     language, text = SPEECH[_number_for(request) % len(SPEECH)]
     return httpx2.Response(
         200, json={"request_id": "fake", "transcript": text, "language_code": language}
+    )
+
+
+def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
+    if answer == "no_takeaways":
+        return httpx2.Response(500, json={"error": {"code": "internal_server_error"}})
+    text = asked["messages"][-1]["content"]
+    # The reader's own sentences. No AI, but right in every language
+    request, _, words = text.partition("\n\n")
+    if "English letters" in request:
+        for own_script, english_letters in IN_ENGLISH_LETTERS.items():
+            words = words.replace(own_script, english_letters)
+    if "text" in asked["response_format"]["json_schema"]["schema"]["properties"]:
+        return _chat_answer(asked, {"text": words})
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?।])\s+", words) if part.strip()]
+    mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
+    return _chat_answer(asked, {"takeaways": sentences, "mood": mood})
+
+
+def _chat_answer(asked: dict[str, Any], answer: dict[str, Any]) -> httpx2.Response:
+    text = asked["messages"][-1]["content"]
+    content = json.dumps(answer, ensure_ascii=False)
+    return httpx2.Response(
+        200,
+        json={
+            "choices": [{"finish_reason": "stop", "message": {"content": content}}],
+            "usage": {"prompt_tokens": len(text) // 3, "completion_tokens": len(content) // 3},
+        },
     )
 
 

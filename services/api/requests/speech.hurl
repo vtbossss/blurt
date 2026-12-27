@@ -1,26 +1,108 @@
-# Turn a recording into text. With the real Sarvam, this uses credits.
+# Turn a recording into a journal entry. With the real Sarvam, this uses credits.
 POST {{address}}/v1/readers
 HTTP 201
 [Captures]
 token: jsonpath "$.token" redact
 
 
+# A book to talk about
+POST {{address}}/v1/books
+Authorization: Bearer {{token}}
+{ "title": "Godan", "author": "Premchand" }
+HTTP 201
+[Captures]
+book: jsonpath "$.id"
+
+
 # A file that is not a recording. Refused before Sarvam hears anything
-POST {{address}}/v1/transcripts
+POST {{address}}/v1/books/{{book}}/entries
 Authorization: Bearer {{token}}
 [Multipart]
 audio: file,health.hurl;
+client_id: not-a-recording
 HTTP 422
 [Asserts]
 jsonpath "$.error.code" == "audio_unreadable"
 
 
-POST {{address}}/v1/transcripts
+# This reader likes English letters
+PATCH {{address}}/v1/me
+Authorization: Bearer {{token}}
+{ "script": "latin" }
+HTTP 200
+
+
+# The recording becomes an entry in it
+POST {{address}}/v1/books/{{book}}/entries
 Authorization: Bearer {{token}}
 [Multipart]
 audio: file,{{recording}};
+client_id: my-first-recording
+chapter: 4
+HTTP 201
+[Captures]
+entry: jsonpath "$.id"
+[Asserts]
+jsonpath "$.book_id" == "{{book}}"
+jsonpath "$.client_id" == "my-first-recording"
+jsonpath "$.chapter" == "4"
+jsonpath "$.transcript" not isEmpty
+jsonpath "$.language" matches "^[a-z]{2,3}-IN$"
+jsonpath "$.transcript_shown" not isEmpty
+jsonpath "$.takeaways" isList
+jsonpath "$.mood" isString
+jsonpath "$.recap_available" isBoolean
+
+
+# Sent again, it is the same entry. This costs nothing
+POST {{address}}/v1/books/{{book}}/entries
+Authorization: Bearer {{token}}
+[Multipart]
+audio: file,{{recording}};
+client_id: my-first-recording
 HTTP 200
 [Asserts]
-jsonpath "$.text" isString
-jsonpath "$.text" not isEmpty
-jsonpath "$.language" matches "^[a-z]{2,3}-IN$"
+jsonpath "$.id" == "{{entry}}"
+
+
+# The book knows about it
+GET {{address}}/v1/books
+Authorization: Bearer {{token}}
+HTTP 200
+[Asserts]
+jsonpath "$[0].entry_count" == 1
+jsonpath "$[0].last_chapter" == "4"
+jsonpath "$[0].last_read_at" isIsoDate
+
+
+# The entry is in the list
+GET {{address}}/v1/books/{{book}}/entries
+Authorization: Bearer {{token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+jsonpath "$[0].id" == "{{entry}}"
+
+
+# Correct the takeaways. The chapter stays as it was
+PATCH {{address}}/v1/entries/{{entry}}
+Authorization: Bearer {{token}}
+{ "takeaways": ["Uska bhai kuch chhupa raha hai"] }
+HTTP 200
+[Asserts]
+jsonpath "$.takeaways" count == 1
+jsonpath "$.takeaways[0]" == "Uska bhai kuch chhupa raha hai"
+jsonpath "$.chapter" == "4"
+
+
+# Delete it. Then it is gone
+DELETE {{address}}/v1/entries/{{entry}}
+Authorization: Bearer {{token}}
+HTTP 204
+
+
+DELETE {{address}}/v1/entries/{{entry}}
+Authorization: Bearer {{token}}
+HTTP 404
+[Asserts]
+jsonpath "$.error.code" == "not_found"

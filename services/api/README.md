@@ -29,7 +29,8 @@ api/
 - Do not log recordings, transcripts, takeaways, tokens or keys. `core/logs.py` leaves out
   error messages and searches, because they can hold these.
 - Find the database only through `DATABASE_URL`, and use it only in `repositories`.
-- Do not store recordings in the database.
+- Do not store recordings in the database. `services/recordings.py` keeps the text of a failed
+  recording in memory for a day, so trying again does not pay twice.
 - Each `/v1` request and each Sarvam call leaves a row of numbers in the database, for our
   private dashboard. Never add content to them. A new kind of Sarvam call goes through `_post`
   in `clients/sarvam.py`, which notes it by itself.
@@ -41,6 +42,8 @@ api/
   [API contract](../../docs/api-contract.md) and the app.
 - Daily limits protect our Sarvam credits. `DAILY_SPEECH_SECONDS_PER_READER` is 600,
   `DAILY_SPEECH_SECONDS` for everyone together is 3600, and `DAILY_GUESTS_PER_ADDRESS` is 100.
+  A recording counts as at least `MIN_COUNTED_SPEECH_SECONDS`, which is 10, because every entry also
+  pays for takeaways.
   Setting a speech limit to 0 turns speech off. Calls to the fake Sarvam are not counted. New
   guests are counted in memory, so run only one backend process.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
@@ -57,6 +60,7 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 | `make api-dev` | Start the backend and database |
 | `make api-real` | The same, with the real Sarvam. Uses credits |
 | `make api-fake answer=busy` | The fake Sarvam fails on purpose. Run it without `answer` to see the choices |
+| `make api-samples` | Try our prompts on made-up samples. Uses credits, so it asks first |
 | `make api-try` | Send real requests and check the answers, [locally or live](requests/README.md) |
 | `make dashboard` | Open our private dashboard: credits, errors, speed and use. The first time downloads about 2 GB |
 | `make api-check` | Style, types and tests |
@@ -68,5 +72,3 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 
 `make help` lists the rest. New here? Start with
 [Getting started](../../docs/getting-started.md).
-
-Today the backend is only a base: one `/health` page and its tests.

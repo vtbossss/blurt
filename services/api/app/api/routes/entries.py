@@ -1,0 +1,77 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Form, Request, Response, UploadFile, status
+
+from app.api.reader import CurrentReader
+from app.api.recording import read_recording
+from app.schemas.entries import Chapter, ClientId, EntryChange, EntryResponse
+from app.services import entries
+
+router = APIRouter(prefix="/v1")
+
+
+@router.post(
+    "/books/{book_id}/entries",
+    status_code=status.HTTP_201_CREATED,
+    responses={status.HTTP_200_OK: {"model": EntryResponse, "description": "Already saved"}},
+)
+async def add_entry(
+    request: Request,
+    response: Response,
+    reader: CurrentReader,
+    book_id: UUID,
+    audio: UploadFile,
+    client_id: Annotated[ClientId, Form()],
+    chapter: Annotated[Chapter, Form()] = "",
+) -> EntryResponse:
+    """Turn a recording into a journal entry. The recording itself is not saved.
+
+    `client_id` is the app's own random name for the recording. Sending the same one again gives
+    back the same entry with status 200, so trying again is always safe.
+
+    If only the takeaways fail, the entry is still saved, with an empty list.
+    """
+    state = request.app.state
+    entry, is_new = await entries.add(
+        state.sarvam,
+        state.sessions,
+        state.speech_limits,
+        state.recordings,
+        reader.id,
+        book_id,
+        client_id=client_id,
+        chapter=chapter,
+        recording=await read_recording(request, audio),
+        max_seconds=state.max_recording_seconds,
+        script=reader.script,
+    )
+    if not is_new:
+        response.status_code = status.HTTP_200_OK
+    return EntryResponse.model_validate(entry)
+
+
+@router.get("/books/{book_id}/entries")
+async def list_entries(
+    request: Request, reader: CurrentReader, book_id: UUID
+) -> list[EntryResponse]:
+    """Everything the reader said about one book, newest first."""
+    found = await entries.find_all(request.app.state.sessions, reader.id, book_id)
+    return [EntryResponse.model_validate(entry) for entry in found]
+
+
+@router.patch("/entries/{entry_id}")
+async def change_entry(
+    request: Request, reader: CurrentReader, entry_id: UUID, change: EntryChange
+) -> EntryResponse:
+    """Correct the takeaways, the chapter or both. What the reader said stays as it was."""
+    changed = await entries.change(
+        request.app.state.sessions, reader.id, entry_id, change.model_dump(exclude_none=True)
+    )
+    return EntryResponse.model_validate(changed)
+
+
+@router.delete("/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_entry(request: Request, reader: CurrentReader, entry_id: UUID) -> None:
+    """Delete an entry for good."""
+    await entries.remove(request.app.state.sessions, reader.id, entry_id)

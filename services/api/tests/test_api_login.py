@@ -12,6 +12,7 @@ from app.api_login import LOGIN, allow_api
 from app.core.settings import load_settings
 from app.main import app
 from tests.sounds import recording
+from tests.speaking import speak
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -76,10 +77,10 @@ def test_the_whole_backend_works_with_it(backend: Engine, monkeypatch: pytest.Mo
         token = client.post("/v1/readers").json()["token"]
         client.headers["Authorization"] = f"Bearer {token}"
         changed = client.patch("/v1/me", json={"language": "hi-IN"})
-        heard = client.post("/v1/transcripts", files={"audio": ("a.wav", recording(), "audio/wav")})
+        heard = speak(client, recording())
         client.get("/v1/me")
 
-    assert (changed.status_code, heard.status_code) == (200, 200)
+    assert (changed.status_code, heard.status_code) == (200, 201)
     with backend.connect() as connection:
         assert connection.scalar(text("SELECT count(*) FROM sarvam_calls"))
 

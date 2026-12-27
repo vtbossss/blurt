@@ -12,11 +12,13 @@ from sqlalchemy.exc import OperationalError
 from app.clients import sarvam
 from app.clients.sarvam import Sarvam
 from app.core.settings import load_settings
+from app.core.usage import start
 from app.main import app
 from app.repositories import database
 from app.services import usage
 from app.services.audio import to_wav
 from tests.sounds import hum, recording, silence
+from tests.speaking import create_sarvam, speak
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -34,11 +36,13 @@ def run(query: str, **values: object) -> list[Row[Any]]:
 
 
 def requests() -> list[Row[Any]]:
-    return run("SELECT * FROM requests ORDER BY created_at")
+    """Without the ones that only add a book to speak about."""
+    return run("SELECT * FROM requests WHERE endpoint != 'POST /v1/books' ORDER BY created_at")
 
 
 def sarvam_calls() -> list[Row[Any]]:
-    return run("SELECT * FROM sarvam_calls ORDER BY amount_in, result")
+    """Only speech. The takeaways are in test_entries.py."""
+    return run("SELECT * FROM sarvam_calls WHERE job = 'speech' ORDER BY amount_in, result")
 
 
 @pytest.fixture
@@ -55,8 +59,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 
 
 def send(client: TestClient, audio: bytes | None = None) -> httpx2.Response:
-    file = ("My diary.wav", recording(2) if audio is None else audio, "audio/wav")
-    return client.post("/v1/transcripts", files={"audio": file})
+    return speak(client, recording(2) if audio is None else audio)
 
 
 def answer(*answers: httpx2.Response | Exception) -> None:
@@ -68,7 +71,7 @@ def answer(*answers: httpx2.Response | Exception) -> None:
             raise found
         return found
 
-    app.state.sarvam = Sarvam("fake", transport=httpx2.MockTransport(handler))
+    app.state.sarvam = create_sarvam(handler)
 
 
 def test_a_recording_leaves_one_request_and_one_call(client: TestClient) -> None:
@@ -77,8 +80,8 @@ def test_a_recording_leaves_one_request_and_one_call(client: TestClient) -> None
     send(client)
 
     [request], [call] = requests(), sarvam_calls()
-    assert request.endpoint == "POST /v1/transcripts"
-    assert (request.status, request.error_code) == (200, None)
+    assert request.endpoint == "POST /v1/books/{book_id}/entries"
+    assert (request.status, request.error_code) == (201, None)
     assert (call.job, call.model, call.fake) == ("speech", "saaras:v4", False)
     assert (call.amount_in, call.unit, call.amount_out) == (2, "seconds", None)
     assert (call.language, call.result) == ("hi-IN", "ok")
@@ -89,7 +92,7 @@ def test_a_recording_leaves_one_request_and_one_call(client: TestClient) -> None
 def test_what_was_said_and_the_token_are_never_saved(client: TestClient) -> None:
     answer(httpx2.Response(200, json=HEARD))
 
-    assert send(client).json()["text"] == WORDS
+    assert send(client).json()["transcript"] == WORDS
 
     saved = str(requests()) + str(sarvam_calls())
     token = client.headers["Authorization"].removeprefix("Bearer ")
@@ -111,7 +114,7 @@ def test_every_part_of_a_long_recording_is_counted(client: TestClient) -> None:
 def test_a_second_try_is_its_own_call(client: TestClient) -> None:
     answer(httpx2.Response(503), httpx2.Response(200, json=HEARD))
 
-    assert send(client).status_code == 200
+    assert send(client).status_code == 201
 
     assert sorted(call.result for call in sarvam_calls()) == ["busy", "ok"]
 
@@ -146,20 +149,25 @@ def test_not_reaching_sarvam_is_counted_twice(client: TestClient) -> None:
     assert [call.result for call in sarvam_calls()] == ["unreachable", "unreachable"]
 
 
-def test_a_call_we_stopped_waiting_for_still_counts(client: TestClient) -> None:
+def test_a_call_we_stopped_waiting_for_still_counts() -> None:
     """Sarvam may charge for it, because it already had the recording."""
+    used = start()
 
-    async def handler(request: httpx2.Request) -> httpx2.Response:
-        if len(request.content) < 15 * 32_000:
-            return httpx2.Response(500)
+    async def handler(_: httpx2.Request) -> httpx2.Response:
         await asyncio.sleep(30)
         raise AssertionError("Nobody waits this long")
 
-    app.state.sarvam = Sarvam("fake", transport=httpx2.MockTransport(handler))
+    async def stop_early() -> None:
+        sarvam = Sarvam("fake", transport=httpx2.MockTransport(handler))
+        with pytest.raises(TimeoutError):
+            async with asyncio.timeout(0.05):
+                await sarvam.transcribe(recording(), 1)
+        await sarvam.close()
 
-    send(client, to_wav(hum(20) + silence(0.6) + hum(12)))
+    asyncio.run(stop_early())
 
-    assert [call.result for call in sarvam_calls()] == ["failed", "stopped"]
+    assert [call.result for call in used.calls] == ["stopped"]
+    assert used.speech_seconds_charged() == 1
 
 
 def test_a_refused_recording_uses_nothing(client: TestClient) -> None:
@@ -211,7 +219,7 @@ def test_the_reader_still_gets_an_answer_if_saving_fails(
 
     monkeypatch.setattr("app.repositories.usage.add", broken)
 
-    assert send(client).status_code == 200
+    assert send(client).status_code == 201
     assert "Could not save what a request used" in caplog.text
 
 

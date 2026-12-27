@@ -68,26 +68,6 @@ export interface paths {
         patch: operations["change_settings_v1_me_patch"];
         trace?: never;
     };
-    "/v1/transcripts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Transcript
-         * @description Turn a recording into text. The recording is not saved.
-         */
-        post: operations["create_transcript_v1_transcripts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/books/search": {
         parameters: {
             query?: never;
@@ -137,17 +117,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/books/{book_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Entries
+         * @description Everything the reader said about one book, newest first.
+         */
+        get: operations["list_entries_v1_books__book_id__entries_get"];
+        put?: never;
+        /**
+         * Add Entry
+         * @description Turn a recording into a journal entry. The recording itself is not saved.
+         *
+         *     `client_id` is the app's own random name for the recording. Sending the same one again gives
+         *     back the same entry with status 200, so trying again is always safe.
+         *
+         *     If only the takeaways fail, the entry is still saved, with an empty list.
+         */
+        post: operations["add_entry_v1_books__book_id__entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Entry
+         * @description Delete an entry for good.
+         */
+        delete: operations["delete_entry_v1_entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Entry
+         * @description Correct the takeaways, the chapter or both. What the reader said stays as it was.
+         */
+        patch: operations["change_entry_v1_entries__entry_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** Body_create_transcript_v1_transcripts_post */
-        Body_create_transcript_v1_transcripts_post: {
+        /** Body_add_entry_v1_books__book_id__entries_post */
+        Body_add_entry_v1_books__book_id__entries_post: {
             /**
              * Audio
              * Format: binary
              */
             audio: string;
+            /** Client Id */
+            client_id: string;
+            /**
+             * Chapter
+             * @default
+             */
+            chapter: string;
         };
         /**
          * BookMatch
@@ -185,11 +225,61 @@ export interface components {
             last_chapter: string | null;
             /** Last Read At */
             last_read_at: string | null;
-            /**
-             * Entry Count
-             * @default 0
-             */
+            /** Entry Count */
             entry_count: number;
+        };
+        /**
+         * EntryChange
+         * @description Leave one out to keep it. `takeaways` replaces the whole list, so it can also be empty.
+         */
+        EntryChange: {
+            /** Takeaways */
+            takeaways?: string[] | null;
+            /** Chapter */
+            chapter?: string | null;
+        };
+        /**
+         * EntryResponse
+         * @description What a reader said once about a book.
+         */
+        EntryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Book Id
+             * Format: uuid
+             */
+            book_id: string;
+            /** Client Id */
+            client_id: string;
+            /** Chapter */
+            chapter: string;
+            /** Language */
+            language: string | null;
+            /**
+             * Mood
+             * @enum {string}
+             */
+            mood: "tense" | "sad" | "happy" | "romantic" | "funny" | "calm" | "curious" | "neutral";
+            /** Transcript */
+            transcript: string;
+            /** Transcript Shown */
+            transcript_shown: string;
+            /** Takeaways */
+            takeaways: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Recap Available
+             * @description Saaras hears more languages than Bulbul can speak.
+             */
+            readonly recap_available: boolean;
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -263,13 +353,6 @@ export interface components {
             language: ("bn-IN" | "en-IN" | "gu-IN" | "hi-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "ta-IN" | "te-IN") | null;
             /** Script */
             script: ("native" | "latin") | null;
-        };
-        /** TranscriptResponse */
-        TranscriptResponse: {
-            /** Text */
-            text: string;
-            /** Language */
-            language: string | null;
         };
     };
     responses: never;
@@ -409,39 +492,6 @@ export interface operations {
             };
         };
     };
-    create_transcript_v1_transcripts_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_create_transcript_v1_transcripts_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TranscriptResponse"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     search_books_v1_books_search_get: {
         parameters: {
             query: {
@@ -531,6 +581,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_entries_v1_books__book_id__entries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryResponse"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_entry_v1_books__book_id__entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_entry_v1_books__book_id__entries_post"];
+            };
+        };
+        responses: {
+            /** @description Already saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryResponse"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_entry_v1_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_entry_v1_entries__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryResponse"];
                 };
             };
             /** @description Error */
