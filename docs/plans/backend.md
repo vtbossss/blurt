@@ -17,11 +17,12 @@
   `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
-  entry with takeaways (2.5), but the whole path has only run with the fake Sarvam.
-  Next: check with a real recording that names come out right (2.4)
+  entry with takeaways (2.5).
+  Next: the recap prompt (3.1)
 - **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
   languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
-  from a Mac. Left: a phone, Chrome and one over 30 seconds (1.3)
+  from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
+  saving it as an entry. Left: Chrome, and a recording made by the app (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
   `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me`, `POST /v1/transcripts` and
   `GET /v1/books/search`, `GET /v1/books`, `POST /v1/books`, and everything for
@@ -382,8 +383,8 @@ under the right book.
   - One takeaway or many. Do not force a number
   - Send only the text it needs, with reasoning off. Check the live docs for how
   - Keep their own words, tone and language, including mixed Hindi and English
-- [ ] 2.4 Send Saaras the book title and author as hint words, so names come out right. Done: we send
-      them. Left: check with the real Sarvam that names come out right
+- [x] 2.4 Send Saaras the book title and author as hint words, so names come out right. With a real
+      recording, names came out nearly right with and without them
 - [x] 2.5 `POST /v1/books/{id}/entries`: audio to text to takeaways to saved entry. Look for
       the `client_id` before calling Sarvam, so the same recording sent twice is paid for once.
       Save each entry straight away. Never wait for the reader to end the session, because
@@ -601,6 +602,9 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** Hint words made no difference in our first real recording. The title and the characters came
+  out right without them, and "Aravind" stayed "Arvind" in 4 different tries with them. We keep
+  sending them, because Sarvam lists no extra price for them and they may help with rarer names.
 - **Dec 27:** The first real try of our prompts found what the fake could not. Sarvam 105B sometimes
   added blank lines to its JSON until it ran out of room, so 4 of 16 texts got no takeaways. We
   now ask for one line, stop it at the first blank line, and keep the notes it wrote by then. At
