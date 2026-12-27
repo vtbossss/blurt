@@ -6,6 +6,7 @@ import { radius, space, squareCorner } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Silk } from './Silk';
 import { Text } from './Text';
+import { TourSpot } from './Tour';
 
 const BAR_SIZE = 80;
 
@@ -19,7 +20,7 @@ type Props = {
 export function TalkButton({ kind, onPress }: Props) {
   const { t } = useTranslation();
   const corner = { borderRadius: kind === 'bar' ? squareCorner(BAR_SIZE) : radius.md };
-  return (
+  const button = (
     <Pressable
       role="button"
       aria-label={t('talk.tapAndTalk')}
@@ -48,11 +49,18 @@ export function TalkButton({ kind, onPress }: Props) {
       )}
     </Pressable>
   );
+  if (kind === 'row') return button;
+  return (
+    <TourSpot spot="mic" style={[styles.rising, corner]}>
+      {button}
+    </TourSpot>
+  );
 }
 
 const styles = StyleSheet.create({
   button: { alignItems: 'center', justifyContent: 'center' },
-  bar: { width: BAR_SIZE, height: BAR_SIZE, marginTop: -40, marginHorizontal: space.xs },
+  bar: { width: BAR_SIZE, height: BAR_SIZE },
+  rising: { marginTop: -40, marginHorizontal: space.xs },
   row: { minHeight: 54, flexDirection: 'row', gap: space.sm },
   pressed: { opacity: 0.7 },
 });

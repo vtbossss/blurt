@@ -19,8 +19,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
   sample book in all 11 languages. The device keeps a copy, so the app opens at once
   and works without internet
 - **Still a stand-in:** nothing
-- **Everything together:** the branch `claude/staging` has all the app's drafts. Recaps with sound
-  are in `claude/recap-sound`, on top of it
+- **On `main` since Dec 27:** the whole app
 - **Blocked by:** nothing. Next: a real Android phone, Safari, and a real voice
 
 ## Need from the other side
@@ -33,8 +32,8 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
       first, and a man's voice as a choice. We add it to Settings once it is on `main`.
 - [ ] The 1 minute limit on the backend and in the [API contract](../api-contract.md). The app stops
       at 1 minute from now on, so you can change yours at any time after this is live.
-- [ ] `DELETE /v1/me` (5.7). Until then, "Delete my data" deletes each entry, but the titles of the
-      books stay on the backend. The app says so.
+- [x] `DELETE /v1/me` (5.7). It is on `main`, and the app does not call it yet. Until then, "Delete my
+      data" deletes each entry, but the titles of the books stay on the backend. The app says so.
 - [ ] An author that can be left out for a book added by hand. Some people do not know it, and
       today they cannot add their book.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
@@ -55,12 +54,13 @@ The frontend lead said yes to these on Dec 27:
   Built that way, with an Automatic choice in Settings.
 - **A choice of voice for the recap,** with the woman's voice first.
 
+- **The line about losing the journal.** It is in Settings, in your words, in all 11 languages.
+
 The frontend lead still has to confirm these:
 
 - The "Didn't sound right?" line after a recap: not built. No answer yet.
 - "Play my recap" right after someone talks about the sample book: suggested yes, and built. It is
   easy to take out.
-- The line "Your journal is only on this device": not built. No answer yet.
 - Sample entries in everyday words, like `recaps.json`: suggested yes. Not done yet.
 - `created_at` from the app, for something said without internet: suggested yes. Today such an
   entry gets the time it arrived, and can land in the wrong session.
@@ -376,6 +376,11 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 27:** A short tour points at the main buttons the first time someone has a book. It uses
+  `@wrack/react-native-tour-guide`, which works on the web and on Android. Settings can show it
+  again. No internet, a slow recap, the daily limit and a recording without words each say what
+  happened and what to do. What waited for the internet is sent by itself. On the web, every page
+  now loads at the start, because a page that was not opened yet broke without internet.
 - **Dec 27:** While someone looks for a book, the question and the search stay in view. Only the
   box with the books scrolls, on Home and on the screen for another book.
 - **Dec 27:** The text of a recap fades at its edges, and its scroll bar is at the edge of the

@@ -35,6 +35,7 @@ export function YourData({ onDeleted }: { onDeleted: () => void }) {
     <Card>
       <Text weight="semibold">{t('settings.data')}</Text>
       <Text color={theme.muted}>{t('settings.dataText')}</Text>
+      <Text color={theme.muted}>{t('settings.onlyThisDevice')}</Text>
       <View style={styles.start}>
         <Button
           kind="soft"

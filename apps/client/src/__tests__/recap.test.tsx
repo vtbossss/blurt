@@ -192,7 +192,7 @@ test.each([
   ['daily_limit', /enough recaps for today/, 'Start talking'],
   ['language_not_supported', /cannot speak this language/, 'Choose a language'],
   ['sarvam_unavailable', /did not work this time/, 'Try again'],
-  ['offline', /did not work this time/, 'Try again'],
+  ['offline', /needs the internet/, 'Try again'],
 ])('says what to do after %s', async (code, words, button) => {
   const book = await newBook();
   await talk(book.id);
@@ -204,6 +204,15 @@ test.each([
   if (button === 'Start talking') expect(onTalk).toHaveBeenCalled();
   if (button === 'Try again') expect(mockPlayed).toHaveLength(1);
   if (button === 'Choose a language') expect(mockGoTo).toHaveBeenCalledWith('/you');
+});
+
+test('without internet they can still talk', async () => {
+  const book = await newBook();
+  await talk(book.id);
+  backend.failNext(/recaps$/, 'offline');
+  await open(book);
+  await fireEvent.press(screen.getByText('Start talking'));
+  expect(onTalk).toHaveBeenCalled();
 });
 
 describe('the sample book', () => {

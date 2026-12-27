@@ -17,6 +17,10 @@ type Props = Omit<TextProps, 'children'> & {
  */
 const TALL_LINES: Partial<Record<Script, number>> = { telugu: 1.8, odia: 1.6 };
 
+/** The line height that this script needs at this size, if it is more than usual */
+export const roomFor = (script: Script, fontSize: number, lineHeight: number) =>
+  Math.max(lineHeight, Math.round(fontSize * (TALL_LINES[script] ?? 0)));
+
 /** All text in the app. Picks the right font for each script, also in mixed text */
 export function Text({
   children,
@@ -37,7 +41,7 @@ export function Text({
     ...textSizes[size],
     ...StyleSheet.flatten(style),
   } as (typeof textSizes)['body'];
-  const tallest = Math.max(...runs.map(({ script }) => TALL_LINES[script] ?? 0), 0);
+  const heights = runs.map(({ script }) => roomFor(script, fontSize, lineHeight));
 
   return (
     <NativeText
@@ -46,7 +50,7 @@ export function Text({
         textSizes[size],
         { color: color ?? theme.ink, fontFamily: first && fontFor(first.script) },
         style,
-        { lineHeight: Math.max(lineHeight, Math.round(fontSize * tallest)) },
+        { lineHeight: Math.max(lineHeight, ...heights) },
       ]}
     >
       {runs.length < 2
