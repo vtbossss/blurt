@@ -36,7 +36,6 @@ we agree on them.
 | 0 | `POST /v1/readers` | Nothing | `reader_id`, `token` (shown once) |
 | 1 | `GET /v1/me` | Nothing | Settings: `language`, `script` |
 | 1 | `PATCH /v1/me` | `language`, `script` | Settings |
-| 1 | `POST /v1/transcripts` | `audio` file | `text`, `language`. For the first test only, removed in phase 2 |
 | 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
 | 2 | `GET /v1/books` | Nothing | Books, last read first |
 | 2 | `POST /v1/books` | `title`, `author`, optional `cover_url` and `catalogue_id` | Book |

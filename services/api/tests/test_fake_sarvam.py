@@ -7,18 +7,18 @@ from app.clients.fake_sarvam import SPEECH
 from app.core.settings import Settings, load_settings
 from app.main import app
 from tests.sounds import recording
+from tests.speaking import speak
 
 pytestmark = pytest.mark.usefixtures("tables")
 
 
+def new_reader(client: TestClient) -> dict[str, str]:
+    return {"Authorization": f"Bearer {client.post('/v1/readers').json()['token']}"}
+
+
 def send(client: TestClient, audio: bytes) -> dict[str, str]:
-    token = client.post("/v1/readers").json()["token"]
-    response = client.post(
-        "/v1/transcripts",
-        files={"audio": ("a.wav", audio, "audio/wav")},
-        headers={"Authorization": f"Bearer {token}"},
-    )
-    assert response.status_code == 200
+    response = speak(client, audio, new_reader(client))
+    assert response.status_code == 201
     body: dict[str, str] = response.json()
     return body
 
@@ -27,8 +27,8 @@ def test_the_same_recording_gets_the_same_answer() -> None:
     with TestClient(app) as client:
         first, second = send(client, recording()), send(client, recording())
 
-    assert first == second
-    assert (first["language"], first["text"]) in SPEECH
+    assert first["transcript"] == second["transcript"]
+    assert (first["language"], first["transcript"]) in SPEECH
 
 
 def test_different_recordings_show_every_language() -> None:
@@ -42,7 +42,7 @@ def test_a_laptop_with_a_key_still_uses_the_fake(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setenv("SARVAM_API_KEY", "a-real-key")
 
     with TestClient(app) as client:
-        assert send(client, recording())["text"] in {text for _, text in SPEECH}
+        assert send(client, recording())["transcript"] in {text for _, text in SPEECH}
 
 
 def test_it_is_real_unless_we_ask_for_the_fake(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -56,12 +56,7 @@ def test_real_without_a_key_never_gives_made_up_words(monkeypatch: pytest.Monkey
     monkeypatch.setenv("SARVAM_API_KEY", "")
 
     with TestClient(app) as client:
-        token = client.post("/v1/readers").json()["token"]
-        response = client.post(
-            "/v1/transcripts",
-            files={"audio": ("a.wav", recording(), "audio/wav")},
-            headers={"Authorization": f"Bearer {token}"},
-        )
+        response = speak(client, recording(), new_reader(client))
 
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "sarvam_unavailable"
@@ -92,12 +87,7 @@ def test_it_can_fail_on_purpose(
     monkeypatch.setattr(fake_sarvam, "TIMEOUT", httpx2.Timeout(0.01))
 
     with TestClient(app) as client:
-        token = client.post("/v1/readers").json()["token"]
-        response = client.post(
-            "/v1/transcripts",
-            files={"audio": ("a.wav", recording(), "audio/wav")},
-            headers={"Authorization": f"Bearer {token}"},
-        )
+        response = speak(client, recording(), new_reader(client))
 
     assert response.status_code == status
     assert response.json()["error"]["code"] == code

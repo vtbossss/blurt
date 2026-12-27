@@ -16,18 +16,13 @@
   also fail on purpose. Each request and Sarvam call leaves a row of numbers, and
   `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
-  with real speech. Book search works (2.1), and so does saving
-  books (2.2). A recording becomes a saved entry with takeaways (2.5), but only tried with the fake
-  Sarvam.
-  Next: judge the takeaways prompt with the real Sarvam (2.3)
-- **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
-  a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
-  QuickTime recordings from a Mac. That was before we converted and split recordings, so
-  test again with a phone, Chrome and one over 30 seconds (1.3)
+  with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
+  entry with takeaways (2.5), but only tried with the fake Sarvam. Next: judge the takeaways prompt with the real Sarvam (2.3)
+- **Tried with the real Sarvam so far:** only turning speech into text, with computer-made Hindi clips
+  and QuickTime recordings from a Mac. Left: a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
-  `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me`, `POST /v1/transcripts` and
-  `GET /v1/books/search`, `GET /v1/books`, `POST /v1/books`, and everything for
-  entries: add, list, correct and delete
+  `/health`, new readers, their settings, book search, books, and entries: add, list, correct and
+  delete
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -94,9 +89,6 @@
   to keep it, or send `null` to go back to Automatic. A wrong value gives `invalid_input`, and
   nothing changes. The client lists the 11 languages it takes. Script changes
   new entries. Language is only saved for now, and changes the recap in phase 3.
-- `POST /v1/transcripts` turns a recording of up to 3 minutes into `text` and `language`. Send
-  it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
-  five languages, so it is free. `make api-real` uses the real Sarvam.
 - Daily limits: 10 minutes of speech for each reader, and 60 minutes for everyone together. Each
   recording counts as at least 10 seconds. Over that, sending a recording gives `daily_limit` with
   status 429, and `retry` is false. Show the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
@@ -126,7 +118,9 @@
   - Each entry also has its `client_id`, as you asked in your plan.
   - The words are always saved. If only the takeaways fail, `takeaways` is empty and `mood` is
     `neutral`. Try it with `make api-fake answer=no_takeaways`.
-  - The errors are the same as for `POST /v1/transcripts`, and `not_found` for a wrong book.
+  - On a laptop it gives ready-made answers in five languages, so it is free. `make api-real` uses the
+    real Sarvam.
+  - `POST /v1/transcripts` is gone. This does the same job, and saves the words too.
 - With `script` set to `latin`, new entries have `transcript_shown` and `takeaways` in English letters.
   On Automatic and `native`, they are the way Sarvam writes them. Changing the setting does not
   change older entries. If rewriting fails, `transcript_shown` is the same as `transcript`.
@@ -403,7 +397,7 @@ under the right book.
       any public link calls Sarvam, even if that link comes earlier. Takeaways need no limit of
       their own: each recording counts as at least 10 seconds, so 360 a day at most, or about ₹5.
       Recaps get theirs in 3.7
-- [ ] 2.11 Remove `POST /v1/transcripts`
+- [x] 2.11 Remove `POST /v1/transcripts`
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every
@@ -603,6 +597,7 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** `POST /v1/transcripts` is gone, as planned. It was only for the first test.
 - **Dec 27:** Sarvam 105B writes English letters, not Sarvam's transliteration service, which costs more
   than the speech itself. We keep the text in its own script if the result looks wrong.
 - **Dec 27:** If one part of a long recording fails, the others now finish and we keep their text in

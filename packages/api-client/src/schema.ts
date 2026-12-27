@@ -68,26 +68,6 @@ export interface paths {
         patch: operations["change_settings_v1_me_patch"];
         trace?: never;
     };
-    "/v1/transcripts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Transcript
-         * @description Turn a recording into text. The recording is not saved.
-         */
-        post: operations["create_transcript_v1_transcripts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/books/search": {
         parameters: {
             query?: never;
@@ -208,14 +188,6 @@ export interface components {
              * @default
              */
             chapter: string;
-        };
-        /** Body_create_transcript_v1_transcripts_post */
-        Body_create_transcript_v1_transcripts_post: {
-            /**
-             * Audio
-             * Format: binary
-             */
-            audio: string;
         };
         /**
          * BookMatch
@@ -382,13 +354,6 @@ export interface components {
             /** Script */
             script: ("native" | "latin") | null;
         };
-        /** TranscriptResponse */
-        TranscriptResponse: {
-            /** Text */
-            text: string;
-            /** Language */
-            language: string | null;
-        };
     };
     responses: never;
     parameters: never;
@@ -514,39 +479,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsResponse"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    create_transcript_v1_transcripts_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_create_transcript_v1_transcripts_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TranscriptResponse"];
                 };
             };
             /** @description Error */

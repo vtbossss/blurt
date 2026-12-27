@@ -18,9 +18,10 @@ HTTP 401
 
 
 # Refused before Sarvam hears anything
-POST {{address}}/v1/transcripts
+POST {{address}}/v1/books/00000000-0000-0000-0000-000000000000/entries
 [Multipart]
 audio: file,beep.wav;
+client_id: a-stranger
 HTTP 401
 [Asserts]
 jsonpath "$.error.code" == "unauthorized"

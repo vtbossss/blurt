@@ -149,50 +149,6 @@
         ]
       }
     },
-    "/v1/transcripts": {
-      "post": {
-        "summary": "Create Transcript",
-        "description": "Turn a recording into text. The recording is not saved.",
-        "operationId": "create_transcript_v1_transcripts_post",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_create_transcript_v1_transcripts_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TranscriptResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Reader token": []
-          }
-        ]
-      }
-    },
     "/v1/books/search": {
       "get": {
         "summary": "Search Books",
@@ -570,21 +526,6 @@
           "client_id"
         ],
         "title": "Body_add_entry_v1_books__book_id__entries_post"
-      },
-      "Body_create_transcript_v1_transcripts_post": {
-        "properties": {
-          "audio": {
-            "type": "string",
-            "format": "binary",
-            "contentMediaType": "application/octet-stream",
-            "title": "Audio"
-          }
-        },
-        "type": "object",
-        "required": [
-          "audio"
-        ],
-        "title": "Body_create_transcript_v1_transcripts_post"
       },
       "BookMatch": {
         "properties": {
@@ -1060,31 +1001,6 @@
         ],
         "title": "SettingsResponse",
         "description": "`null` means automatic: we follow the language the reader speaks."
-      },
-      "TranscriptResponse": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "language": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Language"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text",
-          "language"
-        ],
-        "title": "TranscriptResponse"
       }
     },
     "securitySchemes": {
