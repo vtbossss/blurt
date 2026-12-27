@@ -35,7 +35,8 @@ thought. Today it says this. Pick a language, and it plays in your browser:
 > gold, and told his father everything in a letter. **You thought his father would be angry,** but he
 > just cried, and tore up the letter. **You cried too.**
 
-It does not sum up the book. It reminds you of what *you* felt.
+It does not sum up the book. It reminds you of what *you* felt, in the language *you* spoke. You never
+have to pick one first: just talk, and Blurt follows.
 
 This one is our ready example, for people who are new. We wrote its words, and Bulbul speaks them. Your
 own recap is written by Sarvam 105B, only from what you said.
@@ -121,7 +122,13 @@ devices.
 **മലയാളം** Malayalam · **मराठी** Marathi · **ଓଡ଼ିଆ** Odia · **ਪੰਜਾਬੀ** Punjabi · **தமிழ்** Tamil ·
 **తెలుగు** Telugu
 
-Mixing them with English is fine too. We chose the Hindi and English voices by ear. If you speak one
+- **Nothing to set up.** Blurt hears which language you speak, and your recap comes back in it.
+- **Mix them.** "Mujhe ending pasand aayi" is fine. Most of us talk like that.
+- **Always want the same one?** Choose your recap's language in Settings, for example Tamil, even if you
+  sometimes talk in English. You can go back to Automatic at any time.
+- **Your letters.** Read Indian languages in their own script, or in English letters.
+
+We chose the Hindi and English voices by ear. If you speak one
 of the others, please [tell us](https://github.com/vtbossss/blurt/issues) how it sounds.
 
 ## Your words stay yours
