@@ -1,13 +1,15 @@
 import { backend, calls } from '@/testing/backend';
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { AddBook } from '@/features/reading-session';
 import { emptyPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
 import { ThemeProvider } from '@/lib/theme';
 
+// Movement needs a clock, and says nothing about what works
+jest.mock('@/lib/useCalm', () => ({ useCalm: () => true }));
 jest.mock('expo-router', () => ({ router: {} }));
 const mockDisk = new Map<string, string>();
 jest.mock('@/lib/storage', () => ({
@@ -51,7 +53,7 @@ test('the books open under the search, and one tap adds a book once', async () =
   expect(onOpen).toHaveBeenLastCalledWith(true);
   expect(screen.getByText('Looking for it')).toBeTruthy();
   await fireEvent(field(), 'submitEditing');
-  await pass(50);
+  await screen.findByLabelText('Godan, Premchand');
   // Asked for at once, and not again after the pause
   await pass(600);
   expect(searches()).toBe(1);
@@ -59,11 +61,9 @@ test('the books open under the search, and one tap adds a book once', async () =
   const letGo = backend.holdNext(/POST \/v1\/books$/);
   await fireEvent.press(screen.getByLabelText('Godan, Premchand'));
   await fireEvent.press(screen.getByLabelText('Nirmala, Premchand'));
-  await pass(20);
-  expect(screen.getByText('Adding your book')).toBeTruthy();
+  await screen.findByText('Adding your book');
   letGo();
-  await pass(50);
-  expect(onAdded).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
   expect(backend.everything().map(({ book }) => book.title)).toEqual(['Godan']);
 });
 
@@ -77,8 +77,7 @@ test('clear closes the books, and a failed search still lets them add it', async
   backend.failNext(SEARCH, 'offline');
   await fireEvent.changeText(field(), 'nirmala');
   await fireEvent(field(), 'submitEditing');
-  await pass(50);
-  expect(screen.getByText(/search is not working/)).toBeTruthy();
+  await screen.findByText(/search is not working/);
   await fireEvent.press(screen.getByText('Add it myself'));
   expect(screen.getByLabelText('Title').props.value).toBe('nirmala');
   await fireEvent.press(screen.getByText('Back'));

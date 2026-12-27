@@ -24,6 +24,7 @@ import { queryClient, useUpdateEntry } from '@/lib/queries';
 import { forgetSounds, loadSound } from '@/lib/sounds';
 import { ThemeProvider } from '@/lib/theme';
 
+jest.mock('@/lib/useCalm', () => ({ useCalm: () => true }));
 jest.mock('@/lib/recordings', () => ({
   keepRecording: jest.fn(async () => {}),
   attachRecording: jest.fn(async () => {}),
