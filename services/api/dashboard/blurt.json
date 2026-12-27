@@ -4,7 +4,7 @@
   "tags": [],
   "timezone": "Asia/Kolkata",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "graphTooltip": 1,
   "refresh": "1m",
@@ -71,17 +71,657 @@
           "text": "25",
           "value": "25"
         }
+      },
+      {
+        "type": "constant",
+        "name": "recaps_a_day",
+        "query": "50",
+        "hide": 2,
+        "current": {
+          "text": "50",
+          "value": "50"
+        }
+      },
+      {
+        "type": "constant",
+        "name": "minutes_a_day",
+        "query": "60",
+        "hide": 2,
+        "current": {
+          "text": "60",
+          "value": "60"
+        }
+      },
+      {
+        "type": "constant",
+        "name": "credits_were",
+        "query": "1063",
+        "hide": 2,
+        "current": {
+          "text": "1063",
+          "value": "1063"
+        }
+      },
+      {
+        "type": "constant",
+        "name": "credits_on",
+        "query": "2026-12-27 19:30+05:30",
+        "hide": 2,
+        "current": {
+          "text": "2026-12-27 19:30+05:30",
+          "value": "2026-12-27 19:30+05:30"
+        }
       }
     ]
   },
   "panels": [
+    {
+      "id": 29,
+      "type": "row",
+      "title": "Is Blurt okay right now?",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 30,
+      "type": "stat",
+      "title": "Blurt is",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT CASE\n  WHEN count(*) = 0 THEN 'Not checked here'\n  WHEN max(created_at) < now() - interval '12 minutes' THEN 'Silent'\n  WHEN NOT (array_agg(backend_up ORDER BY created_at DESC))[1] THEN 'Backend down'\n  WHEN NOT (array_agg(app_up ORDER BY created_at DESC))[1] THEN 'App down'\n  ELSE 'Up' END AS state\nFROM server_checks"
+        }
+      ],
+      "description": "Asked through the proxy, the way people reach Blurt. Silent means that the server stopped checking itself: look at it now. Only on the live server, which writes this down every 5 minutes.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Up": {
+                  "color": "#338ced",
+                  "index": 0
+                },
+                "Silent": {
+                  "color": "#dc3c3d",
+                  "index": 1
+                },
+                "Backend down": {
+                  "color": "#dc3c3d",
+                  "index": 2
+                },
+                "App down": {
+                  "color": "#dc3c3d",
+                  "index": 3
+                },
+                "Not checked here": {
+                  "color": "#9c9c9c",
+                  "index": 4
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 31,
+      "type": "stat",
+      "title": "Failures, last hour",
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT count(*) FROM requests WHERE status >= 500 AND created_at > now() - interval '1 hour'"
+        }
+      ],
+      "description": "Our backend or Sarvam broke. Should be 0.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 32,
+      "type": "stat",
+      "title": "People, last hour",
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT count(DISTINCT reader_id) FROM requests WHERE created_at > now() - interval '1 hour'"
+        }
+      ],
+      "description": "Phones and browsers that asked us something.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 33,
+      "type": "stat",
+      "title": "Stopped by a limit",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT count(*) FROM requests WHERE error_code = 'daily_limit' AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
+        }
+      ],
+      "description": "Today, people who read \"come back tomorrow\". If a judge is among them, run make server-reset-limits.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 34,
+      "type": "bargauge",
+      "title": "New recaps today",
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT 100.0 * count(*) / $recaps_a_day AS share FROM sarvam_calls WHERE job = 'voice' AND NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
+        }
+      ],
+      "description": "How much of today's $recaps_a_day for everyone is used. At 100, people hear their last recap again. A new day starts at midnight in India.",
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "namePlacement": "top",
+        "sizing": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "type": "bargauge",
+      "title": "Speech today",
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT 100.0 * COALESCE(sum(amount_in), 0) / 60 / $minutes_a_day AS share FROM sarvam_calls WHERE job = 'speech' AND NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
+        }
+      ],
+      "description": "About how much of today's $minutes_a_day minutes for everyone is used. At 100, nobody can talk until midnight in India.",
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "namePlacement": "top",
+        "sizing": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 36,
+      "type": "timeseries",
+      "title": "The last 24 hours",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT date_bin('30 minutes', created_at, timestamptz '2026-01-01') AS time,\n  count(*) FILTER (WHERE status < 500) AS \"Answered\",\n  count(*) FILTER (WHERE status >= 500) AS \"Our side or Sarvam broke\"\nFROM requests WHERE $__timeFilter(created_at) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "noValue": "Nothing yet",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "barAlignment": 1,
+            "barWidthFactor": 0.6,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisBorderShow": false
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Answered"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Our side or Sarvam broke"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#dc3c3d"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "30m",
+      "description": "Every request, each half hour. Always the last 24 hours, whatever dates you choose above.",
+      "timeFrom": "24h",
+      "hideTimeOverride": true
+    },
+    {
+      "id": 37,
+      "type": "table",
+      "title": "The latest problems",
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"When\", endpoint AS \"Request\", COALESCE(error_code, status::text) AS \"Error\", milliseconds AS \"Took\"\nFROM requests WHERE status >= 500 OR error_code IN ('daily_limit', 'audio_unreadable', 'audio_too_long', 'no_speech', 'language_not_supported')\nORDER BY created_at DESC LIMIT 15"
+        }
+      ],
+      "description": "The newest 15, whatever dates you choose above. The codes are explained in docs/api-contract.md.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing yet",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Took"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
     {
       "id": 1,
       "type": "row",
       "title": "Are we running out of credits?",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 13,
         "w": 24,
         "h": 1
       },
@@ -94,8 +734,8 @@
       "title": "Today",
       "gridPos": {
         "x": 0,
-        "y": 1,
-        "w": 5,
+        "y": 14,
+        "w": 4,
         "h": 4
       },
       "description": "Our own estimate from Sarvam's public prices, without GST. Sarvam's dashboard has the real balance. Calls to the fake Sarvam cost nothing, so they are left out. Always today, whatever dates you choose above.",
@@ -143,13 +783,78 @@
       }
     },
     {
+      "id": 38,
+      "type": "stat",
+      "title": "Credits left, about",
+      "gridPos": {
+        "x": 4,
+        "y": 14,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT $credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at > timestamptz '$credits_on') AS credits"
+        }
+      ],
+      "description": "Someone read $credits_were on Sarvam's dashboard, and we take off what the live server used since then. Tests on a laptop are not in it, so look at the real balance too. To correct it, change credits_were and credits_on at the end of this file.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#dc3c3d",
+                "value": null
+              },
+              {
+                "color": "text",
+                "value": 400
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
       "id": 3,
       "type": "stat",
       "title": "Last 30 days",
       "gridPos": {
         "x": 0,
-        "y": 5,
-        "w": 5,
+        "y": 18,
+        "w": 4,
         "h": 4
       },
       "description": "Our own estimate from Sarvam's public prices, without GST. Sarvam's dashboard has the real balance. Calls to the fake Sarvam cost nothing, so they are left out. Always the last 30 days, because older rows are deleted.",
@@ -197,13 +902,66 @@
       }
     },
     {
+      "id": 39,
+      "type": "stat",
+      "title": "Days left at this pace",
+      "gridPos": {
+        "x": 4,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT CASE WHEN spent > 0 THEN least(($credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at > timestamptz '$credits_on')) / (spent / 3), 99) END AS days\nFROM (SELECT sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) AS spent FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at > now() - interval '3 days') AS lately"
+        }
+      ],
+      "description": "The credits left, divided by what a day cost in the last 3 days. 99 means 99 or more.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No spending yet",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
       "id": 4,
       "type": "timeseries",
       "title": "Rupees each day, our estimate",
       "gridPos": {
-        "x": 5,
-        "y": 1,
-        "w": 19,
+        "x": 8,
+        "y": 14,
+        "w": 16,
         "h": 8
       },
       "description": "Our own estimate from Sarvam's public prices, without GST. Sarvam's dashboard has the real balance. Calls to the fake Sarvam cost nothing, so they are left out.",
@@ -310,7 +1068,7 @@
       "title": "Is anything broken?",
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 22,
         "w": 24,
         "h": 1
       },
@@ -323,7 +1081,7 @@
       "title": "Our failures",
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 23,
         "w": 5,
         "h": 8
       },
@@ -377,7 +1135,7 @@
       "title": "Problems each day",
       "gridPos": {
         "x": 5,
-        "y": 10,
+        "y": 23,
         "w": 19,
         "h": 8
       },
@@ -469,7 +1227,7 @@
       "title": "Errors readers got",
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 31,
         "w": 12,
         "h": 7
       },
@@ -488,7 +1246,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT error_code AS \"Error\", count(*) AS \"Times\", max(created_at) AS \"Last time\"\nFROM requests\nWHERE error_code IS NOT NULL AND $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 2 DESC"
+          "rawSql": "SELECT error_code AS \"Error\", count(*) AS \"Times\", count(DISTINCT reader_id) AS \"People\", max(created_at) AS \"Last time\"\nFROM requests\nWHERE error_code IS NOT NULL AND $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 2 DESC"
         }
       ],
       "fieldConfig": {
@@ -522,6 +1280,18 @@
                 "value": 190
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "People"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
           }
         ]
       },
@@ -536,7 +1306,7 @@
       "title": "How Sarvam answered",
       "gridPos": {
         "x": 12,
-        "y": 18,
+        "y": 31,
         "w": 12,
         "h": 7
       },
@@ -611,7 +1381,7 @@
       "title": "Is it fast enough?",
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 38,
         "w": 24,
         "h": 1
       },
@@ -624,7 +1394,7 @@
       "title": "How long people wait after speaking",
       "gridPos": {
         "x": 0,
-        "y": 26,
+        "y": 39,
         "w": 12,
         "h": 8
       },
@@ -707,12 +1477,100 @@
       "interval": "1d"
     },
     {
+      "id": 44,
+      "type": "timeseries",
+      "title": "How long people wait for a new recap",
+      "gridPos": {
+        "x": 12,
+        "y": 39,
+        "w": 12,
+        "h": 8
+      },
+      "description": "Only new ones. A saved recap plays at once.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', created_at AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' AS time,\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) AS \"Usual\",\n  percentile_cont(0.95) WITHIN GROUP (ORDER BY milliseconds) AS \"Slowest 1 in 20\"\nFROM requests WHERE status = 201 AND endpoint LIKE 'POST%/recaps' AND $__timeFilter(created_at)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "noValue": "Nothing yet",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "always",
+            "pointSize": 8,
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest 1 in 20"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9dc8f7"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "1d"
+    },
+    {
       "id": 12,
       "type": "table",
       "title": "Each request",
       "gridPos": {
-        "x": 12,
-        "y": 26,
+        "x": 0,
+        "y": 47,
         "w": 12,
         "h": 8
       },
@@ -797,10 +1655,10 @@
       "type": "table",
       "title": "Each Sarvam step",
       "gridPos": {
-        "x": 0,
-        "y": 34,
-        "w": 24,
-        "h": 6
+        "x": 12,
+        "y": 47,
+        "w": 12,
+        "h": 8
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -816,7 +1674,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT CASE job WHEN 'speech' THEN 'Speech' WHEN 'takeaways' THEN 'Takeaways' WHEN 'script' THEN 'English letters' WHEN 'voice' THEN 'Voice' ELSE 'Recaps' END AS \"Step\", count(*) AS \"Times\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) AS \"Usual\",\n  percentile_cont(0.95) WITHIN GROUP (ORDER BY milliseconds) AS \"Slowest 1 in 20\"\nFROM sarvam_calls\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 3 DESC"
+          "rawSql": "SELECT CASE job WHEN 'speech' THEN 'Speech' WHEN 'takeaways' THEN 'Takeaways' WHEN 'script' THEN 'English letters' WHEN 'voice' THEN 'Voice' ELSE 'Recaps' END AS \"Step\", count(*) AS \"Times\",\n  count(*) FILTER (WHERE result = 'ok')::float / count(*) AS \"Worked\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) AS \"Usual\",\n  percentile_cont(0.95) WITHIN GROUP (ORDER BY milliseconds) AS \"Slowest 1 in 20\"\nFROM sarvam_calls\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 3 DESC"
         }
       ],
       "fieldConfig": {
@@ -870,13 +1728,34 @@
                 "value": "ms"
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Worked"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
           }
         ]
       },
       "options": {
         "showHeader": true,
         "cellHeight": "sm"
-      }
+      },
+      "description": "If takeaways fail, the person still keeps every word, so only this table shows it."
     },
     {
       "id": 14,
@@ -884,7 +1763,7 @@
       "title": "Is anyone using it?",
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 55,
         "w": 24,
         "h": 1
       },
@@ -897,7 +1776,7 @@
       "title": "New guests",
       "gridPos": {
         "x": 0,
-        "y": 41,
+        "y": 56,
         "w": 4,
         "h": 4
       },
@@ -949,7 +1828,7 @@
       "title": "Active readers",
       "gridPos": {
         "x": 4,
-        "y": 41,
+        "y": 56,
         "w": 4,
         "h": 4
       },
@@ -1001,7 +1880,7 @@
       "title": "Recordings",
       "gridPos": {
         "x": 0,
-        "y": 45,
+        "y": 60,
         "w": 4,
         "h": 4
       },
@@ -1053,7 +1932,7 @@
       "title": "Recaps",
       "gridPos": {
         "x": 4,
-        "y": 45,
+        "y": 60,
         "w": 4,
         "h": 4
       },
@@ -1100,12 +1979,73 @@
       }
     },
     {
+      "id": 41,
+      "type": "barchart",
+      "title": "How far people get",
+      "gridPos": {
+        "x": 8,
+        "y": 56,
+        "w": 16,
+        "h": 8
+      },
+      "description": "Each person counts once in each line. The ready recap of the sample book is not here, because it never asks us. People who deleted their data are left out. Someone who started before the dates above can be missing in the first lines.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH person AS (\n  SELECT reader_id,\n    bool_or(endpoint = 'POST /v1/readers') AS started,\n    bool_or(endpoint = 'POST /v1/books' AND status < 400) AS added,\n    bool_or(status < 400 AND endpoint = 'POST /v1/books/{book_id}/entries') AS spoke,\n    bool_or(status < 400 AND endpoint = 'POST /v1/books/{book_id}/recaps') AS heard,\n    count(DISTINCT (created_at AT TIME ZONE 'Asia/Kolkata')::date) > 1 AS returned\n  FROM requests WHERE reader_id IS NOT NULL AND $__timeFilter(created_at) GROUP BY 1\n)\nSELECT step AS \"Step\", people AS \"People\" FROM (\n  SELECT 1 AS place, 'Opened Blurt' AS step, count(*) AS people FROM person\n  UNION ALL SELECT 2, 'Added a book', count(*) FILTER (WHERE added) FROM person\n  UNION ALL SELECT 3, 'Said something', count(*) FILTER (WHERE spoke) FROM person\n  UNION ALL SELECT 4, 'Heard their recap', count(*) FILTER (WHERE heard) FROM person\n  UNION ALL SELECT 5, 'Came back another day', count(*) FILTER (WHERE returned) FROM person\n) AS steps ORDER BY place"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "noValue": "Nothing yet",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "custom": {
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "axisBorderShow": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Step",
+        "showValue": "always",
+        "barWidth": 0.6,
+        "barRadius": 0.1,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
       "id": 19,
       "type": "timeseries",
       "title": "Active readers each day",
       "gridPos": {
         "x": 8,
-        "y": 41,
+        "y": 64,
         "w": 8,
         "h": 8
       },
@@ -1182,7 +2122,7 @@
       "title": "Recordings and recaps each day",
       "gridPos": {
         "x": 16,
-        "y": 41,
+        "y": 64,
         "w": 8,
         "h": 8
       },
@@ -1269,12 +2209,118 @@
       "interval": "1d"
     },
     {
+      "id": 42,
+      "type": "stat",
+      "title": "One active reader costs",
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT (SELECT sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND $__timeFilter(created_at))\n  / NULLIF((SELECT count(DISTINCT reader_id) FROM requests WHERE status < 400 AND endpoint = 'POST /v1/books/{book_id}/entries' AND $__timeFilter(created_at)), 0) AS rupees"
+        }
+      ],
+      "description": "Everything we paid Sarvam, for each person who said something.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "unit": "currencyINR",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 43,
+      "type": "stat",
+      "title": "Deleted everything",
+      "gridPos": {
+        "x": 0,
+        "y": 68,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT count(*) FROM requests WHERE endpoint = 'DELETE /v1/me' AND status < 400 AND $__timeFilter(created_at)"
+        }
+      ],
+      "description": "People who used \"Delete my data\". Our own tests of the live server are in it too.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
       "id": 21,
       "type": "barchart",
       "title": "Minutes spoken in each language",
       "gridPos": {
         "x": 0,
-        "y": 49,
+        "y": 72,
         "w": 24,
         "h": 8
       },
@@ -1335,7 +2381,7 @@
       "title": "Do recaps sound right?",
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 80,
         "w": 24,
         "h": 1
       },
@@ -1348,7 +2394,7 @@
       "title": "What did not sound right, in each language",
       "gridPos": {
         "x": 0,
-        "y": 58,
+        "y": 81,
         "w": 24,
         "h": 9
       },
@@ -1378,6 +2424,360 @@
           }
         },
         "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 45,
+      "type": "row",
+      "title": "Is the server healthy?",
+      "gridPos": {
+        "x": 0,
+        "y": 90,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 46,
+      "type": "stat",
+      "title": "Up",
+      "gridPos": {
+        "x": 0,
+        "y": 91,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT count(*) FILTER (WHERE backend_up AND app_up)::float\n  / NULLIF(greatest(count(*), floor(extract(epoch FROM max(created_at) - min(created_at)) / 300) + 1), 0) AS share\nFROM server_checks WHERE $__timeFilter(created_at)"
+        }
+      ],
+      "description": "The share of checks where the backend and the app both answered. A check that is missing counts as down. Only on the live server, which writes this down every 5 minutes.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing yet",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "unit": "percentunit",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 47,
+      "type": "stat",
+      "title": "Newest backup",
+      "gridPos": {
+        "x": 4,
+        "y": 91,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT backup_hours FROM server_checks ORDER BY created_at DESC LIMIT 1"
+        }
+      ],
+      "description": "How old it is. There is a new one every night. Only on the live server, which writes this down every 5 minutes.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "None yet",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "suffix: hours ago",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 36
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 48,
+      "type": "stat",
+      "title": "Newest copy in Oracle",
+      "gridPos": {
+        "x": 0,
+        "y": 95,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT copy_hours FROM server_checks ORDER BY created_at DESC LIMIT 1"
+        }
+      ],
+      "description": "How old it is. Only on the live server, which writes this down every 5 minutes.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "None yet",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "suffix: hours ago",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 36
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 50,
+      "type": "timeseries",
+      "title": "Memory and disk in use",
+      "gridPos": {
+        "x": 8,
+        "y": 91,
+        "w": 8,
+        "h": 8
+      },
+      "description": "The whole server, with our other apps. Only on the live server, which writes this down every 5 minutes.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT date_bin('30 minutes', created_at, timestamptz '2026-01-01') AS time, max(memory_used) AS \"Memory\", max(disk_used) AS \"Disk\"\nFROM server_checks WHERE $__timeFilter(created_at) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "noValue": "Nothing yet",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "pointSize": 8,
+            "spanNulls": true
+          },
+          "max": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Disk"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9c9c9c"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "type": "table",
+      "title": "What was put online",
+      "gridPos": {
+        "x": 16,
+        "y": 91,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT what AS \"What\", version AS \"Version\", since AS \"Since\" FROM (\n  SELECT 'Backend' AS what, backend_version AS version, min(created_at) AS since FROM server_checks WHERE backend_version IS NOT NULL GROUP BY 1, 2\n  UNION ALL SELECT 'App', app_version, min(created_at) FROM server_checks WHERE app_version IS NOT NULL GROUP BY 1, 2\n) AS versions ORDER BY since DESC LIMIT 12"
+        }
+      ],
+      "description": "The newest first. If problems start at one of these times, look at that version first. Only on the live server, which writes this down every 5 minutes.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing yet",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "What"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Since"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "showHeader": true,

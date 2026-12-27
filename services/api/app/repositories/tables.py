@@ -165,6 +165,29 @@ class SarvamCallRow(Base):
     )
 
 
+class ServerCheck(Base):
+    """How the live server was doing, every 5 minutes. `server.sh check-up` writes these, not the
+    backend, so a broken backend is written down too. Laptops have none."""
+
+    __tablename__ = "server_checks"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    # Whether each one answered through the proxy, the way people reach it
+    backend_up: Mapped[bool]
+    app_up: Mapped[bool]
+    # From 0 to 1, for the whole server. Other apps use it too
+    memory_used: Mapped[float]
+    disk_used: Mapped[float]
+    # Since the newest backup, and since its newest copy in Oracle. Empty if there is none
+    backup_hours: Mapped[float | None]
+    copy_hours: Mapped[float | None]
+    backend_version: Mapped[str | None]
+    app_version: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+
+
 class SpeechUse(Base):
     """Seconds of speech used in a day, for the daily limits. Old days are deleted."""
 

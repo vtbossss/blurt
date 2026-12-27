@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Looks after the live server from your laptop, through your own login to it.
 #   server.sh setup | deploy | deploy-api | deploy-app | undo-app | logs | status
-#   server.sh db | reset-limits | backup | test-restore | let-in | keep-out
+#   server.sh db | reset-limits | backup | test-restore | let-in | keep-out | dashboard
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -270,6 +270,27 @@ let_in() {
   printf '%s\n' "$key" | on_server "$THERE let-in $NAME"
 }
 
+# Through a private tunnel in your own login. The dashboard has no address on the internet
+dashboard() {
+  local address port tunnel page
+  address=$(on_server "$THERE dashboard-address")
+  for port in {3003..3012}; do (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null || break; done
+  ssh -N -o ConnectTimeout=15 -o ExitOnForwardFailure=yes -L "127.0.0.1:$port:$address:3000" "$SERVER" &
+  tunnel=$!
+  # shellcheck disable=SC2064
+  trap "kill $tunnel 2> /dev/null || true" EXIT
+  for _ in {1..30}; do
+    ! curl --silent --fail --noproxy '*' --max-time 3 --output /dev/null "http://127.0.0.1:$port/api/health" || break
+    kill -0 "$tunnel" 2> /dev/null || { echo "The tunnel to the server did not open."; exit 1; }
+    sleep 1
+  done
+  page="http://localhost:$port/d/blurt?kiosk"
+  echo "The LIVE dashboard is open: $page"
+  echo "Only this laptop can see it. Keep this window open, and press Ctrl+C to close it."
+  { open "$page" || xdg-open "$page"; } > /dev/null 2>&1 || true
+  wait "$tunnel"
+}
+
 keep_out() {
   case "${NAME:-}" in '' | *[!a-z0-9-]*) echo "Say who: make server-keep-out name=asha"; exit 2 ;; esac
   on_server "$THERE keep-out $NAME"
@@ -325,10 +346,11 @@ case "${1:-}" in
   undo-app) undo_app ;;
   let-in) let_in ;;
   keep-out) keep_out ;;
+  dashboard) dashboard ;;
   reset-limits) reset_limits ;;
   backup | test-restore) on_server "$THERE $1" ;;
   *)
-    echo "Use: make server-setup, deploy, deploy-api, deploy-app, undo-app, server-logs, server-status, server-db, server-reset-limits, server-backup, server-test-restore, server-let-in or server-keep-out"
+    echo "Use: make server-setup, deploy, deploy-api, deploy-app, undo-app, server-logs, server-status, server-db, server-reset-limits, server-backup, server-test-restore, server-let-in, server-keep-out or dashboard on=live"
     exit 2
     ;;
 esac

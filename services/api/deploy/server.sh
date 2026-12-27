@@ -2,7 +2,7 @@
 # Runs on the live server. From your laptop, use the `make` commands instead.
 # Never prints a key or password.
 #   server.sh config | deploy | deploy-api | deploy-app | version | app-version | logs | status | db | reset-limits [reader]
-#   server.sh nightly | backup | test-restore | undo-app | recent-logs | let-in name | keep-out name
+#   server.sh check-up | dashboard-address | nightly | backup | test-restore | undo-app | recent-logs | let-in name | keep-out name
 set -euo pipefail
 # At night, the server's timer looks for commands in fewer places than your login does
 PATH=$PATH:/usr/local/bin:/usr/bin:/bin:/snap/bin
@@ -22,6 +22,7 @@ KEEP_BACKUPS_DAYS=14
 LARGEST_COPY_MB=500
 # Every day at this time on the server's clock. If that is UTC, it is 3 AM in India
 NIGHTLY="30 21 * * *"
+CHECK_UP="*/5 * * * *"
 
 stop() {
   echo "$*" >&2
@@ -49,6 +50,13 @@ put() { # name, value. The value goes through the environment, not the command l
   mv "$new" "$ENV_FILE"
 }
 
+# A database password that nobody has to type or see
+make_up() { # name
+  [ -z "$(get "$1")" ] || return 0
+  put "$1" "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+  echo "Made up a database password: $1"
+}
+
 config() {
   local name
   if [ ! -f "$ENV_FILE" ]; then
@@ -56,12 +64,7 @@ config() {
     echo "Made the server's settings file"
   fi
   chmod 600 "$ENV_FILE"
-  for name in POSTGRES_PASSWORD API_DB_PASSWORD; do
-    if [ -z "$(get $name)" ]; then
-      put $name "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
-      echo "Made up a database password: $name"
-    fi
-  done
+  for name in POSTGRES_PASSWORD API_DB_PASSWORD DASHBOARD_PASSWORD; do make_up "$name"; done
 
   # An AI agent has no keyboard here, so it is never asked for a key
   if [ -t 0 ]; then
@@ -162,11 +165,39 @@ nightly() {
   backup nightly
 }
 
-# Keeps every other line, because other apps on this server may have their own
-schedule_backups() {
-  local line="$NIGHTLY $HERE/server.sh nightly >> $BACKUPS/nightly.log 2>&1" old problem
+# Writes down how the server is doing, for our dashboard. It runs here and not in the backend, so it
+# also sees when the backend is down
+answers() { # path, what the answer must contain
+  local domain
+  domain=$(get DOMAIN)
+  # Through the proxy, the way people come in
+  [[ "$(curl --silent --fail --max-time 10 --resolve "$domain:443:127.0.0.1" "https://$domain$1")" == *"$2"* ]] &&
+    echo true || echo false
+}
+
+hours_since() { # file. Nothing if there is none
+  [ ! -f "$1" ] || awk -v now="$(date +%s)" -v then="$(date -r "$1" +%s)" 'BEGIN { printf "%.2f", (now - then) / 3600 }'
+}
+
+check_up() {
+  compose exec -T postgres psql --username blurt --quiet --set ON_ERROR_STOP=1 \
+    --set backend_up="$(answers /api/health '"database":"ok"')" --set app_up="$(answers / '<title>Blurt</title>')" \
+    --set memory="$(free | awk 'NR == 2 { printf "%.4f", 1 - $7 / $2 }')" \
+    --set disk="$(df --output=pcent / | awk 'NR == 2 { printf "%.4f", $1 / 100 }')" \
+    --set backup="$(hours_since "$(newest_backup)")" --set copy="$(hours_since "$BACKUPS/.copied")" \
+    --set backend="$(version)" --set app="$(app_version)" blurt << 'SQL'
+INSERT INTO server_checks (id, backend_up, app_up, memory_used, disk_used, backup_hours, copy_hours,
+  backend_version, app_version)
+VALUES (gen_random_uuid(), :'backend_up', :'app_up', :'memory', :'disk', NULLIF(:'backup', '')::float,
+  NULLIF(:'copy', '')::float, NULLIF(:'backend', ''), NULLIF(:'app', ''));
+SQL
+}
+
+# Two lines in this server's timetable. Keeps every other line, because other apps may have their own
+schedule() {
+  local old new problem
   if ! command -v crontab > /dev/null; then
-    echo "WARNING: this server has no cron, so there are no nightly backups"
+    echo "WARNING: this server has no cron, so there are no nightly backups and no checks"
     return 0
   fi
   problem=$(mktemp)
@@ -176,12 +207,34 @@ schedule_backups() {
     return 0
   fi
   rm -f "$problem"
-  if grep -qxF "$line" <<< "$old"; then return 0; fi
-  {
-    [ -z "$old" ] || printf '%s\n' "$old" | grep -vF "$HERE/server.sh nightly" || true
-    printf '%s\n' "$line"
-  } | crontab -
-  echo "A backup is saved every night from now on"
+  new=$(
+    [ -z "$old" ] || grep -vF "$HERE/server.sh " <<< "$old" || true
+    echo "$NIGHTLY $HERE/server.sh nightly >> $BACKUPS/nightly.log 2>&1"
+    echo "$CHECK_UP $HERE/server.sh check-up > /dev/null 2>> $BACKUPS/checks.log"
+  )
+  [ "$old" != "$new" ] || return 0
+  crontab - <<< "$new"
+  echo "The server saves a backup every night, and checks itself every 5 minutes"
+}
+
+# Our dashboard only looks. If it does not start, people never notice, so the deploy goes on
+start_dashboard() {
+  make_up DASHBOARD_PASSWORD
+  echo "Starting our dashboard. The first time downloads about 1 GB"
+  if compose run --rm prepare-dashboard &&
+    compose up --detach --wait --wait-timeout 150 --force-recreate --quiet-pull dashboard; then
+    echo "To open it: make dashboard on=live"
+  else
+    echo "WARNING: our dashboard did not start. Blurt itself is fine"
+  fi
+}
+
+# Only this server can reach it there
+dashboard_address() {
+  local container
+  container=$(compose ps --quiet dashboard 2> /dev/null) || true
+  [ -n "$container" ] || stop "Our dashboard is not running. It starts with: make deploy-api"
+  docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$container"
 }
 
 # How many rows each table has. Never what is in them
@@ -309,7 +362,8 @@ deploy_api() {
   fi
   docker tag "blurt-api:$TAG" blurt-api:live
   put_routes_in_place
-  schedule_backups
+  schedule
+  start_dashboard
   echo "Version $TAG of the backend is running."
   [ -n "$(get SARVAM_API_KEY)" ] ||
     echo "There is no Sarvam key yet, so speech will not work. To add it: make server-setup"
@@ -479,9 +533,11 @@ case "${1:-}" in
   deploy-app) deploy_app ;;
   app-version) app_version ;;
   undo-app) undo_app ;;
+  check-up) check_up ;;
+  dashboard-address) dashboard_address ;;
   recent-logs) recent_logs ;;
   let-in) let_in "${2:-}" ;;
   keep-out) keep_out "${2:-}" ;;
   reset-limits) reset_limits "${2:-}" ;;
-  *) stop "Use: server.sh config, deploy, deploy-api, deploy-app, version, app-version, logs, status, db, reset-limits, backup, test-restore, undo-app, recent-logs, let-in or keep-out" ;;
+  *) stop "Use: server.sh config, deploy, deploy-api, deploy-app, version, app-version, logs, status, db, reset-limits, backup, test-restore, undo-app, recent-logs, let-in, keep-out, check-up or dashboard-address" ;;
 esac

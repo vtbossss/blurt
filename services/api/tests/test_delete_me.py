@@ -22,6 +22,9 @@ from tests.speaking import create_sarvam, speak
 
 pytestmark = pytest.mark.usefixtures("tables")
 
+# These never say who
+NOBODYS = {"recap_feedback", "server_checks"}
+
 
 @dataclass
 class Guest:
@@ -78,7 +81,7 @@ def test_nothing_about_them_stays(client: TestClient) -> None:
     guest = new_guest(client)
     saved = fill_a_journal(client, guest)
     # Without this, the test could pass because it looked in the wrong place
-    assert set.union(*map(tables_with, saved)) == Base.metadata.tables.keys() - {"recap_feedback"}
+    assert set.union(*map(tables_with, saved)) == Base.metadata.tables.keys() - NOBODYS
 
     response = client.delete("/v1/me", headers=guest.headers)
 

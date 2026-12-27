@@ -17,13 +17,19 @@ from sqlalchemy.orm import Session
 
 from app.core.settings import load_settings
 from app.dashboard_login import allow_dashboard
-from app.repositories.tables import Reader, RecapFeedback, RequestRow, SarvamCallRow
+from app.repositories.tables import (
+    Reader,
+    RecapFeedback,
+    RequestRow,
+    SarvamCallRow,
+    ServerCheck,
+)
 
 DATABASE = "blurt_sample"
 DAYS = 30
 LANGUAGES = {"hi-IN": 40, "en-IN": 22, "ta-IN": 14, "bn-IN": 10, "ml-IN": 8, "mr-IN": 6}
-ENTRY = "POST /v1/books/{id}/entries"
-RECAP = "POST /v1/books/{id}/recaps"
+ENTRY = "POST /v1/books/{book_id}/entries"
+RECAP = "POST /v1/books/{book_id}/recaps"
 
 REASONS = {"too_formal": 5, "odd_voice": 3, "not_what_i_said": 1}
 
@@ -117,9 +123,11 @@ def visits(start: datetime, hours: float, guests: int, readers: list[Reader]) ->
     for reader in pick.sample(readers, k=max(1, len(readers) // 3)):
         when = start + timedelta(hours=pick.uniform(0, hours))
         rows.append(request(reader.id, when, "GET /v1/books", 200, None, 20))
+        if pick.random() < 0.8:
+            rows.append(request(reader.id, when, "POST /v1/books", 201, None, 40))
         if pick.random() < 0.6:
             rows += [
-                request(reader.id, when, RECAP, 200, None, 5200),
+                request(reader.id, when, RECAP, 201, None, 5200),
                 call(reader.id, when, "recap"),
                 call(reader.id, when, "voice"),
             ]
@@ -129,6 +137,30 @@ def visits(start: datetime, hours: float, guests: int, readers: list[Reader]) ->
     if pick.random() < 0.3:
         rows.append(request(None, start, "GET /v1/books", 500, "server_error", 30))
     return rows
+
+
+def checks(now: datetime) -> list[ServerCheck]:
+    """Every 5 minutes for the last week, with a short failure and a few deploys."""
+    found = []
+    for step in range(7 * 24 * 12):
+        when = now - timedelta(minutes=5 * step)
+        days = step / (24 * 12)
+        # At 3 at night, India time, there is a new backup
+        since_backup = ((when + timedelta(hours=2.5)).timestamp() / 3600) % 24
+        found.append(
+            ServerCheck(
+                backend_up=not 610 < step < 614,
+                app_up=True,
+                memory_used=0.16 + pick.uniform(0, 0.03) + (0.12 if 300 < step < 312 else 0),
+                disk_used=0.07 - days * 0.002,
+                backup_hours=since_backup,
+                copy_hours=since_backup,
+                backend_version="a1b2c3d" if days < 2 else "9f8e7d6",
+                app_version="c4d5e6f" if days < 1 else "b3a2918" if days < 3 else "77aa0c1",
+                created_at=when,
+            )
+        )
+    return found
 
 
 def fill() -> None:
@@ -158,7 +190,7 @@ def fill() -> None:
         session.flush()
         past = [row for row in rows if row.created_at < now]
         spoken = [row for row in past if isinstance(row, SarvamCallRow) and row.job == "voice"]
-        session.add_all([*past, *feedback(spoken)])
+        session.add_all([*past, *feedback(spoken), *checks(now)])
 
 
 if __name__ == "__main__":
