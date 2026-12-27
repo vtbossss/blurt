@@ -180,6 +180,6 @@ These are not in either plan, because a person has to do them. Check the
       and Bulbul
 - [ ] Show the app working in several Indian languages. Each one earns points
 - [ ] Fill in the product feedback form
-- [ ] Choose the track: Read More Books or Beta Testers
+- [x] Choose the track: Read More Books
 - [ ] Record the demo video, and check the README setup steps work
 - [ ] Submit by 8 PM on Dec 29. It closes at 12 AM IST on Dec 30
