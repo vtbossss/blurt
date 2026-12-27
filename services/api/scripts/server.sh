@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Looks after the live server from your laptop, through your own login to it.
-#   server.sh setup | deploy | logs | status | db | reset-limits
+#   server.sh setup | deploy | logs | status | db | reset-limits | backup | test-restore
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -30,7 +30,7 @@ setup() {
       echo 'Put Blurt in $FOLDER'
     fi
     sudo install -d -m 700 -o \"\$(id -un)\" -g \"\$(id -gn)\" $BACKUPS"
-  # Only a person's own terminal can type the key
+  # Only a person's own terminal can type the key and the link
   if [ -t 0 ]; then
     ssh -t "$SERVER" "$THERE config"
   else
@@ -161,8 +161,9 @@ status() {
 case "${1:-}" in
   setup | deploy | logs | status | db) "$1" ;;
   reset-limits) reset_limits ;;
+  backup | test-restore) on_server "$THERE $1" ;;
   *)
-    echo "Use: make server-setup, deploy, server-logs, server-status, server-db or server-reset-limits"
+    echo "Use: make server-setup, deploy, server-logs, server-status, server-db, server-reset-limits, server-backup or server-test-restore"
     exit 2
     ;;
 esac
