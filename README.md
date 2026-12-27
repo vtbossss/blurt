@@ -137,7 +137,8 @@ data, you cannot get it back.
 
 ## Where we are
 
-We are building Blurt for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026.
+We are building Blurt for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026, on the
+**Read More Books** track: help people read more, and remember it.
 
 | | |
 |---|---|

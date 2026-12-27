@@ -710,7 +710,6 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 ## Still to decide
 
 - Which 2 or 3 languages do we show in the demo?
-- Which track do we submit to: Read More Books or Beta Testers?
 - After the hackathon: what is an email for? Only to get the journal back, then we save it scrambled and
   cannot read it. For news and feedback too, then we must be able to read it. We suggest asking for each
   one separately, with the news box not ticked, because people like guest mode for their privacy.
@@ -719,6 +718,7 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 27:** We submit to the Read More Books track, because Blurt helps people remember what they read.
 - **Dec 27:** Guests only until we submit. Both leads agree. It is the simplest, and leaves time for the
   recap's sound and tests on a phone. Guests also lose the planned limits of 5 minutes and 1 book,
   because the daily limits already protect our credits. After that, we suggest a passkey instead of
