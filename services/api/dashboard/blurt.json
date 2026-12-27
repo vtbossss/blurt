@@ -45,11 +45,11 @@
       {
         "type": "constant",
         "name": "rupees_per_1000_characters",
-        "query": "3",
+        "query": "2",
         "hide": 2,
         "current": {
-          "text": "3",
-          "value": "3"
+          "text": "2",
+          "value": "2"
         }
       },
       {
@@ -221,7 +221,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('day', created_at AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' AS time, CASE job WHEN 'speech' THEN 'Speech' WHEN 'takeaways' THEN 'Takeaways' WHEN 'script' THEN 'English letters' ELSE 'Recaps' END AS metric, sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) AS value\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND $__timeFilter(created_at)\nGROUP BY 1, 2\nORDER BY 1"
+          "rawSql": "SELECT date_trunc('day', created_at AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' AS time, CASE job WHEN 'speech' THEN 'Speech' WHEN 'takeaways' THEN 'Takeaways' WHEN 'script' THEN 'English letters' WHEN 'voice' THEN 'Voice' ELSE 'Recaps' END AS metric, sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) AS value\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND $__timeFilter(created_at)\nGROUP BY 1, 2\nORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -816,7 +816,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT CASE job WHEN 'speech' THEN 'Speech' WHEN 'takeaways' THEN 'Takeaways' WHEN 'script' THEN 'English letters' ELSE 'Recaps' END AS \"Step\", count(*) AS \"Times\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) AS \"Usual\",\n  percentile_cont(0.95) WITHIN GROUP (ORDER BY milliseconds) AS \"Slowest 1 in 20\"\nFROM sarvam_calls\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 3 DESC"
+          "rawSql": "SELECT CASE job WHEN 'speech' THEN 'Speech' WHEN 'takeaways' THEN 'Takeaways' WHEN 'script' THEN 'English letters' WHEN 'voice' THEN 'Voice' ELSE 'Recaps' END AS \"Step\", count(*) AS \"Times\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) AS \"Usual\",\n  percentile_cont(0.95) WITHIN GROUP (ORDER BY milliseconds) AS \"Slowest 1 in 20\"\nFROM sarvam_calls\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 3 DESC"
         }
       ],
       "fieldConfig": {

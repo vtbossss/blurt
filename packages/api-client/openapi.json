@@ -496,6 +496,119 @@
           }
         }
       }
+    },
+    "/v1/books/{book_id}/recaps": {
+      "post": {
+        "summary": "Open Recap",
+        "description": "Get the recap to play when someone opens their book.\n\nA new one, with status 201, only if they said something new since the last. That takes a few\nseconds. Otherwise the saved one, with status 200, straight away and for free.\n\n`recent` is about the last time they read, up to about 30 seconds. `whole_book` tells their\njourney so far, up to about 45 seconds.\n\nIf we cannot make a new one now, such as after the daily limit, this gives the last one.",
+        "operationId": "open_recap_v1_books__book_id__recaps_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecapResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecapResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recaps/{recap_id}/audio": {
+      "get": {
+        "summary": "Play Recap",
+        "description": "The sound of a recap. It never changes, so the app can keep it.",
+        "operationId": "play_recap_v1_recaps__recap_id__audio_get",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recap_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recap Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sound, as an MP3",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -905,6 +1018,87 @@
           "token"
         ],
         "title": "NewReaderResponse"
+      },
+      "RecapRequest": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "recent",
+              "whole_book"
+            ],
+            "title": "Scope",
+            "default": "recent"
+          }
+        },
+        "type": "object",
+        "title": "RecapRequest"
+      },
+      "RecapResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Book Id"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "recent",
+              "whole_book"
+            ],
+            "title": "Scope"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "bn-IN",
+              "en-IN",
+              "gu-IN",
+              "hi-IN",
+              "kn-IN",
+              "ml-IN",
+              "mr-IN",
+              "od-IN",
+              "pa-IN",
+              "ta-IN",
+              "te-IN"
+            ],
+            "title": "Language"
+          },
+          "text_shown": {
+            "type": "string",
+            "title": "Text Shown"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "description": "How long the sound is"
+          },
+          "audio_url": {
+            "type": "string",
+            "title": "Audio Url",
+            "description": "Where the sound is, on the same address as the API. It needs the token too.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "book_id",
+          "scope",
+          "language",
+          "text_shown",
+          "seconds",
+          "audio_url"
+        ],
+        "title": "RecapResponse",
+        "description": "What the reader said last time, or in the whole book so far, to hear before they read on."
       },
       "SettingsChange": {
         "properties": {

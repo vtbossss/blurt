@@ -13,8 +13,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core import usage
 from app.core.errors import ApiError
-from app.repositories import speech_use
+from app.repositories import daily_use
 from app.repositories.database import Sessions
+from app.repositories.tables import RecapUse, SpeechUse
 
 # A new day starts at midnight in India
 INDIA = timezone(timedelta(hours=5, minutes=30))
@@ -35,6 +36,14 @@ class SpeechLimits:
     at_least: int = 0
 
 
+@dataclass(frozen=True)
+class RecapLimits:
+    """New recaps a day. Playing a saved one is free, and never counts."""
+
+    each_reader: int
+    everyone: int
+
+
 @asynccontextmanager
 async def count_speech(
     sessions: Sessions, limits: SpeechLimits, reader_id: UUID, seconds: float
@@ -46,7 +55,7 @@ async def count_speech(
     counted = max(seconds, limits.at_least)
     day = today()
     counts = {str(reader_id): limits.each_reader, EVERYONE: limits.everyone}
-    full = await speech_use.add(sessions, day, counted, counts)
+    full = await daily_use.add(sessions, SpeechUse, day, counted, counts)
     if full == EVERYONE:
         logger.warning("Everyone together reached today's speech limit")
         raise _over("Blurt has reached its limit for today. You can talk again tomorrow.")
@@ -59,10 +68,36 @@ async def count_speech(
         unused = counted - (max(charged, limits.at_least) if charged else 0)
         if unused > 0:
             try:
-                await speech_use.take_off(sessions, day, unused, counts)
+                await daily_use.take_off(sessions, SpeechUse, day, unused, counts)
             except SQLAlchemyError:
                 # The reader still gets their answer. The count is only a little too high
                 logger.warning("Could not give back unused speech", exc_info=True)
+
+
+@asynccontextmanager
+async def count_recap(
+    sessions: Sessions, limits: RecapLimits, reader_id: UUID
+) -> AsyncIterator[None]:
+    """Count a new recap before we make it, or refuse it if it goes over a limit.
+
+    Afterwards, give it back if Sarvam cannot have charged for speaking it.
+    """
+    day = today()
+    counts = {str(reader_id): limits.each_reader, EVERYONE: limits.everyone}
+    full = await daily_use.add(sessions, RecapUse, day, 1, counts)
+    if full == EVERYONE:
+        logger.warning("Everyone together reached today's recap limit")
+        raise _over("Blurt has made all its recaps for today. Come back tomorrow for yours.")
+    if full:
+        raise _over("You've had all your new recaps for today. Come back tomorrow for the next.")
+    try:
+        yield
+    finally:
+        if not usage.current().may_have_paid_for("voice"):
+            try:
+                await daily_use.take_off(sessions, RecapUse, day, 1, counts)
+            except SQLAlchemyError:
+                logger.warning("Could not give back an unused recap", exc_info=True)
 
 
 class NewGuests:

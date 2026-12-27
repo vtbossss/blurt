@@ -54,6 +54,8 @@ For every call: [quickstart](https://docs.sarvam.ai/api/getting-started/quicksta
 - **Hint words:** transcribe takes up to 50 `keyterms`. Send the book title and author.
 - **Odia:** the code is `od-IN` for transcribe and text to speech, but `or-IN` for
   realtime speech to text, Dictate, Dubbing and Document Translation.
+- **Voices:** use `bulbul:v4-flash`. Its voices are made for one language each, like
+  `roopa_hi_companion`, and do not work with `bulbul:v3`. Send the text as `text`, up to 2,500 letters.
 - **Native script:** Bulbul sounds worse with Indian words in English letters. See
   [decision 3](../decisions/0003-voice-and-language.md).
 - **Chat:** Sarvam 105B takes no language code. Write the prompt in the language you
