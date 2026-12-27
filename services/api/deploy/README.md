@@ -1,6 +1,7 @@
 # The live server
 
-Blurt's backend runs at `https://blurt.vtbossss.com/api`. For example, its health check is
+The web app is at `https://blurt.vtbossss.com`, and the backend at `https://blurt.vtbossss.com/api`.
+They run and deploy separately. For example, the backend's health check is
 [`/api/health`](https://blurt.vtbossss.com/api/health). The app uses that address, plus `/v1/...`.
 The page that lists every endpoint is only on laptops, so it does not invite strangers.
 
@@ -10,7 +11,9 @@ Run these on your laptop, from the top folder.
 
 | Command | What it does |
 |---|---|
-| `make deploy` | Put the current `main` online. Merge your pull request first. It shows what changes, and asks you to type `yes` |
+| `make deploy` | Put the current `main` online: the backend, then the web app. Merge your pull request first. It shows what changes, and asks you to type `yes` |
+| `make deploy-api` | The same, but only for the backend. The web app keeps running |
+| `make deploy-app` | The same, but only for the web app. The backend and the database keep running |
 | `make server-status` | See the version, health, memory and disk space |
 | `make api-try on=live` | Send it real requests and check the answers. [More](../requests/README.md) |
 | `make server-logs` | Follow what the server says. Ctrl+C to leave |
@@ -20,10 +23,14 @@ Run these on your laptop, from the top folder.
 | `make server-reset-limits` | Start today's limits again for everyone, or with `reader=ID` for one reader. It shows what that can cost, and asks first |
 | `make server-setup` | Prepare the server, or change the Sarvam key or the backup link. Safe to run again |
 
-`make deploy` builds the new version, saves a backup, updates the database, then swaps the
+`make deploy-api` builds the new version, saves a backup, updates the database, then swaps the
 backend. People keep getting answers while it does, only a little slower. If the new version is
 broken, it shows you why, and the last working version stays or comes back by itself. Database
 changes are not undone, so see the rules below.
+
+`make deploy-app` builds the web app and swaps only its container. If the new one does not build or
+start, people keep the last one. It warns you if `main` has backend changes that are not online yet.
+**If a change needs both, use `make deploy`.** It changes nothing if the web app does not build.
 
 **Before you deploy:** only from `main`, only after GitHub's checks pass, and not in the last hours
 before a deadline unless something is broken. One person deploys. AI agents ask every time.
@@ -99,12 +106,13 @@ You need a login to the server, and permission from whoever looks after it.
    make deploy
    ```
 
-   You should see `Blurt is online`.
+   You should see `The backend is online` and `The web app is online`.
 
 ## How it fits together
 
 ```text
-Internet -> shared Caddy proxy (HTTPS) -> blurt-api -> Postgres
+Internet -> shared Caddy proxy (HTTPS) -> /api/*          -> blurt-api -> Postgres
+                                       -> everything else -> blurt-web (the app's files)
 ```
 
 - **Other apps use this server too.** One shared Caddy proxy, `edge-caddy`, owns ports 80 and 443

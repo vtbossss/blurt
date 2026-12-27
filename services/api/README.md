@@ -72,7 +72,8 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 | `make api-fix` | Fix style |
 | `make api-add name=httpx` | Add a Python library |
 | `make db-migration name=add_books` | Create a database change |
-| `make deploy` | Put the current `main` on the [live server](deploy/README.md) |
+| `make deploy` | Put the current `main` on the [live server](deploy/README.md): the backend and the web app |
+| `make deploy-api`, `make deploy-app` | Only one of them. The other keeps running |
 | `make api-client` | Update the app's TypeScript client after an API change |
 
 `make help` lists the rest. New here? Start with

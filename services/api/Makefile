@@ -17,7 +17,7 @@ SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 .PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples \
 	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
 	api-build api-client \
-	dashboard deploy server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
+	dashboard deploy deploy-api deploy-app server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
 	db-up db-down db-migrate db-migration db-shell
 
 ##@ Backend
@@ -139,8 +139,14 @@ api-client: ## Generate the app's TypeScript client from the API
 server-setup: ## Prepare the live server, or change its Sarvam key or backup link. Safe to run again
 	@scripts/server.sh setup
 
-deploy: ## Put the current main on the live server. Asks first
+deploy: ## Put the current main on the live server: the backend, then the web app. Asks first
 	@CONFIRMED=$(confirmed) scripts/server.sh deploy
+
+deploy-api: ## Only the backend
+	@CONFIRMED=$(confirmed) scripts/server.sh deploy-api
+
+deploy-app: ## Only the web app
+	@CONFIRMED=$(confirmed) scripts/server.sh deploy-app
 
 server-logs: ## Follow what the live server says. Ctrl+C to leave
 	@scripts/server.sh logs

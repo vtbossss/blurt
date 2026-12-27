@@ -91,6 +91,29 @@ services:
       start_period: 60s
       start_interval: 1s
 
+  # The web app: only files, no secrets. `make deploy-app` changes only this one
+  web:
+    <<: *service
+    build:
+      context: ../../..
+      dockerfile: services/api/deploy/web.Dockerfile
+      args: { DOMAIN: "${DOMAIN}" }
+    image: blurt-web:${TAG:-live}
+    environment: { XDG_DATA_HOME: /tmp, XDG_CONFIG_HOME: /tmp }
+    networks:
+      edge: { aliases: [blurt-web] }
+    mem_limit: 128m
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
 networks:
   # No way in or out, except through the backend
   private:

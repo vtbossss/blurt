@@ -1,0 +1,9 @@
+# Only what the web app needs. The top folder on the server also holds the keys
+*
+!packages
+!apps/client
+!services/api/deploy/web.Caddyfile
+**/.env
+**/.env.*
+**/node_modules
+**/dist
