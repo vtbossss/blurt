@@ -21,7 +21,7 @@ from app.clients.sarvam import Sarvam
 from app.core.settings import load_settings
 from app.main import app
 from app.repositories import database
-from app.services import limits, usage
+from app.services import limits, saved_recaps, usage
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -427,6 +427,23 @@ def test_a_book_without_takeaways_has_no_whole_book_recap(
     assert error(open_recap(client, book, "whole_book")) == (422, "nothing_to_recap")
     # Looking for missing takeaways in a whole book could cost a lot
     assert fake.jobs == []
+
+
+def test_we_hear_about_recaps_that_are_far_too_long(
+    client: TestClient,
+    fake: FakeSarvam,
+    book: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    say(book, "A secret.")
+    monkeypatch.setitem(saved_recaps.SECONDS, "recent", 5)
+
+    # It still plays, and is not paid for twice
+    assert open_recap(client, book).status_code == 201
+    assert fake.jobs == ["recap", "voice"]
+    assert "A recent recap in en-IN is 8 seconds long" in caplog.text
+    assert "scared" not in caplog.text
 
 
 def test_there_is_no_other_kind_of_recap(client: TestClient, book: str) -> None:

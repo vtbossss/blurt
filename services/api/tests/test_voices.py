@@ -97,6 +97,13 @@ def test_every_language_has_two_voices_made_for_it() -> None:
             assert speaker.split("_")[1] == language[:2].replace("od", "or")
 
 
+def test_every_language_has_a_speed() -> None:
+    assert set(voices.LETTERS_PER_SECOND) == set(LANGUAGES)
+    for language in LANGUAGES:
+        # Nobody speaks much slower or faster than this
+        assert 300 < voices.letters_in(30, language) < 600
+
+
 @pytest.mark.parametrize(
     "answer",
     [

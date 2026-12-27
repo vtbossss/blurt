@@ -16,6 +16,7 @@ from app.repositories.tables import Entry
 from app.services import recaps, whole_book
 from app.services.recaps import Recap
 from app.services.takeaways import LANGUAGES
+from app.services.voices import letters_in
 from scripts import recap_samples
 
 NOW = datetime(2026, 12, 27, 20, tzinfo=UTC)
@@ -245,7 +246,19 @@ def test_a_long_one_is_written_again_with_fewer_notes() -> None:
     assert [len(shape) for shape in fake.shapes] == [6, 4]
     assert "must be short" in fake.asked[1]
     assert recap
-    assert len(recap) < recaps.LONGEST
+    assert len(recap) < letters_in(recaps.LONGEST_SECONDS, "en-IN")
+
+
+@pytest.mark.parametrize(("language", "times"), [("hi-IN", 1), ("od-IN", 2)])
+def test_how_long_it_can_be_depends_on_the_language(language: str, times: int) -> None:
+    """The same number of letters takes longer to say in Odia than in Hindi."""
+    spoken = LANGUAGES[language]
+    long = {f"note_{n}_in_{spoken}": "x" * 100 + "." for n in range(1, 5)}
+    fake = FakeSarvam(chat(json.dumps(long)))
+
+    fake.write(entry("One.", "Two.", "Three.", "Four."), language=language)
+
+    assert len(fake.asked) == times
 
 
 @pytest.mark.parametrize("answer", ["not JSON", "{}", '{"note_1_in_English": "cut o', "[1]"])
@@ -469,7 +482,7 @@ def test_a_whole_book_that_is_too_long_is_written_again() -> None:
 
     assert [len(shape) for shape in fake.shapes] == [8, 6]
     assert recap
-    assert len(recap.spoken) < whole_book.LONGEST
+    assert len(recap.spoken) < letters_in(whole_book.LONGEST_SECONDS, "en-IN")
 
 
 def test_every_language_can_tell_a_whole_book() -> None:
