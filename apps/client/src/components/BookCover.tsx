@@ -8,6 +8,8 @@ type Props = { title: string; url: string | null; width: number };
 
 const DRAWINGS = 4;
 
+export const coverHeight = (width: number) => Math.round(width * 1.375);
+
 /** The same title always gets the same drawing */
 const drawingFor = (title: string) =>
   [...title].reduce((sum, letter) => sum + letter.codePointAt(0)!, 0) % DRAWINGS;
@@ -16,7 +18,7 @@ const drawingFor = (title: string) =>
 export function BookCover({ title, url, width }: Props) {
   const { silk } = useTheme().theme;
   const [broken, setBroken] = useState<string | null>(null);
-  const height = Math.round(width * 1.375);
+  const height = coverHeight(width);
   const shape = {
     width,
     height,

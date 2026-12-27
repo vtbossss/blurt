@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-nat
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { RoundButton } from '@/components/RoundButton';
+import { SkeletonLines } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { ApiError } from '@/lib/api/client';
 import type { Book, Recap } from '@/lib/api/types';
@@ -45,7 +46,16 @@ export function RecapPanel({ book, onClose, onTalk }: Props) {
           />
         )}
       </View>
-      {recap.isFetching && <Message>{t('recap.preparing')}</Message>}
+      {recap.isFetching && (
+        <View style={styles.message}>
+          <View style={styles.coming}>
+            <SkeletonLines lines={4} height={28} color="rgba(255, 255, 255, 0.35)" />
+          </View>
+          <Text role="status" size="heading" weight="medium" color="#FFFFFF">
+            {t('recap.preparing')}
+          </Text>
+        </View>
+      )}
       {recap.isError && !recap.isFetching && (
         <Problem
           error={recap.error}
@@ -250,6 +260,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.xl,
   },
+  coming: { width: '100%', maxWidth: 760 },
   player: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center', gap: space.lg },
   words: {
     flexGrow: 1,

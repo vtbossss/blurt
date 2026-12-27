@@ -2,7 +2,7 @@
  * A small backend in memory, for tests. Import it before anything else: the client keeps the
  * fetch it finds when it loads. It follows docs/api-contract.md and the backend plan.
  */
-import type { Book, Entry, Recap } from '@/lib/api/types';
+import type { Book, BookMatch, Entry, Recap } from '@/lib/api/types';
 
 type Saved = { owner: string; book: Book; entries: Entry[]; recaps: Recap[] };
 
@@ -13,6 +13,11 @@ let failures: { path: RegExp; code: string }[] = [];
 let held: { path: RegExp; until: Promise<void> }[] = [];
 /** Each call that arrived, such as "POST /v1/books" */
 export const calls: string[] = [];
+/** What every search finds */
+export const catalogue: BookMatch[] = [
+  { title: 'Godan', author: 'Premchand', cover_url: null, catalogue_id: '/works/OL1W' },
+  { title: 'Nirmala', author: 'Premchand', cover_url: null, catalogue_id: '/works/OL2W' },
+];
 /** What Sarvam hears next. A sentence is a takeaway */
 let heard = { text: 'He lied. I am sure.', takeaways: ['He lied.', 'I am sure.'] };
 
@@ -75,6 +80,7 @@ async function answer(request: Request, call: string): Promise<Response> {
   const owner = request.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
   if (!readers.includes(owner)) return refuse(401, 'unauthorized');
   const own = books.filter((saved) => saved.owner === owner);
+  if (call === 'GET /v1/books/search') return json(200, catalogue);
 
   if (call === 'GET /v1/books') {
     const lastRead = ({ entries }: Saved) => entries[0]?.created_at ?? '';

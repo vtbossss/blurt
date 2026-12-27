@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { SkeletonLines } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import type { ErrorCode } from '@/lib/api/client';
 import { useTranslation } from '@/lib/i18n';
@@ -43,6 +44,7 @@ export function UnsentView({ item, onTalk }: { item: Unsent; onTalk: () => void 
         <Text role="status" weight="semibold">
           {problem === null ? t('unsent.writing') : t(messageFor(problem))}
         </Text>
+        {problem === null && <SkeletonLines lines={2} />}
         {problem !== null && (
           <View style={styles.actions}>
             {canRetry(problem) ? (

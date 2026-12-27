@@ -1,121 +1,237 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
 
-import { BookCover } from '@/components/BookCover';
+import { BookCover, coverHeight } from '@/components/BookCover';
 import { Button } from '@/components/Button';
+import { Expand } from '@/components/Expand';
 import { Field } from '@/components/Field';
+import { GlassButton } from '@/components/GlassButton';
+import { IconButton } from '@/components/IconButton';
 import { Notice } from '@/components/Notice';
+import { Skeleton, SkeletonLines } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { MIN_SEARCH_LETTERS, searchBooks } from '@/lib/api/books';
 import type { BookMatch } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { useAddBook } from '@/lib/queries';
-import { space, useTheme } from '@/lib/theme';
+import { radius, space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 /** Every reader shares one search a second, so do not search on each letter */
 const PAUSE_MS = 500;
 const LONGEST_SEARCH = 200;
+/** How many places to show while the books are on their way */
+const PLACES = { wide: 5, phone: 4 };
 
-/** The text, once someone stops typing for a moment */
-function usePaused(text: string) {
+/** The text, once someone stops typing for a moment, or at once with the second value */
+function usePaused(text: string): [string, () => void] {
   const [paused, setPaused] = useState(text);
   useEffect(() => {
     const timer = setTimeout(() => setPaused(text), PAUSE_MS);
     return () => clearTimeout(timer);
   }, [text]);
-  return paused;
+  return [paused, () => setPaused(text)];
 }
 
-type Props = { initialQuery?: string; onAdded: () => void };
+type Props = {
+  onAdded?: () => void;
+  /** On the silk of the first screen, where the books open under the search */
+  onSilk?: boolean;
+  /** Says when the books open or close, so that the page can make room */
+  onOpen?: (open: boolean) => void;
+};
 
-export function AddBook({ initialQuery = '', onAdded }: Props) {
+/** Search for a book, and add it with one tap. Everything happens in the same place */
+export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
-  const [query, setQuery] = useState(initialQuery.slice(0, LONGEST_SEARCH));
+  const field = useRef<TextInputInstance>(null);
+  const [query, setQuery] = useState('');
   const [byHand, setByHand] = useState(false);
-  const paused = usePaused(query.trim());
-  const enough = paused.length >= MIN_SEARCH_LETTERS;
+  const typed = query.trim();
+  const [paused, searchNow] = usePaused(typed);
+  const enough = typed.length >= MIN_SEARCH_LETTERS;
   const search = useQuery({
     queryKey: ['book-search', paused],
     queryFn: ({ signal }) => searchBooks(paused, signal),
-    enabled: enough,
+    enabled: paused.length >= MIN_SEARCH_LETTERS,
     placeholderData: (before) => before,
   });
   const add = useAddBook();
+
+  const change = (text: string) => {
+    setQuery(text);
+    onOpen?.(text.trim().length >= MIN_SEARCH_LETTERS);
+  };
+  const find = () => {
+    if (enough) searchNow();
+    else field.current?.focus();
+  };
+  const clear = () => {
+    change('');
+    field.current?.focus();
+  };
   const choose = (match: BookMatch) => {
     if (!add.isPending) add.mutate(match, { onSuccess: onAdded });
   };
 
   if (byHand) {
-    return (
+    const form = (
       <ByHand
-        title={query.trim()}
+        title={typed}
         saving={add.isPending}
         failed={add.isError}
         onSave={choose}
+        onBack={() => {
+          setByHand(false);
+          onOpen?.(enough);
+        }}
       />
+    );
+    return onSilk ? (
+      <View style={[styles.panel, styles.narrow, { backgroundColor: theme.background }]}>
+        {form}
+      </View>
+    ) : (
+      <View style={styles.narrow}>{form}</View>
     );
   }
 
-  const matches = enough ? (search.data ?? []) : [];
-  const status = !enough
-    ? null
-    : search.isFetching
-      ? t('book.searching')
-      : search.isError
-        ? t('book.searchFailed')
-        : matches.length === 0
-          ? t('book.notFound')
-          : null;
+  const waiting = typed !== paused || search.isFetching;
+  const matches = search.data ?? [];
+  const status = waiting
+    ? t('book.searching')
+    : search.isError
+      ? t('book.searchFailed')
+      : matches.length === 0
+        ? t('book.notFound')
+        : null;
+  const other = (
+    <Button
+      kind="soft"
+      label={t('book.byHand')}
+      onPress={() => {
+        setByHand(true);
+        onOpen?.(true);
+      }}
+    />
+  );
+  const button = enough
+    ? ({ icon: 'close', label: t('book.clear'), onPress: clear } as const)
+    : ({ icon: 'find', label: t('book.find'), onPress: find } as const);
   return (
-    <View style={styles.content}>
-      <Field
-        aria-label={t('book.titleOrAuthor')}
-        placeholder={t('book.titleOrAuthor')}
-        autoFocus
-        autoCorrect={false}
-        returnKeyType="search"
-        maxLength={LONGEST_SEARCH}
-        value={query}
-        onChangeText={setQuery}
-      />
-      {status !== null && (
-        <Text role="status" color={theme.muted}>
-          {status}
-        </Text>
-      )}
-      <View style={wide ? styles.grid : styles.list}>
-        {matches.map((match) => (
-          <Pressable
-            key={match.catalogue_id ?? `${match.title} ${match.author}`}
-            role="button"
-            aria-label={`${match.title}, ${match.author}`}
-            onPress={() => choose(match)}
-            style={({ pressed }) => [
-              wide ? styles.card : [styles.row, { borderColor: theme.line }],
-              pressed && styles.pressed,
-            ]}
-          >
-            <BookCover
-              title={match.title}
-              url={match.cover_url}
-              width={wide ? 150 : 48}
-            />
-            <View style={styles.words}>
-              <Text weight="semibold">{match.title}</Text>
-              <Text size="small" color={theme.muted}>
-                {match.author}
-              </Text>
-            </View>
-          </Pressable>
-        ))}
+    <View style={styles.all}>
+      <View style={styles.search}>
+        <Field
+          ref={field}
+          aria-label={t('book.titleOrAuthor')}
+          placeholder={t('book.titleOrAuthor')}
+          autoFocus={!onSilk}
+          autoCorrect={false}
+          returnKeyType="search"
+          maxLength={LONGEST_SEARCH}
+          value={query}
+          onChangeText={change}
+          onSubmitEditing={find}
+          style={[styles.field, onSilk && styles.onSilk]}
+        />
+        {onSilk ? <GlassButton {...button} iconOnly /> : <IconButton {...button} />}
       </View>
-      {add.isError && <Notice>{t('common.failed')}</Notice>}
-      <View style={wide && styles.start}>
-        <Button kind="soft" label={t('book.byHand')} onPress={() => setByHand(true)} />
+      <Expand open={enough}>
+        <View
+          style={[
+            styles.found,
+            onSilk && [styles.panel, { backgroundColor: theme.background }],
+          ]}
+        >
+          {status !== null && (
+            <Text role="status" color={theme.muted} style={styles.centred}>
+              {status}
+            </Text>
+          )}
+          {(waiting || matches.length > 0) && (
+            <View style={wide ? styles.grid : styles.list}>
+              {waiting && matches.length === 0
+                ? Array.from(
+                    { length: wide ? PLACES.wide : PLACES.phone },
+                    (_, index) => <Place key={index} wide={wide} />,
+                  )
+                : matches.map((match) => (
+                    <Match
+                      key={match.catalogue_id ?? `${match.title} ${match.author}`}
+                      match={match}
+                      wide={wide}
+                      adding={add.isPending && add.variables === match}
+                      faded={waiting || (add.isPending && add.variables !== match)}
+                      onChoose={() => choose(match)}
+                    />
+                  ))}
+            </View>
+          )}
+          {add.isError && <Notice>{t('common.failed')}</Notice>}
+          {other}
+        </View>
+      </Expand>
+      {!onSilk && !enough && <View style={styles.found}>{other}</View>}
+    </View>
+  );
+}
+
+const WIDTHS = { wide: 176, phone: 72 };
+const widthOf = (wide: boolean) => (wide ? WIDTHS.wide : WIDTHS.phone);
+
+type MatchProps = {
+  match: BookMatch;
+  wide: boolean;
+  adding: boolean;
+  faded: boolean;
+  onChoose: () => void;
+};
+
+function Match({ match, wide, adding, faded, onChoose }: MatchProps) {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      role="button"
+      aria-label={`${match.title}, ${match.author}`}
+      aria-busy={adding}
+      onPress={onChoose}
+      style={({ pressed }) => [
+        wide ? styles.card : [styles.row, { borderColor: theme.line }],
+        faded && styles.faded,
+        pressed && styles.pressed,
+      ]}
+    >
+      <BookCover title={match.title} url={match.cover_url} width={widthOf(wide)} />
+      <View style={styles.words}>
+        <Text weight="semibold" numberOfLines={3} style={wide && styles.centred}>
+          {match.title}
+        </Text>
+        <Text
+          size="small"
+          numberOfLines={2}
+          color={adding ? theme.accent : theme.muted}
+          style={wide && styles.centred}
+        >
+          {adding ? t('book.adding') : match.author}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** The place of a book that is on its way */
+function Place({ wide }: { wide: boolean }) {
+  const { theme } = useTheme();
+  const width = widthOf(wide);
+  return (
+    <View style={wide ? styles.card : [styles.row, { borderColor: theme.line }]}>
+      <Skeleton width={width} height={coverHeight(width)} corner={radius.sm} />
+      <View style={[styles.words, wide ? { width } : styles.fill]}>
+        <SkeletonLines lines={2} />
       </View>
     </View>
   );
@@ -126,9 +242,10 @@ type ByHandProps = {
   saving: boolean;
   failed: boolean;
   onSave: (match: BookMatch) => void;
+  onBack: () => void;
 };
 
-function ByHand({ title: typed, saving, failed, onSave }: ByHandProps) {
+function ByHand({ title: typed, saving, failed, onSave, onBack }: ByHandProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [title, setTitle] = useState(typed);
@@ -166,17 +283,42 @@ function ByHand({ title: typed, saving, failed, onSave }: ByHandProps) {
         onChangeText={setAuthor}
         onSubmitEditing={save}
       />
-      <Button label={t('book.addThis')} disabled={saving || !ready} onPress={save} />
+      <Button
+        label={saving ? t('book.adding') : t('book.addThis')}
+        disabled={saving || !ready}
+        onPress={save}
+      />
+      <Button kind="plain" label={t('common.back')} disabled={saving} onPress={onBack} />
       {failed && <Notice>{t('common.failed')}</Notice>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  all: { width: '100%', alignItems: 'center' },
   content: { gap: space.lg },
-  list: {},
-  start: { alignItems: 'flex-start' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xl },
+  fill: { flex: 1 },
+  centred: { textAlign: 'center' },
+  search: {
+    width: '100%',
+    maxWidth: 640,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  field: { flex: 1 },
+  onSilk: { backgroundColor: '#FFFFFF', color: '#2B1512', borderColor: '#FFFFFF' },
+  found: { width: '100%', marginTop: space.xl, alignItems: 'center', gap: space.xl },
+  panel: { padding: space.xl, borderRadius: radius.xl },
+  narrow: { width: '100%', maxWidth: 560, alignSelf: 'center' },
+  list: { width: '100%' },
+  grid: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space.xl,
+  },
   row: {
     paddingVertical: space.md,
     borderBottomWidth: 2,
@@ -184,7 +326,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.lg,
   },
-  card: { width: 160, gap: space.md },
+  card: { width: WIDTHS.wide, alignItems: 'center', gap: space.md },
   words: { flexShrink: 1, gap: 2 },
+  faded: { opacity: 0.4 },
   pressed: { opacity: 0.7 },
 });

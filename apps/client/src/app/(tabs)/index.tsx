@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
 import { Card } from '@/components/Card';
-import { Field } from '@/components/Field';
+import { Expand } from '@/components/Expand';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
@@ -21,7 +21,7 @@ import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
 import { TalkPanel } from '@/features/journal';
-import { PlaceChip } from '@/features/reading-session';
+import { AddBook, PlaceChip } from '@/features/reading-session';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
 import { currentBookId } from '@/lib/currentBook';
@@ -63,10 +63,9 @@ function FirstBook() {
   const wide = useIsWide();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const [title, setTitle] = useState('');
+  const [searching, setSearching] = useState(false);
   // Hearing a recap shows what Blurt is for faster than words can
   const trySample = () => void addSample().then(() => openRecap(wide));
-  const find = () => router.push({ pathname: '/add-book', params: { q: title.trim() } });
 
   return (
     <View
@@ -76,48 +75,50 @@ function FirstBook() {
         wide && { padding: space.xl },
       ]}
     >
-      <SilkStage
-        style={[
-          styles.first,
-          wide ? styles.rounded : { paddingTop: insets.top + space.xl },
-        ]}
-      >
-        {!wide && (
-          <Text size="title" weight="medium" color="#FFFFFF">
-            Blurt
-          </Text>
-        )}
-        <View style={styles.firstMiddle}>
-          <Text
-            role="heading"
-            size={wide ? 'hero' : 'display'}
-            weight="medium"
-            color="#FFFFFF"
-            style={styles.centred}
-          >
-            {t('home.question')}
-          </Text>
-          <Text color="#FFFFFF" style={styles.centred}>
-            {t('home.intro')}
-          </Text>
-          <View style={styles.search}>
-            <Field
-              aria-label={t('book.titleOrAuthor')}
-              placeholder={t('book.titleOrAuthor')}
-              autoCorrect={false}
-              returnKeyType="search"
-              value={title}
-              onChangeText={setTitle}
-              onSubmitEditing={find}
-              style={[
-                styles.fill,
-                { backgroundColor: '#FFFFFF', color: '#2B1512', borderColor: '#FFFFFF' },
-              ]}
-            />
-            <GlassButton icon="find" label={t('book.find')} iconOnly onPress={find} />
+      <SilkStage style={[styles.fill, wide && styles.rounded]}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[
+            styles.first,
+            // The mic in the menu stands out over the page
+            !wide && { paddingTop: insets.top + space.xl, paddingBottom: space.xxl * 2 },
+          ]}
+        >
+          {!wide && (
+            <Text size="title" weight="medium" color="#FFFFFF">
+              Blurt
+            </Text>
+          )}
+          <View style={styles.firstMiddle}>
+            {/* While someone looks for a book, the page makes room for the books */}
+            <Expand open={wide || !searching}>
+              <Text
+                role="heading"
+                size={wide ? 'hero' : 'display'}
+                weight="medium"
+                color="#FFFFFF"
+                style={[styles.centred, styles.question]}
+              >
+                {t('home.question')}
+              </Text>
+            </Expand>
+            <Expand open={!searching}>
+              <Text color="#FFFFFF" style={[styles.centred, styles.question]}>
+                {t('home.intro')}
+              </Text>
+            </Expand>
+            <AddBook onSilk onOpen={setSearching} />
+            <Expand open={!searching}>
+              <View style={styles.sample}>
+                <GlassButton
+                  icon="play"
+                  label={t('home.trySample')}
+                  onPress={trySample}
+                />
+              </View>
+            </Expand>
           </View>
-          <GlassButton icon="play" label={t('home.trySample')} onPress={trySample} />
-        </View>
+        </ScrollView>
       </SilkStage>
     </View>
   );
@@ -281,20 +282,10 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   rounded: { borderRadius: radius.stage },
 
-  first: { flex: 1, padding: space.xl },
-  firstMiddle: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.xl,
-  },
-  search: {
-    width: '100%',
-    maxWidth: 560,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-  },
+  first: { flexGrow: 1, padding: space.xl, gap: space.md },
+  firstMiddle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  question: { paddingBottom: space.xl },
+  sample: { alignItems: 'center', paddingTop: space.xl },
 
   wide: { flex: 1, flexDirection: 'row', gap: space.xl, padding: space.xl },
   side: { flexGrow: 0, width: 264 },

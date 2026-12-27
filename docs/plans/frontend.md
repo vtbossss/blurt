@@ -192,7 +192,8 @@ your laptop's address over plain HTTP will not record on the web.
 
 - [ ] 2.1 Add a book: search as they type, with a short pause so it does not search on
       every letter. Built. Still to check with the real Open Library, on the live backend
-- [x] 2.2 Results with cover, title and author. Tap the right one
+- [x] 2.2 Results with cover, title and author. Tap the right one. On the first screen they open
+      under the search, on the same page. On the web they use the whole width
 - [x] 2.3 "Add it myself", always visible, with title and author
 - [x] 2.4 A nice cover for books that have none
 - [x] 2.5 Home opens on the last book read, with one tap to change it
@@ -375,6 +376,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 27:** Adding a first book stays on one page: the books open under the search. Skeletons
+  show the place of books, a journal, a recap and an entry that are on their way.
 - **Dec 27:** Recaps come from the backend, and speak. The sample book plays its ready recap. A new
   entry does not cut off a recap that is playing, but a correction takes the old one away. The
   sound of a recap is private: a browser keeps it only until the page closes, and "Delete my data"

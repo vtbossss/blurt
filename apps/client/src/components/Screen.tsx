@@ -14,10 +14,12 @@ type Props = {
   title: string;
   /** Shows a back button. For screens that are not in the menu */
   back?: boolean;
+  /** Uses the whole width, with everything in the middle. For screens with many pictures */
+  full?: boolean;
   children: ReactNode;
 };
 
-export function Screen({ title, back = false, children }: Props) {
+export function Screen({ title, back = false, full = false, children }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -35,9 +37,14 @@ export function Screen({ title, back = false, children }: Props) {
       }}
     >
       {/* A screen in the menu is already inside the main part of the page */}
-      <View role={back ? 'main' : undefined} style={styles.column}>
+      <View role={back ? 'main' : undefined} style={[styles.column, full && styles.full]}>
         {back && <IconButton icon="back" label={t('common.back')} onPress={goBack} />}
-        <Text role="heading" size={wide ? 'display' : 'title'} weight="medium">
+        <Text
+          role="heading"
+          size={wide ? 'display' : 'title'}
+          weight="medium"
+          style={full && styles.centred}
+        >
           {title}
         </Text>
         {children}
@@ -48,4 +55,6 @@ export function Screen({ title, back = false, children }: Props) {
 
 const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 760, gap: space.lg, alignItems: 'stretch' },
+  full: { maxWidth: '100%', gap: space.xl },
+  centred: { textAlign: 'center' },
 });

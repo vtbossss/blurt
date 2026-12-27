@@ -1,9 +1,17 @@
-import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
+import type { Ref } from 'react';
+import {
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  type TextInputProps,
+} from 'react-native';
 
 import { radius, space, textSizes, useTheme } from '@/lib/theme';
 
+type Props = TextInputProps & { 'aria-label': string; ref?: Ref<TextInputInstance> };
+
 /** A place to type. `aria-label` is required, because the hint goes away while typing */
-export function Field({ style, ...rest }: TextInputProps & { 'aria-label': string }) {
+export function Field({ style, ...rest }: Props) {
   const { theme } = useTheme();
   return (
     <TextInput

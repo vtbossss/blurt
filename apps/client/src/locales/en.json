@@ -128,9 +128,11 @@
   "book": {
     "titleOrAuthor": "Title or author",
     "find": "Find",
+    "clear": "Clear",
     "add": "Add a book",
     "byHand": "Add it myself",
     "addThis": "Add this book",
+    "adding": "Adding your book",
     "title": "Title",
     "author": "Author",
     "searching": "Looking for it",
