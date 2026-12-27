@@ -29,6 +29,11 @@ LONGEST = 450
 # How many notes to use at first, and if that comes out too long
 MOST_NOTES, FEWER_NOTES = 6, 4
 SHORTER = "\nThe recap must be short. Use at most 12 words in each part."
+NOT_I = (
+    "\nYour last try had {wrong} in it. That is wrong. It was the reader who said these notes, so "
+    'write the {spoken} for "you" there, and change the verb to match.'
+)
+PUNCTUATION = ".,?!।:;"
 PARTS = TypeAdapter(dict[str, str])
 
 
@@ -58,6 +63,20 @@ OPENINGS = {
     "pa-IN": Openings("ਪਹਿਲਾਂ", "ਪਿਛਲੀ ਵਾਰ", "chapter {} ਵਿੱਚ", "ਅਤੇ ਤੁਹਾਡੇ ਮਨ ਵਿੱਚ ਇੱਕ ਸਵਾਲ ਰਹਿ ਗਿਆ"),
     "ta-IN": Openings("முன்னாடி", "போன தடவை", "chapter {}-ல", "உங்க மனசுல ஒரு கேள்வி இருந்தது"),
     "te-IN": Openings("ముందు", "పోయినసారి", "chapter {}లో", "మీ మనసులో ఒక ప్రశ్న మిగిలిపోయింది"),
+}
+# "I" and "my". The notes are full of them, but the recap says "you"
+FIRST_PERSON = {
+    "bn-IN": {"আমি", "আমার", "আমাকে"},
+    "en-IN": {"I", "I'm", "my", "me", "My"},
+    "gu-IN": {"હું", "મેં", "મને", "મારા", "મારી", "મારું", "મારો"},
+    "hi-IN": {"मैं", "मैंने", "मुझे", "मुझको", "मेरा", "मेरी", "मेरे"},
+    "kn-IN": {"ನಾನು", "ನನಗೆ", "ನನ್ನ", "ನನ್ನನ್ನು"},
+    "ml-IN": {"ഞാൻ", "എനിക്ക്", "എന്റെ", "എന്നെ"},
+    "mr-IN": {"मी", "मला", "माझा", "माझी", "माझे", "माझ्या"},
+    "od-IN": {"ମୁଁ", "ମୋତେ", "ମୋର", "ମୋ"},
+    "pa-IN": {"ਮੈਂ", "ਮੈਨੂੰ", "ਮੇਰਾ", "ਮੇਰੀ", "ਮੇਰੇ"},
+    "ta-IN": {"நான்", "எனக்கு", "என்", "என்னை", "என்னோட"},
+    "te-IN": {"నేను", "నాకు", "నా", "నన్ను"},
 }
 # How the recap should sound. Sarvam does not see the mood itself, or it says "you felt sad"
 TONES: dict[str, str] = {
@@ -130,7 +149,7 @@ async def write(
     text += "\n\nOpening words:\n"
     text += "\n".join(f"{name}: {words}," for name, words in openings.items())
 
-    async def ask(most_notes: int, *, short: bool) -> str | None:
+    async def ask(most_notes: int, *, short: bool = False, more: str = "") -> str | None:
         room = {"earlier": 1} if earlier else {}
         # If Sarvam has to choose, any note can land in any place
         notes = said if len(said) <= most_notes else [max(said, key=_sentences)] * most_notes
@@ -138,7 +157,7 @@ async def write(
             room[f"note_{number}"] = 1 if short else _sentences(note)
         if question:
             room["question"] = _sentences(question)
-        written = await _ask(sarvam, text + (SHORTER if short else ""), room, spoken)
+        written = await _ask(sarvam, text + more, room, spoken)
         if written is None:
             return None
         return " ".join(
@@ -146,10 +165,21 @@ async def write(
             for name, words in zip(room, written, strict=True)
         )
 
-    recap = await ask(MOST_NOTES, short=False)
-    if recap is None or len(recap) > LONGEST:
-        again = await ask(FEWER_NOTES, short=True)
-        recap = min(filter(None, (recap, again)), key=len, default=None)
+    def says_i(recap: str) -> set[str]:
+        return FIRST_PERSON[language] & {word.strip(PUNCTUATION) for word in recap.split()}
+
+    recap = await ask(MOST_NOTES)
+    if recap is None or len(recap) > LONGEST or says_i(recap):
+        if recap and len(recap) > LONGEST:
+            again = await ask(FEWER_NOTES, short=True, more=SHORTER)
+        elif recap:
+            # Without naming the words, it makes the same mistake again
+            wrong = ", ".join(sorted(says_i(recap)))
+            again = await ask(MOST_NOTES, more=NOT_I.format(wrong=wrong, spoken=spoken))
+        else:
+            again = await ask(MOST_NOTES)
+        both = filter(None, (recap, again))
+        recap = min(both, key=lambda recap: (bool(says_i(recap)), len(recap)), default=None)
     if recap is None:
         raise unavailable()
     return recap

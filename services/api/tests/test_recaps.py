@@ -230,8 +230,36 @@ def test_a_broken_answer_is_tried_once_more(answer: str) -> None:
     assert len(fake.asked) == 2
 
 
+@pytest.mark.parametrize(
+    ("language", "slip", "right"),
+    [
+        ("en-IN", "it was sad, and I cried.", "you cried."),
+        ("od-IN", "ଶେଷରେ ମୁଁ କାନ୍ଦି ପକାଇଲି।", "ଶେଷରେ ଆପଣ କାନ୍ଦି ପକାଇଲେ।"),
+    ],
+)
+def test_it_is_written_again_if_it_says_i(language: str, slip: str, right: str) -> None:
+    name = f"note_1_in_{LANGUAGES[language]}"
+    answers = [chat(json.dumps({name: words}, ensure_ascii=False)) for words in (slip, right)]
+
+    fake = FakeSarvam(*answers)
+    recap = fake.write(entry("One"), language=language)
+
+    assert recap == f"{recaps.OPENINGS[language].last_time}, {right}"
+    assert len(fake.asked) == 2
+    [wrong] = recaps.FIRST_PERSON[language] & set(slip.split())
+    assert f"Your last try had {wrong} in it" in fake.asked[1]
+    # With every note, because it was not too long
+    assert "must be short" not in fake.asked[1]
+
+
+def test_a_recap_that_still_says_i_is_better_than_none() -> None:
+    slip = chat(json.dumps({"note_1_in_English": "I cried."}))
+
+    assert FakeSarvam(slip, slip).write(entry("One")) == "Last time, I cried."
+
+
 def test_every_language_has_its_own_words() -> None:
-    assert set(recaps.OPENINGS) == set(LANGUAGES)
+    assert set(recaps.OPENINGS) == set(recaps.FIRST_PERSON) == set(LANGUAGES)
     for language, spoken in LANGUAGES.items():
         fake = FakeSarvam()
         recap = fake.write(entry("One", "Why?", chapter="4"), language=language)

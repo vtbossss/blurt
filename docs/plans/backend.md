@@ -612,8 +612,8 @@ Newest first.
 - **Dec 27:** The recap prompt works with the real Sarvam, on made-up journals in 11 languages. Asked to
   write freely, Sarvam 105B often answered in English, and made things up when there was little to
   say. So our code decides the shape: the opening words, how many sentences each note gets, and
-  which note is the open question. In the last two runs of 15 journals nothing was made up. One
-  Odia recap said "I" instead of "you", so a native speaker should check these (3.10).
+  which note is the open question. In the last two runs of 15 journals nothing was made up. If a
+  recap still says "I" instead of "you", we ask once more and name the wrong word.
 - **Dec 27:** Hint words made no difference in our first real recording. The title and the characters came
   out right without them, and "Aravind" stayed "Arvind" in 4 different tries with them. We keep
   sending them, because Sarvam lists no extra price for them and they may help with rarer names.
