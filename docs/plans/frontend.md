@@ -238,14 +238,14 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 **First time**
 
 - 4.6 is dropped. Nobody picks a language before they speak
-- [x] 4.7 Hear a ready recap straight away, in the language of the app. It needs no backend. On the
+- [x] 4.7 Hear a ready recap with one tap, in the language of the app. It needs no backend. On the
       web only that one language is loaded, about 400 KB
-- [x] 4.8 Open a sample book that already has entries. It leaves the shelf once there is a
+- [x] 4.8 Open a sample book that already has entries. The tour starts, and no sound plays by
+      itself. It leaves the shelf once there is a
       real book
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words in the session, then "Play my recap" and "Add my book"
-- [ ] 4.11 Skip on every step, and replay it later from Settings. Every step can be skipped.
-      Left: the replay
+- [x] 4.11 Skip on every step, and replay it later from Settings
 - [x] 4.12 If they do not speak or the mic is refused, play the ready example
 
 **Settings**
@@ -379,6 +379,7 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** The sample button opens Home with the tour. Before, it played the recap at once.
 - **Dec 27:** The app no longer asks for the chapter or shows it. Every new entry has an empty
   `chapter`, which the API allows. The tour has 4 steps now.
 - **Dec 27:** A short tour points at the main buttons the first time someone has a book. It uses
