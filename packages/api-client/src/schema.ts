@@ -238,6 +238,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/recaps/{recap_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell Us About A Recap
+         * @description Say what did not sound right. Only the first answer for each recap counts.
+         *
+         *     We save the reason, the language, the voice, the mood and the day. Never who answered, or what
+         *     the recap said.
+         */
+        post: operations["tell_us_about_a_recap_v1_recaps__recap_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -409,6 +432,14 @@ export interface components {
             reader_id: string;
             /** Token */
             token: string;
+        };
+        /** RecapFeedbackRequest */
+        RecapFeedbackRequest: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "too_formal" | "odd_voice" | "not_what_i_said";
         };
         /** RecapRequest */
         RecapRequest: {
@@ -959,6 +990,39 @@ export interface operations {
                 content: {
                     "audio/mpeg": string;
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tell_us_about_a_recap_v1_recaps__recap_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recap_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecapFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

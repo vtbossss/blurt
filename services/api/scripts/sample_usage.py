@@ -17,13 +17,15 @@ from sqlalchemy.orm import Session
 
 from app.core.settings import load_settings
 from app.dashboard_login import allow_dashboard
-from app.repositories.tables import Reader, RequestRow, SarvamCallRow
+from app.repositories.tables import Reader, RecapFeedback, RequestRow, SarvamCallRow
 
 DATABASE = "blurt_sample"
 DAYS = 30
 LANGUAGES = {"hi-IN": 40, "en-IN": 22, "ta-IN": 14, "bn-IN": 10, "ml-IN": 8, "mr-IN": 6}
 ENTRY = "POST /v1/books/{id}/entries"
 RECAP = "POST /v1/books/{id}/recaps"
+
+REASONS = {"too_formal": 5, "odd_voice": 3, "not_what_i_said": 1}
 
 type Row = RequestRow | SarvamCallRow
 pick = random.Random(7)
@@ -50,7 +52,7 @@ def call(reader: UUID, when: datetime, job: str, result: str = "ok") -> SarvamCa
         amount_in=amount_in,
         amount_out=amount_out,
         language=pick.choices(list(LANGUAGES), list(LANGUAGES.values()))[0]
-        if job == "speech"
+        if job in {"speech", "voice"}
         else None,
         result=result,
         milliseconds=20_000 if result == "no_answer" else milliseconds(usual),
@@ -87,6 +89,22 @@ def speak(reader: UUID, when: datetime) -> list[Row]:
         request(reader, when, ENTRY, 201, None, 4500),
         *(call(reader, when, "speech") for _ in range(pick.choice([1, 1, 2]))),
         call(reader, when, "takeaways"),
+    ]
+
+
+def feedback(voices: list[SarvamCallRow]) -> list[RecapFeedback]:
+    """About one recap in six did not sound right."""
+    return [
+        RecapFeedback(
+            day=voice.created_at.date(),
+            reason=pick.choices(list(REASONS), list(REASONS.values()))[0],
+            scope="recent",
+            language=voice.language,
+            voice="made-up",
+            mood="calm",
+        )
+        for voice in voices
+        if pick.random() < 0.17
     ]
 
 
@@ -138,7 +156,9 @@ def fill() -> None:
     with Session(engine) as session, session.begin():
         session.add_all(readers)
         session.flush()
-        session.add_all(row for row in rows if row.created_at < now)
+        past = [row for row in rows if row.created_at < now]
+        spoken = [row for row in past if isinstance(row, SarvamCallRow) and row.job == "voice"]
+        session.add_all([*past, *feedback(spoken)])
 
 
 if __name__ == "__main__":

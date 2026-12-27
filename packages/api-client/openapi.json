@@ -653,6 +653,55 @@
           }
         }
       }
+    },
+    "/v1/recaps/{recap_id}/feedback": {
+      "post": {
+        "summary": "Tell Us About A Recap",
+        "description": "Say what did not sound right. Only the first answer for each recap counts.\n\nWe save the reason, the language, the voice, the mood and the day. Never who answered, or what\nthe recap said.",
+        "operationId": "tell_us_about_a_recap_v1_recaps__recap_id__feedback_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recap_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recap Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecapFeedbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1077,6 +1126,24 @@
           "token"
         ],
         "title": "NewReaderResponse"
+      },
+      "RecapFeedbackRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "too_formal",
+              "odd_voice",
+              "not_what_i_said"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "RecapFeedbackRequest"
       },
       "RecapRequest": {
         "properties": {
