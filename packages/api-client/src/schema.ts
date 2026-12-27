@@ -58,7 +58,13 @@ export interface paths {
         get: operations["get_settings_v1_me_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Reader
+         * @description Delete the reader and everything of theirs, for good: books, entries, recaps and settings.
+         *
+         *     The token stops working at once. To go on, the app starts as a new guest.
+         */
+        delete: operations["delete_reader_v1_me_delete"];
         options?: never;
         head?: never;
         /**
@@ -573,6 +579,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SettingsResponse"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_reader_v1_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

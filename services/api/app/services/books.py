@@ -5,9 +5,13 @@ import unicodedata
 from collections.abc import Sequence
 from uuid import UUID
 
+from app.core.errors import ApiError
 from app.repositories import books
 from app.repositories.books import SavedBook
 from app.repositories.database import Sessions
+
+# Far more than anyone reads. It only stops strangers from filling our database
+MAX_BOOKS = 200
 
 
 async def add(
@@ -20,7 +24,7 @@ async def add(
     catalogue_id: str | None,
 ) -> tuple[SavedBook, bool]:
     """Save a book, or give back the same one if this reader has it. Says whether it is new."""
-    return await books.add(
+    added = await books.add(
         sessions,
         reader_id,
         _same_book(title, author, catalogue_id),
@@ -28,7 +32,11 @@ async def add(
         author=author,
         cover_url=cover_url,
         catalogue_id=catalogue_id,
+        at_most=MAX_BOOKS,
     )
+    if added is None:
+        raise ApiError(422, "invalid_input", f"You can keep up to {MAX_BOOKS} books in Blurt.")
+    return added
 
 
 async def find_all(sessions: Sessions, reader_id: UUID) -> Sequence[SavedBook]:

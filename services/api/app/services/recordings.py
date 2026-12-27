@@ -61,6 +61,10 @@ class Recordings:
         """Once the words are saved, or there were none."""
         self._heard.pop(_key(reader_id, recording), None)
 
+    def forget_reader(self, reader_id: UUID) -> None:
+        for key in [key for key in self._heard if key[0] == reader_id]:
+            del self._heard[key]
+
 
 def _key(reader_id: UUID, recording: bytes) -> tuple[UUID, str]:
     return reader_id, hashlib.sha256(recording).hexdigest()

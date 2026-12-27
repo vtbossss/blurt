@@ -64,6 +64,8 @@ services:
       DATABASE_URL: postgresql://blurt_api:${API_DB_PASSWORD}@postgres:5432/blurt
       # The settings file also holds the owner's password. The backend must not know it
       POSTGRES_PASSWORD: ""
+      # Nor where our backups go
+      BACKUP_LINK: ""
       # The live server never uses the fake
       SARVAM_MODE: real
       WEB_ORIGINS: ${WEB_ORIGINS:-https://${DOMAIN:?is missing. Run make server-setup}}

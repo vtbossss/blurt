@@ -9,6 +9,7 @@ from sqlalchemy import Engine, create_engine, text
 
 from app.core.settings import load_settings
 from app.main import app
+from app.services import books
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -227,3 +228,20 @@ def test_deleting_a_reader_deletes_their_books(
             {"id": book_id},
         )
         assert connection.scalar(find, {"id": book_id}) == 0
+
+
+def test_nobody_can_fill_our_database_with_books(
+    client: TestClient, reader: Headers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(books, "MAX_BOOKS", 2)
+    add(client, reader, GODAN)
+    add(client, reader, BY_HAND)
+
+    refused = add(client, reader, {"title": "One more", "author": "Someone"}, status=422)
+
+    assert refused["error"]["code"] == "invalid_input"
+    assert "2 books" in refused["error"]["message"]
+    assert len(titles(client, reader)) == 2
+    # A book they already have is still fine, and so are other readers
+    add(client, reader, GODAN, status=200)
+    add(client, new_reader(client), GODAN)

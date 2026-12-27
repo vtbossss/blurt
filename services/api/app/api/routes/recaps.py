@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request, Response, status
 
+from app.api.address import Address
 from app.api.reader import CurrentReader
 from app.schemas.recaps import RecapFeedbackRequest, RecapRequest, RecapResponse
 from app.services import saved_recaps
@@ -18,7 +19,12 @@ MP3 = "audio/mpeg"
     responses={status.HTTP_200_OK: {"model": RecapResponse, "description": "Already saved"}},
 )
 async def open_recap(
-    request: Request, response: Response, reader: CurrentReader, book_id: UUID, wanted: RecapRequest
+    request: Request,
+    response: Response,
+    reader: CurrentReader,
+    address: Address,
+    book_id: UUID,
+    wanted: RecapRequest,
 ) -> RecapResponse:
     """Get the recap to play when someone opens their book.
 
@@ -31,7 +37,7 @@ async def open_recap(
     If we cannot make a new one now, such as after the daily limit, this gives the last one.
     """
     maker: RecapMaker = request.app.state.recap_maker
-    recap, is_new = await maker.open(reader, book_id, wanted.scope)
+    recap, is_new = await maker.open(reader, address, book_id, wanted.scope)
     if not is_new:
         response.status_code = status.HTTP_200_OK
     return RecapResponse.model_validate(recap)

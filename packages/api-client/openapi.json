@@ -106,6 +106,31 @@
           }
         ]
       },
+      "delete": {
+        "summary": "Delete Reader",
+        "description": "Delete the reader and everything of theirs, for good: books, entries, recaps and settings.\n\nThe token stops working at once. To go on, the app starts as a new guest.",
+        "operationId": "delete_reader_v1_me_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
       "patch": {
         "summary": "Change Settings",
         "description": "Change one setting or both. Leave one out to keep it, or send `null` for automatic.",

@@ -1,0 +1,154 @@
+"""A reader deletes everything. Nothing about them may stay."""
+
+import asyncio
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from threading import Event
+from typing import Any
+from uuid import UUID
+
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Row, create_engine, text
+
+from app.clients.sarvam import Transcript
+from app.core.settings import load_settings
+from app.main import app
+from app.repositories.tables import Base
+from tests.sounds import recording
+from tests.speaking import create_sarvam, speak
+
+pytestmark = pytest.mark.usefixtures("tables")
+
+
+@dataclass
+class Guest:
+    id: str
+    headers: dict[str, str]
+
+
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def run(query: str, **values: object) -> list[Row[Any]]:
+    engine = create_engine(load_settings().sqlalchemy_url)
+    with engine.begin() as connection:
+        result = connection.execute(text(query), values)
+        rows = list(result) if result.returns_rows else []
+    engine.dispose()
+    return rows
+
+
+def new_guest(client: TestClient) -> Guest:
+    new = client.post("/v1/readers").json()
+    return Guest(new["reader_id"], {"Authorization": f"Bearer {new['token']}"})
+
+
+def fill_a_journal(client: TestClient, guest: Guest) -> list[str]:
+    """Use every part of Blurt once, with the free fake. Returns the IDs of what was saved."""
+    client.patch("/v1/me", headers=guest.headers, json={"language": "hi-IN"})
+    entry = speak(client, recording(), guest.headers).json()
+    recaps = [
+        client.post(
+            f"/v1/books/{entry['book_id']}/recaps", headers=guest.headers, json={"scope": scope}
+        ).json()
+        for scope in ("recent", "whole_book")
+    ]
+    for table, amount in (("speech_use", "seconds"), ("recap_use", "recaps")):
+        # The fake is not counted, so add what the real Sarvam would
+        run(f"INSERT INTO {table} (day, who, {amount}) VALUES (now(), :who, 1)", who=guest.id)
+    return [guest.id, entry["book_id"], entry["id"], *(recap["id"] for recap in recaps)]
+
+
+def tables_with(name: str) -> set[str]:
+    """Every table with this ID anywhere in a row. It covers new tables by itself."""
+    return {
+        table
+        for table in Base.metadata.tables
+        if run(f"SELECT 1 FROM {table} WHERE {table}::text LIKE :name LIMIT 1", name=f"%{name}%")
+    }
+
+
+def test_nothing_about_them_stays(client: TestClient) -> None:
+    guest = new_guest(client)
+    saved = fill_a_journal(client, guest)
+    # Without this, the test could pass because it looked in the wrong place
+    assert set.union(*map(tables_with, saved)) == Base.metadata.tables.keys() - {"recap_feedback"}
+
+    response = client.delete("/v1/me", headers=guest.headers)
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert [tables_with(name) for name in saved] == [set()] * len(saved)
+
+
+def test_the_token_stops_working(client: TestClient) -> None:
+    guest = new_guest(client)
+    client.delete("/v1/me", headers=guest.headers)
+
+    for response in (
+        client.get("/v1/me", headers=guest.headers),
+        client.get("/v1/books", headers=guest.headers),
+        client.delete("/v1/me", headers=guest.headers),
+    ):
+        assert response.status_code == 401
+        assert response.json()["error"]["code"] == "unauthorized"
+
+
+def test_other_readers_keep_everything(client: TestClient) -> None:
+    guest, other = new_guest(client), new_guest(client)
+    fill_a_journal(client, guest)
+    saved = fill_a_journal(client, other)
+    before = [tables_with(name) for name in saved]
+    app.state.recordings.heard(UUID(other.id), b"a")[0] = Transcript("words", "en-IN")
+
+    client.delete("/v1/me", headers=guest.headers)
+
+    assert [tables_with(name) for name in saved] == before
+    assert app.state.recordings.heard(UUID(other.id), b"a") != {}
+    assert client.get("/v1/me", headers=other.headers).json()["language"] == "hi-IN"
+
+
+def test_words_we_only_remember_go_too(client: TestClient) -> None:
+    """After a try that failed, the text of the parts that worked is in memory for a day."""
+    guest = new_guest(client)
+    app.state.recordings.heard(UUID(guest.id), b"a")[0] = Transcript("words", "en-IN")
+
+    client.delete("/v1/me", headers=guest.headers)
+
+    assert app.state.recordings.heard(UUID(guest.id), b"a") == {}
+
+
+def test_a_recording_on_its_way_is_not_saved(client: TestClient) -> None:
+    guest = new_guest(client)
+    listening, deleted = Event(), Event()
+
+    async def answer(_: httpx2.Request) -> httpx2.Response:
+        listening.set()
+        await asyncio.to_thread(deleted.wait, 10)
+        return httpx2.Response(200, json={"transcript": "too late", "language_code": "en-IN"})
+
+    app.state.sarvam = create_sarvam(answer)
+    run("DELETE FROM sarvam_calls")
+    audio = recording()
+    with ThreadPoolExecutor(1) as pool:
+        speaking = pool.submit(speak, client, audio, guest.headers)
+        try:
+            assert listening.wait(10)
+            assert client.delete("/v1/me", headers=guest.headers).status_code == 204
+        finally:
+            deleted.set()
+        response = speaking.result()
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "not_found"
+    assert tables_with(guest.id) == tables_with("too late") == set()
+    assert app.state.recordings.heard(UUID(guest.id), audio) == {}
+    # We paid for it, so it still counts as spending
+    [speech] = run("SELECT * FROM sarvam_calls WHERE job = 'speech'")
+    assert (speech.reader_id, speech.result) == (None, "ok")

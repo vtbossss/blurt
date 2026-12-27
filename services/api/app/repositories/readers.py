@@ -2,11 +2,11 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy import update as sql_update
 
 from app.repositories.database import Sessions
-from app.repositories.tables import Reader
+from app.repositories.tables import Reader, RecapUse, SpeechUse
 
 
 async def add(sessions: Sessions, token_hash: str) -> Reader:
@@ -25,3 +25,12 @@ async def update(sessions: Sessions, reader_id: UUID, changes: dict[str, str | N
     query = sql_update(Reader).where(Reader.id == reader_id).values(**changes).returning(Reader)
     async with sessions.begin() as session:
         return (await session.scalars(query)).one()
+
+
+async def remove(sessions: Sessions, reader_id: UUID) -> None:
+    """Postgres deletes their books, entries and recaps with them, and takes their ID off the
+    dashboard's rows."""
+    async with sessions.begin() as session:
+        for table in (SpeechUse, RecapUse):
+            await session.execute(delete(table).where(table.who == str(reader_id)))
+        await session.execute(delete(Reader).where(Reader.id == reader_id))

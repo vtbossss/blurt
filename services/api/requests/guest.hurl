@@ -43,3 +43,16 @@ HTTP 422
 [Asserts]
 jsonpath "$.error.code" == "invalid_input"
 jsonpath "$.error.retry" == false
+
+
+# Delete everything. The token stops working at once
+DELETE {{address}}/v1/me
+Authorization: Bearer {{token}}
+HTTP 204
+
+
+GET {{address}}/v1/me
+Authorization: Bearer {{token}}
+HTTP 401
+[Asserts]
+jsonpath "$.error.code" == "unauthorized"

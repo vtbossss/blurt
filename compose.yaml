@@ -41,6 +41,8 @@ services:
       FAKE_SARVAM: ${FAKE_SARVAM:-speech}
       # Where the web app runs while we build it
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:8081}
+      # The page at /docs. The live server does not have it
+      SHOW_DOCS: "true"
     ports:
       - "${API_BIND:-127.0.0.1}:${API_PORT:?is missing. Run make config}:8000"
     depends_on:

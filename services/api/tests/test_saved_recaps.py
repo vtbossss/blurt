@@ -20,7 +20,7 @@ from app.clients import fake_sarvam, sarvam
 from app.clients.sarvam import Sarvam
 from app.core.settings import load_settings
 from app.main import app
-from app.repositories import database
+from app.repositories import daily_use, database
 from app.services import limits, saved_recaps, usage
 
 pytestmark = pytest.mark.usefixtures("tables")
@@ -314,6 +314,31 @@ def test_everyone_together_has_a_daily_limit(client: TestClient, fake: FakeSarva
     assert fake.jobs == []
     # The reader's own count is not touched
     assert used() == {"everyone": 3}
+
+
+def test_one_address_cannot_use_up_every_recap(client: TestClient, fake: FakeSarvam) -> None:
+    app.state.recap_maker.limits.__dict__.update(each_reader=1, each_address=2, everyone=10)
+    answers = []
+    for _ in range(3):
+        client.headers.update(new_reader(client))
+        book = add_book(client)
+        say(book, "It scared me.")
+        answers.append(open_recap(client, book))
+
+    assert [answer.status_code for answer in answers] == [201, 201, 429]
+    assert "Your internet connection" in answers[2].json()["error"]["message"]
+    # The one we refused counts for nobody
+    assert used()["everyone"] == 2
+
+    # `make server-reset-limits` helps here too
+    asyncio.run(daily_reset())
+    assert open_recap(client, book).status_code == 201
+
+
+async def daily_reset() -> None:
+    engine = database.create_engine(load_settings().sqlalchemy_url)
+    await daily_use.reset(database.create_sessions(engine), limits.today())
+    await engine.dispose()
 
 
 def test_at_the_limit_the_last_recap_plays(client: TestClient, fake: FakeSarvam, book: str) -> None:
