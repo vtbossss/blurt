@@ -83,3 +83,15 @@ test('clear closes the books, and a failed search still lets them add it', async
   await fireEvent.press(screen.getByText('Back'));
   expect(field().props.value).toBe('nirmala');
 });
+
+test('two books pressed before the page can change add only the first', async () => {
+  await fireEvent.changeText(field(), 'godan');
+  await fireEvent(field(), 'submitEditing');
+  const first = await screen.findByLabelText('Godan, Premchand');
+  const second = screen.getByLabelText('Nirmala, Premchand');
+  await Promise.all([fireEvent.press(first), fireEvent.press(second)]);
+  await waitFor(() => expect(onAdded).toHaveBeenCalled());
+  await pass(100);
+  expect(backend.everything().map(({ book }) => book.title)).toEqual(['Godan']);
+  expect(onAdded).toHaveBeenCalledTimes(1);
+});

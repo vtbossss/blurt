@@ -72,6 +72,8 @@ export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
     placeholderData: (before) => before,
   });
   const add = useAddBook();
+  // A second tap can come before the page shows that the first one works
+  const adding = useRef(false);
   const books = useRef<ScrollViewInstance>(null);
 
   // Other books start at the top again
@@ -92,7 +94,14 @@ export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
     field.current?.focus();
   };
   const choose = (match: BookMatch) => {
-    if (!add.isPending) add.mutate(match, { onSuccess: onAdded });
+    if (adding.current) return;
+    adding.current = true;
+    add.mutate(match, {
+      onSuccess: onAdded,
+      onSettled: () => {
+        adding.current = false;
+      },
+    });
   };
 
   if (byHand) {
