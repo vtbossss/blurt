@@ -23,7 +23,6 @@ export function Field({ style, ...rest }: Props) {
           color: theme.ink,
           backgroundColor: theme.card,
           borderColor: theme.line,
-          outlineColor: theme.accent,
           fontFamily: 'blurt-latin-regular',
         },
         style,
@@ -40,6 +39,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     borderWidth: 2,
+    // No ring when someone types here. The blinking line shows the place. Browsers ignore a
+    // width of 0 unless there is also a style
+    outlineStyle: 'solid',
+    outlineWidth: 0,
     borderRadius: radius.md,
   },
 });

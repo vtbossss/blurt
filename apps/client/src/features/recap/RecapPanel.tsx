@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
+import { FADE, FadingScroll } from '@/components/FadingScroll';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { RoundButton } from '@/components/RoundButton';
@@ -173,7 +174,11 @@ function Words({ recap, onTalk, playback, loading = false }: WordsProps) {
 
   return (
     <View style={styles.player}>
-      <ScrollView ref={scroll} contentContainerStyle={styles.words}>
+      <FadingScroll
+        ref={scroll}
+        style={styles.scroll}
+        contentContainerStyle={styles.words}
+      >
         <Text role="heading" weight="semibold" color="#FFFFFF">
           {t('recap.heading')}
         </Text>
@@ -199,7 +204,7 @@ function Words({ recap, onTalk, playback, loading = false }: WordsProps) {
             {t('recap.noSound')}
           </Text>
         )}
-      </ScrollView>
+      </FadingScroll>
       <View style={styles.progress}>
         <Text size="small" weight="semibold" color="#FFFFFF" style={styles.time}>
           {clock(Math.min(position, recap.seconds))}
@@ -261,14 +266,27 @@ const styles = StyleSheet.create({
     gap: space.xl,
   },
   coming: { width: '100%', maxWidth: 760 },
-  player: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center', gap: space.lg },
+  player: { flex: 1, gap: space.md },
+  // Out to the edge of the panel, so that the scroll bar is not beside the words
+  scroll: { marginHorizontal: -space.xl },
   words: {
     flexGrow: 1,
     justifyContent: 'center',
+    width: '100%',
+    maxWidth: 760 + 2 * space.xl,
+    alignSelf: 'center',
     gap: space.md,
-    paddingVertical: space.xl,
+    paddingHorizontal: space.xl,
+    paddingVertical: FADE,
   },
-  progress: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  progress: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
   time: { fontVariant: ['tabular-nums'] },
   track: {
     flex: 1,

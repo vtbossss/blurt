@@ -31,6 +31,7 @@
     "question": "What are you reading?",
     "intro": "Read anywhere. Then tell Blurt what stuck with you.",
     "trySample": "Try it with a sample book",
+    "currentlyReading": "Currently reading",
     "alsoReading": "Also reading",
     "readingMore": "Reading something else too?",
     "lastTime": "Last time, in 30 seconds",

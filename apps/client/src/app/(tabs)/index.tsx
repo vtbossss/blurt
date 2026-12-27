@@ -144,6 +144,9 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             width={Math.round(Math.min(200, Math.max(110, height * 0.23)))}
           />
           <View>
+            <Text size="small" weight="semibold" color={theme.accent}>
+              {t('home.currentlyReading')}
+            </Text>
             <Text role="heading" size="title" weight="medium" style={styles.bookTitle}>
               {book.title}
             </Text>
@@ -221,9 +224,14 @@ function PhoneHome({ book }: { book: Book }) {
       <View style={styles.phoneBook}>
         <BookCover title={book.title} url={book.cover_url} width={76} />
         <View style={styles.phoneWords}>
-          <Text role="heading" size="heading" weight="medium" numberOfLines={3}>
-            {book.title}
-          </Text>
+          <View>
+            <Text size="small" weight="semibold" color={theme.accent}>
+              {t('home.currentlyReading')}
+            </Text>
+            <Text role="heading" size="heading" weight="medium" numberOfLines={3}>
+              {book.title}
+            </Text>
+          </View>
           <PlaceChip book={book} />
         </View>
       </View>

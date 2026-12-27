@@ -376,6 +376,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 27:** The text of a recap fades at its edges, and its scroll bar is at the edge of the
+  panel. No ring around a selected text box. "Currently reading" stands above the book on Home.
 - **Dec 27:** Adding a first book stays on one page: the books open under the search. Skeletons
   show the place of books, a journal, a recap and an entry that are on their way.
 - **Dec 27:** Recaps come from the backend, and speak. The sample book plays its ready recap. A new
