@@ -150,7 +150,7 @@ We are building Blurt for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026, 
 | | |
 |---|---|
 | **Backend** | Live. Speaking, books, journal, takeaways, recaps with sound, and deleting everything |
-| **App** | Works on Android with the live backend, from your voice to your recap. It joins `main` with [#64](https://github.com/vtbossss/blurt/pull/64) |
+| **App** | Works on Android with the live backend, from your voice to your recap. It speaks all 11 languages, and shows new people around |
 | **Coming next** | The web app at a public link, and a demo video |
 | **Later** | Keeping your journal on a new phone, reading circles with friends, and iPhone |
 
@@ -166,10 +166,8 @@ git clone https://github.com/vtbossss/blurt.git
 cd blurt
 make doctor   # checks your laptop has what it needs
 make setup    # installs everything
-make dev      # starts it
+make dev      # starts the backend and the app
 ```
-
-Until the app joins `main`, this starts the backend only.
 
 Want the real voices? Run `make config` to add your Sarvam key, then `make api-real`. It uses your
 credits. The key stays on your laptop.
