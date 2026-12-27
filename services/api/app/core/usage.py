@@ -46,6 +46,9 @@ class Usage:
     error_code: str | None = None
     calls: list[SarvamCall] = field(default_factory=list)
 
+    def may_have_paid_for(self, job: Job) -> bool:
+        return any(call.job == job and call.result in MAY_COST for call in self.calls)
+
     def speech_seconds_charged(self) -> float:
         """How much speech Sarvam may have charged for."""
         return sum(

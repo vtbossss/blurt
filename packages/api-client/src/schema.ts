@@ -190,6 +190,51 @@ export interface paths {
         patch: operations["change_entry_v1_entries__entry_id__patch"];
         trace?: never;
     };
+    "/v1/books/{book_id}/recaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Recap
+         * @description Get the recap to play when someone opens their book.
+         *
+         *     A new one, with status 201, only if they said something new since the last. That takes a few
+         *     seconds. Otherwise the saved one, with status 200, straight away and for free.
+         *
+         *     If we cannot make a new one now, such as after the daily limit, this gives the last one.
+         */
+        post: operations["open_recap_v1_books__book_id__recaps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recaps/{recap_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Play Recap
+         * @description The sound of a recap. It never changes, so the app can keep it.
+         */
+        get: operations["play_recap_v1_recaps__recap_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -361,6 +406,53 @@ export interface components {
             reader_id: string;
             /** Token */
             token: string;
+        };
+        /** RecapRequest */
+        RecapRequest: {
+            /**
+             * Scope
+             * @default recent
+             * @constant
+             */
+            scope: "recent";
+        };
+        /**
+         * RecapResponse
+         * @description What the reader said last time, to hear before they read on.
+         */
+        RecapResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Book Id
+             * Format: uuid
+             */
+            book_id: string;
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "recent";
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "bn-IN" | "en-IN" | "gu-IN" | "hi-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "ta-IN" | "te-IN";
+            /** Text Shown */
+            text_shown: string;
+            /**
+             * Seconds
+             * @description How long the sound is
+             */
+            seconds: number;
+            /**
+             * Audio Url
+             * @description Where the sound is, on the same address as the API. It needs the token too.
+             */
+            readonly audio_url: string;
         };
         /**
          * SettingsChange
@@ -788,6 +880,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EntryResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    open_recap_v1_books__book_id__recaps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecapRequest"];
+            };
+        };
+        responses: {
+            /** @description Already saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapResponse"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    play_recap_v1_recaps__recap_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recap_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sound, as an MP3 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": string;
                 };
             };
             /** @description Error */

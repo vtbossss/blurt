@@ -14,6 +14,7 @@ Run these on your laptop, from the top folder.
 | `make api-try on=live` | Send it real requests and check the answers. [More](../requests/README.md) |
 | `make server-logs` | Follow what the server says. Ctrl+C to leave |
 | `make server-db` | Look inside the live database, without a password. Read-only. It holds private journals, so open it only to fix a problem |
+| `make server-reset-limits` | Start today's limits again for everyone, or with `reader=ID` for one reader. It shows what that can cost, and asks first |
 | `make server-setup` | Prepare the server, or change the Sarvam key. Safe to run again |
 
 `make deploy` builds the new version, saves a backup, updates the database, then swaps the

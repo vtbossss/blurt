@@ -8,7 +8,7 @@ from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.repositories.database import Sessions
-from app.repositories.tables import Book, Entry
+from app.repositories.tables import Book, Entry, Recap
 
 
 async def find_by_client_id(sessions: Sessions, book_id: UUID, client_id: str) -> Entry | None:
@@ -80,14 +80,21 @@ async def change(
         .returning(Entry)
     )
     async with sessions.begin() as session:
-        return await session.scalar(query)
+        entry = await session.scalar(query)
+        if entry:
+            await session.execute(delete(Recap).where(Recap.book_id == entry.book_id))
+        return entry
 
 
 async def remove(sessions: Sessions, reader_id: UUID, entry_id: UUID) -> bool:
     """Says whether there was one. False if it belongs to someone else."""
-    query = delete(Entry).where(*_own(reader_id, entry_id)).returning(Entry.id)
+    query = delete(Entry).where(*_own(reader_id, entry_id)).returning(Entry.book_id)
     async with sessions.begin() as session:
-        return await session.scalar(query) is not None
+        book_id = await session.scalar(query)
+        if book_id:
+            # Its words may be in the recap, so that goes too
+            await session.execute(delete(Recap).where(Recap.book_id == book_id))
+        return book_id is not None
 
 
 def _own(reader_id: UUID, entry_id: UUID) -> tuple[ColumnElement[bool], ...]:

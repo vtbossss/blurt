@@ -96,7 +96,7 @@
   which means Automatic. `PATCH /v1/me` changes one or both, and gives back both. Leave one out
   to keep it, or send `null` to go back to Automatic. A wrong value gives `invalid_input`, and
   nothing changes. The client lists the 11 languages it takes. Script changes
-  new entries. Language is only saved for now, and changes the recap in phase 3.
+  new entries. Language is the one the recap is in. On Automatic, it is the one they spoke last.
 - `POST /v1/transcripts` turns a recording of up to 3 minutes into `text` and `language`. Send
   it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
   five languages, so it is free. `make api-real` uses the real Sarvam.
@@ -137,6 +137,19 @@
 - `PATCH /v1/entries/{id}` changes `takeaways`, `chapter` or both, and gives back the entry. Leave one
   out to keep it. `takeaways` replaces the whole list. What the reader said cannot be changed.
 - `DELETE /v1/entries/{id}` deletes an entry for good, and gives status 204 with no body.
+- `POST /v1/books/{id}/recaps` with `{ "scope": "recent" }` gives the recap to play when someone opens
+  the book, with the token. Ask every time they open it. We decide if it needs a new one.
+  - A new one gives status 201, and takes about 3 to 6 seconds. Show that it is getting ready. The
+    saved one gives 200 straight away.
+  - Get the sound from `audio_url`, on the same address as the API, with the token. It is an MP3 of up
+    to about 450 KB. A recap's sound never changes, so you can keep it by the recap's `id`.
+  - No entries, or nothing about the book, gives `nothing_to_recap`. A language Bulbul cannot speak
+    gives `language_not_supported`. After 5 new recaps in a day, or 50 for everyone, the last one
+    plays. Only if there is none, you get `daily_limit`.
+  - Correcting or deleting an entry deletes the recap. Ask again, and you get a new one.
+  - The fake plays 8 seconds of soft notes, for free. `whole_book` comes in 3.9, and gives
+    `invalid_input` until then.
+  - It is on the live backend after the next `make deploy`.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable`, `no_credits` and `no_takeaways`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -194,6 +207,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make deploy` | Put the current `main` on the server. Shows what changes and asks first | 1 |
 | `make server-setup` | Prepare the server, or change its Sarvam key | 1 |
 | `make server-db` | Look inside the live database, read-only | 1 |
+| `make server-reset-limits` | Start today's limits again for everyone, or with `reader=ID` for one reader. Shows the cost and asks first. `make reset-limits` does it on a laptop | 3 |
 | `make rollback` | Go back to the last version | 5 |
 | `make backup`, `make restore file=...` | Back up or restore the live database. Restore asks first | 5 |
 | `make server-logs`, `make server-status` | See how the server is doing | 1 |
@@ -267,15 +281,17 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `last_read_at`, `created_at` |
 | `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at`. Typing (7.1) adds `source` |
-| `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio_path`, `seconds`, `made_from` (entry IDs), `created_at` |
+| `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio` (the MP3), `seconds`, `newest_entry_id` (to know if it is out of date), `created_at`. One for each book and scope |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
+| `recap_use` | The same for new recaps: `day`, `who`, `recaps` |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
 | `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways, script, recap or voice), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
 
 - One book per `catalogue_id` for each reader. For books added by hand, one per title and author,
   whatever the capitals and spaces. And one entry per `client_id` for each book.
 - Voice recordings are never saved. They are deleted as soon as the text is ready.
-- Recap audio is a file on the server's disk, not in the database.
+- Recap audio is in the database for now. See
+  [decision 4](../decisions/0004-recap-audio-in-the-database.md) for when and how to move it.
 - Changing or deleting an entry deletes the recaps made from it.
 - `requests` and `sarvam_calls` hold numbers and names of things, never content. Only the
   dashboard reads them. `endpoint` is the pattern, such as `/v1/books/{id}`, not the real
@@ -440,11 +456,15 @@ says nothing the reader did not say.
       listened to
 - [ ] 3.5 Measure the length. If it is over 35 seconds, shorten the text once and try again.
       Speaking it twice costs twice, so limit the characters first and make this rare
-- [ ] 3.6 Save the recap and reuse it until the journal changes. Replaying it never calls Sarvam
-- [ ] 3.7 Make the recap once, when the reader next opens the book, from everything they said.
+- [x] 3.6 Save the recap and reuse it until the journal changes. Replaying it never calls Sarvam. Only
+      the newest one for each book is kept, with its sound, in the database. Changing or deleting an
+      entry deletes the recap at once, because its words are in the sound
+- [x] 3.7 Make the recap once, when the reader next opens the book, from what they said last time.
       Not after each entry, because that pays for recaps nobody plays. The first play takes a
-      few seconds to get ready. Give recaps a daily limit too
-- [ ] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
+      few seconds to get ready. Daily limits: 5 new recaps for each reader and 50 for everyone
+      together, so about ₹47 a day at most. At the limit, or if Sarvam is down, the last recap plays.
+      `make server-reset-limits` starts today's counts again
+- [x] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
 - [ ] 3.9 `whole_book` recap: same length, covering everything said so far. For long
       journals, summarise older entries first
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
@@ -616,6 +636,9 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** The app can open and play a recap. Its sound is in the database and not in a file, so
+  deleting an entry also deletes its sound, and the live backend still cannot write files. If a new
+  recap cannot be made, the last one plays.
 - **Dec 27:** Bulbul v4 Flash speaks the recaps. It is public, newer than v3 and costs less: ₹2 for 1,000
   letters, so about ₹0.90 for a full recap. We listened to 8 voices and chose 4, for Hindi and
   English. A voice works with only one model, so both are in the code, and `SARVAM_TTS_MODEL` is gone.

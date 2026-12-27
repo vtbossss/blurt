@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Looks after the live server from your laptop, through your own login to it.
-#   server.sh setup | deploy | logs | status | db
+#   server.sh setup | deploy | logs | status | db | reset-limits
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -138,6 +138,16 @@ db() {
   ssh -t "$SERVER" "$THERE db"
 }
 
+reset_limits() {
+  case "${READER:-}" in *[!a-f0-9-]*) echo "That is not a reader's ID"; exit 2 ;; esac
+  # It asks before it changes anything, so it needs a person's own terminal
+  if [ ! -t 0 ]; then
+    echo "Nobody is at the keyboard, so nothing was changed. Run it in your own terminal."
+    exit 1
+  fi
+  ssh -t "$SERVER" "$THERE reset-limits ${READER:-}"
+}
+
 status() {
   on_server "$THERE status"
   if is_healthy; then
@@ -150,5 +160,9 @@ status() {
 
 case "${1:-}" in
   setup | deploy | logs | status | db) "$1" ;;
-  *) echo "Use: make server-setup, deploy, server-logs, server-status or server-db"; exit 2 ;;
+  reset-limits) reset_limits ;;
+  *)
+    echo "Use: make server-setup, deploy, server-logs, server-status, server-db or server-reset-limits"
+    exit 2
+    ;;
 esac
