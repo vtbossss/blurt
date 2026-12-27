@@ -20,11 +20,15 @@ export function getReaderToken(): Promise<string> {
   return pending;
 }
 
-async function loadOrCreate(): Promise<string> {
+async function savedToken(): Promise<string | null> {
   const saved = await storage.get(TOKEN_KEY);
-  if (saved && !saved.startsWith(MADE_UP)) return saved;
-  return createReader();
+  return saved && !saved.startsWith(MADE_UP) ? saved : null;
 }
+
+/** False on first open, so then there is nothing on the backend either */
+export const hasReader = async () => (await savedToken()) !== null;
+
+const loadOrCreate = async () => (await savedToken()) ?? createReader();
 
 async function createReader(): Promise<string> {
   const { token } = await answerOf(api.POST('/v1/readers'));

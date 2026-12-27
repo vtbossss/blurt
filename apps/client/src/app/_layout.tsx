@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { CatchCrash } from '@/components/Crash';
 import { getReaderToken } from '@/lib/api/reader';
 import { currentLanguage, languages, loadLanguage } from '@/lib/i18n';
+import { openJournal } from '@/lib/journal';
 import { openOutbox } from '@/lib/outbox';
 import { loadPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
@@ -37,13 +38,16 @@ export default function RootLayout() {
   useEffect(() => {
     // Without the font the app still works, in the phone's own font
     const font = loadMainFont().catch(() => {});
-    Promise.all([loadSavedTheme(), font, loadPersisted(), loadLanguageAndFonts()]).then(
-      ([themeId]) => {
-        setSavedTheme(themeId);
-        SplashScreen.hideAsync();
-        void openOutbox();
-      },
-    );
+    Promise.all([
+      loadSavedTheme(),
+      font,
+      loadPersisted().then(openJournal),
+      loadLanguageAndFonts(),
+    ]).then(([themeId]) => {
+      setSavedTheme(themeId);
+      SplashScreen.hideAsync();
+      void openOutbox();
+    });
     // Get it early, so the first recording does not wait. If it fails, the next call tries
     getReaderToken().catch(() => {});
   }, []);

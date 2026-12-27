@@ -68,6 +68,7 @@ function PlaceSheet({ chapter, onClose, onSave }: SheetProps) {
         <Field
           aria-label={t('place.label')}
           value={value}
+          maxLength={100}
           onChangeText={setValue}
           onSubmitEditing={() => onSave(value)}
           selectTextOnFocus

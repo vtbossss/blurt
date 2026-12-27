@@ -54,7 +54,12 @@ export function EditEntrySheet({ entry, onClose }: Props) {
       <Text size="small" weight="semibold" color={theme.muted}>
         {t('place.label')}
       </Text>
-      <Field aria-label={t('place.label')} value={chapter} onChangeText={setChapter} />
+      <Field
+        aria-label={t('place.label')}
+        value={chapter}
+        maxLength={100}
+        onChangeText={setChapter}
+      />
       <Text size="small" weight="semibold" color={theme.muted}>
         {t('entry.stayed')}
       </Text>
@@ -63,6 +68,7 @@ export function EditEntrySheet({ entry, onClose }: Props) {
           <Field
             aria-label={t('entry.takeaway', { number: index + 1 })}
             multiline
+            maxLength={1000}
             value={text}
             onChangeText={(value) =>
               setTakeaways(takeaways.map((old, at) => (at === index ? value : old)))

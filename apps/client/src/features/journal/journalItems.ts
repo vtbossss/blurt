@@ -8,13 +8,18 @@ export type JournalItem = ({ kind: 'entry' } & Entry) | ({ kind: 'unsent' } & Un
 
 export type Session = JournalItem[];
 
-export const sessionsOf = (entries: Entry[], unsent: Unsent[]): Session[] =>
-  groupIntoSessions<JournalItem>([
+export function sessionsOf(entries: Entry[], unsent: Unsent[]): Session[] {
+  // For a moment, a recording is both saved and not yet dropped. Show it once
+  const saved = new Set(entries.map((entry) => entry.client_id));
+  return groupIntoSessions<JournalItem>([
     ...entries.map((entry) => ({ kind: 'entry' as const, ...entry })),
-    ...unsent.map((item) => ({ kind: 'unsent' as const, ...item })),
+    ...unsent
+      .filter(({ id }) => !saved.has(id))
+      .map((item) => ({ kind: 'unsent' as const, ...item })),
   ]);
+}
 
-/** Names a session in an address. The time stays the same when a recording gets saved */
+/** Names a session in an address */
 export const sessionKey = (session: Session) => session[0]?.created_at ?? '';
 
 /** "Chapter 7", "Chapters 5 to 6", or nothing if they never said */

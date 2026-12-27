@@ -57,9 +57,8 @@ GitHub builds it, so nobody needs Android Studio: open **Actions**, then **Andro
 run, and download `blurt-android`. It runs when the app's settings change, and after each
 merge to `main`. To start one by hand, use **Run workflow**.
 
-- It needs the backend's public address. Set `EXPO_PUBLIC_API_URL` under **Settings**,
-  **Secrets and variables**, **Actions**, **Variables**. It is not a secret. Until then, the
-  app opens and records, but cannot send.
+- It uses the live backend. To use another one, set `EXPO_PUBLIC_API_URL` under **Settings**,
+  **Secrets and variables**, **Actions**, **Variables**. It is not a secret.
 - It is signed with a test key. It installs on any phone, but not from the Play Store.
 
 ## How to
@@ -74,9 +73,12 @@ merge to `main`. To start one by hand, use **Run workflow**.
   `src/lib/theme`.
 - **Add a screen:** add a file in `src/app`. Its name is its address.
 - **Add an icon:** add its path to `src/components/Icon.tsx`.
-- **Replace a stand-in:** books, entries and recaps are kept on the device by
-  `src/lib/api/standIn.ts`. When an endpoint exists, change only its file in `src/lib/api`
-  to call it, as `transcripts.ts` does. Delete `standIn.ts` when nothing uses it.
+- **Replace the last stand-in:** the recap. When its endpoint exists, change only
+  `src/lib/api/recaps.ts` to call it, as `entries.ts` does.
+- **Change what is in the journal:** go through `src/lib/journal.ts`. It calls the backend and
+  updates the copy on the device, which the screens show.
+- **Save something on the device:** use `persisted` from `src/lib/persisted.ts`. "Delete my data"
+  then removes it too.
 - **Change how recording or sending works:** edit `recorderMachine.ts` or `createOutbox.ts`,
   then run `make app-test`. Those tests try every order of taps, answers and failures. When
   one breaks a rule, they print the steps that lead there.

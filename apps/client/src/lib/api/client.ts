@@ -18,19 +18,32 @@ export class ApiError extends Error {
   }
 }
 
-type Answer<T> = { data?: T; error?: unknown };
+type Answer<T> = { data?: T; error?: unknown; response: Response };
 
 /** Gives the data, or throws an ApiError that the screens know how to show */
 export async function answerOf<T>(call: Promise<Answer<T>>): Promise<T> {
+  const { data } = await successOf(call);
+  if (data === undefined) throw broken();
+  return data;
+}
+
+/** For an answer with nothing in it */
+export async function doneOf(call: Promise<Answer<unknown>>): Promise<void> {
+  await successOf(call);
+}
+
+async function successOf<T>(call: Promise<Answer<T>>): Promise<Answer<T>> {
   let answer: Answer<T>;
   try {
     answer = await call;
   } catch {
     throw new ApiError('offline', 'The backend did not answer.', true);
   }
-  if (answer.data !== undefined) return answer.data;
+  if (answer.response.ok) return answer;
   const detail = (answer.error as components['schemas']['ErrorResponse'] | undefined)
     ?.error;
-  if (!detail) throw new ApiError('server_error', 'Something went wrong.', true);
+  if (!detail) throw broken();
   throw new ApiError(detail.code, detail.message, detail.retry);
 }
+
+const broken = () => new ApiError('server_error', 'Something went wrong.', true);

@@ -1,7 +1,7 @@
 import { chapterHint } from '@/features/journal/chapterHint';
 import { chaptersOf, type Session } from '@/features/journal/journalItems';
 import { splitForReading } from '@/features/recap/splitForReading';
-import { sentencesOf } from '@/lib/api/standIn';
+import { sentencesOf } from '@/lib/api/recaps';
 import { chapterLabel } from '@/lib/place';
 import { groupIntoSessions } from '@/lib/sessions';
 import { clock, dayOf } from '@/lib/time';

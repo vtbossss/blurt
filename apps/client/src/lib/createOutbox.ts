@@ -98,6 +98,13 @@ export function createOutbox({ list, recordings, save, refresh }: Outside) {
       void send(id);
     },
 
+    /** Deletes everything not sent yet. Anything already on its way has arrived after this */
+    empty: async (): Promise<void> => {
+      const onTheirWay = [...sending.values()];
+      await Promise.all(list.get().map(({ id }) => discard(id)));
+      await Promise.all(onTheirWay);
+    },
+
     /** Runs when the app opens, for anything left from last time */
     open: (): Promise<void> => {
       ready = recordings.keepOnly(list.get().map(({ id }) => id)).catch(() => {});

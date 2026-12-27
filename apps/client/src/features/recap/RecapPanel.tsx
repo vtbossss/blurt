@@ -10,6 +10,7 @@ import { ApiError } from '@/lib/api/client';
 import { createRecap } from '@/lib/api/recaps';
 import type { Book, Recap } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
+import { useEntries } from '@/lib/queries';
 import { space, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
@@ -24,11 +25,14 @@ export function RecapPanel({ book, onClose, onTalk }: Props) {
   const { t } = useTranslation();
   const wide = useIsWide();
   const [scope, setScope] = useState<Recap['scope']>('recent');
+  const entries = useEntries(book.id);
   const recap = useQuery({
-    queryKey: ['recap', book.id, scope],
-    queryFn: () => createRecap(book.id, scope),
+    queryKey: ['recap', book.id, scope, entries.data],
+    queryFn: () => createRecap(entries.data!, scope),
+    enabled: entries.data !== undefined,
     retry: false,
   });
+  const failed = entries.isError || recap.isError;
   const other = scope === 'recent' ? 'whole_book' : 'recent';
 
   return (
@@ -45,15 +49,18 @@ export function RecapPanel({ book, onClose, onTalk }: Props) {
           onPress={() => setScope(other)}
         />
       </View>
-      {recap.isPending && <Message>{t('recap.preparing')}</Message>}
-      {recap.isError &&
+      {recap.isPending && !failed && <Message>{t('recap.preparing')}</Message>}
+      {failed &&
         (recap.error instanceof ApiError && recap.error.code === 'nothing_to_recap' ? (
           <Message action={{ label: t('talk.start'), onPress: onTalk }}>
             {t('recap.empty')}
           </Message>
         ) : (
           <Message
-            action={{ label: t('common.tryAgain'), onPress: () => void recap.refetch() }}
+            action={{
+              label: t('common.tryAgain'),
+              onPress: entries.isError ? entries.refetch : () => void recap.refetch(),
+            }}
           >
             {t('recap.failed')}
           </Message>

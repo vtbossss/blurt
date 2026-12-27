@@ -7,14 +7,16 @@ import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { Text } from '@/components/Text';
-import { searchBooks } from '@/lib/api/books';
+import { MIN_SEARCH_LETTERS, searchBooks } from '@/lib/api/books';
 import type { BookMatch } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { useAddBook } from '@/lib/queries';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
-const PAUSE_MS = 300;
+/** Every reader shares one search a second, so do not search on each letter */
+const PAUSE_MS = 500;
+const LONGEST_SEARCH = 200;
 
 /** The text, once someone stops typing for a moment */
 function usePaused(text: string) {
@@ -32,13 +34,14 @@ export function AddBook({ initialQuery = '', onAdded }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
-  const [query, setQuery] = useState(initialQuery);
+  const [query, setQuery] = useState(initialQuery.slice(0, LONGEST_SEARCH));
   const [byHand, setByHand] = useState(false);
   const paused = usePaused(query.trim());
+  const enough = paused.length >= MIN_SEARCH_LETTERS;
   const search = useQuery({
     queryKey: ['book-search', paused],
-    queryFn: () => searchBooks(paused),
-    enabled: paused.length > 1,
+    queryFn: ({ signal }) => searchBooks(paused, signal),
+    enabled: enough,
     placeholderData: (before) => before,
   });
   const add = useAddBook();
@@ -47,11 +50,26 @@ export function AddBook({ initialQuery = '', onAdded }: Props) {
   };
 
   if (byHand) {
-    return <ByHand title={query.trim()} saving={add.isPending} onSave={choose} />;
+    return (
+      <ByHand
+        title={query.trim()}
+        saving={add.isPending}
+        failed={add.isError}
+        onSave={choose}
+      />
+    );
   }
 
-  const matches = paused.length > 1 ? (search.data ?? []) : [];
-  const nothing = paused.length > 1 && search.isSuccess && matches.length === 0;
+  const matches = enough ? (search.data ?? []) : [];
+  const status = !enough
+    ? null
+    : search.isFetching
+      ? t('book.searching')
+      : search.isError
+        ? t('book.searchFailed')
+        : matches.length === 0
+          ? t('book.notFound')
+          : null;
   return (
     <View style={styles.content}>
       <Field
@@ -60,12 +78,13 @@ export function AddBook({ initialQuery = '', onAdded }: Props) {
         autoFocus
         autoCorrect={false}
         returnKeyType="search"
+        maxLength={LONGEST_SEARCH}
         value={query}
         onChangeText={setQuery}
       />
-      {(nothing || search.isError) && (
+      {status !== null && (
         <Text role="status" color={theme.muted}>
-          {search.isError ? t('book.searchFailed') : t('book.notFound')}
+          {status}
         </Text>
       )}
       <View style={wide ? styles.grid : styles.list}>
@@ -105,16 +124,19 @@ export function AddBook({ initialQuery = '', onAdded }: Props) {
 type ByHandProps = {
   title: string;
   saving: boolean;
+  failed: boolean;
   onSave: (match: BookMatch) => void;
 };
 
-function ByHand({ title: typed, saving, onSave }: ByHandProps) {
+function ByHand({ title: typed, saving, failed, onSave }: ByHandProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [title, setTitle] = useState(typed);
   const [author, setAuthor] = useState('');
+  // The backend refuses a book without an author
+  const ready = title.trim() !== '' && author.trim() !== '';
   const save = () => {
-    if (!title.trim()) return;
+    if (!ready) return;
     onSave({
       title: title.trim(),
       author: author.trim(),
@@ -131,6 +153,7 @@ function ByHand({ title: typed, saving, onSave }: ByHandProps) {
         aria-label={t('book.title')}
         autoFocus
         value={title}
+        maxLength={500}
         onChangeText={setTitle}
       />
       <Text size="small" weight="semibold" color={theme.muted}>
@@ -139,14 +162,12 @@ function ByHand({ title: typed, saving, onSave }: ByHandProps) {
       <Field
         aria-label={t('book.author')}
         value={author}
+        maxLength={500}
         onChangeText={setAuthor}
         onSubmitEditing={save}
       />
-      <Button
-        label={t('book.addThis')}
-        disabled={saving || !title.trim()}
-        onPress={save}
-      />
+      <Button label={t('book.addThis')} disabled={saving || !ready} onPress={save} />
+      {failed && <Notice>{t('common.failed')}</Notice>}
     </View>
   );
 }

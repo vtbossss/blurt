@@ -96,15 +96,14 @@ export function EntryView({ book, entry, latest, onEdit }: Props) {
 /** Someone says "chapter 9" while Blurt has 7. Ask, never move by itself */
 function ChapterQuestion({ book, entry }: { book: Book; entry: Entry }) {
   const { t } = useTranslation();
-  const { chapter, confirmedAt } = usePlace(book);
+  const { chapter, answered } = usePlace(book);
   const update = useUpdateEntry();
   const hint = chapterHint(entry.transcript, chapter);
-  const answered = confirmedAt !== null && confirmedAt > entry.created_at;
-  if (!hint || answered) return null;
+  if (!hint || answered === entry.id) return null;
 
   const move = () => {
     update.mutate({ id: entry.id, change: { chapter: hint } });
-    setPlace(book.id, hint);
+    setPlace(book.id, hint, entry.id);
   };
   return (
     <Bubble side="question">
@@ -116,7 +115,7 @@ function ChapterQuestion({ book, entry }: { book: Book; entry: Entry }) {
           label={
             chapter ? t('entry.keep', { place: chapterLabel(chapter) }) : t('entry.no')
           }
-          onPress={() => setPlace(book.id, chapter)}
+          onPress={() => setPlace(book.id, chapter, entry.id)}
         />
       </View>
     </Bubble>

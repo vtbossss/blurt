@@ -12,25 +12,30 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 ## Where we are
 
 - **Updated:** Dec 27, 2026
-- **Working on:** phases 1 to 6 are built, as far as they can go without books, entries and
-  recaps on the backend. They work in Chrome with the real backend and the fake Sarvam.
-  Nobody has tried them on an Android phone or in Safari
-- **Real today:** the reader's token, and turning a recording into words
-- **Kept on the device until its endpoint exists:** books, entries and recaps, in
-  `src/lib/api/standIn.ts`. Book search knows only 16 sample books, the takeaways are the
-  reader's own sentences with no AI, and the recap has text but no sound
-- **Blocked by:** nothing. Books (phase 2) are the next thing the app needs
+- **Working on:** phases 1 to 6 are built, as far as they can go without recaps on the backend.
+  They work in Chrome with the real backend and the fake Sarvam. Nobody has tried them on an
+  Android phone or in Safari
+- **Real today:** the reader's token and settings, book search, books, and entries with
+  takeaways: add, list, correct and delete. The device keeps a copy, so the app opens at once
+  and works without internet
+- **Still a stand-in:** the recap, in `src/lib/api/recaps.ts`. It shows the takeaways again, and
+  has no sound
+- **Everything together:** the branch `claude/staging` has all the app's drafts, and the backend's
+  pull requests 42 to 46, which the app needs
+- **Blocked by:** nothing. Recaps (phase 3) are the next thing the app needs
 
 ## Need from the other side
 
 - [x] The API agreed and moved into the [API contract](../api-contract.md).
 - [x] CORS (0.14), `POST /v1/readers` (0.12), `POST /v1/transcripts` (1.8) and Node 22.
-- [ ] **First: books and entries** (phase 2 of the contract), then recaps. The app already
-      uses the shapes in the contract, so only the files in `src/lib/api` change.
-- [ ] `client_id` in each entry of `GET /v1/books/{id}/entries`. If the app closes after the
-      backend saves an entry and before the answer arrives, the app then knows that it can drop
-      the recording. Without it, the reader sees the same words twice until it is sent again.
-- [ ] The backend's public HTTPS address, needed to test on a real phone.
+- [x] Books and entries, with `client_id` in each entry.
+- [ ] **First: recaps** (phase 3 of the contract). Only `src/lib/api/recaps.ts` changes here.
+- [ ] `DELETE /v1/me` (5.7). Until then, "Delete my data" deletes each entry, but the titles of the
+      books stay on the backend. The app says so.
+- [ ] An author that can be left out for a book added by hand. Some people do not know it, and
+      today they cannot add their book.
+- [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
+- [x] The backend's public HTTPS address, needed to test on a real phone.
 - [ ] Ready-made audio for the sample book, in all 11 languages of the app. The words to
       speak are `sample.spellingKept1` to `sample.confessionKept3` in each file of
       `apps/client/src/locales`. Please wait until a native speaker has checked them.
@@ -47,6 +52,12 @@ The frontend lead still has to confirm these.
 - A new reading session after a gap of 3 hours: suggested yes. The app already does this.
 - No language question on first use: suggested yes. Built that way, with an Automatic choice
   in Settings.
+- `created_at` from the app, for something said without internet: suggested yes. Today such an
+  entry gets the time it arrived, and can land in the wrong session.
+- The same title and author by hand give back the same book: suggested yes. The app counts on it
+  for the sample book.
+- Google sign-in after the recap: suggested yes, but the frontend lead decides. If guests get only
+  1 book, please do not count the sample book. It is saved as a normal book once they talk about it.
 - `daily_limit` also for too many new guests from one address: suggested yes. The app needs no
   change for it. After any daily limit, the app keeps the recording and sends it again by
   itself the next time it opens.
@@ -170,23 +181,19 @@ your laptop's address over plain HTTP will not record on the web.
 **Done when:** you can add a book, speak, close the app, and find it all again.
 
 - [ ] 2.1 Add a book: search as they type, with a short pause so it does not search on
-      every letter.
-      Built with 16 sample books, until the endpoint is there
+      every letter. Built. Still to check with the real Open Library, on the live backend
 - [x] 2.2 Results with cover, title and author. Tap the right one
 - [x] 2.3 "Add it myself", always visible, with title and author
 - [x] 2.4 A nice cover for books that have none
 - [x] 2.5 Home opens on the last book read, with one tap to change it
 - [x] 2.6 Ask for the chapter once in each session. If someone says "chapter 9", offer to move
-- [ ] 2.7 Session screen: what the AI kept, with edit and delete for each.
-      Built. The kept lines are the reader's own sentences, until the backend
-      makes takeaways
+- [x] 2.7 Session screen: what the AI kept, with edit and delete for each
 - [x] 2.8 Show the full transcript behind a tap.
       Long ones are cut to 4 lines
 - [x] 2.9 Journal: books, then sessions. Group entries that are close in time
 - [x] 2.10 Delete an entry, with a check first
-- [ ] 2.11 If the language cannot be spoken back, say so kindly. The entry is still saved
-- [ ] 2.12 Send a `client_id` with each recording, so a retry is not saved twice.
-      The app makes the ID. It is sent when entries have an endpoint
+- [x] 2.11 If the language cannot be spoken back, say so kindly. The entry is still saved
+- [x] 2.12 Send a `client_id` with each recording, so a retry is not saved twice
 
 # Phase 3: Recap
 
@@ -227,7 +234,7 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 **Settings**
 
 - [x] 4.13 Recap language, and native script or English letters. Saved with `/v1/me`. The
-      backend starts to use them in its phases 2 and 3, and the app says so
+      letters work for new entries. The language waits for the recap, and the app says so
 - [x] 4.14 The app itself in 10 Indian languages and English. It follows the phone or browser,
       and Settings can change it. One file for each language, in `src/locales`
 - [x] 4.15 The sample book in all 11 languages, so that each one can be tested and shown
@@ -248,8 +255,8 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
       entries and recaps come
 - [ ] 5.5 Test on a small cheap Android phone, on mobile data, in a noisy room
 - [ ] 5.6 Watch 3 to 5 people use it without helping. Fix what stops them
-- [ ] 5.7 "Delete my data" in Settings. Deletes everything on the device. Left: also call
-      `DELETE /v1/me`, once books and entries are on the backend
+- [ ] 5.7 "Delete my data" in Settings. Deletes every entry on the backend, and everything on
+      the device. Left: `DELETE /v1/me`, for the titles of the books
 - [x] 5.8 Say plainly what happens to their voice: turned into text, then deleted by us
 - [ ] 5.9 Record the demo video on a real phone: English book, Hinglish journal, two
       evenings. The whiteboard storyboard is the script
@@ -355,6 +362,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 27:** Book search, books and entries come from the backend. The device keeps a copy. A
+  review found and fixed: a chapter that was forgotten after closing the app, private data that
+  stayed after "Delete my data", a recording that two open tabs could lose, and a deleted entry
+  that could come back.
 - **Dec 27:** The app and its sample book speak 10 Indian languages and English. Tests fail if a
   language misses a text, and `make app-check` refuses text written straight into a screen.
 - **Dec 27:** Screens for slow loading, a wrong link and a crash. Tests check that every theme

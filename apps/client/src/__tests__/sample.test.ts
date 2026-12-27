@@ -1,37 +1,45 @@
-import { addBook, addSampleBook, listBooks, translateSampleBook } from '@/lib/api/books';
-import { listEntries } from '@/lib/api/entries';
 import { createRecap } from '@/lib/api/recaps';
+import { SAMPLE_ID } from '@/lib/api/sample';
 import { chooseLanguage, languageIds, languages, texts } from '@/lib/i18n';
+import {
+  addSample,
+  entriesOf,
+  known,
+  sample,
+  shelfOf,
+  translateSample,
+} from '@/lib/journal';
 
 jest.mock('@/lib/storage', () => ({
   storage: { get: async () => null, set: async () => {}, remove: async () => {} },
 }));
 
-test('the sample has a recap at once, and leaves when there is a real book', async () => {
-  const sample = await addSampleBook();
-  await addSampleBook();
-  expect(await listBooks()).toEqual([sample]);
-  expect(await listEntries(sample.id)).toHaveLength(2);
-  expect((await createRecap(sample.id)).text_shown).toContain('tore up the letter');
+test('the sample has a recap at once, in every language', async () => {
+  await addSample();
+  await addSample();
+  const entries = () => entriesOf(known.get(), sample.get(), SAMPLE_ID)!;
+  expect(entries()).toHaveLength(2);
+  expect((await createRecap(entries())).text_shown).toContain('tore up the letter');
 
   for (const id of languageIds) {
     await chooseLanguage(id);
-    await translateSampleBook();
+    await translateSample();
     const words = texts[id].sample;
-    expect((await listBooks())[0]?.title).toBe(words.title);
-    const [entry] = await listEntries(sample.id);
-    expect(entry).toMatchObject({
+    expect(shelfOf(known.get(), sample.get())?.[0]?.title).toBe(words.title);
+    expect(entries()[0]).toMatchObject({
       transcript: words.confessionSaid,
       language: languages[id].spoken,
     });
-    expect((await createRecap(sample.id)).text_shown).toContain(words.confessionKept2);
+    expect((await createRecap(entries())).text_shown).toContain(words.confessionKept2);
   }
+});
 
-  const own = await addBook({
-    title: 'Godan',
-    author: '',
-    cover_url: null,
-    catalogue_id: null,
-  });
-  expect(await listBooks()).toEqual([own]);
+test('the recap uses their own words when there are no takeaways', async () => {
+  await chooseLanguage('en');
+  await translateSample();
+  const [entry] = entriesOf(known.get(), sample.get(), SAMPLE_ID)!;
+  const recap = await createRecap([{ ...entry!, takeaways: [] }]);
+  expect(recap.text_shown).toContain(
+    'He stole a little gold, and could not live with it.',
+  );
 });

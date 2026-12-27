@@ -14,17 +14,21 @@ export function YourData({ onDeleted }: { onDeleted: () => void }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const remove = () => {
     setFailed(false);
-    deleteMyData().then(
-      () => {
-        setAsking(false);
-        onDeleted();
-      },
-      () => setFailed(true),
-    );
+    setDeleting(true);
+    deleteMyData()
+      .then(
+        () => {
+          setAsking(false);
+          onDeleted();
+        },
+        () => setFailed(true),
+      )
+      .finally(() => setDeleting(false));
   };
 
   return (
@@ -45,7 +49,11 @@ export function YourData({ onDeleted }: { onDeleted: () => void }) {
       >
         <Text>{t('settings.deleteText')}</Text>
         {failed && <Notice>{t('common.failed')}</Notice>}
-        <Button label={t('settings.deleteAll')} onPress={remove} />
+        <Button
+          label={deleting ? t('settings.loading') : t('settings.deleteAll')}
+          disabled={deleting}
+          onPress={remove}
+        />
         <Button
           kind="plain"
           label={t('settings.keep')}

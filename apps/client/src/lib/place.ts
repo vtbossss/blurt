@@ -4,14 +4,26 @@ import { persisted, usePersisted } from '@/lib/persisted';
 import { SESSION_GAP_MS } from '@/lib/sessions';
 import { useNow } from '@/lib/useNow';
 
-type Place = { chapter: string; confirmedAt: string };
+type Place = {
+  chapter: string;
+  confirmedAt: string;
+  /** The entry that made Blurt ask about another chapter */
+  answered?: string;
+};
 
 /** Where the reader is in each book. New entries are saved with this chapter */
-const places = persisted<Record<string, Place>>('blurt.places', {});
+const places = persisted<Record<string, Place>>('places', {});
 
-export function setPlace(bookId: string, chapter: string) {
-  const place = { chapter: chapter.trim(), confirmedAt: new Date().toISOString() };
-  places.set((all) => ({ ...all, [bookId]: place }));
+export function setPlace(bookId: string, chapter: string, answered?: string) {
+  const confirmedAt = new Date().toISOString();
+  void places.set((all) => ({
+    ...all,
+    [bookId]: {
+      chapter: chapter.trim(),
+      confirmedAt,
+      answered: answered ?? all[bookId]?.answered,
+    },
+  }));
 }
 
 export function chapterOf(book: Book): string {
@@ -22,7 +34,7 @@ export function chapterOf(book: Book): string {
 export function usePlace(book: Book): {
   chapter: string;
   ask: boolean;
-  confirmedAt: string | null;
+  answered: string | undefined;
 } {
   const now = useNow();
   const place = usePersisted(places)[book.id];
@@ -33,7 +45,7 @@ export function usePlace(book: Book): {
   return {
     chapter: place?.chapter ?? book.last_chapter ?? '',
     ask: now - lastTime > SESSION_GAP_MS,
-    confirmedAt: place?.confirmedAt ?? null,
+    answered: place?.answered,
   };
 }
 

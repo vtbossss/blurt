@@ -7,7 +7,7 @@ export const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
  */
 export function groupIntoSessions<T extends { created_at: string }>(items: T[]): T[][] {
   const sessions: T[][] = [];
-  const oldestFirst = [...items].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const oldestFirst = [...items].sort((a, b) => gapBetween(b.created_at, a.created_at));
   for (const item of oldestFirst) {
     const session = sessions.at(-1);
     const last = session?.at(-1);

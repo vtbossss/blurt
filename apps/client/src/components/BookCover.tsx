@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
@@ -14,6 +15,7 @@ const drawingFor = (title: string) =>
 /** A book's cover, or a drawing in the theme's colours when it has none. Decoration only */
 export function BookCover({ title, url, width }: Props) {
   const { silk } = useTheme().theme;
+  const [broken, setBroken] = useState<string | null>(null);
   const height = Math.round(width * 1.375);
   const shape = {
     width,
@@ -21,9 +23,14 @@ export function BookCover({ title, url, width }: Props) {
     borderRadius: Math.max(6, Math.round(width / 11)),
     overflow: 'hidden' as const,
   };
-  if (url) {
+  if (url && url !== broken) {
     return (
-      <Image source={{ uri: url }} style={[shape, { backgroundColor: silk[0] }]} alt="" />
+      <Image
+        source={{ uri: url }}
+        style={[shape, { backgroundColor: silk[0] }]}
+        alt=""
+        onError={() => setBroken(url)}
+      />
     );
   }
 

@@ -33,20 +33,16 @@ export function VoiceSettings() {
   const { language, script }: Settings = data ?? { language: null, script: null };
   const waiting = isPending ? t('settings.loading') : null;
   const spoken = languageIds.find((id) => languages[id].spoken === language);
-  // The backend saves both today, and starts to use them in its phases 2 and 3
-  const later = (
-    <Text size="small" color={theme.muted}>
-      {t('settings.later')}
-    </Text>
-  );
-
   return (
     <>
       <Setting
         title={t('settings.recapLanguage')}
         value={waiting ?? (spoken ? languages[spoken].own : t('settings.automatic'))}
       >
-        {later}
+        <Text size="small" color={theme.muted}>
+          {/* The backend only saves it, until it can write recaps */}
+          {t('settings.later')}
+        </Text>
         <OptionGroup label={t('settings.recapLanguage')}>
           <Option
             label={t('settings.automatic')}
@@ -72,7 +68,9 @@ export function VoiceSettings() {
           (script ? t(`settings.${scripts[script].name}`) : t('settings.automatic'))
         }
       >
-        {later}
+        <Text size="small" color={theme.muted}>
+          {t('settings.fromNow')}
+        </Text>
         <OptionGroup label={t('settings.script')}>
           <Option
             label={t('settings.automatic')}

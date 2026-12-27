@@ -1,35 +1,14 @@
-/** The shapes agreed in docs/api-contract.md. Use the generated ones once they exist */
+import type { components } from '@blurt/api-client';
 
-export type BookMatch = {
-  title: string;
-  author: string;
-  cover_url: string | null;
-  catalogue_id: string | null;
-};
+export type Book = components['schemas']['BookResponse'];
 
-export type Book = BookMatch & {
-  id: string;
-  last_chapter: string | null;
-  last_read_at: string | null;
-  entry_count: number;
-};
+export type Entry = components['schemas']['EntryResponse'];
+export type Mood = Entry['mood'];
 
-export type Mood =
-  'tense' | 'sad' | 'happy' | 'romantic' | 'funny' | 'calm' | 'curious' | 'neutral';
+/** A book to add. One added by hand has no cover and no catalogue ID */
+export type BookMatch = Pick<Book, 'title' | 'author' | 'cover_url' | 'catalogue_id'>;
 
-export type Entry = {
-  id: string;
-  book_id: string;
-  chapter: string;
-  language: string | null;
-  mood: Mood;
-  transcript: string;
-  transcript_shown: string;
-  takeaways: string[];
-  recap_available: boolean;
-  created_at: string;
-};
-
+/** Agreed in docs/api-contract.md. Use the generated one once it exists */
 export type Recap = {
   id: string;
   book_id: string;

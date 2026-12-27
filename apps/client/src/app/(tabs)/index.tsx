@@ -26,8 +26,9 @@ import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
 import { currentBookId } from '@/lib/currentBook';
 import { useTranslation } from '@/lib/i18n';
+import { addSample } from '@/lib/journal';
 import { chapterLabel } from '@/lib/place';
-import { useAddSampleBook, useCurrentBook, useEntries } from '@/lib/queries';
+import { useCurrentBook, useEntries } from '@/lib/queries';
 import { askToTalk, closeRecap, openRecap, useStage } from '@/lib/stage';
 import { radius, space, squareCorner, useTheme } from '@/lib/theme';
 import { dayOf } from '@/lib/time';
@@ -42,16 +43,18 @@ export default function Home() {
   if (books.isError) {
     return (
       <Screen title="Blurt">
-        <Notice
-          action={{ label: t('common.tryAgain'), onPress: () => void books.refetch() }}
-        >
+        <Notice action={{ label: t('common.tryAgain'), onPress: books.refetch }}>
           {t('problem.booksFailed')}
         </Notice>
       </Screen>
     );
   }
   if (!book) return <FirstBook />;
-  return wide ? <WideHome book={book} books={books.data} /> : <PhoneHome book={book} />;
+  return wide ? (
+    <WideHome book={book} books={books.data ?? []} />
+  ) : (
+    <PhoneHome book={book} />
+  );
 }
 
 /** Nobody can talk about a book before there is one, so ask for it first */
@@ -61,7 +64,8 @@ function FirstBook() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const [title, setTitle] = useState('');
-  const sample = useAddSampleBook();
+  // Hearing a recap shows what Blurt is for faster than words can
+  const trySample = () => void addSample().then(() => openRecap(wide));
   const find = () => router.push({ pathname: '/add-book', params: { q: title.trim() } });
 
   return (
@@ -112,13 +116,7 @@ function FirstBook() {
             />
             <GlassButton icon="find" label={t('book.find')} iconOnly onPress={find} />
           </View>
-          <GlassButton
-            icon="play"
-            label={t('home.trySample')}
-            disabled={sample.isPending}
-            // Hearing a recap shows what Blurt is for faster than words can
-            onPress={() => sample.mutate(undefined, { onSuccess: () => openRecap(wide) })}
-          />
+          <GlassButton icon="play" label={t('home.trySample')} onPress={trySample} />
         </View>
       </SilkStage>
     </View>

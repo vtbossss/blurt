@@ -14,11 +14,8 @@ export const SAMPLE_ID = 'sample';
 
 /** In the language of the app */
 export const sampleBook = () => ({
-  id: SAMPLE_ID,
   title: t('sample.title'),
   author: t('sample.author'),
-  cover_url: null,
-  catalogue_id: 'blurt/sample',
 });
 
 const DAY_MS = 24 * 60 * 60 * 1000;

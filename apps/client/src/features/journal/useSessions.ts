@@ -33,8 +33,8 @@ export function useSessions(at?: string) {
     loading: books.isPending || (book !== undefined && entries.isPending),
     failed: books.isError || entries.isError,
     retry: () => {
-      void books.refetch();
-      void entries.refetch();
+      books.refetch();
+      if (book) entries.refetch();
     },
   };
 }

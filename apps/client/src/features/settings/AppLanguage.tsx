@@ -6,7 +6,7 @@ import {
   languages,
   useTranslation,
 } from '@/lib/i18n';
-import { translateSample } from '@/lib/queries';
+import { translateSample } from '@/lib/journal';
 
 import { Setting } from './Setting';
 
