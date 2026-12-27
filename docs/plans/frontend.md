@@ -379,6 +379,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** The Talk button says "Blurt" in every language. The logo is beside the name at the
+  top. It is Three Spines, like the app icon, until the final logo is chosen.
 - **Dec 28:** The sample button opens Home with the tour. Before, it played the recap at once.
 - **Dec 27:** The app no longer asks for the chapter or shows it. Every new entry has an empty
   `chapter`, which the API allows. The tour has 4 steps now.
