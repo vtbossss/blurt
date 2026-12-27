@@ -46,7 +46,9 @@
       it was. Our two endpoints already work this way.
 - [ ] Test recordings made by the app, from Android and from Chrome: one of about 10 seconds
       and one of about 50 seconds each. Send them privately, never through this repo.
-- [ ] The web app's address once it is hosted, so the API can allow it.
+- [x] The web app's address: `https://blurt.vtbossss.com`, with the app at `/` and the API at `/api`, as
+      now. Agreed on Dec 27. The API already allows it. We do not move it during judging, because a
+      browser remembers a guest only on the address where they started.
 - [ ] A yes to one more rule in "Adding the right book" in the [API contract](../api-contract.md): a
       book added by hand with the same title and author as an earlier one gives back the earlier
       one. The backend already does this, so a double tap never splits a journal in two.
@@ -61,12 +63,11 @@
 - [ ] A yes to `daily_limit` also meaning "too many new guests from this internet address
       today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
       today". The app shows the message either way.
-- [ ] A yes to Google sign-in before we submit, but only after the recap works. This changes what we
-      decided on Dec 26, when accounts waited for phase 10. Guests still try everything first, with
-      limits: 5 minutes of speech in total and 1 book. After that, the app asks them to sign in, and
-      they keep their journal. The app needs a Google button, a message at the limit and a sign out.
-      The API needs two endpoints and the error `sign_in_needed`. The steps are 5.14 to 5.18, and
-      the exact API goes into the [contract](../api-contract.md) after your yes.
+- [x] Guests only until we submit. Agreed on Dec 27. Guests have every feature, and signing in waits for
+      phase 10. So there is no Google button, no limit message and no `sign_in_needed`.
+- [ ] One plain line in the app, for example in Settings: "Only this device can open your journal. If you
+      uninstall Blurt or clear your browser's data, you can't get it back." The journal is on our
+      server, and the device has the only key to it, so please do not say that it is only on the device.
 - [ ] **For the sample book** (phase 4), a yes to these:
   - The book is Gandhi's "My Experiments with Truth", as you built it. We say yes too.
   - The ready recap plays our sound and shows our words, from
@@ -127,6 +128,8 @@
   status 429, and `retry` is false. Show the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
   not counted. `POST /v1/readers` gives the same code after 100 new guests from one internet
   address in a day.
+  - All the readers on one internet address together get 25 minutes of speech and 20 new recaps a day.
+    Over that, it is the same `daily_limit`, with its own message.
 - `GET /v1/books/search?q=` finds up to 10 books by title, author or both, with the token. It gives
   a plain list, best match first. Each match has `title`, `author`, `cover_url` (or `null`) and
   `catalogue_id`. `author` is the first one only.
@@ -140,6 +143,7 @@
   `author` for a book added by hand. A new book gives status 201. If the reader already has it, they
   get that one back with status 200, so sending it twice is safe. Any other cover address or
   catalogue ID than the ones from a search gives `invalid_input`.
+  A reader can have up to 200 books. One more gives `invalid_input`, with a message to show.
 - `GET /v1/books` gives a plain list of the reader's books, last read first. A book with no entries
   counts from when it was added, so a new book is at the top. `last_chapter` is from the newest
   entry that has a chapter.
@@ -167,7 +171,7 @@
   - Get the sound from `audio_url`, on the same address as the API, with the token. It is an MP3 of up
     to about 500 KB, or 750 KB for a whole book. A recap's sound never changes, so you can keep it by the recap's `id`.
   - No entries, or nothing about the book, gives `nothing_to_recap`. A language Bulbul cannot speak
-    gives `language_not_supported`. After 5 new recaps in a day, or 50 for everyone, the last one
+    gives `language_not_supported`. After 10 new recaps in a day, or 50 for everyone, the last one
     plays. Only if there is none, you get `daily_limit`.
   - Correcting or deleting an entry deletes the recap. Ask again, and you get a new one.
   - The fake plays 8 seconds of soft notes, for free.
@@ -501,7 +505,7 @@ says nothing the reader did not say.
       entry deletes the recap at once, because its words are in the sound
 - [x] 3.7 Make the recap once, when the reader next opens the book, from what they said last time.
       Not after each entry, because that pays for recaps nobody plays. The first play takes a
-      few seconds to get ready. Daily limits: 5 new recaps for each reader and 50 for everyone
+      few seconds to get ready. Daily limits: 10 new recaps for each reader and 50 for everyone
       together, so about ₹50 to ₹75 a day at most. At the limit, or if Sarvam is down, the last recap plays.
       `make server-reset-limits` starts today's counts again
 - [x] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
@@ -532,8 +536,8 @@ is slow.
       Left: the app plays them
 - [ ] 4.3 Let people talk about the sample book with the normal entry and recap endpoints. The app
       already saves it as a normal book, and hides it once there is a real one. Never hide it from
-      `GET /v1/books`: the app would forget its entries, and "Delete my data" would miss it. A mark is
-      only needed with Google sign-in (5.18). Left: the app plays their own recap right after they
+      `GET /v1/books`: the app would forget its entries, and "Delete my data" would miss it. It needs
+      no mark, because guests have no book limit. Left: the app plays their own recap right after they
       talk
 - [ ] 4.4 People who do not speak or have no microphone hear the ready recap from 4.2
 - [x] 4.5 Set `last_read_at` when an entry is saved, so the app opens on the right book
@@ -545,9 +549,12 @@ is slow.
 - [x] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
       themselves. After a restart of the whole server, everything was back in 31 seconds
 - [x] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
-- [ ] 5.3 Daily backup copied off the server, and one test restore
+- [ ] 5.3 Daily backup copied off the server, and one test restore. Done: built, and tried on a pretend server
+      with a pretend Oracle. The private bucket exists. Left: deploy it, paste Oracle's link, and try
+      `make server-backup` and `make server-test-restore` once for real
 - [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real. Done: a deploy
-      saves a backup first, and goes back by itself if the new version does not start
+      saves a backup first, and goes back by itself if the new version does not start.
+      `make server-backup` saves one now. The other two can wait until after the hackathon
 - [ ] 5.5 An uptime check that alerts us. It runs somewhere else, because the dashboard goes
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
@@ -555,7 +562,11 @@ is slow.
       memory after a failed try, and today's counts. Their ID comes off the `requests` and
       `sarvam_calls` rows. A test looks for them in every table, so it covers new ones too
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
-      person who hears their own recap of the sample book uses one of the 50 for everyone
+      person who hears their own recap of the sample book uses one of the 50 for everyone. Done: on
+      Dec 27 we had 1,063 credits, enough for about 10 days with every limit used up, so only the
+      recaps for each reader changed, from 5 to 10. Left: look at the balance every evening, and halve
+      the limits for everyone if it falls below 400 before judging ends. Look at Sarvam 105B's price on
+      Jan 1, because today's is an introductory price until the end of 2026
 - [ ] 5.9 Play a recap in every demo language on the live server
 - [ ] 5.10 Time the full loop on mobile data. Aim for takeaways in under 10 seconds
 - [ ] 5.11 README setup steps that work on a clean laptop
@@ -563,30 +574,12 @@ is slow.
       what we can
 - [ ] 5.13 Dashboard alerts to our private Discord: too many errors, Sarvam failing, or credits
       running low. The Discord address is a secret, so it stays on the server
+- [x] 5.14 One person cannot use up the day for everyone. Each internet address gets 20 of the 50 new recaps
+      and 25 of the 60 minutes. A reader can have 200 books. The live server has no page that lists every
+      endpoint. If someone still uses up a day, `make server-reset-limits` starts it again
 
-**Sign in with Google.** Start only once the recap works (phase 3) and the frontend lead agrees. If
-it is not solid by midday on Dec 29, submit with guests only.
-
-| | Guest | Signed in |
-|---|---|---|
-| Speech | 5 minutes in total | 10 minutes a day |
-| Books | 1 | No limit |
-| Recap | Yes | Yes |
-| On a new phone | The journal is lost | The journal comes back |
-
-The daily limit for everyone together stays, because a guest can start again by reinstalling. A
-guest must be able to finish one full story, since judges may not sign in.
-
-- [ ] 5.14 Database: a Google ID on `readers`, empty for guests. Move tokens to their own table, so
-      one reader can use two phones. Everyone's token keeps working
-- [ ] 5.15 `POST /v1/sign-in`: check Google's proof on the backend, and keep the guest's journal. We
-      never see or store a password. Save as little about the person as we can
-- [ ] 5.16 If that Google account already has a journal, move the guest's books into it, and join
-      the books that are the same. Nothing is lost
-- [ ] 5.17 Sign out: only this phone's token stops working
-- [ ] 5.18 Guest limits as settings, with `sign_in_needed` once a guest reaches one. Refuse before
-      calling Sarvam. The sample book does not count as the guest's 1 book, so the app sends
-      `sample: true` when it saves that one. First agree on it in the [API contract](../api-contract.md)
+**Signing in** is not part of this phase. Everyone is a guest with every feature until we submit, and the
+daily limits are the same for everyone. The plan for later is in phase 10.
 
 # Phase 6: Sharing card
 
@@ -639,8 +632,38 @@ Build in this order. Each step needs the one before it.
 
 **Accounts**
 
-- [ ] 10.1 Sign in. Moved to phase 5 (5.14 to 5.18). Here, community features start to need it
+- [ ] 10.1 Sign in, after the hackathon. The steps are 10.14 to 10.18
 - [ ] 10.2 Anonymous profiles: a made-up name, never the email or phone number
+
+Our idea for signing in is a passkey: a fingerprint, a face or the screen lock, so there is no password
+and it tells us no name or email. It can bring the journal back after an uninstall, after clearing the
+browser, or on a new phone. The frontend lead has not agreed to these steps yet.
+
+- **Guests keep every feature.** Nobody has to sign in. The app only asks, once, after the first own
+  recap: "Keep this journal if you lose your phone?"
+- **Several devices.** The journal is on the server, so a device only has to show who it is. Passkeys
+  usually sync inside one Google or one Apple account. Between the two, people scan a QR code with
+  their phone, or use their email.
+- **A passkey only works on the address where it was made.** So choose the long-term address first.
+- **A recovery code** is a quiet choice in Settings, for people who do not want to give an email.
+- **We cannot help everyone.** Someone with no email who loses their passkey loses the journal, and the
+  app must say so.
+
+- [ ] 10.14 Database: passkeys and tokens each get their own table, so one reader can have several
+      passkeys and several devices. Everyone's token keeps working. A guest is a reader without a
+      passkey
+- [ ] 10.15 Make a passkey for a guest, who keeps their journal, and sign in with one on another device.
+      We save only its public key, never a fingerprint or a face. For the Android app, also a small
+      file on the web address that says the two belong together. First agree on the endpoints in the
+      [API contract](../api-contract.md)
+- [ ] 10.16 If the new device already has a guest journal, move its books into the one they sign in to,
+      and join the books that are the same. Nothing is lost
+- [ ] 10.17 Sign out: only this device's token stops working. `DELETE /v1/me` (5.7) also deletes passkeys
+      and the email
+- [ ] 10.18 An optional email to get the journal back. We send a 6-digit code to check the address first,
+      because a typo could give the journal to a stranger. A code lasts 10 minutes, with few tries
+      and a daily limit. It needs a mail service, and a few DNS records on our domain. How we save the
+      address is under "Still to decide"
 
 **Reading circle**, 2 to 5 friends reading the same book
 
@@ -680,17 +703,24 @@ Build in this order. Each step needs the one before it.
 | Sarvam is slow or down during judging | Saved recaps, ready-made sample audio, one retry |
 | Credits run out | Daily limits, reused recaps, fake Sarvam in tests |
 | The AI invents things | Strict prompts, sample checks, and the reader can correct entries |
-| A reader clears their browser and loses the journal | Accepted for now. Accounts fix it in phase 10 |
+| A reader clears their browser and loses the journal | Accepted until we submit. We ask the app to say so. Signing in fixes it in phase 10 |
 
 ## Still to decide
 
 - Which 2 or 3 languages do we show in the demo?
 - Which track do we submit to: Read More Books or Beta Testers?
+- After the hackathon: what is an email for? Only to get the journal back, then we save it scrambled and
+  cannot read it. For news and feedback too, then we must be able to read it. We suggest asking for each
+  one separately, with the news box not ticked, because people like guest mode for their privacy.
 
 ## Log
 
 Newest first.
 
+- **Dec 27:** Guests only until we submit. Both leads agree. It is the simplest, and leaves time for the
+  recap's sound and tests on a phone. Guests also lose the planned limits of 5 minutes and 1 book,
+  because the daily limits already protect our credits. After that, we suggest a passkey instead of
+  Google: many people like guest mode because they do not want to share their data.
 - **Dec 27:** Readers can tell us what did not sound right in a recap. We asked for three reasons instead of
   one "didn't like it", because that does not say what to fix. We cannot read the recap itself: it is
   private. Making a new one on the spot would cost up to ₹1 for each tap, so we do not. We look at the
@@ -700,6 +730,18 @@ Newest first.
   not read out notes, because it is the first thing a new person hears. Sarvam 105B's words were not
   good enough: 10 of 11 left out the ending, and 4 said "me" instead of "you". So we wrote them by
   hand, and fixed the same problems in real recaps.
+- **Dec 27:** Each reader gets 10 new recaps a day instead of 5. A curious person could use 5 in one sitting,
+  with the sample book, their own book, a second entry and "whole book". Then the last recap plays,
+  without their newest words, which looks like a fault. The 50 for everyone stay, so a day cannot cost more.
+- **Dec 27:** Copies of the backups go to a private bucket in Oracle, because we already have the account and
+  it is free up to 10 GB. The server gets a link that can only add files. It uses 14 names in turn, so old
+  copies go by themselves, and Oracle needs no other rights in the account.
+- **Dec 27:** One person could start 5 guests and use up all 50 recaps of the day, so a judge would hear
+  "come back tomorrow". Now each internet address has a limit too. People in one office can share an
+  address, so it is twice what one reader gets. We count an address under a made-up name, with a key
+  that is never saved, so nobody can find the address in our database.
+- **Dec 27:** The page that lists every endpoint is hidden on the live server. Our code is public anyway, but
+  the page invites strangers to press buttons. It stays on laptops.
 - **Dec 27:** Real recaps keep their ending. With room for several sentences in one part, Sarvam 105B lost
   the last ones or made up others, so each sentence has its own part now. Our code changes the safe
   words for "me" to "you" itself, because asking Sarvam again often broke the sentence. The chapter is

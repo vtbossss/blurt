@@ -29,7 +29,10 @@ async def reset(sessions: Sessions, settings: Settings, reader: UUID | None) -> 
     print(f"  New recaps: {used:.0f} of {recaps}")
     print(f"  Speech:     {spoken / 60:.1f} of {seconds / 60:.0f} minutes")
     if reader:
-        print("They can use it all again. What they used still counts for everyone together.")
+        print(
+            "They can use it all again. What they used still counts for their"
+            " internet address, and for everyone together."
+        )
     else:
         print("Every reader can use it all again.")
     print(f"That can cost up to about ₹{rupees:.0f} more today.")

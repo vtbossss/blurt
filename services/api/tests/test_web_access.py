@@ -65,3 +65,9 @@ def test_several_addresses_can_be_allowed(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setenv("WEB_ORIGINS", " https://blurt.example/, http://localhost:8081 ,")
 
     assert Settings().allowed_origins == ["https://blurt.example", "http://localhost:8081"]
+
+
+@pytest.mark.parametrize("page", ["/docs", "/redoc", "/openapi.json"])
+def test_the_docs_pages_are_hidden_unless_we_say_so(page: str) -> None:
+    with TestClient(app) as client:
+        assert client.get(page).status_code == 404

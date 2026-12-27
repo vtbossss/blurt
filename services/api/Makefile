@@ -17,7 +17,7 @@ SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 .PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples \
 	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
 	api-build api-client \
-	dashboard deploy server-setup server-logs server-status server-db server-reset-limits reset-limits \
+	dashboard deploy server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
 	db-up db-down db-migrate db-migration db-shell
 
 ##@ Backend
@@ -136,7 +136,7 @@ api-client: ## Generate the app's TypeScript client from the API
 	@echo "packages/api-client is up to date. Commit any changes in it."
 
 ##@ Live server
-server-setup: ## Prepare the live server, or change its Sarvam key. Safe to run again
+server-setup: ## Prepare the live server, or change its Sarvam key or backup link. Safe to run again
 	@scripts/server.sh setup
 
 deploy: ## Put the current main on the live server. Asks first
@@ -150,6 +150,12 @@ server-status: ## See how the live server is doing
 
 server-db: ## Look inside the live database. Read-only
 	@scripts/server.sh db
+
+server-backup: ## Save a backup of the live database now, with a copy in Oracle
+	@scripts/server.sh backup
+
+server-test-restore: ## Check that the newest backup works, in an empty database. Changes nothing
+	@scripts/server.sh test-restore
 
 server-reset-limits: ## Start today's limits again for real people. Asks first. [reader=ID]
 	@READER="$(reader)" scripts/server.sh reset-limits

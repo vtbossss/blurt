@@ -19,6 +19,7 @@ async def transcribe(
     sessions: Sessions,
     limits: SpeechLimits,
     reader_id: UUID,
+    address: str,
     recording: bytes,
     max_seconds: int,
     *,
@@ -39,7 +40,7 @@ async def transcribe(
         counted = nullcontext()
     else:
         seconds = sum(audio.seconds(parts[number]) for number in left)
-        counted = count_speech(sessions, limits, reader_id, seconds)
+        counted = count_speech(sessions, limits, reader_id, address, seconds)
     async with counted:
         # Wait for every part, even after one fails. Sarvam charges for them, so keep their text
         results = await asyncio.gather(*map(hear, left), return_exceptions=True)
