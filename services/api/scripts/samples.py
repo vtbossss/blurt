@@ -31,7 +31,7 @@ SAMPLES = [
     Sample(
         "hi-IN",
         "मुझे उसके भाई पे भरोसा नहीं है। वो कुछ छुपा रहा है, और ending ने मुझे shock कर दिया।",
-        "2 or 3 notes. Tense. The English words stay in English",
+        "1 to 3 notes. Tense. The English words stay in English",
     ),
     Sample(
         "hi-IN",
@@ -63,12 +63,12 @@ SAMPLES = [
     Sample(
         "ta-IN",
         "இந்த chapter ரொம்ப நல்லா இருந்தது. அவன் ஏன் பொய் சொன்னான்னு எனக்கு புரியல.",
-        "2 notes in Tamil. The question stays a question",
+        "1 or 2 notes in Tamil. The question stays a question",
     ),
     Sample(
         "ml-IN",
         "ഈ കഥ എനിക്ക് ഒരുപാട് ഇഷ്ടമായി. അവസാനം വായിച്ചപ്പോൾ ഞാൻ കരഞ്ഞു.",
-        "2 notes in Malayalam. Sad",
+        "1 or 2 notes in Malayalam. Sad",
     ),
     Sample(
         "bn-IN",
@@ -78,17 +78,17 @@ SAMPLES = [
     Sample(
         "te-IN",
         "ఈ కథ నాకు చాలా నచ్చింది. తర్వాత ఏమి జరుగుతుందో తెలుసుకోవాలని ఉంది.",
-        "2 notes in Telugu. Curious or happy",
+        "1 or 2 notes in Telugu. Curious or happy",
     ),
     Sample(
         "mr-IN",
         "मला हे पुस्तक खूप आवडलं. पण शेवट वाचून मला वाईट वाटलं.",
-        "2 notes in Marathi, not Hindi. Sad",
+        "1 or 2 notes in Marathi, not Hindi. Sad",
     ),
     Sample(
         "gu-IN",
         "મને આ વાર્તા બહુ ગમી. એ બંને મળ્યા ત્યારે મને ખૂબ આનંદ થયો.",
-        "2 notes in Gujarati. Happy or romantic",
+        "1 or 2 notes in Gujarati. Happy or romantic",
     ),
     Sample(
         "kn-IN",
@@ -98,7 +98,7 @@ SAMPLES = [
     Sample(
         "pa-IN",
         "ਮੈਨੂੰ ਉਹ ਕੁੜੀ ਬਹੁਤ ਪਸੰਦ ਆਈ। ਉਹ ਕਿਸੇ ਤੋਂ ਨਹੀਂ ਡਰਦੀ।",
-        "2 notes in Punjabi. Happy",
+        "1 or 2 notes in Punjabi. Happy",
     ),
     Sample(
         "od-IN",

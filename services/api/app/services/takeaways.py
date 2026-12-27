@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict
+from pydantic_core import from_json
 
 from app.clients.sarvam import Sarvam
 from app.core.errors import ApiError
@@ -15,6 +16,9 @@ from app.schemas.text import on_one_line
 INSTRUCTIONS = (Path(__file__).parent.parent / "prompts" / "takeaways.md").read_text()
 # Far more than notes need, even in scripts that use many tokens. It only stops a runaway answer
 MAX_TOKENS = 2048
+
+# In letters. Longer than this, a takeaway is hard to read at a glance
+LONGEST_JOINED = 220
 
 # The languages Sarvam 105B knows. It takes no language code, so we name the language
 LANGUAGES = {
@@ -47,6 +51,9 @@ class Note(BaseModel):
     # Asked to leave out unrelated talk, Sarvam often kept it, or left out everything. Asked to
     # name it, it is nearly always right, and then we leave it out
     about: Literal["book", "reader", "unrelated"]
+    # The same thought as the note before. Asked to join them itself, Sarvam rarely did, or
+    # changed the reader's words
+    goes_on: bool
 
 
 class Answer(BaseModel):
@@ -54,8 +61,9 @@ class Answer(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    notes: list[Note]
+    # First, so we still have it if the answer stops early
     mood: Mood
+    notes: list[Note]
 
 
 async def write(sarvam: Sarvam, transcript: str, language: str | None) -> Notes:
@@ -74,10 +82,31 @@ async def write(sarvam: Sarvam, transcript: str, language: str | None) -> Notes:
             answer_shape=Answer.model_json_schema(),
             max_tokens=MAX_TOKENS,
         )
-        written = Answer.model_validate_json(answer)
-    except (ApiError, ValidationError):
+        # If the end is missing, this keeps every note before it
+        written = Answer.model_validate(from_json(answer, allow_partial=True))
+    except (ApiError, ValueError):
         logger.warning("An entry gets no takeaways, because Sarvam did not write them")
         return Notes(takeaways=[], mood="neutral")
-    tidy = (on_one_line(note.note) for note in written.notes if note.about != "unrelated")
-    # Nothing twice
-    return Notes(list(dict.fromkeys(note for note in tidy if note)), written.mood)
+    return Notes(_join(written.notes), written.mood)
+
+
+def _join(notes: list[Note]) -> list[str]:
+    """One takeaway for each thought, without unrelated talk, and with nothing twice."""
+    takeaways: list[str] = []
+    seen: set[str] = set()
+    after_a_kept_note = False
+    for note in notes:
+        text = on_one_line(note.note)
+        if note.about == "unrelated" or not text or text in seen:
+            after_a_kept_note = after_a_kept_note and note.about != "unrelated"
+            continue
+        seen.add(text)
+        if note.goes_on and after_a_kept_note:
+            before = takeaways[-1]
+            joined = f"{before}, {text}" if before[-1].isalnum() else f"{before} {text}"
+            if len(joined) <= LONGEST_JOINED:
+                takeaways[-1] = joined
+                continue
+        takeaways.append(text)
+        after_a_kept_note = True
+    return takeaways
