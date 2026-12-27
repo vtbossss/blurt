@@ -67,6 +67,9 @@ services:
       # The live server never uses the fake
       SARVAM_MODE: real
       WEB_ORIGINS: ${WEB_ORIGINS:-https://${DOMAIN:?is missing. Run make server-setup}}
+      # The same as in blurt.caddy, which takes it off before we see it. The docs page needs it to
+      # find its file
+      UVICORN_ROOT_PATH: /api
       # Only the proxy can reach us, so believe it when it says who is calling. Without this,
       # everyone would share one address, and one daily limit for new guests
       FORWARDED_ALLOW_IPS: "*"

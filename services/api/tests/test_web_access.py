@@ -65,3 +65,16 @@ def test_several_addresses_can_be_allowed(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setenv("WEB_ORIGINS", " https://blurt.example/, http://localhost:8081 ,")
 
     assert Settings().allowed_origins == ["https://blurt.example", "http://localhost:8081"]
+
+
+def test_the_docs_page_works_behind_the_live_proxy() -> None:
+    """People open /api/docs, and the proxy asks us for /docs."""
+    with TestClient(app, root_path="/api") as client:
+        page = client.get("/docs")
+        description = client.get("/openapi.json")
+        new_reader = client.post("/v1/readers")
+
+    assert "'/api/openapi.json'" in page.text
+    # So "Try it out" sends its requests to the right place too
+    assert description.json()["servers"] == [{"url": "/api"}]
+    assert new_reader.status_code == 201
