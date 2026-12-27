@@ -130,10 +130,10 @@ class NewGuests:
         if self._day != today():
             self._day = today()
             self._counts.clear()
-        place = _place(address)
-        if self._counts[place] >= self._each_address:
+        who = place(address)
+        if self._counts[who] >= self._each_address:
             raise _over("Too many new readers started from here today. Try again tomorrow.")
-        self._counts[place] += 1
+        self._counts[who] += 1
 
 
 def today() -> date:
@@ -143,7 +143,7 @@ def today() -> date:
 def _counts(limits: SpeechLimits | RecapLimits, reader_id: UUID, address: str) -> dict[str, float]:
     """What to count, with the limit of each. Always in this order, so two requests at the same
     moment never block each other."""
-    hidden = hmac.new(KEY, _place(address).encode(), "sha256").hexdigest()
+    hidden = hmac.new(KEY, place(address).encode(), "sha256").hexdigest()
     return {
         str(reader_id): limits.each_reader,
         f"address {hidden}": limits.each_address,
@@ -151,7 +151,8 @@ def _counts(limits: SpeechLimits | RecapLimits, reader_id: UUID, address: str) -
     }
 
 
-def _place(address: str) -> str:
+def place(address: str) -> str:
+    """Who to count for this internet address."""
     try:
         parsed = ip_address(address)
     except ValueError:

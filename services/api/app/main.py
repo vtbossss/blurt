@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import books, entries, health, readers, recaps
+from app.api.speed import LimitSpeed, Speed
 from app.api.usage import RecordUsage
 from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.open_library import OpenLibrary
@@ -39,6 +40,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         at_least=settings.min_counted_speech_seconds,
     )
     app.state.new_guests = NewGuests(settings.daily_guests_per_address)
+    app.state.speed = Speed(
+        requests=settings.requests_per_minute_per_address,
+        recordings=settings.recordings_per_minute_per_address,
+        recordings_at_once=settings.recordings_at_once_per_address,
+    )
     if settings.sarvam_mode == "fake":
         app.state.sarvam = create_fake_sarvam(settings.fake_sarvam)
     else:
@@ -78,6 +84,8 @@ app = FastAPI(
     responses={"default": {"model": ErrorResponse, "description": "Error"}},
 )
 add_error_handlers(app)
+# Before the usage rows, so a flood does not fill the database with them
+app.add_middleware(LimitSpeed)
 # After the error handlers, so it sees their answers
 app.add_middleware(RecordUsage)
 # Browsers block a web app from calling another address unless that address allows it.

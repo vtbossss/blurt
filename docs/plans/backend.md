@@ -580,7 +580,8 @@ is slow.
       running low. The Discord address is a secret, so it stays on the server
 - [x] 5.14 One person cannot use up the day for everyone. Each internet address gets 20 of the 50 new recaps
       and 25 of the 60 minutes. A reader can have 200 books. The live server has no page that lists every
-      endpoint. If someone still uses up a day, `make server-reset-limits` starts it again
+      endpoint. If someone still uses up a day, `make server-reset-limits` starts it again.
+      One address also gets 600 requests and 30 recordings a minute, so nobody can make Blurt slow
 
 - [x] 5.15 The web app at `https://blurt.vtbossss.com`, in its own small container, next to the backend.
       `make deploy-app` changes only the app, `make deploy-api` only the backend, and `make deploy` both.
@@ -727,6 +728,10 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** A limit on how fast one internet address can go, in the backend. Normal Caddy has none, and a
+  special one would mean changing the proxy that other apps share. It answers with `server_error` and
+  `retry`, so the API stays as it is. Browsers also get rules now: no other site can show Blurt inside its
+  own page. Cloudflare in front of the server waits until after the hackathon.
 - **Dec 28:** Both leads can open the live dashboard. The frontend lead's login still cannot open a tunnel. The side
   door passes the dashboard through itself, because a tunnel right in SSH also reaches other things on the
   server, such as its own sockets.

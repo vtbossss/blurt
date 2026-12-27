@@ -49,6 +49,10 @@ api/
   everyone. We never save the address itself, only a made-up name for it.
   Setting a speech limit to 0 turns speech off. Calls to the fake Sarvam are not counted. New
   guests are counted in memory, so run only one backend process.
+- `app/api/speed.py` limits how fast one internet address can go, so nobody can make Blurt slow for
+  everyone: `REQUESTS_PER_MINUTE_PER_ADDRESS` is 600, `RECORDINGS_PER_MINUTE_PER_ADDRESS` is 30 and
+  `RECORDINGS_AT_ONCE_PER_ADDRESS` is 10. Over that, the answer is status 429 with `server_error`, which
+  the app already offers to try again. Also counted in memory.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
   between. On a laptop that is `http://localhost:8081`. On the server, set it in the
   settings file, as in [`deploy/README.md`](deploy/README.md).
