@@ -92,8 +92,8 @@
 - `GET /v1/me` gives the reader's `language` and `script`, with the token. Both start as `null`,
   which means Automatic. `PATCH /v1/me` changes one or both, and gives back both. Leave one out
   to keep it, or send `null` to go back to Automatic. A wrong value gives `invalid_input`, and
-  nothing changes. The client lists the 11 languages it takes. For now the settings are only
-  saved: script starts to change text in phase 2, and language changes the recap in phase 3.
+  nothing changes. The client lists the 11 languages it takes. Script changes
+  new entries. Language is only saved for now, and changes the recap in phase 3.
 - `POST /v1/transcripts` turns a recording of up to 3 minutes into `text` and `language`. Send
   it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
   five languages, so it is free. `make api-real` uses the real Sarvam.
@@ -127,6 +127,9 @@
   - The words are always saved. If only the takeaways fail, `takeaways` is empty and `mood` is
     `neutral`. Try it with `make api-fake answer=no_takeaways`.
   - The errors are the same as for `POST /v1/transcripts`, and `not_found` for a wrong book.
+- With `script` set to `latin`, new entries have `transcript_shown` and `takeaways` in English letters.
+  On Automatic and `native`, they are the way Sarvam writes them. Changing the setting does not
+  change older entries. If rewriting fails, `transcript_shown` is the same as `transcript`.
 - `GET /v1/books/{id}/entries` gives a plain list of a book's entries, newest first.
 - `PATCH /v1/entries/{id}` changes `takeaways`, `chapter` or both, and gives back the entry. Leave one
   out to keep it. `takeaways` replaces the whole list. What the reader said cannot be changed.
@@ -263,7 +266,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio_path`, `seconds`, `made_from` (entry IDs), `created_at` |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
-| `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways or recap), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
+| `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways, script or recap), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
 
 - One book per `catalogue_id` for each reader. For books added by hand, one per title and author,
   whatever the capitals and spaces. And one entry per `client_id` for each book.
@@ -389,7 +392,9 @@ under the right book.
       people forget, and then their thoughts are lost. If one part of a long recording fails,
       keep the text of the others, so trying again does not pay for them twice
 - [x] 2.6 If the takeaways step fails, still save the transcript. Never lose what someone said
-- [ ] 2.7 Show text in the reader's `script`. Test Sarvam's transliteration for English letters
+- [ ] 2.7 Show text in the reader's `script`. Sarvam's transliteration costs ₹2 for 1,000 letters,
+      which is more than the speech itself, so Sarvam 105B does it for a small part of that. Done: new
+      entries. Left: judge it with the real Sarvam, with `make api-samples`
 - [x] 2.8 List, correct and delete entries
 - [x] 2.9 If someone speaks a language Bulbul cannot, save the entry and set
       `recap_available` to false
@@ -598,6 +603,8 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** Sarvam 105B writes English letters, not Sarvam's transliteration service, which costs more
+  than the speech itself. We keep the text in its own script if the result looks wrong.
 - **Dec 27:** If one part of a long recording fails, the others now finish and we keep their text in
   memory for a day. Trying again then pays only for the part that failed.
 - **Dec 27:** A short recording counts as 10 seconds in the daily limits, because even one word makes us

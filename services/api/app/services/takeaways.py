@@ -41,13 +41,17 @@ class Notes(BaseModel):
     mood: Mood
 
 
-async def write(sarvam: Sarvam, transcript: str, language: str | None) -> Notes:
+async def write(
+    sarvam: Sarvam, transcript: str, language: str | None, script: str | None = None
+) -> Notes:
     """Takeaways in the reader's own words. None at all if Sarvam fails.
 
     By now their words are already text, and that matters most. So a problem here must never
     lose the entry.
     """
     spoken = LANGUAGES.get(language or "", "the language they spoke")
+    if script == "latin" and spoken != "English":
+        spoken += ", but in English letters, the way people type it in chats"
     try:
         answer = await sarvam.ask(
             "takeaways",

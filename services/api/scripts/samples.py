@@ -1,6 +1,6 @@
-"""Runs made-up readers' words through the real takeaways prompt, so a person can judge it.
+"""Runs made-up readers' words through the real prompts, so a person can judge them.
 
-Run it after every change to the prompt: `make api-samples`. It uses credits.
+Run it after every change to a prompt: `make api-samples`. It uses credits.
 """
 
 import asyncio
@@ -11,6 +11,7 @@ from app.clients.sarvam import Sarvam
 from app.core import usage
 from app.core.settings import load_settings
 from app.services import takeaways
+from app.services.script import show
 
 # Sarvam's prices for a million tokens, checked on Dec 27, 2026
 RUPEES_IN = 10
@@ -109,6 +110,9 @@ async def main() -> None:
             print(f"   - {takeaway}")
         print(f"   Mood: {notes.mood}. Took {used.calls[-1].milliseconds / 1000:.1f} seconds")
         print(f"   Good if: {sample.look_for}")
+        if sample.language != "en-IN":
+            shown = await show(sarvam, sample.words, "latin")
+            print(f"   In English letters: {shown}")
     await sarvam.close()
     read = sum(call.amount_in for call in used.calls)
     wrote = sum(call.amount_out or 0 for call in used.calls)

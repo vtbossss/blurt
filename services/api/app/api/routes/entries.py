@@ -44,6 +44,7 @@ async def add_entry(
         chapter=chapter,
         recording=await read_recording(request, audio),
         max_seconds=state.max_recording_seconds,
+        script=reader.script,
     )
     if not is_new:
         response.status_code = status.HTTP_200_OK

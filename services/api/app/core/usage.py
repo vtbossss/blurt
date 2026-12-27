@@ -5,7 +5,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
 
-type Job = Literal["speech", "takeaways", "recap"]
+# "script" writes the same words in English letters
+type Job = Literal["speech", "takeaways", "script", "recap"]
 type Unit = Literal["seconds", "characters", "tokens"]
 # Sarvam may charge for "ok", and also for "failed", "no_answer" and "stopped", because it had
 # the work by then. It does not charge for the others.
