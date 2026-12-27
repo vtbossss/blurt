@@ -95,7 +95,7 @@ jest.mock('expo-audio', () => {
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 40)));
 const recapCalls = () => calls.filter((call) => /recaps$/.test(call)).length;
 const talk = async (book_id: string) => {
-  await say({ uri: 'blob:1', seconds: 4, book_id, chapter: '2' });
+  await say({ uri: 'blob:1', seconds: 4, book_id });
   await settle();
 };
 const onTalk = jest.fn();

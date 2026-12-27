@@ -41,7 +41,6 @@ export function useHomeTour({ hasRecap }: { hasRecap: boolean }) {
   const steps = [
     step(wide ? 'bigMic' : 'mic', t('tour.mic'), t('tour.micText')),
     ...(hasRecap ? [step('recap', t('tour.recap'), t('tour.recapText'))] : []),
-    step('chapter', t('tour.place'), t('tour.placeText')),
     step('journal', t('tour.journal'), t('tour.journalText')),
     { ...step('you', t('tour.you'), t('tour.youText')), hideSkipButton: true },
   ];

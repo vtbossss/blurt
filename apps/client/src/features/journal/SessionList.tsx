@@ -5,10 +5,10 @@ import { Text } from '@/components/Text';
 import { chosenButton } from '@/lib/chosen';
 import { useTranslation } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
-import { dayOf } from '@/lib/time';
+import { dayOf, timeOf } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
-import { chaptersOf, countOf, sessionKey, type Session } from './journalItems';
+import { countOf, sessionKey, type Session } from './journalItems';
 
 type Props = {
   sessions: Session[];
@@ -18,7 +18,7 @@ type Props = {
 };
 
 export function SessionList({ sessions, selected, onOpen }: Props) {
-  // Days and chapters follow the language of the app
+  // Days and times follow the language of the app
   useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
@@ -28,7 +28,6 @@ export function SessionList({ sessions, selected, onOpen }: Props) {
         const key = sessionKey(session);
         const newest = session.findLast((item) => item.kind === 'entry');
         const quote = newest?.kind === 'entry' ? newest.transcript_shown : null;
-        const day = dayOf(key);
         return (
           <Pressable
             key={key}
@@ -48,10 +47,10 @@ export function SessionList({ sessions, selected, onOpen }: Props) {
             ]}
           >
             <View style={styles.words}>
-              <Text weight="semibold">{chaptersOf(session) || day}</Text>
+              <Text weight="semibold">{dayOf(key)}</Text>
               {quote !== null && <Text numberOfLines={2}>{`“${quote}”`}</Text>}
               <Text size="small" color={theme.muted}>
-                {`${day}, ${countOf(session)}`}
+                {`${timeOf(key)}, ${countOf(session)}`}
               </Text>
             </View>
             {!wide && <Icon name="next" color={theme.muted} size={20} />}

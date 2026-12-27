@@ -53,7 +53,7 @@ export function shelfOf({ books, entries }: Known, sample: Sample | null): Book[
       author: practice.author,
       cover_url: null,
       catalogue_id: null,
-      last_chapter: theirs?.last_chapter ?? newest?.chapter ?? null,
+      last_chapter: theirs?.last_chapter ?? null,
       last_read_at: theirs?.last_read_at ?? newest?.created_at ?? null,
       entry_count:
         practice.entries.length +

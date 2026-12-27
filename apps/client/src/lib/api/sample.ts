@@ -21,16 +21,13 @@ export const sampleBook = () => ({
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 
-/** The chapters are the real ones, in part 1 of the book */
-const said = (): Pick<Entry, 'chapter' | 'mood' | 'transcript' | 'takeaways'>[] => [
+const said = (): Pick<Entry, 'mood' | 'transcript' | 'takeaways'>[] => [
   {
-    chapter: '2',
     mood: 'happy',
     transcript: t('sample.spellingSaid'),
     takeaways: [t('sample.spellingKept1'), t('sample.spellingKept2')],
   },
   {
-    chapter: '8',
     mood: 'sad',
     transcript: t('sample.confessionSaid'),
     takeaways: [
@@ -45,6 +42,7 @@ const said = (): Pick<Entry, 'chapter' | 'mood' | 'transcript' | 'takeaways'>[] 
 export const sampleEntries = (now: number) =>
   said().map((words, index) => ({
     ...words,
+    chapter: '',
     id: `${SAMPLE_ID}-${index + 1}`,
     client_id: `${SAMPLE_ID}-${index + 1}`,
     book_id: SAMPLE_ID,

@@ -19,7 +19,6 @@ export function EditEntrySheet({ entry, onClose }: Props) {
   const { theme } = useTheme();
   const update = useUpdateEntry();
   const remove = useDeleteEntry();
-  const [chapter, setChapter] = useState(entry.chapter);
   const [takeaways, setTakeaways] = useState(entry.takeaways);
   const [sure, setSure] = useState(false);
 
@@ -28,7 +27,6 @@ export function EditEntrySheet({ entry, onClose }: Props) {
       {
         id: entry.id,
         change: {
-          chapter: chapter.trim(),
           takeaways: takeaways.map((text) => text.trim()).filter(Boolean),
         },
       },
@@ -51,15 +49,6 @@ export function EditEntrySheet({ entry, onClose }: Props) {
 
   return (
     <Sheet title={t('entry.edit')} open onClose={onClose}>
-      <Text size="small" weight="semibold" color={theme.muted}>
-        {t('place.label')}
-      </Text>
-      <Field
-        aria-label={t('place.label')}
-        value={chapter}
-        maxLength={100}
-        onChangeText={setChapter}
-      />
       <Text size="small" weight="semibold" color={theme.muted}>
         {t('entry.stayed')}
       </Text>

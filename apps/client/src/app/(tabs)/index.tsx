@@ -23,13 +23,12 @@ import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
 import { TalkPanel } from '@/features/journal';
 import { useHomeTour } from '@/features/onboarding';
-import { AddBook, PlaceChip } from '@/features/reading-session';
+import { AddBook } from '@/features/reading-session';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
 import { currentBookId } from '@/lib/currentBook';
 import { useTranslation } from '@/lib/i18n';
 import { addSample } from '@/lib/journal';
-import { chapterLabel } from '@/lib/place';
 import { useCurrentBook, useEntries } from '@/lib/queries';
 import { askToTalk, closeRecap, openRecap, useStage } from '@/lib/stage';
 import { radius, space, squareCorner, useTheme } from '@/lib/theme';
@@ -164,9 +163,6 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             </Text>
             {book.author !== '' && <Text color={theme.muted}>{book.author}</Text>}
           </View>
-          <TourSpot spot="chapter" style={styles.chip}>
-            <PlaceChip book={book} />
-          </TourSpot>
         </View>
         <View style={styles.also}>
           <Text size="small" weight="medium" color={theme.muted}>
@@ -249,9 +245,6 @@ function PhoneHome({ book }: { book: Book }) {
               {book.title}
             </Text>
           </View>
-          <TourSpot spot="chapter" style={styles.chip}>
-            <PlaceChip book={book} />
-          </TourSpot>
         </View>
       </View>
       {last && (
@@ -285,9 +278,7 @@ function PhoneHome({ book }: { book: Book }) {
                 {`“${last.transcript_shown}”`}
               </Text>
               <Text size="small" color={theme.muted}>
-                {[dayOf(last.created_at), chapterLabel(last.chapter)]
-                  .filter(Boolean)
-                  .join(', ')}
+                {dayOf(last.created_at)}
               </Text>
             </Card>
           </Pressable>

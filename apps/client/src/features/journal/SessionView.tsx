@@ -43,15 +43,9 @@ export function SessionView({ book, session, onTalk }: Props) {
           scroll.current?.scrollToEnd({ animated: false });
         }}
       >
-        {session.map((item, index) =>
+        {session.map((item) =>
           item.kind === 'entry' ? (
-            <EntryView
-              key={item.id}
-              book={book}
-              entry={item}
-              latest={index === session.length - 1}
-              onEdit={() => setEditing(item)}
-            />
+            <EntryView key={item.id} entry={item} onEdit={() => setEditing(item)} />
           ) : (
             <UnsentView key={item.id} item={item} onTalk={onTalk} />
           ),
