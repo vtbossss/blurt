@@ -1,6 +1,5 @@
 """What readers say about a book: from a recording to a saved entry, and changing it later."""
 
-import asyncio
 from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
@@ -53,10 +52,8 @@ async def add(
             hints=_hints(book),
         )
         # Neither of these can fail. At worst, there are no takeaways, or the words stay as they are
-        notes, shown = await asyncio.gather(
-            takeaways.write(sarvam, said.text, said.language, script),
-            show(sarvam, said.text, script),
-        )
+        notes = await takeaways.write(sarvam, said.text, said.language)
+        shown, *shown_takeaways = await show(sarvam, [said.text, *notes.takeaways], script)
         added = await entries.add(
             sessions,
             book_id,
@@ -65,7 +62,7 @@ async def add(
             language=said.language,
             transcript=said.text,
             transcript_shown=shown,
-            takeaways=notes.takeaways,
+            takeaways=shown_takeaways,
             mood=notes.mood,
         )
     recordings.forget(reader_id, recording)

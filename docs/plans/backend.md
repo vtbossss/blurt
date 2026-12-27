@@ -17,9 +17,11 @@
   `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
-  entry with takeaways (2.5), but only tried with the fake Sarvam. Next: judge the takeaways prompt with the real Sarvam (2.3)
-- **Tried with the real Sarvam so far:** only turning speech into text, with computer-made Hindi clips
-  and QuickTime recordings from a Mac. Left: a phone, Chrome and one over 30 seconds (1.3)
+  entry with takeaways (2.5), but the whole path has only run with the fake Sarvam.
+  Next: decide how many notes a long recording gets (2.3)
+- **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
+  languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
+  from a Mac. Left: a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
   `/health`, new readers, their settings, book search, books, and entries: add, list, correct and
   delete
@@ -372,8 +374,9 @@ under the right book.
       adding by hand still works
 - [x] 2.2 Add, list and reuse books. Same catalogue ID means same book
 - [ ] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
-      fixed JSON. Done: the prompt, the call, and 12 made-up samples in 8 languages. Left: run
-      `make api-samples` with the real Sarvam, for less than ₹1, and judge what comes back
+      fixed JSON. Done: the prompt, the call, and 18 made-up samples in 11 languages, which came back
+      right from the real Sarvam. Left: a 1-minute recording gives 10 to 13 notes, almost one for
+      each sentence. Decide if that is too many
   - Keep only what the reader said. Never add facts about the book
   - One takeaway or many. Do not force a number
   - Send only the text it needs, with reasoning off. Check the live docs for how
@@ -386,9 +389,9 @@ under the right book.
       people forget, and then their thoughts are lost. If one part of a long recording fails,
       keep the text of the others, so trying again does not pay for them twice
 - [x] 2.6 If the takeaways step fails, still save the transcript. Never lose what someone said
-- [ ] 2.7 Show text in the reader's `script`. Sarvam's transliteration costs ₹2 for 1,000 letters,
-      which is more than the speech itself, so Sarvam 105B does it for a small part of that. Done: new
-      entries. Left: judge it with the real Sarvam, with `make api-samples`
+- [x] 2.7 Show text in the reader's `script`. Sarvam's transliteration costs ₹2 for 1,000 letters,
+      which is more than the speech itself, so Sarvam 105B does it for a small part of that. Only
+      new entries change. A native speaker should still read each language we show (3.10)
 - [x] 2.8 List, correct and delete entries
 - [x] 2.9 If someone speaks a language Bulbul cannot, save the entry and set
       `recap_available` to false
@@ -598,6 +601,14 @@ Build in this order. Each step needs the one before it.
 Newest first.
 
 - **Dec 27:** `POST /v1/transcripts` is gone, as planned. It was only for the first test.
+- **Dec 27:** The first real try of our prompts found what the fake could not. Sarvam 105B sometimes
+  added blank lines to its JSON until it ran out of room, so 4 of 16 texts got no takeaways. We
+  now ask for one line. It also gave back English letters for none of 11 texts. The name of the
+  answer's field and a pattern for plain letters fixed that.
+- **Dec 27:** Sarvam 105B names what each note is about, and we leave out the unrelated ones. Asked
+  only to skip them, it kept too many or dropped everything.
+- **Dec 27:** We compared both ways to write English letters. Sarvam's transliteration service changed
+  words in several languages, and costs more. So Sarvam 105B stays.
 - **Dec 27:** Sarvam 105B writes English letters, not Sarvam's transliteration service, which costs more
   than the speech itself. We keep the text in its own script if the result looks wrong.
 - **Dec 27:** If one part of a long recording fails, the others now finish and we keep their text in
