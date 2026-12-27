@@ -46,7 +46,10 @@
       it was. Our two endpoints already work this way.
 - [ ] Test recordings made by the app, from Android and from Chrome: one of about 10 seconds
       and one of about 50 seconds each. Send them privately, never through this repo.
-- [ ] The web app's address once it is hosted, so the API can allow it.
+- [ ] A yes to the web app's address. We suggest `https://blurt.vtbossss.com`, with the app at `/` and
+      the API at `/api`, as now. It is free, and the API already allows it. Please think of it as a
+      long-term choice, because a passkey only works on the address where it was made. If you want a
+      Blurt domain, we buy it before sign-in goes live.
 - [ ] A yes to one more rule in "Adding the right book" in the [API contract](../api-contract.md): a
       book added by hand with the same title and author as an earlier one gives back the earlier
       one. The backend already does this, so a double tap never splits a journal in two.
@@ -61,12 +64,22 @@
 - [ ] A yes to `daily_limit` also meaning "too many new guests from this internet address
       today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
       today". The app shows the message either way.
-- [ ] A yes to Google sign-in before we submit, but only after the recap works. This changes what we
-      decided on Dec 26, when accounts waited for phase 10. Guests still try everything first, with
-      limits: 5 minutes of speech in total and 1 book. After that, the app asks them to sign in, and
-      they keep their journal. The app needs a Google button, a message at the limit and a sign out.
-      The API needs two endpoints and the error `sign_in_needed`. The steps are 5.14 to 5.18, and
-      the exact API goes into the [contract](../api-contract.md) after your yes.
+- [ ] **For signing in,** a yes to a passkey instead of Google (5.14 to 5.18). People unlock a passkey with
+      a fingerprint, their face or the screen lock, and it tells us no name or email. Guests keep every
+      feature, and nobody has to sign in. Do this only after real recaps, "Play my recap" and a test on
+      a phone. The exact API goes into the [contract](../api-contract.md) after your yes. The app would
+      need:
+  - One small nudge after someone hears their first own recap: "Keep this journal if you lose your
+    phone? No email, no password." The buttons are "Keep it safe" and "Not now". It stays in Settings.
+    Is this the right moment?
+  - "I already have a journal" on the first screen. Without it, people on a second device start an
+    empty journal by accident.
+  - The newest journal from the backend each time the app opens, so something said on the phone shows on
+    the laptop. Does it do this already?
+  - A sign out, only for this device.
+  - Later, if there is time: two small screens for an optional email, one for the address and one for
+    the code we send.
+  - Can the Android app use passkeys? If not, we suggest the web first.
 - [ ] **For the sample book** (phase 4), a yes to these:
   - The book is Gandhi's "My Experiments with Truth", as you built it. We say yes too.
   - The ready recap plays our sound and shows our words, from
@@ -524,8 +537,8 @@ is slow.
       Left: the app plays them
 - [ ] 4.3 Let people talk about the sample book with the normal entry and recap endpoints. The app
       already saves it as a normal book, and hides it once there is a real one. Never hide it from
-      `GET /v1/books`: the app would forget its entries, and "Delete my data" would miss it. A mark is
-      only needed with Google sign-in (5.18). Left: the app plays their own recap right after they
+      `GET /v1/books`: the app would forget its entries, and "Delete my data" would miss it. It needs
+      no mark, because guests have no book limit. Left: the app plays their own recap right after they
       talk
 - [ ] 4.4 People who do not speak or have no microphone hear the ready recap from 4.2
 - [x] 4.5 Set `last_read_at` when an entry is saved, so the app opens on the right book
@@ -544,7 +557,7 @@ is slow.
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
 - [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs. Their ID already comes off the
-      `requests` and `sarvam_calls` rows by itself
+      `requests` and `sarvam_calls` rows by itself. With 5.14 and 5.18, their passkeys and email go too
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
       person who hears their own recap of the sample book uses one of the 50 for everyone
 - [ ] 5.9 Play a recap in every demo language on the live server
@@ -555,29 +568,39 @@ is slow.
 - [ ] 5.13 Dashboard alerts to our private Discord: too many errors, Sarvam failing, or credits
       running low. The Discord address is a secret, so it stays on the server
 
-**Sign in with Google.** Start only once the recap works (phase 3) and the frontend lead agrees. If
-it is not solid by midday on Dec 29, submit with guests only.
+**Keep my journal.** Signing in is a passkey, so there is no password, and we learn no name or email. It
+can bring the journal back after an uninstall, after clearing the browser, or on a new phone. Start only
+once the app plays real recaps on a phone and the frontend lead agrees. If it is not solid by midday
+on Dec 29, submit with guests only.
 
-| | Guest | Signed in |
-|---|---|---|
-| Speech | 5 minutes in total | 10 minutes a day |
-| Books | 1 | No limit |
-| Recap | Yes | Yes |
-| On a new phone | The journal is lost | The journal comes back |
+- **Guests keep every feature.** Nobody has to sign in. The app only asks, once, after the first own
+  recap. The daily limits are the same for everyone, because they protect our credits.
+- **Several devices.** The journal is on the server, so a device only has to show who it is. Passkeys
+  usually sync inside one Google or one Apple account. Between the two, people scan a QR code with
+  their phone, or use their email.
+- **An email is optional,** and only brings the journal back. It comes after the passkey works on a real
+  phone.
+- **Plan B is a recovery code:** a few random words, saved only as a hash. We use it if email is not ready
+  by midday on Dec 29. If email works, the code waits until after the hackathon, as a quiet line in
+  Settings.
+- **We cannot help everyone.** Someone with no email who loses their passkey loses the journal, and the
+  app must say so.
 
-The daily limit for everyone together stays, because a guest can start again by reinstalling. A
-guest must be able to finish one full story, since judges may not sign in.
-
-- [ ] 5.14 Database: a Google ID on `readers`, empty for guests. Move tokens to their own table, so
-      one reader can use two phones. Everyone's token keeps working
-- [ ] 5.15 `POST /v1/sign-in`: check Google's proof on the backend, and keep the guest's journal. We
-      never see or store a password. Save as little about the person as we can
-- [ ] 5.16 If that Google account already has a journal, move the guest's books into it, and join
-      the books that are the same. Nothing is lost
-- [ ] 5.17 Sign out: only this phone's token stops working
-- [ ] 5.18 Guest limits as settings, with `sign_in_needed` once a guest reaches one. Refuse before
-      calling Sarvam. The sample book does not count as the guest's 1 book, so the app sends
-      `sample: true` when it saves that one. First agree on it in the [API contract](../api-contract.md)
+- [ ] 5.14 Database: passkeys and tokens each get their own table, so one reader can have several
+      passkeys and several devices. Everyone's token keeps working. A guest is a reader without a
+      passkey
+- [ ] 5.15 Make a passkey for a guest, who keeps their journal, and sign in with one on another device. We
+      save only its public key, never a fingerprint or a face. For the Android app, also a small file on
+      the web address that says the two belong together. First agree on the endpoints in the
+      [API contract](../api-contract.md)
+- [ ] 5.16 If the new device already has a guest journal, move its books into the one they sign in to,
+      and join the books that are the same. Nothing is lost
+- [ ] 5.17 Sign out: only this device's token stops working
+- [ ] 5.18 An optional email to get the journal back. We send a 6-digit code to check the address first,
+      because a typo could give the journal to a stranger. A code lasts 10 minutes, with few tries
+      and a daily limit. We save the address only scrambled, with a secret key, so we cannot read it in
+      the database. The mail service still sees it, so the app must say that. It needs a mail service,
+      and a few DNS records on our domain
 
 # Phase 6: Sharing card
 
@@ -671,7 +694,7 @@ Build in this order. Each step needs the one before it.
 | Sarvam is slow or down during judging | Saved recaps, ready-made sample audio, one retry |
 | Credits run out | Daily limits, reused recaps, fake Sarvam in tests |
 | The AI invents things | Strict prompts, sample checks, and the reader can correct entries |
-| A reader clears their browser and loses the journal | Accepted for now. Accounts fix it in phase 10 |
+| A reader clears their browser and loses the journal | Accepted for guests. A passkey brings it back (5.14 to 5.18) |
 
 ## Still to decide
 
@@ -682,6 +705,11 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** We plan to use a passkey instead of Google sign-in. Many people like guest mode because they do
+  not want to share their data, and a passkey gives us no name or email. Guests also lose their limits
+  of 5 minutes and 1 book, because the daily limits already protect our credits, and a judge should
+  never be stopped to sign in. An email is optional, and a recovery code is only plan B: most people
+  lose such codes. The frontend lead still has to agree.
 - **Dec 27:** Readers can tell us what did not sound right in a recap. We asked for three reasons instead of
   one "didn't like it", because that does not say what to fix. We cannot read the recap itself: it is
   private. Making a new one on the spot would cost up to ₹1 for each tap, so we do not. We look at the
