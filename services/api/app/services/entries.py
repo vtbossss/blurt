@@ -4,6 +4,8 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
+
 from app.clients.sarvam import LONGEST_HINT, Sarvam
 from app.core.errors import not_found
 from app.repositories import books, entries
@@ -56,17 +58,22 @@ async def add(
         # Neither of these can fail. At worst, there are no takeaways, or the words stay as they are
         notes = await takeaways.write(sarvam, said.text, said.language)
         shown, *shown_takeaways = await show(sarvam, [said.text, *notes.takeaways], script)
-        added = await entries.add(
-            sessions,
-            book_id,
-            client_id,
-            chapter=chapter,
-            language=said.language,
-            transcript=said.text,
-            transcript_shown=shown,
-            takeaways=shown_takeaways,
-            mood=notes.mood,
-        )
+        try:
+            added = await entries.add(
+                sessions,
+                book_id,
+                client_id,
+                chapter=chapter,
+                language=said.language,
+                transcript=said.text,
+                transcript_shown=shown,
+                takeaways=shown_takeaways,
+                mood=notes.mood,
+            )
+        except IntegrityError:
+            # The reader deleted everything while we were listening, so the book is gone
+            recordings.forget(reader_id, recording)
+            raise not_found() from None
     recordings.forget(reader_id, recording)
     return added
 

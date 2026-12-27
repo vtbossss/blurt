@@ -89,6 +89,12 @@
       it only after the app plays our recaps and has "Play my recap", which matter more. The ready
       recap of the sample book has no ID, so leave the line out there. It goes into the
       [API contract](../api-contract.md) after your yes.
+- [x] How `DELETE /v1/me` answers, in ["Deleting everything"](../api-contract.md#deleting-everything). Agreed
+      on Dec 27.
+- [ ] Use `DELETE /v1/me` in "Delete my data", so the book titles go too. In `deleteMyData.ts`, it
+      replaces `deleteAllEntries`. Please call it without `asReader`: after an `unauthorized`, that makes a
+      new guest and tries again. The text in the app can then say that everything is deleted, and that
+      copies in our backups are gone within about two weeks.
 - [x] One more error code, `server_error`, for when the backend itself breaks. Agreed on
       Dec 26.
 - [ ] Lint, types and a `make` command for everything on the app side, in
@@ -179,6 +185,9 @@
   the token. The reasons are `too_formal`, `odd_voice` and `not_what_i_said`. It gives status 204 with
   no body. Only the first answer for each recap counts, so sending it twice is safe. We never save who
   answered, or what the recap said.
+- `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
+  body, and the token stops working at once. If the first answer is lost, the second gives
+  `unauthorized`, which means it is done.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable`, `no_credits` and `no_takeaways`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -541,17 +550,19 @@ is slow.
 - [x] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
       themselves. After a restart of the whole server, everything was back in 31 seconds
 - [x] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
-- [ ] 5.3 Daily backup copied off the server, and one test restore. Done: built, and tried on a pretend server
-      with a pretend Oracle. The private bucket exists. Left: deploy it, paste Oracle's link, and try
-      `make server-backup` and `make server-test-restore` once for real
+- [ ] 5.3 Daily backup copied off the server, and one test restore. Done: on Dec 27, two
+      real backups reached Oracle, the second one replaced the first, and a test restore had the same
+      number of rows as the live database in every table. Left: see that the first automatic one ran.
+      Oracle's link stops working on Dec 31, 2027
 - [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real. Done: a deploy
       saves a backup first, and goes back by itself if the new version does not start.
       `make server-backup` saves one now. The other two can wait until after the hackathon
 - [ ] 5.5 An uptime check that alerts us. It runs somewhere else, because the dashboard goes
       down with the server
 - [ ] 5.6 Set a data retention period in our Sarvam workspace
-- [ ] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs. Their ID already comes off the
-      `requests` and `sarvam_calls` rows by itself
+- [x] 5.7 `DELETE /v1/me`: delete a reader and everything of theirs, also the words we only remember in
+      memory after a failed try, and today's counts. Their ID comes off the `requests` and
+      `sarvam_calls` rows. A test looks for them in every table, so it covers new ones too
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
       person who hears their own recap of the sample book uses one of the 50 for everyone. Done: on
       Dec 27 we had 1,063 credits, enough for about 10 days with every limit used up, so only the
@@ -741,6 +752,9 @@ Newest first.
 - **Dec 27:** The first Hindi recap sounded unnatural, because its words were too formal. Everyday
   Hindi, with short sentences and English words in English letters, sounded better. Roopa at normal
   speed won over Roopa a little slower, and over a voice made for mixed Hindi and English.
+- **Dec 27:** A reader can delete everything of theirs at once. If a recording is still on its way, it is not
+  saved, but what it cost is still counted, without who. Copies in our backups are gone
+  after about 14 days, because there is a new one every night (5.3).
 - **Dec 27:** The voice changes a little with the mood of the last reading session. We compared three
   strengths by ear, and chose the small one.
 - **Dec 27:** The same number of letters takes 28 seconds in Hindi and 39 in Odia. So each language has its

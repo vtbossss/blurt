@@ -31,3 +31,13 @@ async def change_settings(
         request.app.state.sessions, reader, change.model_dump(exclude_unset=True)
     )
     return SettingsResponse.model_validate(changed)
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_reader(request: Request, reader: CurrentReader) -> None:
+    """Delete the reader and everything of theirs, for good: books, entries, recaps and settings.
+
+    The token stops working at once. To go on, the app starts as a new guest.
+    """
+    state = request.app.state
+    await readers.remove(state.sessions, state.recordings, reader.id)

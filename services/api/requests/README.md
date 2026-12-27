@@ -17,7 +17,7 @@ You can combine them, such as `make api-try on=live file=me.m4a show=yes`.
 - **Credits:** on your laptop, the fake Sarvam is free. Anywhere else, speech is left out unless you
   add `file=`, because it uses real credits.
 - **Tokens:** you never need one. Each file starts its own guest.
-- **On the live server,** each run leaves two or three guests behind, one with two books, and one internet address
+- **On the live server,** each run leaves one or two guests behind, one with two books, and one internet address
   can start 100 a day.
 - **Your recording** is never saved in this repo. Keep it that way: the repo is public.
 
