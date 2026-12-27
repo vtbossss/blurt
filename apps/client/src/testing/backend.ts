@@ -1,0 +1,180 @@
+/**
+ * A small backend in memory, for tests. Import it before anything else: the client keeps the
+ * fetch it finds when it loads. It follows docs/api-contract.md and the backend plan.
+ */
+import type { Book, BookMatch, Entry, Recap } from '@/lib/api/types';
+
+type Saved = { owner: string; book: Book; entries: Entry[]; recaps: Recap[] };
+
+let books: Saved[] = [];
+let readers: string[] = [];
+let made = 0;
+let failures: { path: RegExp; code: string }[] = [];
+let held: { path: RegExp; until: Promise<void> }[] = [];
+/** Each call that arrived, such as "POST /v1/books" */
+export const calls: string[] = [];
+/** What every search finds */
+export const catalogue: BookMatch[] = [
+  { title: 'Godan', author: 'Premchand', cover_url: null, catalogue_id: '/works/OL1W' },
+  { title: 'Nirmala', author: 'Premchand', cover_url: null, catalogue_id: '/works/OL2W' },
+];
+/** What Sarvam hears next. A sentence is a takeaway */
+let heard = { text: 'He lied. I am sure.', takeaways: ['He lied.', 'I am sure.'] };
+
+export const backend = {
+  reset: () => {
+    books = [];
+    readers = [];
+    failures = [];
+    held = [];
+    calls.length = 0;
+  },
+  forgetReaders: () => {
+    readers = [];
+  },
+  hear: (text: string, takeaways: string[]) => {
+    heard = { text, takeaways };
+  },
+  /** The next call to this address fails. "offline" gives no answer at all */
+  failNext: (path: RegExp, code: string) => void failures.push({ path, code }),
+  /** The next call to this address does its work, and answers only after `letGo` */
+  holdNext: (path: RegExp) => {
+    let letGo = () => {};
+    const until = new Promise<void>((resolve) => {
+      letGo = resolve;
+    });
+    held.push({ path, until });
+    return letGo;
+  },
+  everything: () => books,
+  entries: () => books.flatMap((saved) => saved.entries),
+};
+
+const take = <T extends { path: RegExp }>(from: T[], call: string): T | undefined => {
+  const at = from.findIndex(({ path }) => path.test(call));
+  return at < 0 ? undefined : from.splice(at, 1)[0];
+};
+
+const json = (status: number, body: unknown) =>
+  new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+const refuse = (status: number, code: string) =>
+  json(status, { error: { code, message: code, retry: false } });
+
+const withCounts = ({ book, entries }: Saved): Book => ({
+  ...book,
+  entry_count: entries.length,
+  last_chapter: entries.find(({ chapter }) => chapter)?.chapter ?? null,
+  last_read_at: entries[0]?.created_at ?? null,
+});
+
+async function answer(request: Request, call: string): Promise<Response> {
+  const [method, path] = call.split(' ') as [string, string];
+  if (call === 'POST /v1/readers') {
+    const token = `token-${++made}`;
+    readers.push(token);
+    return json(201, { reader_id: token, token });
+  }
+  const owner = request.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
+  if (!readers.includes(owner)) return refuse(401, 'unauthorized');
+  const own = books.filter((saved) => saved.owner === owner);
+  if (call === 'GET /v1/books/search') return json(200, catalogue);
+
+  if (call === 'GET /v1/books') {
+    const lastRead = ({ entries }: Saved) => entries[0]?.created_at ?? '';
+    const sorted = [...own].sort((a, b) => lastRead(b).localeCompare(lastRead(a)));
+    return json(200, sorted.map(withCounts));
+  }
+  if (call === 'POST /v1/books') {
+    const match = (await request.json()) as Book;
+    if (!match.title.trim() || !match.author.trim()) return refuse(422, 'invalid_input');
+    const same = own.find(
+      ({ book }) => book.title === match.title && book.author === match.author,
+    );
+    if (same) return json(200, withCounts(same));
+    const book = { ...match, id: `book-${++made}` };
+    const saved = { owner, book, entries: [], recaps: [] };
+    books.unshift(saved);
+    return json(201, withCounts(saved));
+  }
+  const inBook = /^\/v1\/books\/([^/]+)\/entries$/.exec(path)?.[1];
+  if (inBook) {
+    const saved = own.find(({ book }) => book.id === inBook);
+    if (!saved) return refuse(404, 'not_found');
+    if (method === 'GET') return json(200, saved.entries);
+    // React Native's own types leave out how to read a form
+    const form = (await request.formData()) as unknown as Map<string, unknown>;
+    const client_id = String(form.get('client_id'));
+    const same = saved.entries.find((entry) => entry.client_id === client_id);
+    if (same) return json(200, same);
+    const entry: Entry = {
+      id: `entry-${++made}`,
+      book_id: inBook,
+      client_id,
+      chapter: String(form.get('chapter')),
+      language: 'en-IN',
+      mood: 'neutral',
+      transcript: heard.text,
+      transcript_shown: heard.text,
+      takeaways: heard.takeaways,
+      created_at: new Date().toISOString(),
+      recap_available: true,
+    };
+    saved.entries.unshift(entry);
+    return json(201, entry);
+  }
+  const recapOf = /^\/v1\/books\/([^/]+)\/recaps$/.exec(path)?.[1];
+  if (recapOf) {
+    const saved = own.find(({ book }) => book.id === recapOf);
+    const newest = saved?.entries[0];
+    if (!saved) return refuse(404, 'not_found');
+    if (!newest) return refuse(422, 'nothing_to_recap');
+    const { scope } = (await request.json()) as Pick<Recap, 'scope'>;
+    const text_shown = `${scope}: ${newest.takeaways.join(' ')}`;
+    const same = saved.recaps.find((recap) => recap.text_shown === text_shown);
+    if (same) return json(200, same);
+    const id = `recap-${++made}`;
+    const recap: Recap = {
+      id,
+      book_id: recapOf,
+      scope,
+      language: 'en-IN',
+      text_shown,
+      seconds: 8,
+      audio_url: `/v1/recaps/${id}/audio`,
+    };
+    saved.recaps.push(recap);
+    return json(201, recap);
+  }
+  const heardOf = /^\/v1\/recaps\/([^/]+)\/audio$/.exec(path)?.[1];
+  if (heardOf) {
+    const found = own.some(({ recaps }) => recaps.some(({ id }) => id === heardOf));
+    return found ? new Response('sound') : refuse(404, 'not_found');
+  }
+  const id = /^\/v1\/entries\/([^/]+)$/.exec(path)?.[1];
+  const home = own.find(({ entries }) => entries.some((entry) => entry.id === id));
+  if (!home) return refuse(404, 'not_found');
+  // Like the real one: a recap must not tell what they corrected or deleted
+  home.recaps = [];
+  if (method === 'DELETE') {
+    home.entries = home.entries.filter((entry) => entry.id !== id);
+    return json(204, null);
+  }
+  const entry = home.entries.find((item) => item.id === id)!;
+  Object.assign(entry, await request.json());
+  return json(200, entry);
+}
+
+globalThis.fetch = (async (input: Request) => {
+  const call = `${input.method} ${new URL(input.url).pathname}`;
+  calls.push(call);
+  const failure = take(failures, call);
+  if (failure?.code === 'offline') throw new TypeError('Network failed');
+  if (failure) return refuse(503, failure.code);
+  const wait = take(held, call);
+  const done = await answer(input, call);
+  await wait?.until;
+  return done;
+}) as typeof fetch;

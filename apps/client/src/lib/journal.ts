@@ -1,0 +1,230 @@
+/**
+ * The journal as this phone or browser last saw it, and every way to change it.
+ *
+ * The backend has the real one. The copy here lets the app open at once, and lets people talk
+ * without internet. The sample book is the only one that lives here alone.
+ */
+import { addBook, listBooks } from '@/lib/api/books';
+import { ApiError } from '@/lib/api/client';
+import {
+  createEntry,
+  deleteEntry,
+  listEntries,
+  updateEntry,
+  type EntryChange,
+  type NewEntry,
+} from '@/lib/api/entries';
+import { hasReader } from '@/lib/api/reader';
+import { isSampleEntry, SAMPLE_ID, sampleBook, sampleEntries } from '@/lib/api/sample';
+import type { Book, BookMatch, Entry } from '@/lib/api/types';
+import { persisted } from '@/lib/persisted';
+
+type Known = {
+  /** Null until the backend has answered once */
+  books: Book[] | null;
+  entries: Record<string, Entry[]>;
+};
+
+type Sample = {
+  title: string;
+  author: string;
+  entries: Entry[];
+  /** The backend's book for what they say themselves. Made when they first do */
+  savedAs: string | null;
+  /** They added this very book as their own, so it is not a sample any more */
+  adopted: boolean;
+};
+
+export const known = persisted<Known>('journal', { books: null, entries: {} });
+export const sample = persisted<Sample | null>('sample', null);
+
+/** Every book to show, last read first. Null if we do not know yet */
+export function shelfOf({ books, entries }: Known, sample: Sample | null): Book[] | null {
+  const practice = sample?.adopted ? null : sample;
+  const own = books?.filter(({ id }) => id !== practice?.savedAs);
+  // The sample leaves the shelf as soon as there is a real book
+  if (!practice || own?.length) return own ?? null;
+  const theirs = books?.find(({ id }) => id === practice.savedAs);
+  const newest = practice.entries[0];
+  return [
+    {
+      id: SAMPLE_ID,
+      title: practice.title,
+      author: practice.author,
+      cover_url: null,
+      catalogue_id: null,
+      last_chapter: theirs?.last_chapter ?? newest?.chapter ?? null,
+      last_read_at: theirs?.last_read_at ?? newest?.created_at ?? null,
+      entry_count:
+        practice.entries.length +
+        (entries[practice.savedAs ?? '']?.length ?? theirs?.entry_count ?? 0),
+    },
+  ];
+}
+
+/** Newest first. Null if we do not know yet */
+export function entriesOf(
+  { entries }: Known,
+  sample: Sample | null,
+  bookId: string,
+): Entry[] | null {
+  if (bookId !== SAMPLE_ID) return entries[bookId] ?? null;
+  if (!sample) return null;
+  const theirs = entries[sample.savedAs ?? ''] ?? [];
+  return [...theirs, ...sample.entries];
+}
+
+/** The backend's name for a book. Null for a sample that only this device knows */
+export const backendIdOf = (bookId: string): string | null =>
+  bookId === SAMPLE_ID ? (sample.get()?.savedAs ?? null) : bookId;
+
+/** True until they say something about the sample book themselves */
+export const onlySample = (bookId: string): boolean =>
+  bookId === SAMPLE_ID &&
+  !entriesOf(known.get(), sample.get(), bookId)?.some(({ id }) => !isSampleEntry(id));
+
+/** Someone new has no books, so do not make them wait to hear that */
+export async function openJournal(): Promise<void> {
+  if (!(await hasReader())) forgetBooks();
+}
+
+export const forgetBooks = () => void known.set(() => ({ books: [], entries: {} }));
+
+/** An answer that comes too late must not undo a newer change */
+export async function fetchBooks(signal: AbortSignal): Promise<void> {
+  const books = await listBooks();
+  if (signal.aborted) return;
+  const ids = new Set(books.map(({ id }) => id));
+  void known.set(({ entries }) => ({
+    books,
+    entries: Object.fromEntries(Object.entries(entries).filter(([id]) => ids.has(id))),
+  }));
+}
+
+export async function fetchEntries(bookId: string, signal: AbortSignal): Promise<void> {
+  const entries = await listEntries(bookId);
+  if (signal.aborted) return;
+  void known.set((all) => ({ ...all, entries: { ...all.entries, [bookId]: entries } }));
+}
+
+export async function addToShelf(match: BookMatch): Promise<Book> {
+  const book = await addBook(match);
+  if (sample.get()?.savedAs === book.id) {
+    void sample.set((old) => old && { ...old, adopted: true });
+  }
+  void known.set((all) => ({
+    ...all,
+    books: [book, ...(all.books ?? []).filter(({ id }) => id !== book.id)],
+  }));
+  return book;
+}
+
+/** Puts the sample book on an empty shelf, with its ready-made entries */
+export async function addSample(): Promise<void> {
+  await sample.set(
+    (old) =>
+      old ?? {
+        ...sampleBook(),
+        entries: sampleEntries(Date.now()).reverse(),
+        savedAs: null,
+        adopted: false,
+      },
+  );
+}
+
+/** After a change of language. What they said themselves stays as it is */
+export async function translateSample(): Promise<void> {
+  const fresh = new Map(sampleEntries(0).map((entry) => [entry.id, entry]));
+  await sample.set(
+    (old) =>
+      old && {
+        ...old,
+        ...sampleBook(),
+        entries: old.entries.map((entry) => ({
+          ...entry,
+          ...fresh.get(entry.id),
+          created_at: entry.created_at,
+        })),
+      },
+  );
+}
+
+/** Sends a kept recording, and shows the entry at once */
+export async function saveRecording(recording: NewEntry): Promise<void> {
+  const bookId =
+    recording.bookId === SAMPLE_ID ? await saveSampleBook() : recording.bookId;
+  try {
+    show(await createEntry({ ...recording, bookId }));
+  } catch (error) {
+    const gone = error instanceof ApiError && error.code === 'not_found';
+    if (!gone || recording.bookId !== SAMPLE_ID) throw error;
+    // The backend started them again as somebody new, so make the book for them too
+    await sample.set((old) => old && { ...old, savedAs: null });
+    show(await createEntry({ ...recording, bookId: await saveSampleBook() }));
+  }
+}
+
+async function saveSampleBook(): Promise<string> {
+  const book = sample.get();
+  if (!book) throw new ApiError('not_found', 'The sample is gone.', false);
+  if (book.savedAs) return book.savedAs;
+  const { title, author } = book;
+  const { id } = await addBook({ title, author, cover_url: null, catalogue_id: null });
+  await sample.set((old) => old && { ...old, savedAs: id });
+  return id;
+}
+
+export async function changeEntry(id: string, change: EntryChange): Promise<void> {
+  if (!isSampleEntry(id)) return show(await updateEntry(id, change));
+  await sample.set(
+    (old) =>
+      old && {
+        ...old,
+        entries: old.entries.map((entry) =>
+          entry.id === id ? { ...entry, ...change } : entry,
+        ),
+      },
+  );
+}
+
+export async function removeEntry(id: string): Promise<void> {
+  const without = (entries: Entry[]) => entries.filter((entry) => entry.id !== id);
+  if (isSampleEntry(id)) {
+    await sample.set((old) => old && { ...old, entries: without(old.entries) });
+    return;
+  }
+  await deleteForGood(id);
+  void known.set((all) => ({
+    ...all,
+    entries: Object.fromEntries(
+      Object.entries(all.entries).map(([book, entries]) => [book, without(entries)]),
+    ),
+  }));
+}
+
+/** Already gone is just as good */
+async function deleteForGood(id: string): Promise<void> {
+  try {
+    await deleteEntry(id);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== 'not_found') throw error;
+  }
+}
+
+/** Deletes everything they said from the backend */
+export async function deleteAllEntries(): Promise<void> {
+  if (!(await hasReader())) return;
+  for (const book of await listBooks()) {
+    for (const { id } of await listEntries(book.id)) await deleteForGood(id);
+  }
+}
+
+function show(entry: Entry) {
+  void known.set((all) => {
+    const others = (all.entries[entry.book_id] ?? []).filter(({ id }) => id !== entry.id);
+    const entries = [entry, ...others].sort(
+      (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+    );
+    return { ...all, entries: { ...all.entries, [entry.book_id]: entries } };
+  });
+}
