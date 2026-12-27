@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from app.repositories import books
+from app.repositories.books import SavedBook
 from app.repositories.database import Sessions
-from app.repositories.tables import Book
 
 
 async def add(
@@ -18,7 +18,7 @@ async def add(
     author: str,
     cover_url: str | None,
     catalogue_id: str | None,
-) -> tuple[Book, bool]:
+) -> tuple[SavedBook, bool]:
     """Save a book, or give back the same one if this reader has it. Says whether it is new."""
     return await books.add(
         sessions,
@@ -31,7 +31,7 @@ async def add(
     )
 
 
-async def find_all(sessions: Sessions, reader_id: UUID) -> Sequence[Book]:
+async def find_all(sessions: Sessions, reader_id: UUID) -> Sequence[SavedBook]:
     return await books.find_all(sessions, reader_id)
 
 

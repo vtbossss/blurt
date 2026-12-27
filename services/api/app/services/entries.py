@@ -1,0 +1,76 @@
+"""What readers say about a book: from a recording to a saved entry."""
+
+from uuid import UUID
+
+from app.clients.sarvam import LONGEST_HINT, Sarvam
+from app.core.errors import not_found
+from app.repositories import books, entries
+from app.repositories.books import SavedBook
+from app.repositories.database import Sessions
+from app.repositories.tables import Entry
+from app.services import takeaways, transcripts
+from app.services.limits import SpeechLimits
+from app.services.recordings import Recordings
+
+
+async def add(
+    sarvam: Sarvam,
+    sessions: Sessions,
+    limits: SpeechLimits,
+    recordings: Recordings,
+    reader_id: UUID,
+    book_id: UUID,
+    *,
+    client_id: str,
+    chapter: str,
+    recording: bytes,
+    max_seconds: int,
+) -> tuple[Entry, bool]:
+    """Turn a recording into a saved entry. Says whether it is new.
+
+    The same recording sent again gives back the same entry, and costs nothing.
+    """
+    book = await books.find(sessions, reader_id, book_id)
+    if book is None:
+        raise not_found()
+    async with recordings.turn(book_id, client_id):
+        saved = await entries.find_by_client_id(sessions, book_id, client_id)
+        if saved:
+            return saved, False
+        said = await transcripts.transcribe(
+            sarvam,
+            sessions,
+            limits,
+            reader_id,
+            recording,
+            max_seconds,
+            heard=recordings.heard(reader_id, recording),
+            hints=_hints(book),
+        )
+        notes = await takeaways.write(sarvam, said.text, said.language)
+        added = await entries.add(
+            sessions,
+            book_id,
+            client_id,
+            chapter=chapter,
+            language=said.language,
+            transcript=said.text,
+            transcript_shown=said.text,
+            takeaways=notes.takeaways,
+            mood=notes.mood,
+        )
+    recordings.forget(reader_id, recording)
+    return added
+
+
+def _hints(book: SavedBook) -> list[str]:
+    """Names the reader may say. Sarvam wants no commas in them, and refuses long ones."""
+    names = (" ".join(name.replace(",", " ").split()) for name in (book.title, book.author))
+    return list(dict.fromkeys(_shorten(name) for name in names if name))
+
+
+def _shorten(name: str) -> str:
+    if len(name) <= LONGEST_HINT:
+        return name
+    # Only whole words, unless the first one is already too long
+    return name[: LONGEST_HINT + 1].rpartition(" ")[0] or name[:LONGEST_HINT]

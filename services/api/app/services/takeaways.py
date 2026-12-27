@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from app.clients.sarvam import Sarvam
 from app.core.errors import ApiError
 from app.schemas.entries import Mood
+from app.schemas.text import on_one_line
 
 INSTRUCTIONS = (Path(__file__).parent.parent / "prompts" / "takeaways.md").read_text()
 # Far more than notes need, even in scripts that use many tokens. It only stops a runaway answer
@@ -60,7 +61,7 @@ async def write(sarvam: Sarvam, transcript: str, language: str | None) -> Notes:
     except (ApiError, ValidationError):
         logger.warning("An entry gets no takeaways, because Sarvam did not write them")
         return Notes(takeaways=[], mood="neutral")
-    tidy = (" ".join(takeaway.split()) for takeaway in notes.takeaways)
+    tidy = map(on_one_line, notes.takeaways)
     # Nothing twice
     notes.takeaways = list(dict.fromkeys(takeaway for takeaway in tidy if takeaway))
     return notes

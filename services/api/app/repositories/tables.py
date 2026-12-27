@@ -4,6 +4,7 @@ from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import Date, DateTime, ForeignKey, MetaData, String, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -51,6 +52,30 @@ class Book(Base):
     # Empty until the first entry
     last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Entry(Base):
+    """What a reader said once about a book. The recording itself is never saved."""
+
+    __tablename__ = "entries"
+    __table_args__ = (UniqueConstraint("book_id", "client_id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    book_id: Mapped[UUID] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"))
+    # The app's own name for the recording, so sending it twice saves it once
+    client_id: Mapped[str]
+    # Empty if the reader did not say where they are
+    chapter: Mapped[str]
+    language: Mapped[str | None]
+    # The way Saaras wrote it: Indian words in their own script
+    transcript: Mapped[str]
+    # The same words in the script the reader likes to see
+    transcript_shown: Mapped[str]
+    takeaways: Mapped[list[str]] = mapped_column(JSONB)
+    mood: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Empty until the reader corrects it
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class RequestRow(Base):

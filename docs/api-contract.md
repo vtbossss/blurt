@@ -60,7 +60,7 @@ we agree on them.
 ### Entry
 
 ```json
-{ "id": "e1", "book_id": "b1", "chapter": "4", "language": "hi-IN", "mood": "tense",
+{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "language": "hi-IN", "mood": "tense",
   "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
   "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
   "takeaways": ["Uska bhai kuch chhupa raha hai"],

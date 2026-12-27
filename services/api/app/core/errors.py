@@ -28,6 +28,11 @@ class ApiError(Exception):
         self.retry = retry
 
 
+def not_found() -> ApiError:
+    """Also for something that exists but belongs to someone else, so nobody can tell."""
+    return ApiError(404, "not_found", "We couldn't find that.")
+
+
 def add_error_handlers(app: FastAPI) -> None:
     app.exception_handler(ApiError)(_on_api_error)
     app.exception_handler(HTTPException)(_on_http_error)

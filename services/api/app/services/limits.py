@@ -31,6 +31,8 @@ class SpeechLimits:
 
     each_reader: int
     everyone: int
+    # A shorter recording counts as this much
+    at_least: int = 0
 
 
 @asynccontextmanager
@@ -41,9 +43,10 @@ async def count_speech(
 
     Afterwards, give back the seconds that Sarvam cannot have charged for.
     """
+    counted = max(seconds, limits.at_least)
     day = today()
     counts = {str(reader_id): limits.each_reader, EVERYONE: limits.everyone}
-    full = await speech_use.add(sessions, day, seconds, counts)
+    full = await speech_use.add(sessions, day, counted, counts)
     if full == EVERYONE:
         logger.warning("Everyone together reached today's speech limit")
         raise _over("Blurt has reached its limit for today. You can talk again tomorrow.")
@@ -52,7 +55,8 @@ async def count_speech(
     try:
         yield
     finally:
-        unused = seconds - usage.current().speech_seconds_charged()
+        charged = usage.current().speech_seconds_charged()
+        unused = counted - (max(charged, limits.at_least) if charged else 0)
         if unused > 0:
             try:
                 await speech_use.take_off(sessions, day, unused, counts)

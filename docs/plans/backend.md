@@ -17,7 +17,8 @@
   `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
   protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
   with real speech. Book search works (2.1), and so does saving
-  books (2.2). The takeaways prompt is written, but only tried with the fake Sarvam.
+  books (2.2). A recording becomes a saved entry with takeaways (2.5), but only tried with the fake
+  Sarvam.
   Next: judge the takeaways prompt with the real Sarvam (2.3)
 - **Started early, for hackathon Checkpoint 2:** `POST /v1/transcripts` (1.8). It needs
   a reader's token. It worked with the real Sarvam on a computer-made Hindi M4A clip and on
@@ -25,7 +26,7 @@
   test again with a phone, Chrome and one over 30 seconds (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
   `/health`, `POST /v1/readers`, `GET /v1/me`, `PATCH /v1/me`, `POST /v1/transcripts` and
-  `GET /v1/books/search`, `GET /v1/books` and `POST /v1/books`
+  `GET /v1/books/search`, `GET /v1/books`, `POST /v1/books` and `POST /v1/books/{id}/entries`
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -50,6 +51,10 @@
 - [ ] A yes to one more rule in "Adding the right book" in the [API contract](../api-contract.md): a
       book added by hand with the same title and author as an earlier one gives back the earlier
       one. The backend already does this, so a double tap never splits a journal in two.
+- [ ] When someone speaks with no internet, the recording can reach us hours later. We save the time
+      it reaches us, so it can land in the wrong reading session. Suggested: the app may also send
+      `created_at`, the time they spoke, and we use it if it is in the last 7 days. This needs a yes,
+      and a line in the [API contract](../api-contract.md).
 - [ ] A yes to `daily_limit` also meaning "too many new guests from this internet address
       today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
       today". The app shows the message either way.
@@ -91,8 +96,8 @@
 - `POST /v1/transcripts` turns a recording of up to 3 minutes into `text` and `language`. Send
   it as a form file called `audio`, with the token. On a laptop it gives ready-made answers in
   five languages, so it is free. `make api-real` uses the real Sarvam.
-- Daily limits: 10 minutes of speech for each reader, and 60 minutes for everyone together. Over
-  that, `POST /v1/transcripts` gives `daily_limit` with status 429, and `retry` is false. Show
+- Daily limits: 10 minutes of speech for each reader, and 60 minutes for everyone together. Each
+  recording counts as at least 10 seconds. Over that, `POST /v1/transcripts` gives `daily_limit` with status 429, and `retry` is false. Show
   the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
   not counted. `POST /v1/readers` gives the same code after 100 new guests from one internet
   address in a day.
@@ -111,9 +116,16 @@
   get that one back with status 200, so sending it twice is safe. Any other cover address or
   catalogue ID than the ones from a search gives `invalid_input`.
 - `GET /v1/books` gives a plain list of the reader's books, last read first. A book with no entries
-  counts from when it was added, so a new book is at the top. Until entries work (2.5),
-  `last_chapter` and `last_read_at` are `null`, and `entry_count` is 0. Like search, both are on the
-  live backend after the next `make deploy`.
+  counts from when it was added, so a new book is at the top. `last_chapter` is from the newest
+  entry that has a chapter. Like search, both are on the live backend after the next `make deploy`.
+- `POST /v1/books/{id}/entries` turns a recording into a saved entry, with the token. Send a form with
+  the file `audio`, `client_id`, and `chapter`, which can be left out. A new entry gives status 201.
+  - Send the same `client_id` again as often as you like. It gives the same entry with status 200, and
+    costs nothing, even while the first try is still running.
+  - Each entry also has its `client_id`, as you asked in your plan.
+  - The words are always saved. If only the takeaways fail, `takeaways` is empty and `mood` is
+    `neutral`. Try it with `make api-fake answer=no_takeaways`.
+  - The errors are the same as for `POST /v1/transcripts`, and `not_found` for a wrong book.
 - `make api-fake answer=slow` shows what the app does when Sarvam fails. It also takes
   `silence`, `busy`, `unreachable`, `no_credits` and `no_takeaways`. `make dev` goes back to normal.
 - On a laptop, the web app can call us from `http://localhost:8081`, with the token. Its live
@@ -242,7 +254,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `last_read_at`, `created_at` |
-| `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `takeaways` (JSON), `mood`, `source` (voice or typed), `created_at`, `edited_at` |
+| `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at`. Typing (7.1) adds `source` |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio_path`, `seconds`, `made_from` (entry IDs), `created_at` |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
@@ -364,21 +376,23 @@ under the right book.
   - One takeaway or many. Do not force a number
   - Send only the text it needs, with reasoning off. Check the live docs for how
   - Keep their own words, tone and language, including mixed Hindi and English
-- [ ] 2.4 Send Saaras the book title and author as hint words, so names come out right
-- [ ] 2.5 `POST /v1/books/{id}/entries`: audio to text to takeaways to saved entry. Look for
+- [ ] 2.4 Send Saaras the book title and author as hint words, so names come out right. Done: we send
+      them. Left: check with the real Sarvam that names come out right
+- [x] 2.5 `POST /v1/books/{id}/entries`: audio to text to takeaways to saved entry. Look for
       the `client_id` before calling Sarvam, so the same recording sent twice is paid for once.
       Save each entry straight away. Never wait for the reader to end the session, because
       people forget, and then their thoughts are lost. If one part of a long recording fails,
       keep the text of the others, so trying again does not pay for them twice
-- [ ] 2.6 If the takeaways step fails, still save the transcript. Never lose what someone said
+- [x] 2.6 If the takeaways step fails, still save the transcript. Never lose what someone said
 - [ ] 2.7 Show text in the reader's `script`. Test Sarvam's transliteration for English letters
 - [ ] 2.8 List, correct and delete entries
-- [ ] 2.9 If someone speaks a language Bulbul cannot, save the entry and set
+- [x] 2.9 If someone speaks a language Bulbul cannot, save the entry and set
       `recap_available` to false
-- [ ] 2.10 Daily limit for each reader and for the whole app, so a public link cannot use
+- [x] 2.10 Daily limit for each reader and for the whole app, so a public link cannot use
       up our credits. Also limit how many readers one address can create. This must work before
-      any public link calls Sarvam, even if that link comes earlier. Done, before 1.9: speech, and
-      new readers. Left: takeaways, and recaps once they exist (phase 3)
+      any public link calls Sarvam, even if that link comes earlier. Takeaways need no limit of
+      their own: each recording counts as at least 10 seconds, so 360 a day at most, or about ₹5.
+      Recaps get theirs in 3.7
 - [ ] 2.11 Remove `POST /v1/transcripts`
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
@@ -405,7 +419,7 @@ says nothing the reader did not say.
 - [ ] 3.6 Save the recap and reuse it until the journal changes. Replaying it never calls Sarvam
 - [ ] 3.7 Make the recap once, when the reader next opens the book, from everything they said.
       Not after each entry, because that pays for recaps nobody plays. The first play takes a
-      few seconds to get ready
+      few seconds to get ready. Give recaps a daily limit too
 - [ ] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
 - [ ] 3.9 `whole_book` recap: same length, covering everything said so far. For long
       journals, summarise older entries first
@@ -426,7 +440,7 @@ is slow.
 - [ ] 4.3 Let the sample story use the normal entry and recap endpoints, marked as a
       sample so it stays out of the real book list
 - [ ] 4.4 A ready-made example recap, for people who do not speak or have no microphone
-- [ ] 4.5 Set `last_read_at` when an entry is saved, so the app opens on the right book
+- [x] 4.5 Set `last_read_at` when an entry is saved, so the app opens on the right book
 
 # Phase 5: Ready to submit
 
@@ -579,6 +593,10 @@ Build in this order. Each step needs the one before it.
 
 Newest first.
 
+- **Dec 27:** If one part of a long recording fails, the others now finish and we keep their text in
+  memory for a day. Trying again then pays only for the part that failed.
+- **Dec 27:** A short recording counts as 10 seconds in the daily limits, because even one word makes us
+  pay for takeaways.
 - **Dec 27:** The takeaways prompt does not get the book's title, so Sarvam 105B is less likely to add
   things it knows about the book. If it fails, the entry has no takeaways, but keeps every word.
 - **Dec 27:** Readers can save books. A book typed in by hand twice is saved once, the same as one from
