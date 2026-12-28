@@ -6,8 +6,8 @@ import json
 import logging
 from base64 import b64decode
 from collections.abc import Sequence
-from dataclasses import dataclass
-from time import perf_counter
+from dataclasses import dataclass, replace
+from time import monotonic, perf_counter
 from typing import Any, TypedDict, Unpack
 
 import httpx2
@@ -36,6 +36,10 @@ RETRY_AFTER_SECONDS = 1.0
 # the recording, or said it was too busy to start.
 NEVER_ARRIVED = (httpx2.ConnectError, httpx2.ConnectTimeout, httpx2.PoolTimeout)
 BUSY = {429, 503}
+# No credits left, or a key that does not work. Sarvam did nothing then, so nothing is paid twice
+CANNOT_PAY = {402, 403}
+# Then we try the first key again, so that new credits are found without a restart
+BACKUP_SECONDS = 60 * 60
 
 RESULTS: dict[int, Result] = {
     200: "ok",
@@ -67,13 +71,21 @@ class _Body(TypedDict, total=False):
 
 class Sarvam:
     def __init__(
-        self, key: str, transport: httpx2.AsyncBaseTransport | None = None, *, fake: bool = False
+        self,
+        key: str,
+        transport: httpx2.AsyncBaseTransport | None = None,
+        *,
+        backup_key: str = "",
+        fake: bool = False,
     ) -> None:
-        self._has_key = bool(key)
+        self._key = key
+        # Another account's, only for when the first has no credits left or its key stops working.
+        # Never to send more at once: Sarvam's limits are for each account
+        self._backup_key = backup_key
+        self._use_backup_until = 0.0
         self.fake = fake
         self._http = httpx2.AsyncClient(
             base_url=BASE_URL,
-            headers={"api-subscription-key": key},
             timeout=TIMEOUT,
             transport=transport,
         )
@@ -248,12 +260,32 @@ class Sarvam:
     async def _post(
         self, path: str, *, job: Job, model: str, unit: Unit, amount: float, **body: Unpack[_Body]
     ) -> tuple[httpx2.Response, SarvamCall]:
-        """Send a request. Try once more only if Sarvam cannot have done the work."""
-        if not self._has_key:
+        """Send a request. If this account cannot pay for it, the backup one does."""
+        if not self._key:
             logger.warning("There is no Sarvam key. Run: make config")
             raise unavailable(retry=False)
+        first_backup = monotonic() < self._use_backup_until
+        keys = [first_backup, not first_backup] if self._backup_key else [False]
+        for backup in keys:
+            call = SarvamCall(
+                job=job, model=model, fake=self.fake, unit=unit, amount_in=amount, backup=backup
+            )
+            response, call = await self._try_twice(call, path, body)
+            if response.status_code not in CANNOT_PAY:
+                break
+            if backup:
+                # Someone may have added credits to the first account
+                self._use_backup_until = 0
+            elif self._backup_key:
+                logger.warning("Using the backup Sarvam key for an hour")
+                self._use_backup_until = monotonic() + BACKUP_SECONDS
+        return response, call
+
+    async def _try_twice(
+        self, call: SarvamCall, path: str, body: _Body
+    ) -> tuple[httpx2.Response, SarvamCall]:
+        """Try once more only if Sarvam cannot have done the work."""
         for last_try in (False, True):
-            call = SarvamCall(job=job, model=model, fake=self.fake, unit=unit, amount_in=amount)
             try:
                 response = await self._send(call, path, body)
             except httpx2.TransportError as error:
@@ -268,6 +300,7 @@ class Sarvam:
                 if last_try or response.status_code not in BUSY:
                     return response, call
             await asyncio.sleep(RETRY_AFTER_SECONDS)
+            call = replace(call, result="stopped", milliseconds=0)
         raise AssertionError("The last try always returns or raises")
 
     async def _send(self, call: SarvamCall, path: str, body: _Body) -> httpx2.Response:
@@ -275,7 +308,9 @@ class Sarvam:
         usage.current().calls.append(call)
         began = perf_counter()
         try:
-            response = await self._http.post(path, **body)
+            key = self._backup_key if call.backup else self._key
+            headers = {"api-subscription-key": key}
+            response = await self._http.post(path, headers=headers, **body)
             call.result = RESULTS.get(response.status_code, "failed")
             return response
         except httpx2.TransportError as error:

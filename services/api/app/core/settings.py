@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     database_url: str
     # Hidden if it is ever printed. Empty until someone adds it with `make config`
     sarvam_api_key: SecretStr = SecretStr("")
+    # Another account's key, for when the first one cannot pay. Empty means that there is none
+    sarvam_backup_key: SecretStr = SecretStr("")
     # Laptops use the fake. The live server must never put made-up words in a journal
     sarvam_mode: Literal["fake", "real"] = "real"
     fake_sarvam: FakeAnswer = "speech"
@@ -35,14 +37,14 @@ class Settings(BaseSettings):
     # One person can start many guests, so this keeps them from using up the day for everyone.
     # People on one Wi-Fi or mobile network can share an address, so it is more than one reader's
     daily_speech_seconds_per_address: int = Field(default=25 * 60, ge=0)
-    daily_speech_seconds: int = Field(default=60 * 60, ge=0)
+    daily_speech_seconds: int = Field(default=120 * 60, ge=0)
     # Even a word makes us write takeaways, which costs too. So a short recording counts as this
     # much, and nobody can send thousands of them in a day
     min_counted_speech_seconds: int = Field(default=10, ge=0)
     # New recaps. Each costs up to about ₹1.50. 0 turns new ones off, and saved ones still play
     daily_recaps_per_reader: int = Field(default=10, ge=0)
     daily_recaps_per_address: int = Field(default=20, ge=0)
-    daily_recaps: int = Field(default=50, ge=0)
+    daily_recaps: int = Field(default=100, ge=0)
     # Entries closer together than this belong to one reading session, for the recap
     session_gap_hours: float = Field(default=3, gt=0)
     # High, because many phones on mobile data can share one address

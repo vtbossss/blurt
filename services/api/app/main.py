@@ -61,7 +61,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if settings.sarvam_mode == "fake":
         app.state.sarvam = create_fake_sarvam(settings.fake_sarvam)
     else:
-        app.state.sarvam = Sarvam(settings.sarvam_api_key.get_secret_value())
+        app.state.sarvam = Sarvam(
+            settings.sarvam_api_key.get_secret_value(),
+            backup_key=settings.sarvam_backup_key.get_secret_value(),
+        )
     app.state.recordings = Recordings()
     app.state.recap_maker = RecapMaker(
         app.state.sarvam,

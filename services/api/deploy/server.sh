@@ -57,6 +57,25 @@ make_up() { # name
   echo "Made up a database password: $1"
 }
 
+ask_for_key() { # name, what to call it
+  local key
+  if [ -n "$(get "$1")" ]; then
+    printf 'There is already %s. Paste a new one, or press Enter to keep it (it stays hidden): ' "$2"
+  else
+    printf 'Paste %s, or press Enter to skip (it stays hidden): ' "$2"
+  fi
+  read -rs key
+  echo
+  case "$key" in
+    '') ;;
+    *[!A-Za-z0-9_-]*) stop "That does not look like a key, so nothing was saved. Try again." ;;
+    *)
+      put "$1" "$key"
+      echo "Saved it"
+      ;;
+  esac
+}
+
 config() {
   local name
   if [ ! -f "$ENV_FILE" ]; then
@@ -68,22 +87,8 @@ config() {
 
   # An AI agent has no keyboard here, so it is never asked for a key
   if [ -t 0 ]; then
-    local key
-    if [ -n "$(get SARVAM_API_KEY)" ]; then
-      printf 'There is a Sarvam key. Paste a new one, or press Enter to keep it (it stays hidden): '
-    else
-      printf 'Paste your Sarvam key, or press Enter to skip (it stays hidden): '
-    fi
-    read -rs key
-    echo
-    case "$key" in
-      '') ;;
-      *[!A-Za-z0-9_-]*) stop "That does not look like a key, so nothing was saved. Try again." ;;
-      *)
-        put SARVAM_API_KEY "$key"
-        echo "Saved the Sarvam key"
-        ;;
-    esac
+    ask_for_key SARVAM_API_KEY "your Sarvam key"
+    ask_for_key SARVAM_BACKUP_KEY "a backup Sarvam key from another account"
     config_backup_link
   fi
   [ -n "$(get SARVAM_API_KEY)" ] ||

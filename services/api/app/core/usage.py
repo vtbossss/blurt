@@ -50,6 +50,8 @@ class SarvamCall:
     # Until we hear back, we stopped waiting
     result: Result = "stopped"
     milliseconds: int = 0
+    # The other account paid for it
+    backup: bool = False
 
 
 @dataclass

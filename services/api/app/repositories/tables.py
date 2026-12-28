@@ -362,6 +362,8 @@ class SarvamCallRow(Base):
     amount_out: Mapped[float | None]
     language: Mapped[str | None]
     result: Mapped[str]
+    # Paid by our backup account, so it does not count for the credits of the first
+    backup: Mapped[bool] = mapped_column(server_default=false())
     milliseconds: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
