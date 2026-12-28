@@ -40,7 +40,7 @@ we agree on them.
 | 1 | `PATCH /v1/me` | `language`, `script` | Settings |
 | 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
 | 2 | `GET /v1/books` | Nothing | Books, last read first |
-| 2 | `POST /v1/books` | `title`, `author`, optional `cover_url` and `catalogue_id` | Book |
+| 2 | `POST /v1/books` | `title`, optional `author`, `cover_url` and `catalogue_id` | Book |
 | 2 | `POST /v1/books/{id}/entries` | `audio` or `text`, `chapter`, `client_id` | Entry |
 | 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
 | 2 | `PATCH /v1/entries/{id}` | Corrected `takeaways` or `chapter` | Entry |
@@ -170,6 +170,7 @@ we agree on them.
 | `name_needed` | Making or accepting an invite, without a name in the profile | Ask for a name |
 | `circle_full` | The circle has 5 people | Show the message |
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
+| `search_unavailable` | We do not have this book, and Open Library is slow or down | Say so, and offer to add the book by hand |
 | `server_error` | The backend itself broke | Offer to try again |
 
 ## You
@@ -288,14 +289,19 @@ status 204.
 
 ## Adding the right book
 
-1. The reader types a title, and the backend searches
-   [Open Library](https://openlibrary.org), which is free and needs no key.
+1. The reader types a title, an author or both. Half words and small mistakes are fine. The backend looks in
+   its own list of books first, and answers in a moment. Without a good match, it asks
+   [Open Library](https://openlibrary.org), which is free and needs no key, and keeps those books for everyone.
+   It never saves what someone typed.
 2. The reader taps their book. That tap is the check that it is the right one.
 3. If it is not listed, they add it by hand. The cover and catalogue ID stay empty.
 4. If a book with the same catalogue ID is already saved, the backend returns that
    book instead of adding it twice.
 
-If Open Library is slow or down, adding by hand still works.
+If Open Library is slow or down, our own books still show, and adding by hand still works. Only if we have
+nothing to show, the search gives `search_unavailable`. An empty list means that nobody knows the book.
+
+`author` can be left out for a book added by hand, because some people do not know it. It is then `""`.
 
 ## Voice and language
 

@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from app.schemas.new_fields import without_default
-from app.schemas.text import something_on_one_line
+from app.schemas.text import on_one_line, something_on_one_line
 
 # For a title or an author. Some titles in the catalogue are very long
 MAX_LETTERS = 500
@@ -15,6 +15,9 @@ Line = Annotated[
     str,
     StringConstraints(min_length=1, max_length=MAX_LETTERS),
     AfterValidator(something_on_one_line),
+]
+LineOrNothing = Annotated[
+    str, StringConstraints(max_length=MAX_LETTERS), AfterValidator(on_one_line)
 ]
 # Exactly what a search gives. The app shows covers by itself, so no other address may get in
 CoverUrl = Annotated[
@@ -35,10 +38,11 @@ class BookMatch(BaseModel):
 
 
 class NewBook(BaseModel):
-    """Send a match as it is. For a book added by hand, send only the title and the author."""
+    """Send a match as it is. For a book added by hand, send only the title, and the author if they
+    know it."""
 
     title: Line
-    author: Line
+    author: LineOrNothing = ""
     cover_url: CoverUrl | None = None
     catalogue_id: CatalogueId | None = None
 

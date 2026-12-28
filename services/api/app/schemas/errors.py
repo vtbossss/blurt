@@ -16,6 +16,7 @@ ErrorCode = Literal[
     "name_needed",
     "circle_full",
     "sarvam_unavailable",
+    "search_unavailable",
     "server_error",
 ]
 

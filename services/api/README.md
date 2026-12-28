@@ -55,6 +55,9 @@ api/
   everyone: `REQUESTS_PER_MINUTE_PER_ADDRESS` is 600, `RECORDINGS_PER_MINUTE_PER_ADDRESS` is 30 and
   `RECORDINGS_AT_ONCE_PER_ADDRESS` is 10. Over that, the answer is status 429 with `server_error`, which
   the app already offers to try again. Also counted in memory.
+- The search looks in our own list of books first, and asks Open Library only for a book that we do not have.
+  `BOOK_LIST_REFRESH_DAYS` says how often the popular ones are brought up to date. It is 7, and 0 on a laptop,
+  where `make db-fill-books` does it. Never save or log what someone typed.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
   between. On a laptop that is `http://localhost:8081`. On the server, set it in the
   settings file, as in [`deploy/README.md`](deploy/README.md).

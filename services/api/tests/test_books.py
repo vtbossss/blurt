@@ -87,6 +87,18 @@ def test_a_book_added_by_hand_has_no_cover_or_catalogue_id(
     assert saved["catalogue_id"] is None
 
 
+@pytest.mark.parametrize("body", [{}, {"author": ""}, {"author": "  "}])
+def test_some_people_do_not_know_the_author(
+    client: TestClient, reader: Headers, body: dict[str, str]
+) -> None:
+    saved = add(client, reader, {"title": "Dadi's old book"} | body)
+
+    assert saved["author"] == ""
+    assert add(client, reader, {"title": "dadi's old book"}, status=200) == saved
+    # With an author it can be another book
+    add(client, reader, {"title": "Dadi's old book", "author": "Someone"})
+
+
 def test_the_same_catalogue_id_is_the_same_book(client: TestClient, reader: Headers) -> None:
     first = add(client, reader, GODAN)
 
@@ -222,7 +234,8 @@ def test_a_very_long_title_can_be_saved(client: TestClient, reader: Headers) -> 
         ({"title": ""}, "title"),
         ({"title": " \u0000 "}, "title"),
         ({"title": "x" * 501}, "title"),
-        ({"author": "   "}, "author"),
+        ({"author": "x" * 501}, "author"),
+        ({"author": None}, "author"),
         ({"cover_url": "https://elsewhere.example/b/id/1-M.jpg"}, "cover_url"),
         ({"cover_url": "https://covers.openlibrary.org.evil.example/b/id/1-M.jpg"}, "cover_url"),
         ({"cover_url": "javascript:alert(1)"}, "cover_url"),

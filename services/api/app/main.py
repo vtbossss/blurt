@@ -17,7 +17,7 @@ from app.core.logs import set_up_logs
 from app.core.settings import load_settings
 from app.repositories.database import create_engine, create_sessions
 from app.schemas.errors import ErrorResponse
-from app.services import usage
+from app.services import book_list, usage
 from app.services.book_search import BookSearch
 from app.services.limits import NewGuests, RecapLimits, SpeechLimits, SpoilerChecks
 from app.services.recap_feedback import FeedbackBox
@@ -62,13 +62,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         timedelta(hours=settings.session_gap_hours),
     )
     app.state.feedback_box = FeedbackBox(app.state.sessions)
-    app.state.book_search = BookSearch(OpenLibrary())
+    open_library = OpenLibrary()
+    app.state.book_search = BookSearch(open_library, app.state.sessions)
     await usage.delete_old(app.state.sessions)
-    tidying = asyncio.create_task(usage.delete_old_every_day(app.state.sessions))
+    background = [
+        asyncio.create_task(usage.delete_old_every_day(app.state.sessions)),
+        asyncio.create_task(
+            book_list.refresh_when_old(
+                open_library, app.state.sessions, settings.book_list_refresh_days
+            )
+        ),
+    ]
     yield
-    tidying.cancel()
-    with suppress(asyncio.CancelledError):
-        await tidying
+    for task in background:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
     await app.state.sarvam.close()
     await app.state.book_search.close()
     await app.state.engine.dispose()

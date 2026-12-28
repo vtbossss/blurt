@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     LargeBinary,
     MetaData,
     String,
@@ -15,7 +16,7 @@ from sqlalchemy import (
     false,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -65,6 +66,45 @@ class Book(Base):
     # Empty until the first entry
     last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CatalogueBook(Base):
+    """A book that anyone may search for. It says nothing about our readers: never who searched, or
+    what they typed."""
+
+    __tablename__ = "catalogue"
+    __table_args__ = (
+        # Finds words that look alike, and the start of a word
+        Index(
+            "ix_catalogue_words",
+            "words",
+            postgresql_using="gin",
+            postgresql_ops={"words": "gin_trgm_ops"},
+        ),
+    )
+
+    # Open Library's own ID, such as "/works/OL26112603W"
+    catalogue_id: Mapped[str] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    # Also what it is called in other languages: "O Alquimista" for "The Alchemist"
+    other_titles: Mapped[list[str]] = mapped_column(ARRAY(String))
+    author: Mapped[str]
+    cover_url: Mapped[str | None]
+    # How many people there have it on a list. Popular books come first
+    readers: Mapped[int]
+    editions: Mapped[int]
+    # Every title, and then all of it with the author, in plain small letters. See services/words.py
+    title_words: Mapped[list[str]] = mapped_column(ARRAY(String))
+    words: Mapped[str]
+
+
+class Refresh(Base):
+    """When something that we refresh from time to time was last done."""
+
+    __tablename__ = "refreshes"
+
+    name: Mapped[str] = mapped_column(primary_key=True)
+    done_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Entry(Base):
