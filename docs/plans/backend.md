@@ -35,10 +35,16 @@
 Someone who had never seen Blurt tried the live web app. They liked the simple screens, the tour and the
 search bar. The rest is below, as our suggestions. Nothing here is decided yet.
 
-**Frontend agent:** before you build any of it, go through T1 to T10 with your person, one at a time. Say
-what the tester said, what we suggest and what you think of it yourself: good, not good, or good with a change. Then
-write their answer in the frontend plan as "T1: yes", "T1: no, because …" or "T1: yes, but …". We tick it here
-after that.
+**Frontend agent:** before you build any of it, go through T1 to T10 with your person, one at a time. Each one
+has a GitHub issue, assigned to them. For each one:
+
+1. Open the issue. Say what the tester said, what we suggest, and what you think of it yourself: good, not good,
+   or good with a change. Then ask your person: yes, no, or yes with a change?
+2. Write the answer in the frontend plan, with the issue: "T1 ([issue 88](https://github.com/vtbossss/blurt/issues/88)): yes",
+   "no, because …" or "yes, but …". A yes becomes a task in the right phase there.
+3. After a no, close the issue with the reason. After a yes, build it and link the pull request to the issue.
+
+We tick each one here after the answer is in your plan.
 
 **Before we submit**
 
@@ -47,7 +53,7 @@ after that.
       the talk button, and also when the microphone is refused. We build our half first
       ([issue 87](https://github.com/vtbossss/blurt/issues/87)).
 - [ ] **T2. Three or four sample books, and you choose them**
-      ([issue 83](https://github.com/vtbossss/blurt/issues/83)). Gandhi's book has parts that people argue
+      ([issue 99](https://github.com/vtbossss/blurt/issues/99), and 83). Gandhi's book has parts that people argue
       about, so we suggest to replace it. Each book has another tone, so that everybody finds one they like. The
       choice is yours, and you do not need our yes for it. What matters:
   - No politics, no religion, no textbooks, and nothing that people argue about. A children's book is fine.
@@ -61,8 +67,9 @@ after that.
   - Our half: the words and the sound of each ready recap, in its own folder, such as
     `packages/sample-recaps/panchatantra`. The API does not change. One book adds about 4.4 MB to the Android
     app. On the web, load only the sound that plays.
-- [ ] **T3. Covers that make people curious**, one for each sample book. We suggest your own drawings, so
-      we do not need anyone's permission, and they work without internet.
+- [ ] **T3. Covers that make people curious** ([issue 99](https://github.com/vtbossss/blurt/issues/99)), one for
+      each sample book. We suggest your own drawings, so we do not need anyone's permission, and they work
+      without internet.
 - [ ] **T4. Sample notes that make people curious** ([issue 84](https://github.com/vtbossss/blurt/issues/84)).
       We suggest that each one has a real reaction or a guess, in the tone of its book. For example: "I
       think the crocodile will say it before they reach the other side."
@@ -74,18 +81,19 @@ after that.
 
 **Small, if there is time**
 
-- [ ] **T7. Say what happens to their words, before they first speak.** They asked if it runs on the device
+- [ ] **T7. Say what happens to their words, before they first speak**
+      ([issue 100](https://github.com/vtbossss/blurt/issues/100)). They asked if it runs on the device
       or on a server. The answer is in Settings, where they did not see it. We suggest one short line under the
       talk button, only the first time: "Sarvam AI turns your voice into words. We never keep the
       recording." With a tap to the longer text.
-- [ ] **T8. Keyboard shortcuts** on the web. They reached for Cmd+Enter to save, and nothing happened. Space
+- [ ] **T8. Keyboard shortcuts** on the web ([issue 101](https://github.com/vtbossss/blurt/issues/101)). They reached for Cmd+Enter to save, and nothing happened. Space
       already starts and stops talking, and Esc already closes a window, but nothing in the app says so. We
       suggest a few more that people know from other apps, and you choose which:
   - Cmd+Enter or Ctrl+Enter saves, wherever someone types.
   - `/` goes to the search.
   - Space also plays and pauses a recap.
   - Show each shortcut next to its button on a wide screen, also Space, so that people find it.
-- [ ] **T9. Check the edit window.** They thought it has a bug, but we do not know which one. We suggest
+- [ ] **T9. Check the edit window** ([issue 102](https://github.com/vtbossss/blurt/issues/102)). They thought it has a bug, but we do not know which one. We suggest
       that you correct, add and remove a takeaway in the live app, and see if each change shows at once.
 - [ ] **T10. A place to give feedback** ([issue 93](https://github.com/vtbossss/blurt/issues/93)). We suggest a
       quiet link in Settings to a short form, so it needs nothing from the backend before we submit. Their
