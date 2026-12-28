@@ -29,6 +29,7 @@ You can combine them, such as `make api-try on=live file=me.m4a show=yes`.
 | [`books.hurl`](books.hurl) | Search for a book, add books and list them. It uses the real Open Library, which is free |
 | [`you.hurl`](you.hurl) | The reader's name and card, and the phrases they pin |
 | [`friends.hurl`](friends.hurl) | Two guests become friends with a link, hide a book, start a circle, and stop being friends |
+| [`blurts.hurl`](blurts.hurl) | Someone posts a blurt, another person sees it, and it is deleted. Only on your laptop, because everyone could read it |
 | [`speech.hurl`](speech.hurl) | A recording becomes an entry in a book. Then the entry is changed and deleted |
 
 **New endpoint?** Add its request to one of these files. A test fails until you do. To colour the

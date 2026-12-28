@@ -17,6 +17,7 @@ from app.clients.sarvam import Transcript
 from app.core.settings import load_settings
 from app.main import app
 from app.repositories.tables import Base
+from app.services.limits import BlurtLimits
 from tests.sounds import recording
 from tests.speaking import create_sarvam, speak
 
@@ -89,6 +90,20 @@ def fill_a_journal(client: TestClient, guest: Guest) -> list[str]:
         json={"thoughts": [{"entry_id": entry["id"], "text": thought}]},
     )
     assert shared.status_code == 200
+    for one in (guest, other):
+        blurt = client.post(
+            "/v1/blurts",
+            headers=one.headers,
+            json={"client_id": "a", "book": {"title": "A book"}, "text": "I loved it."},
+        )
+        assert blurt.status_code == 201
+    # The other one's
+    about = f"/v1/blurts/{blurt.json()['id']}"
+    assert client.post(f"{about}/hide-person", headers=guest.headers).status_code == 200
+    assert client.post(f"{about}/felt", headers=guest.headers).status_code == 204
+    app.state.blurt_limits = BlurtLimits()
+    report = client.post(f"{about}/reports", headers=guest.headers, json={"reason": "rude"})
+    assert report.status_code == 204
     for table, amount in (("speech_use", "seconds"), ("recap_use", "recaps")):
         # The fake is not counted, so add what the real Sarvam would
         run(f"INSERT INTO {table} (day, who, {amount}) VALUES (now(), :who, 1)", who=guest.id)
@@ -152,6 +167,21 @@ def test_words_we_only_remember_go_too(client: TestClient) -> None:
     client.delete("/v1/me", headers=guest.headers)
 
     assert app.state.recordings.heard(UUID(guest.id), b"a") == {}
+
+
+def test_their_blurts_go_from_everyones_window(client: TestClient) -> None:
+    guest, other = new_guest(client), new_guest(client)
+    fill_a_journal(client, guest)
+    before = client.get("/v1/blurts", headers=other.headers).json()
+    # The newest one is the last that this wrote, for the other guest
+    blurt = before["blurts"][1]
+
+    client.delete("/v1/me", headers=guest.headers)
+
+    after = client.get(f"/v1/blurts?after={before['newest']}", headers=other.headers).json()
+    assert blurt["id"] in after["gone"]
+    shown = client.get("/v1/blurts", headers=other.headers).json()["blurts"]
+    assert blurt["id"] not in [one["id"] for one in shown]
 
 
 def test_a_recording_on_its_way_is_not_saved(client: TestClient) -> None:

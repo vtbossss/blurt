@@ -1,6 +1,7 @@
-"""Well-known books for someone who does not know where to start.
+"""Books for someone who does not know where to start.
 
-We picked them by hand, because the most read ones on Open Library are nearly all American. The
+First come the ones that people talk about in Blurts, and then well-known ones. We picked those by
+hand, because the most read ones on Open Library are nearly all American. The
 titles are ours too: there, "The Little Prince" is "Le petit prince". Each cover is of the same
 book, but not always the one that a search shows: some of those are blank or in another language.
 """
@@ -8,6 +9,7 @@ book, but not always the one that a search shows: some of those are blank or in 
 from collections.abc import Sequence
 
 from app.repositories.books import SharedBook
+from app.services.book_search import same_author, title_key
 
 
 def _book(title: str, author: str, work: int, cover: int) -> SharedBook:
@@ -44,5 +46,19 @@ PICKED = (
 )
 
 
-def find_all() -> Sequence[SharedBook]:
-    return PICKED
+def find_all(talked_about: Sequence[SharedBook] = ()) -> Sequence[SharedBook]:
+    """Always as many as we picked, and each with a cover."""
+    first = [book for book in talked_about if book.cover_url]
+    others = [book for book in PICKED if not any(_is_same(book, one) for one in first)]
+    return [*first, *others][: len(PICKED)]
+
+
+def find(catalogue_id: str) -> SharedBook | None:
+    return next((book for book in PICKED if book.catalogue_id == catalogue_id), None)
+
+
+def _is_same(one: SharedBook, other: SharedBook) -> bool:
+    """Also if the catalogue has it more than once."""
+    if one.catalogue_id == other.catalogue_id:
+        return True
+    return title_key(one.title) == title_key(other.title) and same_author(one.author, other.author)

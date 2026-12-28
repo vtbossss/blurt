@@ -41,6 +41,14 @@ IN_ENGLISH_LETTERS = {
 NAMES = {"hi-IN": "Hindi", "ta-IN": "Tamil", "ml-IN": "Malayalam", "bn-IN": "Bengali"}
 
 ENDING = re.compile(r"ending|the end|died|dies|मर|अंत")
+# Words that make the fake say yes, with a part of our question. So on a laptop, anyone can see what
+# the app does with "You are stupid", "My neighbour Ravi is ill" or "Buy now"
+SAYS_YES = {
+    "offend": re.compile(r"stupid", re.IGNORECASE),
+    "private details": re.compile(r"my neighbour", re.IGNORECASE),
+    "an advert": re.compile(r"buy now", re.IGNORECASE),
+    "spoil": ENDING,
+}
 
 # A few soft notes instead of a voice, so nobody takes it for a real recap
 VOICE = b64encode((Path(__file__).parent / "fake_voice.mp3").read_bytes()).decode()
@@ -68,10 +76,10 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
     if request.url.path == "/v2/chat/completions":
         return _chat(answer, json.loads(request.content))
     if request.url.path == "/v2/systemone":
-        # Everything matters the same, and only an ending is a spoiler
+        # Everything matters the same, and only a few words get a yes
         asked = json.loads(request.content)["questions"]
         answers = {
-            number: {"score": 1.0, "noul": float(bool(ENDING.search(question["instructions"])))}
+            number: {"score": 1.0, "noul": _yes(question["instructions"])}
             for number, question in asked.items()
         }
         usage = {"input_tokens": len(request.content) // 3, "output_tokens": 0}
@@ -88,6 +96,11 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
     return httpx2.Response(
         200, json={"request_id": "fake", "transcript": text, "language_code": language}
     )
+
+
+def _yes(question: str) -> float:
+    ask, _, thought = question.partition("The thought: ")
+    return float(any(part in ask and words.search(thought) for part, words in SAYS_YES.items()))
 
 
 def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:

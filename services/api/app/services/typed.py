@@ -37,11 +37,11 @@ logger = logging.getLogger(__name__)
 
 async def read(sarvam: Sarvam, text: str) -> Transcript:
     """The same words, with their language. It is empty for one we do not speak."""
-    language = _from_letters(text) or await _ask(sarvam, text)
+    language = from_letters(text) or await _ask(sarvam, text)
     return Transcript(text=text, language=language)
 
 
-def _from_letters(text: str) -> str | None:
+def from_letters(text: str) -> str | None:
     """Free, and never wrong. Nothing if the letters alone cannot tell."""
     found: Counter[str] = Counter()
     others = 0

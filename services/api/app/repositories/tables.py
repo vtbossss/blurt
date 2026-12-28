@@ -4,10 +4,12 @@ from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    BigInteger,
     Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Identity,
     Index,
     LargeBinary,
     MetaData,
@@ -229,6 +231,84 @@ class Thought(Base):
     # It may give away the story, so the app covers it until a tap
     hidden: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class BlurtName(Base):
+    """Someone who has posted a blurt. The number stands for a made-up name, such as "Sleepy
+    Peacock"."""
+
+    __tablename__ = "blurt_names"
+
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True
+    )
+    number: Mapped[int] = mapped_column(unique=True)
+
+
+class Blurt(Base):
+    """A short thought about a book that everyone can read. Only the newest ones are kept."""
+
+    __tablename__ = "blurts"
+    __table_args__ = (UniqueConstraint("author_id", "client_id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    # The order they came in. Two can have the same time
+    number: Mapped[int] = mapped_column(BigInteger, Identity(always=True), unique=True)
+    author_id: Mapped[UUID] = mapped_column(ForeignKey("blurt_names.reader_id", ondelete="CASCADE"))
+    client_id: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str]
+    author: Mapped[str]
+    cover_url: Mapped[str | None]
+    catalogue_id: Mapped[str | None]
+    text: Mapped[str]
+    # Empty if we do not know it
+    language: Mapped[str | None]
+    # The app covers it until a tap
+    spoiler: Mapped[bool]
+    # "shown", or "hidden" after enough reports. "kept" means that we looked at it and it is fine,
+    # so reports do not hide it again
+    status: Mapped[str] = mapped_column(server_default="shown")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BlurtFelt(Base):
+    """Someone felt a blurt too. Once for each reader."""
+
+    __tablename__ = "blurt_felt"
+
+    blurt_id: Mapped[UUID] = mapped_column(
+        ForeignKey("blurts.id", ondelete="CASCADE"), primary_key=True
+    )
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
+class BlurtReport(Base):
+    """Someone finds that a blurt should not be there. They do not see it again."""
+
+    __tablename__ = "blurt_reports"
+
+    blurt_id: Mapped[UUID] = mapped_column(
+        ForeignKey("blurts.id", ondelete="CASCADE"), primary_key=True
+    )
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    reason: Mapped[str]
+
+
+class HiddenPerson(Base):
+    """A reader does not want to see blurts of this person, who never knows."""
+
+    __tablename__ = "hidden_people"
+
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True
+    )
+    person_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
 
 
 class Friendship(Base):

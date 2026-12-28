@@ -14,10 +14,10 @@ TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 
-.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples \
+.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-blurt-samples api-many-people \
 	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
 	api-build api-client \
-	dashboard dashboard-here deploy deploy-api deploy-app undo-app server-let-in server-keep-out server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
+	look-at-reports server-reports dashboard dashboard-here deploy deploy-api deploy-app undo-app server-let-in server-keep-out server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
 	db-up db-down db-migrate db-migration db-shell db-fill-books
 
 ##@ Backend
@@ -87,6 +87,17 @@ api-recap-samples: ## Write recaps of made-up journals. Uses credits, so it asks
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.recap_samples
 
+api-blurt-samples: ## Try the check of blurts on made-up ones. Uses credits, so it asks first. [skip=63]
+	@read -r -p "This sends up to 90 made-up blurts to the REAL Sarvam, for less than 1 rupee, in up to 5 minutes. Go on? [y/N] " answer; \
+		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
+	@$(QUIET) build api
+	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real --env SKIP="$(skip)" api python -m scripts.blurt_samples
+
+api-many-people: ## Pretend that thousands have the window of blurts open. Free, about 1 minute
+	@$(QUIET) build --quiet check
+	@$(QUIET) run --rm check sh -c 'alembic upgrade head > /dev/null 2>&1 && python -m scripts.many_people'; \
+		result=$$?; $(QUIET) rm --stop --force postgres-test > /dev/null 2>&1; exit $$result
+
 api-sample-words: ## Write the sample book's recaps. Uses credits, so it asks first. [language=hi-IN]
 	@read -r -p "This writes $(or $(language),every missing) sample recap with the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
@@ -104,6 +115,9 @@ sample-recaps:
 
 reset-limits: ## Start today's limits again on your laptop: make reset-limits [reader=ID]
 	@$(COMPOSE) exec api python -m app.reset_limits $(if $(reader),--reader "$(reader)")
+
+look-at-reports: ## See the blurts that people reported on your laptop, and remove or keep them
+	@$(COMPOSE) exec api python -m app.look_at_reports
 
 api-check: api-lint api-test ## Backend style, types and tests
 
@@ -171,6 +185,9 @@ server-test-restore: ## Check that the newest backup works, in an empty database
 
 server-reset-limits: ## Start today's limits again for real people. Asks first. [reader=ID]
 	@READER="$(reader)" scripts/server.sh reset-limits
+
+server-reports: ## See the blurts that real people reported, and remove or keep each one
+	@scripts/server.sh reports
 
 server-let-in: ## Let someone deploy only the web app: make server-let-in name=asha
 	@CONFIRMED=$(confirmed) NAME="$(name)" KEY="$(key)" scripts/server.sh let-in

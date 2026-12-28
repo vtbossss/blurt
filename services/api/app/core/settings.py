@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     # How often we get the popular books from Open Library again, for our own list. 0 never does
     book_list_refresh_days: int = Field(default=7, ge=0)
 
+    # The window with everyone's blurts. Never switch it on for real people before reports, hiding
+    # and the checks work, and both leads agree
+    blurts_open: bool = False
+
     @property
     def sqlalchemy_url(self) -> str:
         """Same address, with the driver we use added to it."""

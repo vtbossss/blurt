@@ -37,7 +37,8 @@ class RecordUsage:
             # The pattern, such as /v1/books/{id}. The real address can be private. There is
             # none if the address does not exist, so strangers guessing add no rows.
             pattern = getattr(scope.get("route"), "path", "")
-            if pattern.startswith("/v1/") and not pattern.startswith(PICTURES):
+            routine = pattern.startswith(PICTURES) or (used.routine and status < 400)
+            if pattern.startswith("/v1/") and not routine:
                 # The reader already has their answer, so this never keeps them waiting
                 await usage.save(
                     scope["app"].state.sessions,
