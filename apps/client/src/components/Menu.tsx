@@ -8,7 +8,6 @@ import { useIsWide } from '@/lib/useIsWide';
 import { Icon, type IconName } from './Icon';
 import { Logo } from './Logo';
 import { Text } from './Text';
-import { TourSpot } from './Tour';
 
 const tabs = {
   home: { href: '/', icon: 'home' },
@@ -70,17 +69,7 @@ function MenuTab({ icon, name, isFocused, ...rest }: MenuTabProps) {
       )}
     </Pressable>
   );
-  return (
-    <View style={!wide && styles.phoneSpot}>
-      {name === 'journal' || name === 'you' ? (
-        <TourSpot spot={name} style={styles.spot}>
-          {tab}
-        </TourSpot>
-      ) : (
-        tab
-      )}
-    </View>
-  );
+  return <View style={!wide && styles.phoneSpot}>{tab}</View>;
 }
 
 export function Wordmark() {

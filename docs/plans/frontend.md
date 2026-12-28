@@ -174,7 +174,7 @@ This is the riskiest part, so do it before designing more screens.
 - [ ] 1.2 Record with `expo-audio`. It makes M4A on Android and WebM on web.
       Works in Chrome. Still to check on Android
 - [x] 1.3 Talk screen: big button, time, moving sound level, stop, cancel
-- [x] 1.4 The small hint: "What stuck with you?" It fades once they start talking
+- [x] 1.4 The small hint: "Blurt out your thoughts". It fades once they start talking
 - [x] 1.5 Stop at the 3 minute limit, with a warning 15 seconds before
 - [x] 1.6 Send the recording and show the text
 - [x] 1.7 Keep the recording on the phone until the backend confirms it is saved.
@@ -239,9 +239,10 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 - 4.6 is dropped. Nobody picks a language before they speak
 - [x] 4.7 Hear a ready recap with one tap, in the language of the app. It needs no backend. On the
       web only that one language is loaded, about 400 KB
-- [x] 4.8 Open a sample book that already has entries. The tour starts, and no sound plays by
-      itself. It leaves the shelf once there is a
-      real book
+- [x] 4.8 Open a sample book that already has entries. No sound plays by itself. It leaves the
+      shelf once there is a real book
+- [x] 4.11 Four steps before Home, which nobody can skip: what it is for, your book, talk
+      in any language, and hear it next time. They need no sound and no microphone to go on
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words in the session, then "Play my recap" and "Add my book"
 - [x] 4.11 Skip on every step, and replay it later from Settings
@@ -378,6 +379,13 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** The folds of the silk sway slowly on the web, like a curtain. They stand still for
+  someone who asked their device for less motion, and on Android, which has no folds.
+- **Dec 28:** Four steps show a new person what Blurt is, in place of the first screen and the tour.
+  They choose a book and talk inside the steps. For the sample book they see its last entry
+  and hear its recap, and nobody asks them to talk about a book they have not read. The names of the 11 languages take turns on the
+  third one. Until someone talks, Home shows an example of what to say. "Show me around" in You
+  opens the steps again. The tour library is gone.
 - **Dec 28:** Recordings can be 3 minutes long. Takeaways and "Kept in your journal" show in full on
   Android: the bubble was too narrow there, which a browser does not show.
 - **Dec 28:** The Talk button says "Blurt" in every language. The logo is beside the name at the

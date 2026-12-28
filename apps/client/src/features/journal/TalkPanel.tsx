@@ -6,12 +6,12 @@ import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { RoundButton } from '@/components/RoundButton';
 import { Text } from '@/components/Text';
-import { TourSpot } from '@/components/Tour';
 import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
+import { nothingSaidYet } from '@/lib/journal';
 import { say } from '@/lib/outbox';
 import { startTaken, useStage } from '@/lib/stage';
-import { radius, space, squareCorner, useTheme } from '@/lib/theme';
+import { radius, space, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -29,10 +29,14 @@ type Props = {
   onCancel?: () => void;
   /** Shown at the top while nothing is being recorded */
   top?: ReactNode;
+  /** Shown under the title at the same time, in place of how to start and what to say */
+  hint?: ReactNode;
+  /** Shown at the bottom at the same time */
+  bottom?: ReactNode;
 };
 
 /** The words and buttons for talking. Put it on a SilkStage */
-export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
+export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
@@ -144,7 +148,8 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
     );
   }
 
-  const size = wide ? 148 : 132;
+  // With more on the page, a small phone needs smaller things
+  const size = wide ? 148 : hint ? 108 : 132;
   const message = {
     idle: tooShort
       ? t('talk.tooShort')
@@ -172,26 +177,32 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
       <View style={styles.middle}>
         <Text
           role="heading"
-          size={wide ? 'hero' : 'display'}
+          size={wide ? 'hero' : hint ? 'title' : 'display'}
           weight="medium"
           color="#FFFFFF"
           style={styles.centred}
         >
           {t('talk.question')}
         </Text>
-        <TourSpot spot="bigMic" style={{ borderRadius: squareCorner(size) }}>
-          <RoundButton
-            label={t('talk.start')}
-            size={size}
-            disabled={phase === 'asking'}
-            onPress={begin}
-          >
-            <Icon name="mic" size={60} strokeWidth={1.9} color={theme.silk[3]} />
-          </RoundButton>
-        </TourSpot>
-        <Text weight="medium" color="#FFFFFF" aria-live="polite" style={styles.message}>
-          {message}
-        </Text>
+        {hint}
+        <RoundButton
+          label={t('talk.start')}
+          size={size}
+          disabled={phase === 'asking'}
+          onPress={begin}
+        >
+          <Icon name="mic" size={60} strokeWidth={1.9} color={theme.silk[3]} />
+        </RoundButton>
+        {!(hint && phase === 'idle' && !tooShort) && (
+          <Text weight="medium" color="#FFFFFF" aria-live="polite" style={styles.message}>
+            {message}
+          </Text>
+        )}
+        {phase === 'idle' && !hint && nothingSaidYet(book) && (
+          <Text color="#FFFFFF" style={styles.message}>
+            {t('talk.example')}
+          </Text>
+        )}
         {phase === 'refused' && Platform.OS !== 'web' && (
           <GlassButton
             label={t('talk.openSettings')}
@@ -199,6 +210,7 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
           />
         )}
       </View>
+      {bottom}
     </View>
   );
 }
