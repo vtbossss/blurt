@@ -8,15 +8,16 @@
 
 ## Where we are
 
-- **Updated:** Dec 28, 2026
+- **Updated:** Dec 29, 2026
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: the sound of the new sample books, in the new voices (4.1)
-- **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20
+  Next: Blurts, everyone's short thoughts about books (10.22). After that, the sound of the new sample books, in the new voices
+- **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
+  10.21, 10.22, 10.23, 10.24, 10.25
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -202,7 +203,8 @@ wrong. If you want to say exactly whose limit it is, tell us, and we add a field
 Three new ideas for the empty space at the bottom of Circle. Please say what you think in the issues:
 
 - [ ] [issue 145](https://github.com/vtbossss/blurt/issues/145): a row of popular books. Small, and it can come first.
-- [ ] [issue 146](https://github.com/vtbossss/blurt/issues/146): Blurts, a window with everyone's short thoughts. After we submit. Our tasks are 10.21 to 10.25.
+- [ ] [issue 146](https://github.com/vtbossss/blurt/issues/146): Blurts, a window with everyone's short thoughts. We start with the backend now, and
+  agree on the endpoints with you first. Our tasks are 10.21 to 10.25.
 - [ ] [issue 148](https://github.com/vtbossss/blurt/issues/148): Fives, your idea of book recommendations. We gave it a shape, so please say if that is what you meant. Our
   tasks are 10.26 and 10.27.
 
@@ -912,7 +914,8 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 - [ ] 10.13 Report, block and moderation. Needed before anything is public. The first version comes with 10.23
 
 **Blurts**, an idea of both leads on Dec 28 ([issue 146](https://github.com/vtbossss/blurt/issues/146)). A window at the bottom of Circle, where anyone can say one short
-thought about a book, without a sign-up. It moves like a global chat. We build it after we submit. Sarvam Prism checks each one, for about ₹1 to
+thought about a book, without a sign-up. It moves like a global chat. We build the backend now. It stays switched off for
+real people until the safety part (10.23) works and both leads agree who looks at reports. Sarvam Prism checks each one, for about ₹1 to
 ₹2 for 1,000 blurts by our estimate.
 
 - [ ] 10.21 `GET /v1/books/popular`: about 20 books with a cover, for the empty space in Circle ([issue 145](https://github.com/vtbossss/blurt/issues/145)). We pick them by hand
@@ -981,6 +984,8 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** We start with the backend of Blurts now, and not after we submit. Until reports, hiding people and the checks work, it
+  is switched off for real people. So it cannot hurt what the judges see, if it is not ready in time.
 - **Dec 29:** Twice as many recaps and minutes a day for everyone together: 100 and 120. Real use shows that a recap costs about
   ₹0.33 and a person about ₹0.70 a day, so with 1,026 credits our own limits would stop a judge long before the credits run out.
   A completely full day costs about ₹90, and ₹210 at the very worst.
