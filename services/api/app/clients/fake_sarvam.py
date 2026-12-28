@@ -88,9 +88,7 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     if asked["response_format"]["json_schema"]["name"] == "recap":
         return _chat_answer(asked, _recap(asked, words))
     # The reader's own sentences. No AI, but right in every language
-    notes = [
-        {"note": sentence, "about": "book", "goes_on": False} for sentence in _sentences(words)
-    ]
+    notes = [{"note": sentence, "about": "book", "kind": "event"} for sentence in _sentences(words)]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
     return _chat_answer(asked, {"notes": notes, "mood": mood})
 
