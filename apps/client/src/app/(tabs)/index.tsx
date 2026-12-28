@@ -9,7 +9,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
-import { Card } from '@/components/Card';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
@@ -29,7 +28,6 @@ import { nothingSaidYet } from '@/lib/journal';
 import { useCurrentBook, useEntries } from '@/lib/queries';
 import { askToTalk, closeRecap, openRecap, useStage } from '@/lib/stage';
 import { radius, space, squareCorner, useTheme } from '@/lib/theme';
-import { dayOf } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
 export default function Home() {
@@ -142,33 +140,52 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
   );
 }
 
+/** One book, and two things to do: hear what they said last time, and talk. The rest is a tap away */
 function PhoneHome({ book }: { book: Book }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const entries = useEntries(book.id);
-  const last = entries.data?.[0];
+  const { height } = useWindowDimensions();
+  const said = Boolean(useEntries(book.id).data?.length);
 
   return (
     <ScrollView
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={[styles.phone, { paddingTop: insets.top + space.xl }]}
     >
-      <View style={styles.phoneBook}>
-        <BookCover title={book.title} url={book.cover_url} width={76} />
-        <View style={styles.phoneWords}>
+      <View style={styles.phoneMiddle}>
+        <Pressable
+          role="button"
+          aria-label={`${book.title}. ${t('menu.journal')}`}
+          onPress={() => router.navigate('/journal')}
+          style={({ pressed }) => [styles.phoneBook, pressed && styles.pressed]}
+        >
+          <BookCover
+            title={book.title}
+            url={book.cover_url}
+            width={Math.round(Math.min(170, Math.max(84, height * 0.18)))}
+          />
           <View>
-            <Text size="small" weight="semibold" color={theme.accent}>
+            <Text
+              size="small"
+              weight="semibold"
+              color={theme.accent}
+              style={styles.centred}
+            >
               {t('home.currentlyReading')}
             </Text>
-            <Text role="heading" size="heading" weight="medium" numberOfLines={3}>
+            <Text
+              role="heading"
+              size="heading"
+              weight="medium"
+              numberOfLines={2}
+              style={styles.centred}
+            >
               {book.title}
             </Text>
           </View>
-        </View>
-      </View>
-      {last && (
-        <>
+        </Pressable>
+        {said && (
           <Pressable
             role="button"
             aria-label={t('home.lastTime')}
@@ -183,32 +200,12 @@ function PhoneHome({ book }: { book: Book }) {
               {t('home.lastTime')}
             </Text>
           </Pressable>
-
-          <Text role="heading" size="heading" weight="medium">
-            {t('home.saidLast')}
-          </Text>
-          <Pressable
-            role="button"
-            onPress={() => router.push('/session')}
-            style={({ pressed }) => pressed && styles.pressed}
-          >
-            <Card>
-              <Text size="heading" weight="medium" numberOfLines={4}>
-                {`“${last.transcript_shown}”`}
-              </Text>
-              <Text size="small" color={theme.muted}>
-                {dayOf(last.created_at)}
-              </Text>
-            </Card>
-          </Pressable>
-        </>
-      )}
-      <View style={styles.ask}>
+        )}
+      </View>
+      {/* Right above the mic, so it needs no words on where to tap */}
+      <View>
         <Text role="heading" size="title" weight="medium" style={styles.centred}>
           {t('talk.question')}
-        </Text>
-        <Text color={theme.muted} style={styles.centred}>
-          {t('home.tapMic')}
         </Text>
         {nothingSaidYet(book) && (
           <Text color={theme.muted} style={styles.centred}>
@@ -247,8 +244,8 @@ const styles = StyleSheet.create({
     paddingBottom: space.xxl * 2,
     gap: space.lg,
   },
-  phoneBook: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  phoneWords: { flex: 1, minWidth: 0, gap: space.sm },
+  phoneMiddle: { flexGrow: 1, justifyContent: 'center', gap: space.xl },
+  phoneBook: { alignItems: 'center', gap: space.lg },
   recap: {
     minHeight: 84,
     padding: space.lg,
@@ -265,5 +262,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ask: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: space.xl },
 });

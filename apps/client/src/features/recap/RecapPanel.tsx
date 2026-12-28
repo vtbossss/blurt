@@ -16,6 +16,7 @@ import { space, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
+import { canPlayLater, messageForRecap } from './problems';
 import { splitForReading } from './splitForReading';
 import { usePlayback, type Playback } from './usePlayback';
 
@@ -94,38 +95,20 @@ type ProblemProps = { error: Error; onTalk: () => void; onRetry: () => void };
 function Problem({ error, onTalk, onRetry }: ProblemProps) {
   const { t } = useTranslation();
   const code = error instanceof ApiError ? error.code : null;
-  const offline = code === 'offline';
-  switch (code) {
-    case 'nothing_to_recap':
-      return (
-        <Message action={{ label: t('talk.start'), onPress: onTalk }}>
-          {t('recap.empty')}
-        </Message>
-      );
-    case 'language_not_supported':
-      return (
-        <Message
-          action={{ label: t('recap.choose'), onPress: () => router.push('/settings') }}
-        >
-          {t('recap.cannotSpeak')}
-        </Message>
-      );
-    case 'daily_limit':
-      return (
-        <Message action={{ label: t('talk.start'), onPress: onTalk }}>
-          {t('recap.tomorrow')}
-        </Message>
-      );
-    default:
-      return (
-        <Message
-          action={{ label: t('common.tryAgain'), onPress: onRetry }}
-          other={{ label: t('talk.start'), onPress: onTalk }}
-        >
-          {offline ? t('recap.offline') : t('recap.failed')}
-        </Message>
-      );
+  const talk = { label: t('talk.start'), onPress: onTalk };
+  const message = t(messageForRecap(code));
+  if (code === 'language_not_supported') {
+    const choose = () => router.push('/settings');
+    return (
+      <Message action={{ label: t('recap.choose'), onPress: choose }}>{message}</Message>
+    );
   }
+  if (!canPlayLater(code)) return <Message action={talk}>{message}</Message>;
+  return (
+    <Message action={{ label: t('common.tryAgain'), onPress: onRetry }} other={talk}>
+      {message}
+    </Message>
+  );
 }
 
 type Action = { label: string; onPress: () => void };

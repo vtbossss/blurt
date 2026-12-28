@@ -1,4 +1,4 @@
-import '@/testing/backend';
+import { backend, calls } from '@/testing/backend';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -13,21 +13,35 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Home from '@/app/(tabs)/index';
 import { firstSteps, openFirstSteps } from '@/features/onboarding/stepsDone';
 import { addToShelf, openJournal } from '@/lib/journal';
+import { say } from '@/lib/outbox';
 import { emptyPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
 import { askToTalk, startTaken, useStage } from '@/lib/stage';
 import { ThemeProvider } from '@/lib/theme';
 
 let mockWide = false;
-const mockRecap = jest.fn(() => null);
+const mockRecap = jest.fn((_: { id: string } | null) => null);
 jest.mock('@/lib/useIsWide', () => ({ useIsWide: () => mockWide }));
 jest.mock('@/features/journal/useRecorder', () => ({
   LEVELS_SHOWN: 1,
   useRecorder: () => ({ phase: 'idle', seconds: 0, start() {}, stop() {}, cancel() {} }),
 }));
 jest.mock('@/features/recap', () => ({
-  RecapPanel: () => mockRecap(),
-  Spoken: () => mockRecap(),
+  ...jest.requireActual('@/features/recap/problems'),
+  RecapPanel: () => mockRecap(null),
+  Spoken: ({ recap }: { recap: { id: string } }) => mockRecap(recap),
+}));
+let mockUpload = Promise.resolve();
+jest.mock('@/lib/recordings', () => ({
+  keepRecording: async () => {},
+  attachRecording: () => mockUpload,
+  removeRecording: async () => {},
+  keepOnly: async () => {},
+}));
+const mockLoadSound = jest.fn(async () => 'file:sound');
+jest.mock('@/lib/sounds', () => ({
+  loadSound: () => mockLoadSound(),
+  forgetSounds: () => {},
 }));
 jest.mock('@/lib/useCalm', () => ({ useCalm: () => true }));
 jest.mock('expo-router', () => ({
@@ -43,6 +57,7 @@ const metrics = {
 };
 
 beforeEach(async () => {
+  backend.reset();
   await emptyPersisted();
   queryClient.clear();
   jest.clearAllMocks();
@@ -131,4 +146,71 @@ test('someone with their own book sees the steps only when they ask', async () =
   await tap('Got it');
   await screen.findAllByText('Emma');
   expect(firstSteps.get()).toBe('done');
+});
+
+/** To the last step, for someone who talks about Emma on the third one */
+async function talkAboutEmma() {
+  const book = await addToShelf(emma);
+  await openHome();
+  await act(() => openFirstSteps());
+  await tap('Next');
+  await tap('Next');
+  await act(() => say({ uri: 'file:talk', seconds: 5, book_id: book.id }));
+  await tap('Later');
+  await screen.findByText('Next time, Blurt reminds you');
+}
+const recapsAsked = () => calls.filter((call) => call.endsWith('/recaps')).length;
+
+test('they hear their own words after they talk, and not the sample', async () => {
+  let written = () => {};
+  mockUpload = new Promise((resolve) => (written = resolve));
+  const ready = backend.holdNext(/^POST .*recaps$/);
+  await talkAboutEmma();
+  await screen.findByText('Writing down your words');
+  expect(recapsAsked()).toBe(0);
+
+  await act(async () => written());
+  await screen.findByText('“He lied. I am sure.”');
+  await screen.findByText('Getting your recap ready');
+  expect(screen.queryByText('Hear an example')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
+
+  await act(async () => ready());
+  const play = await screen.findByRole('button', { name: 'Play' });
+  // It plays at once, because the sound is here already
+  expect(mockLoadSound).toHaveBeenCalledTimes(1);
+  expect(mockRecap).not.toHaveBeenCalled();
+  await fireEvent.press(play);
+  expect(mockRecap).toHaveBeenLastCalledWith(
+    expect.objectContaining({ text_shown: 'recent: He lied. I am sure.' }),
+  );
+  expect(recapsAsked()).toBe(1);
+  await tap('Got it');
+  await screen.findAllByText('Emma');
+});
+
+test('a recording that cannot be sent says so, and can go again', async () => {
+  backend.failNext(/^POST .*entries$/, 'sarvam_unavailable');
+  await talkAboutEmma();
+  await screen.findByText(/could not listen to this just now/);
+  await tap('Try again');
+  await screen.findByRole('button', { name: 'Play' });
+});
+
+test('a recap that fails can be asked for again, and never stops anyone', async () => {
+  backend.failNext(/^POST .*recaps$/, 'sarvam_unavailable');
+  await talkAboutEmma();
+  await screen.findByText('The recap did not work this time.');
+  expect(screen.getByText('Got it')).toBeTruthy();
+  await tap('Try again');
+  await screen.findByRole('button', { name: 'Play' });
+});
+
+test('a second try will not help when there is nothing about the book', async () => {
+  backend.failNext(/^POST .*recaps$/, 'nothing_to_recap');
+  await talkAboutEmma();
+  await screen.findByText(/There is nothing to recap yet/);
+  expect(screen.queryByText('Try again')).toBeNull();
+  await tap('Got it');
+  await screen.findAllByText('Emma');
 });

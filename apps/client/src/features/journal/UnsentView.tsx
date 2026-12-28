@@ -22,7 +22,7 @@ const messages = {
   sarvam_unavailable: 'unsent.unavailable',
 } as const satisfies Partial<Record<ErrorCode, string>>;
 
-const messageFor = (problem: ErrorCode) =>
+export const messageForUnsent = (problem: ErrorCode) =>
   problem in messages ? messages[problem as keyof typeof messages] : 'unsent.other';
 
 /** A recording on its way, or one that needs help */
@@ -42,7 +42,7 @@ export function UnsentView({ item, onTalk }: { item: Unsent; onTalk: () => void 
       </Bubble>
       <Bubble side="question">
         <Text role="status" weight="semibold">
-          {problem === null ? t('unsent.writing') : t(messageFor(problem))}
+          {problem === null ? t('unsent.writing') : t(messageForUnsent(problem))}
         </Text>
         {problem === null && <SkeletonLines lines={2} />}
         {problem !== null && (

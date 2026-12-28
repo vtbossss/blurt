@@ -33,9 +33,7 @@
     "currentlyReading": "Currently reading",
     "alsoReading": "Also reading",
     "readingMore": "Reading something else too?",
-    "lastTime": "Last time, in 30 seconds",
-    "saidLast": "What you said last",
-    "tapMic": "Tap the mic and talk, in your language"
+    "lastTime": "Last time, in 30 seconds"
   },
   "circle": {
     "title": "Your circle",

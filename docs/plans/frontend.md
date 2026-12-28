@@ -262,8 +262,7 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 - [x] 4.11 Four steps before Home, which nobody can skip: what it is for, your book, talk
       in any language, and hear it next time. They need no sound and no microphone to go on
 - [x] 4.9 Tap to talk, and say what stuck
-- [x] 4.10 See your own words in the session, then "Play my recap" and "Add my book"
-- [x] 4.11 Skip on every step, and replay it later from Settings
+- [x] 4.10 See your own words on the fourth step, and hear your own recap there
 - [x] 4.12 If they do not speak or the mic is refused, play the ready example
 
 **Settings**
@@ -405,6 +404,12 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** Home on a phone shows only the book, its recap and the mic. What they said last is in the
+  journal, one tap on the book away.
+- **Dec 28:** The fourth step plays the recap of what they said a moment ago, for any book. While
+  the backend writes it down and speaks it, they see their own words and what happens. The sound
+  loads before Play shows, so it plays at once. Only someone who said nothing hears the example, which
+  now says that it is from the sample book.
 - **Dec 28:** The folds of the silk sway slowly on the web, like a curtain. They stand still for
   someone who asked their device for less motion, and on Android, which has no folds.
 - **Dec 28:** Four steps show a new person what Blurt is, in place of the first screen and the tour.
