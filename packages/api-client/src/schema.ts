@@ -69,7 +69,9 @@ export interface paths {
         head?: never;
         /**
          * Change Settings
-         * @description Change one setting or both. Leave one out to keep it, or send `null` for automatic.
+         * @description Change any of the settings. Leave one out to keep it, or send `null` for automatic.
+         *
+         *     A new `voice` also speaks the recaps they already have, the next time they open each one.
          */
         patch: operations["change_settings_v1_me_patch"];
         trace?: never;
@@ -1110,16 +1112,21 @@ export interface components {
             language?: ("bn-IN" | "en-IN" | "gu-IN" | "hi-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "ta-IN" | "te-IN") | null;
             /** Script */
             script?: ("native" | "latin") | null;
+            /** Voice */
+            voice?: ("woman" | "man") | null;
         };
         /**
          * SettingsResponse
-         * @description `null` means automatic: we follow the language the reader speaks.
+         * @description `null` means automatic: we follow the language the reader speaks, and a woman speaks the
+         *     recap.
          */
         SettingsResponse: {
             /** Language */
             language: ("bn-IN" | "en-IN" | "gu-IN" | "hi-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "ta-IN" | "te-IN") | null;
             /** Script */
             script: ("native" | "latin") | null;
+            /** Voice */
+            voice?: ("woman" | "man") | null;
         };
         /**
          * SharedBook

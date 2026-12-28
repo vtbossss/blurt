@@ -43,6 +43,8 @@ class Reader(Base):
     # Empty means automatic: follow the language the reader speaks
     language: Mapped[str | None]
     script: Mapped[str | None]
+    # "woman" or "man". Empty until they choose, which plays a woman's voice
+    voice: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

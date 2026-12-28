@@ -7,7 +7,8 @@ from app.main import app
 
 pytestmark = pytest.mark.usefixtures("tables")
 
-AUTOMATIC = {"language": None, "script": None}
+AUTOMATIC = {"language": None, "script": None, "voice": None}
+CHOSEN = {"language": "hi-IN", "script": "latin", "voice": "man"}
 
 
 @pytest.fixture
@@ -29,33 +30,34 @@ def test_everyone_starts_on_automatic(client: TestClient) -> None:
     assert response.json() == AUTOMATIC
 
 
-def test_both_settings_can_change_together(client: TestClient) -> None:
+def test_all_settings_can_change_together(client: TestClient) -> None:
     reader = new_reader(client)
-    chosen = {"language": "hi-IN", "script": "latin"}
 
-    response = client.patch("/v1/me", headers=reader, json=chosen)
+    response = client.patch("/v1/me", headers=reader, json=CHOSEN)
 
     assert response.status_code == 200
-    assert response.json() == chosen
-    assert client.get("/v1/me", headers=reader).json() == chosen
+    assert response.json() == CHOSEN
+    assert client.get("/v1/me", headers=reader).json() == CHOSEN
 
 
 @pytest.mark.parametrize(
     ("change", "after"),
     [
-        ({"language": "ta-IN"}, {"language": "ta-IN", "script": "latin"}),
-        ({"script": "native"}, {"language": "hi-IN", "script": "native"}),
-        ({"language": None}, {"language": None, "script": "latin"}),
-        ({"script": None}, {"language": "hi-IN", "script": None}),
+        ({"language": "ta-IN"}, CHOSEN | {"language": "ta-IN"}),
+        ({"script": "native"}, CHOSEN | {"script": "native"}),
+        ({"voice": "woman"}, CHOSEN | {"voice": "woman"}),
+        ({"language": None}, CHOSEN | {"language": None}),
+        ({"script": None}, CHOSEN | {"script": None}),
+        ({"voice": None}, CHOSEN | {"voice": None}),
         (AUTOMATIC, AUTOMATIC),
-        ({}, {"language": "hi-IN", "script": "latin"}),
+        ({}, CHOSEN),
     ],
 )
 def test_a_change_keeps_what_was_left_out(
     client: TestClient, change: dict[str, str | None], after: dict[str, str | None]
 ) -> None:
     reader = new_reader(client)
-    client.patch("/v1/me", headers=reader, json={"language": "hi-IN", "script": "latin"})
+    client.patch("/v1/me", headers=reader, json=CHOSEN)
 
     response = client.patch("/v1/me", headers=reader, json=change)
 
@@ -99,6 +101,8 @@ def test_every_language_we_promise_can_be_chosen(client: TestClient, language: s
         ({"language": 7}, "language"),
         ({"script": "roman"}, "script"),
         ({"script": ["latin"]}, "script"),
+        # Only who, never one of Sarvam's names
+        ({"voice": "aditi_en_stories"}, "voice"),
         ({"language": "secret", "script": "secret"}, "language, script"),
         # One good value does not save the other
         ({"language": "ta-IN", "script": "secret"}, "script"),
@@ -108,8 +112,7 @@ def test_a_wrong_value_changes_nothing(
     client: TestClient, change: dict[str, object], wrong: str
 ) -> None:
     reader = new_reader(client)
-    before = {"language": "hi-IN", "script": "latin"}
-    client.patch("/v1/me", headers=reader, json=before)
+    client.patch("/v1/me", headers=reader, json=CHOSEN)
 
     response = client.patch("/v1/me", headers=reader, json=change)
 
@@ -122,7 +125,7 @@ def test_a_wrong_value_changes_nothing(
             "retry": False,
         }
     }
-    assert client.get("/v1/me", headers=reader).json() == before
+    assert client.get("/v1/me", headers=reader).json() == CHOSEN
 
 
 @pytest.mark.parametrize("body", [b"", b"{", b"[]", b'"hi-IN"', b"null"])
@@ -148,14 +151,14 @@ def test_settings_need_a_token(client: TestClient, method: str, headers: dict[st
 
 def test_readers_never_share_settings(client: TestClient) -> None:
     first, second = new_reader(client), new_reader(client)
-    client.patch("/v1/me", headers=first, json={"language": "hi-IN", "script": "latin"})
+    client.patch("/v1/me", headers=first, json=CHOSEN)
 
     assert client.get("/v1/me", headers=second).json() == AUTOMATIC
 
     client.patch("/v1/me", headers=second, json={"language": "ta-IN"})
 
-    assert client.get("/v1/me", headers=first).json() == {"language": "hi-IN", "script": "latin"}
-    assert client.get("/v1/me", headers=second).json() == {"language": "ta-IN", "script": None}
+    assert client.get("/v1/me", headers=first).json() == CHOSEN
+    assert client.get("/v1/me", headers=second).json() == AUTOMATIC | {"language": "ta-IN"}
 
 
 def test_an_id_in_the_body_cannot_reach_another_reader(client: TestClient) -> None:

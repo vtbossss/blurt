@@ -36,8 +36,8 @@ we agree on them.
 |---|---|---|---|
 | 0 | `GET /health` | Nothing | `status` |
 | 0 | `POST /v1/readers` | Nothing | `reader_id`, `token` (shown once) |
-| 1 | `GET /v1/me` | Nothing | Settings: `language`, `script` |
-| 1 | `PATCH /v1/me` | `language`, `script` | Settings |
+| 1 | `GET /v1/me` | Nothing | Settings: `language`, `script`, `voice` |
+| 1 | `PATCH /v1/me` | Any of `language`, `script`, `voice` | Settings |
 | 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
 | 2 | `GET /v1/books` | Nothing | Books, last read first |
 | 2 | `POST /v1/books` | `title`, optional `author`, `cover_url` and `catalogue_id` | Book |
@@ -324,6 +324,11 @@ nothing to show, the search gives `search_unavailable`. An empty list means that
 The rules on languages, script and long recordings are in
 [decision 3](decisions/0003-voice-and-language.md). A recording can be up to 3 minutes. The
 backend splits anything over 30 seconds.
+
+**Who speaks the recap** is the setting `voice`: `woman`, `man`, or `null` until they choose, which plays a
+woman's voice. The backend picks the real voice in each language, so the app never sees its name. After a
+change, each recap they already have gets the new voice the next time they open it. It says the same words, but
+has a new `id`, takes a few seconds, and counts as a new recap. If we cannot do it now, the old one plays.
 
 ## Still to test
 

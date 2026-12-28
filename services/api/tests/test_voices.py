@@ -83,10 +83,12 @@ def test_a_recap_becomes_an_mp3() -> None:
     [
         (None, "roopa_hi_companion"),
         ("woman", "roopa_hi_companion"),
-        ("man", "shubh_hi_stories_mixed"),
+        ("man", "anand_hi_documentary"),
     ],
 )
-def test_the_reader_chooses_a_woman_or_a_man(voice: Voice | None, speaker: str) -> None:
+def test_the_reader_chooses_a_woman_or_a_man_when_speaking(
+    voice: Voice | None, speaker: str
+) -> None:
     _, [sent], _ = speak(MP3, voice=voice)
 
     assert sent["speaker"] == speaker
@@ -168,3 +170,28 @@ def test_the_free_fake_makes_a_short_sound() -> None:
 
     # How an MP3 starts, with or without a label in front
     assert mp3.startswith((b"ID3", b"\xff\xf3", b"\xff\xfb"))
+
+
+def test_every_voice_we_use_says_if_it_is_a_woman_or_a_man() -> None:
+    for pair in voices.VOICES.values():
+        assert (voices.kind(pair.woman), voices.kind(pair.man)) == ("woman", "man")
+
+
+@pytest.mark.parametrize(
+    ("speaker", "voice", "fits"),
+    [
+        ("roopa_hi_companion", "woman", True),
+        ("roopa_hi_companion", "man", False),
+        # We changed these on Dec 28, 2026. Their recaps stay as they are
+        ("aparna_en_companion", "woman", True),
+        ("shubh_hi_stories_mixed", "man", True),
+        ("shubh_hi_stories_mixed", "woman", False),
+        # We cannot know, so we do not pay to speak it again
+        ("someone_else", "man", True),
+        (None, "woman", True),
+    ],
+)
+def test_a_saved_recap_fits_the_voice_they_want(
+    speaker: str | None, voice: Voice, fits: bool
+) -> None:
+    assert voices.fits(speaker, voice) is fits

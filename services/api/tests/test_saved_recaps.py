@@ -589,7 +589,7 @@ def test_a_reader_can_say_what_did_not_sound_right(client: TestClient, book: str
         "reason": "too_formal",
         "scope": "recent",
         "language": "en-IN",
-        "voice": "aparna_en_companion",
+        "voice": "aditi_en_stories",
         "mood": "tense",
     }
     query = "SELECT reader_id FROM requests WHERE endpoint LIKE '%/feedback'"
@@ -617,3 +617,120 @@ def test_feedback_is_only_for_your_own_recap(client: TestClient, book: str) -> N
     client.headers.update(new_reader(client))
     assert error(tell(client, recap["id"])) == (404, "not_found")
     assert run("SELECT * FROM recap_feedback") == []
+
+
+def choose(client: TestClient, voice: str | None) -> None:
+    assert client.patch("/v1/me", json={"voice": voice}).json()["voice"] == voice
+
+
+def speakers(fake: FakeSarvam) -> list[str]:
+    return [spoken["speaker"] for spoken in fake.spoken]
+
+
+def test_a_new_recap_has_the_voice_they_chose(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    choose(client, "man")
+    say(book, "It scared me.")
+
+    open_recap(client, book)
+
+    assert speakers(fake) == ["sarang_en_narration"]
+    assert run("SELECT voice FROM recaps WHERE book_id = :book", book=book)[0].voice == (
+        "sarang_en_narration"
+    )
+
+
+def test_another_voice_says_the_same_words_again(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    say(book, "It scared me.")
+    first = open_recap(client, book).json()
+    choose(client, "man")
+
+    response = open_recap(client, book)
+
+    second = response.json()
+    assert response.status_code == 201
+    # A new ID, because the app keeps the sound by it
+    assert second["id"] != first["id"]
+    assert second["text_shown"] == first["text_shown"]
+    assert error(client.get(first["audio_url"])) == (404, "not_found")
+    # Written once, and spoken twice in the same mood
+    assert fake.jobs == ["recap", "voice", "voice"]
+    assert speakers(fake) == ["aditi_en_stories", "sarang_en_narration"]
+    assert fake.spoken[0] | {"speaker": ""} == fake.spoken[1] | {"speaker": ""}
+    assert set(used().values()) == {2}
+    assert open_recap(client, book).json() == second
+
+
+def test_choosing_what_already_speaks_is_free(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    say(book, "It scared me.")
+    first = open_recap(client, book).json()
+
+    for voice in ("woman", None):
+        choose(client, voice)
+        assert open_recap(client, book).json() == first
+    assert fake.jobs == ["recap", "voice"]
+
+
+def test_a_better_voice_in_our_list_does_not_change_saved_recaps(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    say(book, "It scared me.")
+    first = open_recap(client, book).json()
+    run("UPDATE recaps SET voice = 'aparna_en_companion' WHERE book_id = :book", book=book)
+
+    assert open_recap(client, book).json() == first
+    assert fake.jobs == ["recap", "voice"]
+
+
+@pytest.mark.parametrize("scope", ["recent", "whole_book"])
+def test_the_old_voice_plays_if_we_cannot_speak_now(
+    client: TestClient, fake: FakeSarvam, book: str, scope: str
+) -> None:
+    say(book, "It scared me.")
+    first = open_recap(client, book, scope).json()
+    choose(client, "man")
+    # Too busy, so it cannot have charged us
+    fake.voice = httpx2.Response(429)
+
+    again = open_recap(client, book, scope)
+
+    assert (again.status_code, again.json()) == (200, first)
+    # It did not cost them anything
+    assert set(used().values()) == {1}
+
+
+def test_another_voice_for_the_whole_book_is_spoken_once(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    """After one sitting, both recaps are the same."""
+    say(book, "It scared me.")
+    open_recap(client, book, "whole_book")
+    choose(client, "man")
+
+    whole = open_recap(client, book, "whole_book")
+    recent = open_recap(client, book)
+
+    assert (whole.status_code, recent.status_code) == (201, 200)
+    assert fake.jobs == ["recap", "voice", "voice"]
+
+
+def test_the_old_voice_plays_after_the_daily_limit(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    say(book, "It scared me.")
+    first = open_recap(client, book).json()
+    choose(client, "man")
+    other = add_book(client, "Gaban")
+    say(other, "She lied.")
+    open_recap(client, other)
+
+    # Two new ones are all they get in this test
+    again = open_recap(client, book)
+
+    assert (again.status_code, again.json()) == (200, first)
+    assert fake.jobs == ["recap", "voice"] * 2
