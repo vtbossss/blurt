@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 
+import { FeedbackPopup } from '@/components/Feedback';
 import { Notice } from '@/components/Notice';
 import { PinSheet } from '@/components/PinSheet';
 import { ShareSheet, thoughtsOf } from '@/components/ShareSheet';
@@ -50,6 +51,7 @@ export function SessionView({ book, session, onTalk }: Props) {
   const pinned = usePersisted(pins);
   const pinOf = (entry: Entry) => pinned.find(({ entryId }) => entryId === entry.id);
   const { circles: all, friends } = usePersisted(circles);
+  const writing = session.some((item) => item.kind === 'unsent' && !item.problem);
   const sharedWith = (entry: Entry) =>
     all
       .filter(({ thoughts }) => thoughts.some(({ entry_id }) => entry_id === entry.id))
@@ -100,6 +102,7 @@ export function SessionView({ book, session, onTalk }: Props) {
           </Notice>
         )}
       </ScrollView>
+      <FeedbackPopup busy={writing || Boolean(editing ?? sharing ?? pinning)} />
       {editing && (
         <EditEntrySheet
           key={editing.id}

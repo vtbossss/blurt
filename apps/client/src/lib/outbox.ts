@@ -1,5 +1,6 @@
 import { AppState, Platform } from 'react-native';
 
+import { askForFeedbackSoon } from '@/lib/feedback';
 import { known, saveRecording } from '@/lib/journal';
 import { persisted, usePersisted } from '@/lib/persisted';
 import { refreshJournal } from '@/lib/queries';
@@ -23,7 +24,10 @@ export const {
 } = createOutbox({
   list,
   recordings: { keep: keepRecording, remove: removeRecording, keepOnly },
-  save: ({ id, book_id }) => saveRecording({ clientId: id, bookId: book_id }),
+  save: async ({ id, book_id }) => {
+    await saveRecording({ clientId: id, bookId: book_id });
+    askForFeedbackSoon();
+  },
   // The entry is on the screen already, so there is nothing to wait for
   refresh: async () => void refreshJournal(),
 });

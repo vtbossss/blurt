@@ -280,6 +280,9 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 - [x] 4.14 The app itself in 10 Indian languages and English. It follows the phone or browser,
       and Settings can change it. One file for each language, in `src/locales`
 - [x] 4.15 The sample book in all 11 languages, so that each one can be tested and shown
+- [ ] 4.18 Ask what people think of Blurt (#93). A popup, once, after 3 entries in their own books, and
+      a row in Settings that is always there. Works in Chrome. Still to check with the keyboard of a
+      real phone
 - [ ] 4.16 A native speaker reads each language once. An AI wrote them, and nobody has
       checked them yet. Check the printed title of the sample book too
 
@@ -411,6 +414,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** After the third entry in their own books, a popup asks once how Blurt is so far. It comes in the
+  journal, a moment after they see their words, so never over a recording, a recap or the tour. The
+  backend side suggested one quiet line; the frontend lead chose a popup. "Tell us what you think" in Settings
+  opens the same questions at any time. Every sheet now moves up for the keyboard on an iPhone.
 - **Dec 28:** The browser tab icon is drawn for 16, 32 and 48 pixels, because the six books became a blur when a
   big picture was made small. An iPhone home screen has an icon too.
 - **Dec 28:** The final logo is in the app: six books that stand like a sound wave, in one colour. It

@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslation } from '@/lib/i18n';
@@ -30,7 +38,11 @@ export function Sheet({ title, open, onClose, children }: Props) {
       animationType={wide ? 'fade' : 'slide'}
       onRequestClose={onClose}
     >
-      <View style={[styles.fill, wide ? styles.centre : styles.bottom]}>
+      {/* On an iPhone, the keyboard would cover a text field and the button below it */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[styles.fill, wide ? styles.centre : styles.bottom]}
+      >
         {/* The close button does the same job, so screen readers can skip this one */}
         <Pressable
           style={[StyleSheet.absoluteFill, styles.shade]}
@@ -54,9 +66,15 @@ export function Sheet({ title, open, onClose, children }: Props) {
             </Text>
             <IconButton icon="close" label={t('common.close')} onPress={onClose} />
           </View>
-          <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            // With the keyboard open, one tap is enough for a button
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
