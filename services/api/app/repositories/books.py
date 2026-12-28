@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import Select, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.repositories.database import Sessions
@@ -36,6 +36,12 @@ class SharedBook:
     author: str
     cover_url: str | None
     catalogue_id: str | None
+
+
+async def has_cover(sessions: Sessions, url: str) -> bool:
+    """If anyone has a book with this cover."""
+    async with sessions() as session:
+        return bool(await session.scalar(select(exists().where(Book.cover_url == url))))
 
 
 async def add(

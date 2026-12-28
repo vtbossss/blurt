@@ -4,7 +4,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Select, any_, func, literal, select, text
+from sqlalchemy import Select, any_, exists, func, literal, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from app.repositories.database import Sessions
@@ -90,6 +90,12 @@ async def find_by_ids(sessions: Sessions, ids: Sequence[str]) -> dict[str, Catal
     query = select(CatalogueBook).where(CatalogueBook.catalogue_id.in_(ids))
     async with sessions() as session:
         return {book.catalogue_id: book for book in await session.scalars(query)}
+
+
+async def has_cover(sessions: Sessions, url: str) -> bool:
+    """If one of our books has this cover."""
+    async with sessions() as session:
+        return bool(await session.scalar(select(exists().where(CatalogueBook.cover_url == url))))
 
 
 async def find_refresh(sessions: Sessions, name: str) -> datetime | None:

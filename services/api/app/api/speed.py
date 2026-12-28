@@ -82,7 +82,9 @@ class LimitSpeed:
         self._app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
+        # A page can show dozens of covers, and most cost us nothing. So routes/covers.py counts
+        # only those that we do not have yet
+        if scope["type"] != "http" or scope["path"].startswith("/v1/covers/"):
             await self._app(scope, receive, send)
             return
 

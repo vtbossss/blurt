@@ -73,6 +73,8 @@ services:
       # Only the proxy can reach us, so believe it when it says who is calling. Without this,
       # everyone would share one address, and one daily limit for new guests
       FORWARDED_ALLOW_IPS: "*"
+      COVERS_FOLDER: /covers
+      COVERS_URL: https://${DOMAIN}/api/v1/covers
     networks:
       private: {}
       edge: { aliases: [blurt-api] }
@@ -81,7 +83,10 @@ services:
         condition: service_healthy
     mem_limit: 1g
     cap_drop: [ALL]
-    # The backend saves no files. Large uploads pass through /tmp, which is only memory
+    volumes:
+      # Copies of covers from Open Library. Not in our backups, because we can get them again
+      - covers:/covers
+    # The backend saves no other files. Large uploads pass through /tmp, which is only memory
     read_only: true
     tmpfs: ["/tmp:size=256m"]
     healthcheck:
@@ -164,3 +169,4 @@ networks:
 
 volumes:
   live-postgres-data:
+  covers:

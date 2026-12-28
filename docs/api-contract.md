@@ -40,6 +40,7 @@ we agree on them.
 | 1 | `PATCH /v1/me` | Any of `language`, `script`, `voice` | Settings |
 | 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
 | 10 | `GET /v1/books/popular` | Nothing | Matches, in the same shape as a search |
+| 2 | `GET /v1/covers/{number}.jpg` | Nothing, also no token | The picture, or a redirect to Open Library |
 | 2 | `GET /v1/books` | Nothing | Books, last read first |
 | 2 | `POST /v1/books` | `title`, optional `author`, `cover_url` and `catalogue_id` | Book |
 | 2 | `POST /v1/books/{id}/entries` | `audio` or `text`, `chapter`, `client_id` | Entry |
@@ -324,6 +325,10 @@ Show them in the order they come. We pick them by hand for now. Later they can c
 about, in the same shape. So never keep the list in the app: ask for it again when someone opens the screen.
 
 `author` can be left out for a book added by hand, because some people do not know it. It is then `""`.
+
+`cover_url` is an address on our own server, because Open Library takes 3 to 5 seconds for each cover. Show it as it is, and
+never build one. The first person who sees a cover can still wait. If we have no copy, the address sends the phone on to Open
+Library. Books that were saved before get the new address too, and `POST /v1/books` takes both.
 
 ## Voice and language
 
