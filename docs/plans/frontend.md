@@ -44,11 +44,17 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
   - Friends by an invite link, and a way to stop being friends.
   - What each friend reads now, with the last day they read, and a way to hide a book.
   - Circles of 2 to 5 people with one book: start, invite, rename, remove someone, leave.
-  - Shared thoughts: a copy of one takeaway, with a `hidden` mark, the entry it comes from, and a
+  - Shared thoughts: a copy of one of their own sentences, with a `hidden` mark, the entry it comes from, and a
     way to take it back. `hidden` takes the place of the chapter lock.
   - When the reader last opened a circle, so that the app can say what is new.
   - Deleting an entry also deletes its shared thoughts.
   The shapes that the app uses are at the top of `apps/client/src/lib/circles.ts`.
+- [ ] **Shared thoughts in their own words.** Since Dec 28 the app offers the reader's own sentences, and not
+      the takeaways. The contract says that `text` must be exactly one of the takeaways, so this would
+      be `invalid_input`. Please also accept a `text` that is a part of `transcript_shown`. We must agree
+      on this before the app uses the circles of the backend.
+- [ ] **Sound for one entry,** if we want Play on each older entry. Today there is only a recap of the
+      book. Not needed before the submission.
 - [ ] An author that can be left out for a book added by hand. Some people do not know it, and
       today they cannot add their book.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
@@ -406,6 +412,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** In a session, Play is on what Blurt kept, for the newest entry, and opens the recap. Pin and
+  Share moved to the person's own words. Pins, circles and pictures now offer their own sentences, and
+  no longer the takeaways, because nobody wants to share what an AI wrote as their own.
 - **Dec 28:** The tour that points at the real buttons on Home is back, for the new Home. It starts by
   itself right after the first four steps, and from "Show me around" in Settings. That button no longer opens
   the four steps, and the steps now always end on Home. The library is @wrack/react-native-tour-guide again.

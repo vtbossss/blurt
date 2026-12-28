@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View, type HostInstance } from 'react-native';
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
+import { thoughtsOf } from '@/components/ShareSheet';
 import { Text } from '@/components/Text';
 import type { Book, Entry } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
@@ -25,7 +26,7 @@ export function CardMaker({ book, entry }: { book: Book; entry: Entry }) {
   const card = useRef<HostInstance>(null);
   const [line, setLine] = useState('');
   const [thought, setThought] = useState(
-    (entry.takeaways[0] ?? entry.transcript_shown).slice(0, LONGEST_THOUGHT),
+    (thoughtsOf(entry)[0] ?? '').slice(0, LONGEST_THOUGHT),
   );
   const [lookId, setLookId] = useState(() => lookFor(entry.mood));
   const [shape, setShape] = useState<Shape>('tall');

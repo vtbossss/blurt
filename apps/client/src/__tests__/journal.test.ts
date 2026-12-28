@@ -1,4 +1,4 @@
-import { splitForReading } from '@/features/recap/splitForReading';
+import { splitForReading } from '@/lib/splitForReading';
 import { groupIntoSessions } from '@/lib/sessions';
 import { clock, dayOf } from '@/lib/time';
 

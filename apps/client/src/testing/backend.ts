@@ -19,10 +19,12 @@ export const catalogue: BookMatch[] = [
   { title: 'Nirmala', author: 'Premchand', cover_url: null, catalogue_id: '/works/OL2W' },
 ];
 /** What Sarvam hears next. A sentence is a takeaway */
-let heard = { text: 'He lied. I am sure.', takeaways: ['He lied.', 'I am sure.'] };
+const HEARD = { text: 'He lied. I am sure.', takeaways: ['He lied.', 'I am sure.'] };
+let heard = HEARD;
 
 export const backend = {
   reset: () => {
+    heard = HEARD;
     books = [];
     readers = [];
     failures = [];

@@ -13,6 +13,7 @@ import {
 } from '@/lib/circles';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
+import { splitForReading } from '@/lib/splitForReading';
 import { useTheme } from '@/lib/theme';
 
 import { Button } from './Button';
@@ -24,9 +25,10 @@ import { Tick } from './Tick';
 
 type Props = { book: Book; entry: Entry; onClose: () => void };
 
-/** What someone can share from an entry. Without takeaways, it is what they said */
-export const thoughtsOf = ({ takeaways, transcript_shown }: Entry): string[] =>
-  takeaways.length > 0 ? [...new Set(takeaways)] : [transcript_shown];
+/** What someone can pin or share: their own sentences, and never the words that Blurt wrote */
+export const thoughtsOf = ({ transcript_shown }: Entry): string[] => [
+  ...new Set(splitForReading(transcript_shown).map(({ text }) => text)),
+];
 
 /** Share an entry with a circle that reads this book, or as a picture */
 export function ShareSheet({ book, entry, onClose }: Props) {

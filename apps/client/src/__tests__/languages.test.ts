@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
-import { splitForReading } from '@/features/recap/splitForReading';
+import { splitForReading } from '@/lib/splitForReading';
 import { chooseLanguage, languageIds, languages, t, texts } from '@/lib/i18n';
 import { splitByScript, type Script } from '@/lib/theme/scripts';
 import { dayOf } from '@/lib/time';
