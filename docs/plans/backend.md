@@ -50,8 +50,9 @@ We tick each one here after the answer is in your plan.
 
 - [ ] **T1. Type instead of speaking** ([issue 88](https://github.com/vtbossss/blurt/issues/88)). "Don't make
       it audio only." Most places are not private enough to talk. We suggest a small "Type instead" near
-      the talk button, and also when the microphone is refused. We build our half first
-      ([issue 87](https://github.com/vtbossss/blurt/issues/87)).
+      the talk button, and also when the microphone is refused. Our half is ready
+      ([issue 87](https://github.com/vtbossss/blurt/issues/87)): send `text` in place of `audio`, up to 3,000
+      letters. See "Ready for the other side".
 - [ ] **T2. Three or four sample books, and you choose them**
       ([issue 99](https://github.com/vtbossss/blurt/issues/99), and 83). Gandhi's book has parts that people argue
       about, so we suggest to replace it. Each book has another tone, so that everybody finds one they like. The
@@ -237,6 +238,15 @@ edited entry; and another default colour, because Settings has other themes.
   - On a laptop it gives ready-made answers in five languages, so it is free. `make api-real` uses the
     real Sarvam.
   - `POST /v1/transcripts` is gone. This does the same job, and saves the words too.
+- The same endpoint takes `text` in place of `audio`, for people who type: up to 3,000 letters, in the same
+  form. Everything else works the same way: `client_id`, takeaways, recaps, correcting and deleting.
+  - `transcript` and `transcript_shown` are exactly what they typed, with their line breaks. Show them as they are.
+  - Hindi, or any of our languages, works in its own script and in English letters. On Automatic, the
+    takeaways and the recap's text come back in the letters they typed.
+  - Sending both, neither, an empty text or a longer one gives `invalid_input`, so please limit the field to
+    3,000 letters. Each typed entry counts as 10 seconds of the daily limit.
+  - If Sarvam is down, it gives `sarvam_unavailable` with `retry`, as for a recording. Keep the text on the
+    device until it is saved.
 - With `script` set to `latin`, new entries have `transcript_shown` and `takeaways` in English letters.
   On Automatic and `native`, they are the way Sarvam writes them. Changing the setting does not
   change older entries. If rewriting fails, `transcript_shown` is the same as `transcript`.
@@ -401,7 +411,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `last_read_at`, `created_at` |
-| `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at`. Typing (7.1) adds `source` |
+| `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio` (the MP3), `seconds`, `voice`, `mood`, `newest_entry_id` (to know if it is out of date), `created_at`. One for each book and scope |
 | `recap_feedback` | `id`, `day`, `reason`, `scope`, `language`, `voice`, `mood`. No reader and no time, so nobody can tell who answered |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
@@ -689,9 +699,9 @@ Cards are made on the phone, so there is little to do here.
 
 **Type instead of speaking**
 
-- [ ] 7.1 Let `POST /v1/books/{id}/entries` take `text` instead of `audio`
-- [ ] 7.2 Handle Hinglish, and Tamil or other languages typed in English letters. Turn
-      them into native script before speaking
+- [x] 7.1 Let `POST /v1/books/{id}/entries` take `text` instead of `audio`, up to 3,000 letters
+- [x] 7.2 Handle Hinglish, and Tamil or other languages typed in English letters. Tried with the real Sarvam on
+      23 made-up texts in 11 languages: it found the right language for all of them
 
 **"Ask me first"**
 
@@ -811,6 +821,22 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** People can type instead of speaking. A tester said that most places are not private enough to
+  talk. We keep their words exactly as they typed them, and only find the language, because a recap needs
+  it. Nine scripts have only one language, so that is free. For Devanagari and English letters, Sarvam
+  105B looks, because Sarvam's own service for this costs many times more and takes only 1,000 letters. We do not
+  save a second copy in native script, as we first planned: recaps already write that by themselves.
+- **Dec 28:** What the real Sarvam showed about typed texts. Malayalam in English letters was taken for Tamil,
+  so the prompt now has the small words of each language. Takeaways are written straight in the letters people
+  typed, because "dadu" (grandfather) became "dada" (brother) on the way through native script. Asked
+  for shorter sentences of its own, Sarvam wrote that the character cried, and not the reader. So
+  only long texts are asked to get much shorter.
+- **Dec 28:** Sarvam Prism now chooses the takeaways if there are too many, for typed and spoken entries. It only
+  gives numbers, and costs about half a paisa for an entry. Our own rule kept the last ones, and lost "he sold
+  the shop and told nobody" for "the writing is slow". If Prism fails or takes over 3 seconds, our rule
+  chooses again. The dashboard counts Prism at the price of Sarvam 105B, so it shows a little too much.
+- **Dec 28:** A guess could lose its "I think", also in spoken entries. The prompt now asks for it in the note
+  itself, and it stayed in 6 of 6 tries, instead of 2 of 5.
 - **Dec 28:** A tester tried the live web app. What we suggest to the frontend lead is T1 to T10 under "Need
   from the other side". For us: typed entries come first (7.1, 7.2). Book search shows some books more than once,
   because the catalogue has the same author as "Chris Hadfield" and "HADFIELD", and it finds nothing

@@ -5,8 +5,9 @@ from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
 
-# "script" writes the same words in English letters. "recap" writes one, and "voice" speaks it
-type Job = Literal["speech", "takeaways", "script", "recap", "voice"]
+# "language" finds the one that someone typed in. "script" writes the same words in English
+# letters. "choice" finds what matters most. "recap" writes one, and "voice" speaks it
+type Job = Literal["speech", "language", "takeaways", "choice", "script", "recap", "voice"]
 type Unit = Literal["seconds", "characters", "tokens"]
 # Sarvam may charge for "ok", and also for "failed", "no_answer" and "stopped", because it had
 # the work by then. It does not charge for the others.
@@ -48,6 +49,9 @@ class Usage:
 
     def may_have_paid_for(self, job: Job) -> bool:
         return any(call.job == job and call.result in MAY_COST for call in self.calls)
+
+    def may_have_paid(self) -> bool:
+        return any(call.result in MAY_COST for call in self.calls)
 
     def speech_seconds_charged(self) -> float:
         """How much speech Sarvam may have charged for."""

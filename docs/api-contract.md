@@ -39,7 +39,7 @@ we agree on them.
 | 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
 | 2 | `GET /v1/books` | Nothing | Books, last read first |
 | 2 | `POST /v1/books` | `title`, `author`, optional `cover_url` and `catalogue_id` | Book |
-| 2 | `POST /v1/books/{id}/entries` | `audio`, `chapter`, `client_id` | Entry |
+| 2 | `POST /v1/books/{id}/entries` | `audio` or `text`, `chapter`, `client_id` | Entry |
 | 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
 | 2 | `PATCH /v1/entries/{id}` | Corrected `takeaways` or `chapter` | Entry |
 | 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
@@ -79,8 +79,14 @@ we agree on them.
 
 - `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, but the
   app should always ask: reading circles need it later to hide spoilers.
-- `client_id` is a random ID the app makes for each recording. If a weak connection
+- `client_id` is a random ID the app makes for each recording or typed entry. If a weak connection
   makes the app send it twice, the backend saves it once.
+- `text` is for people who type instead of speaking: 1 to 3,000 letters, with line breaks if they like.
+  Send it in the same form, in place of `audio`. Both or neither gives `invalid_input`. Everything else is as
+  for a recording, also the daily limit: each typed entry counts as 10 seconds of speech.
+- For a typed entry, `transcript` and `transcript_shown` are both exactly what they typed. Hindi, or any of our
+  languages, can be typed in its own script or in English letters. On Automatic, the takeaways and
+  the recap's text come back in the letters they typed.
 - `script` is `native` or `latin`. It only changes what is shown, never what is spoken.
 - `mood` is one of `tense`, `sad`, `happy`, `romantic`, `funny`, `calm`, `curious`,
   `neutral`.

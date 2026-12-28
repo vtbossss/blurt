@@ -318,7 +318,7 @@
     "/v1/books/{book_id}/entries": {
       "post": {
         "summary": "Add Entry",
-        "description": "Turn a recording into a journal entry. The recording itself is not saved.\n\n`client_id` is the app's own random name for the recording. Sending the same one again gives\nback the same entry with status 200, so trying again is always safe.\n\nIf only the takeaways fail, the entry is still saved, with an empty list.",
+        "description": "Turn a recording, or `text` that someone typed, into a journal entry. Send one of the two.\nA recording itself is not saved.\n\n`client_id` is the app's own random name for it. Sending the same one again gives\nback the same entry with status 200, so trying again is always safe.\n\nIf only the takeaways fail, the entry is still saved, with an empty list.",
         "operationId": "add_entry_v1_books__book_id__entries_post",
         "security": [
           {
@@ -689,16 +689,34 @@
     "schemas": {
       "Body_add_entry_v1_books__book_id__entries_post": {
         "properties": {
-          "audio": {
-            "type": "string",
-            "format": "binary",
-            "contentMediaType": "application/octet-stream",
-            "title": "Audio"
-          },
           "client_id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,64}$",
             "title": "Client Id"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
           },
           "chapter": {
             "type": "string",
@@ -709,7 +727,6 @@
         },
         "type": "object",
         "required": [
-          "audio",
           "client_id"
         ],
         "title": "Body_add_entry_v1_books__book_id__entries_post"

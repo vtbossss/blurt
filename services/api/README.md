@@ -40,6 +40,8 @@ api/
   `app/api_login.py` sets it up in each deploy, and covers new tables by itself.
 - `MAX_RECORDING_SECONDS` sets the longest recording we take. Change it together with the
   [API contract](../../docs/api-contract.md) and the app.
+- A typed entry counts as the shortest recording in the daily limits, because its language and takeaways
+  cost a little too. We never change what someone typed.
 - Daily limits protect our Sarvam credits. `DAILY_SPEECH_SECONDS_PER_READER` is 600,
   `DAILY_SPEECH_SECONDS` for everyone together is 3600, and `DAILY_GUESTS_PER_ADDRESS` is 100.
   A recording counts as at least `MIN_COUNTED_SPEECH_SECONDS`, which is 10, because every entry also
@@ -67,7 +69,7 @@ Run these from the top folder. You need Docker, but not Python or Postgres.
 | `make api-dev` | Start the backend and database |
 | `make api-real` | The same, with the real Sarvam. Uses credits |
 | `make api-fake answer=busy` | The fake Sarvam fails on purpose. Run it without `answer` to see the choices |
-| `make api-samples` | Try our prompts on made-up samples. Uses credits, so it asks first |
+| `make api-samples` | Try our prompts on made-up samples. `only=typed` tries only typed texts. Uses credits, so it asks first |
 | `make reset-limits` | Start today's limits again on your laptop. Add `reader=ID` for one reader |
 | `make api-recap-samples` | Write recaps of made-up journals. Uses credits, so it asks first |
 | `make api-try` | Send real requests and check the answers, [locally or live](requests/README.md) |

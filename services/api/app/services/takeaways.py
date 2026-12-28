@@ -1,5 +1,6 @@
 """Turning what a reader said into short takeaways, and finding its mood."""
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +28,27 @@ SHORTEST_WORD = 4
 # word what others say in three. About 2 short sentences, 1 minute and 2 minutes of talking
 MOST_TAKEAWAYS = ((120, 2), (650, 3), (1300, 4))
 MOST_FOR_A_LONG_TALK = 5
+
+# People type without "umm" and second tries, so a typed letter says about this much more
+TYPED_SAYS_MORE = 2
+# From here on, Sarvam copied whole sentences unless we asked for shorter ones
+A_LOT_TYPED = 300
+
+# What Sarvam rates each note by, if there are too many. Before, we kept the last ones, and lost
+# "he sold the shop and told nobody" for "the writing is slow"
+HOW_MUCH_IT_MATTERS = [
+    "A small detail. They would not miss it",
+    "Nice to have, but something else says more",
+    "One of the main things they said",
+    "The heart of it: what moved them, what it says about their own life, or what they wonder most",
+]
+# It took 0.2 to 2.6 seconds. Nobody should wait longer only for a better choice
+WAIT_FOR_RATING = 3.0
+# Added to that, because it likes what happened a little more than what people wonder about it
+THEIR_OWN = {"feeling": 0.3, "guess": 0.3, "question": 0.3, "idea": 0.1, "event": 0.0}
+
+# Nothing but plain letters, for people who type an Indian language in English letters
+ENGLISH_LETTERS = "^[ -~]+$"
 
 # The languages Sarvam 105B knows. It takes no language code, so we name the language
 LANGUAGES = {
@@ -65,11 +87,6 @@ class Note(BaseModel):
     # and we choose by what kind they are
     kind: Literal["feeling", "guess", "question", "idea", "event"]
 
-    @property
-    def is_a_thought(self) -> bool:
-        """What people want to remember, more than what happened."""
-        return self.kind != "event"
-
 
 class Answer(BaseModel):
     """The shape Sarvam 105B must answer in."""
@@ -81,8 +98,18 @@ class Answer(BaseModel):
     notes: list[Note]
 
 
-async def write(sarvam: Sarvam, transcript: str, language: str | None) -> Notes:
+async def write(
+    sarvam: Sarvam,
+    transcript: str,
+    language: str | None,
+    *,
+    typed: bool = False,
+    in_english_letters: bool = False,
+) -> Notes:
     """What the reader said, in a few short takeaways. None at all if Sarvam fails.
+
+    `in_english_letters` is for someone who typed an Indian language that way. Their own words then
+    stay as they are. Written in native script and back, "dadu" once became "dada".
 
     By now their words are already text, and that matters most. So a problem here must never
     lose the entry.
@@ -94,25 +121,40 @@ async def write(sarvam: Sarvam, transcript: str, language: str | None) -> Notes:
             instructions=INSTRUCTIONS,
             # Not the book's title: then it could add things it knows about the book
             text=(
-                f"Write every note in {spoken or 'the language they spoke'}. "
+                f"Write every note in {_wanted(spoken, in_english_letters, len(transcript))}. "
                 f"The reader said:\n\n{transcript}"
             ),
-            answer_shape=_shape(spoken),
+            answer_shape=_shape(spoken, in_english_letters),
             max_tokens=MAX_TOKENS,
         )
         written = Answer.model_validate(_whole_notes(from_json(answer, allow_partial=True)))
     except (ApiError, ValueError):
         logger.warning("An entry gets no takeaways, because Sarvam did not write them")
         return Notes(takeaways=[], mood="neutral")
-    return Notes(_choose(_tidy(written.notes), most_takeaways(transcript)), written.mood)
+    most = most_takeaways(transcript, typed=typed)
+    return Notes(await _choose(sarvam, transcript, _tidy(written.notes), most), written.mood)
 
 
-def most_takeaways(transcript: str) -> int:
-    said = len(on_one_line(transcript))
+def _wanted(spoken: str | None, in_english_letters: bool, letters: int) -> str:
+    language = spoken or "the language they spoke"
+    if not in_english_letters:
+        return language
+    # Asked for its own sentences, Sarvam once turned the reader's tears into the character's
+    wanted = f"{language}, but in English letters, with their own words spelled as they typed them"
+    if letters > A_LOT_TYPED:
+        wanted += (
+            ". They wrote a lot, so make each note much shorter than their sentences, and leave "
+            "out filler words"
+        )
+    return wanted
+
+
+def most_takeaways(transcript: str, *, typed: bool = False) -> int:
+    said = len(on_one_line(transcript)) * (TYPED_SAYS_MORE if typed else 1)
     return next((most for letters, most in MOST_TAKEAWAYS if said <= letters), MOST_FOR_A_LONG_TALK)
 
 
-def _shape(spoken: str | None) -> dict[str, Any]:
+def _shape(spoken: str | None, in_english_letters: bool) -> dict[str, Any]:
     """The shape Sarvam 105B must answer in.
 
     The name of the note says its language. Without it, Sarvam wrote English notes for people who
@@ -125,6 +167,9 @@ def _shape(spoken: str | None) -> dict[str, Any]:
     if spoken:
         note = shape["$defs"]["Note"]
         name = f"note_in_{spoken}"
+        if in_english_letters:
+            name += "_in_English_letters"
+            note["properties"]["note"]["pattern"] = ENGLISH_LETTERS
         note["properties"] = {name: note["properties"].pop("note")} | note["properties"]
         note["required"] = [name, *(field for field in note["required"] if field != "note")]
     return shape
@@ -190,9 +235,29 @@ def _words(note: str) -> set[str]:
     return {word for word in words if len(word) >= SHORTEST_WORD}
 
 
-def _choose(notes: list[Note], most: int) -> list[str]:
-    """Their own thoughts before what happened, in the order they said it. If there are too many,
-    the later ones, because people often end with what they wanted to say.
-    """
-    best = sorted(range(len(notes)), key=lambda number: (notes[number].is_a_thought, number))
-    return [notes[number].note for number in sorted(best[-most:])]
+async def _choose(sarvam: Sarvam, transcript: str, notes: list[Note], most: int) -> list[str]:
+    """The ones that matter most to them, in the order they said them."""
+    if len(notes) <= most:
+        return [note.note for note in notes]
+    question = (
+        "Someone said this about a book, for their journal. How much does this note from it matter "
+        "to them? The note: "
+    )
+    try:
+        async with asyncio.timeout(WAIT_FOR_RATING):
+            scores = await sarvam.rate(
+                "choice",
+                about=transcript,
+                questions=[question + note.note for note in notes],
+                levels=HOW_MUCH_IT_MATTERS,
+            )
+    except (ApiError, TimeoutError):
+        logger.warning("We choose the takeaways without Sarvam, because it did not rate them")
+        scores = [0.0] * len(notes)
+
+    def matters(number: int) -> tuple[float, int]:
+        # If two matter the same, the later one: people often end with what they wanted to say
+        return scores[number] + THEIR_OWN[notes[number].kind], number
+
+    best = sorted(range(len(notes)), key=matters)[-most:]
+    return [notes[number].note for number in sorted(best)]

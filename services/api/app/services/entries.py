@@ -1,6 +1,8 @@
-"""What readers say about a book: from a recording to a saved entry, and changing it later."""
+"""What readers say about a book: from a recording or typed text to a saved entry, and changing it
+later."""
 
 from collections.abc import Sequence
+from contextlib import AbstractAsyncContextManager, nullcontext
 from typing import Any
 from uuid import UUID
 
@@ -12,10 +14,10 @@ from app.repositories import books, entries
 from app.repositories.books import SavedBook
 from app.repositories.database import Sessions
 from app.repositories.tables import Entry
-from app.services import takeaways, transcripts
-from app.services.limits import SpeechLimits
+from app.services import takeaways, transcripts, typed
+from app.services.limits import SpeechLimits, count_typing
 from app.services.recordings import Recordings
-from app.services.script import show
+from app.services.script import letters_for, show, typed_in_english_letters
 
 
 async def add(
@@ -29,13 +31,13 @@ async def add(
     *,
     client_id: str,
     chapter: str,
-    recording: bytes,
+    said: bytes | str,
     max_seconds: int,
     script: str | None,
 ) -> tuple[Entry, bool]:
-    """Turn a recording into a saved entry. Says whether it is new.
+    """Turn a recording, or what they typed, into a saved entry. Says whether it is new.
 
-    The same recording sent again gives back the same entry, and costs nothing.
+    The same one sent again gives back the same entry, and costs nothing.
     """
     book = await books.find(sessions, reader_id, book_id)
     if book is None:
@@ -44,37 +46,59 @@ async def add(
         saved = await entries.find_by_client_id(sessions, book_id, client_id)
         if saved:
             return saved, False
-        said = await transcripts.transcribe(
-            sarvam,
-            sessions,
-            limits,
-            reader_id,
-            address,
-            recording,
-            max_seconds,
-            heard=recordings.heard(reader_id, recording),
-            hints=_hints(book),
-        )
-        # Neither of these can fail. At worst, there are no takeaways, or the words stay as they are
-        notes = await takeaways.write(sarvam, said.text, said.language)
-        shown, *shown_takeaways = await show(sarvam, [said.text, *notes.takeaways], script)
+        if isinstance(said, str):
+            counted: AbstractAsyncContextManager[None] = (
+                nullcontext() if sarvam.fake else count_typing(sessions, limits, reader_id, address)
+            )
+            async with counted:
+                words = await typed.read(sarvam, said)
+                script = letters_for(script, words.text, words.language)
+                notes = await takeaways.write(
+                    sarvam,
+                    words.text,
+                    words.language,
+                    typed=True,
+                    in_english_letters=script == "latin"
+                    and typed_in_english_letters(words.text, words.language),
+                )
+            # Their own words stay exactly as they typed them
+            shown = words.text
+            shown_takeaways = await show(sarvam, notes.takeaways, script)
+        else:
+            words = await transcripts.transcribe(
+                sarvam,
+                sessions,
+                limits,
+                reader_id,
+                address,
+                said,
+                max_seconds,
+                heard=recordings.heard(reader_id, said),
+                hints=_hints(book),
+            )
+            # Neither of these can fail. At worst, there are no takeaways, or the words stay as
+            # they are
+            notes = await takeaways.write(sarvam, words.text, words.language)
+            shown, *shown_takeaways = await show(sarvam, [words.text, *notes.takeaways], script)
         try:
             added = await entries.add(
                 sessions,
                 book_id,
                 client_id,
                 chapter=chapter,
-                language=said.language,
-                transcript=said.text,
+                language=words.language,
+                transcript=words.text,
                 transcript_shown=shown,
                 takeaways=shown_takeaways,
                 mood=notes.mood,
             )
         except IntegrityError:
             # The reader deleted everything while we were listening, so the book is gone
-            recordings.forget(reader_id, recording)
+            if isinstance(said, bytes):
+                recordings.forget(reader_id, said)
             raise not_found() from None
-    recordings.forget(reader_id, recording)
+    if isinstance(said, bytes):
+        recordings.forget(reader_id, said)
     return added
 
 

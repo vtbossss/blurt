@@ -4,14 +4,15 @@ Run it after every change to a prompt: `make api-samples`. It uses credits.
 """
 
 import asyncio
+import sys
 from dataclasses import dataclass
 
 from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.sarvam import Sarvam
 from app.core import usage
 from app.core.settings import load_settings
-from app.services import takeaways
-from app.services.script import show
+from app.services import takeaways, typed
+from app.services.script import show, typed_in_english_letters
 
 # Sarvam's prices for a million tokens, checked on Dec 27, 2026
 RUPEES_IN = 10
@@ -193,6 +194,148 @@ SAMPLES = [
 ]
 
 
+# Typed instead of spoken, mostly in English letters. The language here is the one it should find
+TYPED = [
+    Sample(
+        "hi-IN",
+        "yaar ye chapter toh ekdum boring tha, par end mein jab wo apni maa ko phone karta hai na, "
+        "tab thoda rona aa gaya",
+        "Boring at first, and the phone call to his mother that made them cry. In Hindi",
+    ),
+    Sample("hi-IN", "ending bahut shocking thi", "1 note, in Hindi and not in English"),
+    Sample(
+        "hi-IN",
+        "मुझे लगता है माली ने ही घड़ी चुराई है, वो बार बार बगीचे की तरफ़ देख रहा था",
+        "The guess about the gardener stays a guess",
+    ),
+    Sample(
+        "mr-IN",
+        "मला वाटतं ती परत गावी जाणार नाही. तिला शहर आवडायला लागलंय.",
+        "Marathi and not Hindi, although the letters are the same",
+    ),
+    Sample(
+        "mr-IN",
+        "mala hi goshta khup avadli, pan shevat jara lavkar zala asa vatla",
+        "Marathi in English letters: loved the story, and the end came too soon",
+    ),
+    Sample(
+        "ta-IN",
+        "indha kadhai romba slow ah pogudhu, aana andha thatha character enakku romba pudichirukku",
+        "Tamil: slow, and they like the grandfather",
+    ),
+    Sample(
+        "te-IN",
+        "ee pustakam chala bagundi, kani aa ammayi enduku velipoyindo naku ardham kaledu",
+        "Telugu: a good book, and they do not understand why the girl left",
+    ),
+    Sample(
+        "bn-IN",
+        "golpota bhalo lagche, kintu ami bujhte parchi na dadu keno mithye bollo",
+        "Bengali: likes it, and wonders why grandfather lied",
+    ),
+    Sample(
+        "ml-IN",
+        "ee kadha vayichappol enikku ente veedu orma vannu",
+        "Malayalam: the story made them think of home",
+    ),
+    Sample(
+        "kn-IN",
+        "ee pusthaka thumba chennagide, aadre konegu avanu yaake hoda antha gothagilla",
+        "Kannada: a very good book, and they do not know why he left",
+    ),
+    Sample(
+        "gu-IN",
+        "mane aa varta bahu gami, pan chhelle e kem radi e samjayu nahi",
+        "Gujarati: liked it, and did not understand why she cried",
+    ),
+    Sample(
+        "pa-IN",
+        "mainu eh kitaab bahut vadhiya laggi, par veer da jhooth bol ke jaana changa nahi laggeya",
+        "Punjabi: liked the book, but not that the brother lied and left",
+    ),
+    Sample(
+        "od-IN",
+        "mote ei gapa bahut bhala lagila, kintu sesa ta bahut dukha thila",
+        "Odia: liked it, and the end was sad",
+    ),
+    Sample(
+        "en-IN",
+        "The dadi in this book is exactly like mine, bossy and full of pyaar. I miss her.",
+        "English, although two words are Hindi. The feeling stays",
+    ),
+    # The language prompt has no words from these, so they show if it really learned something
+    Sample(
+        "ml-IN",
+        "nalla katha aanu, pakshe avasanam vallathe sankadam thonni. ammayude karyam orthu",
+        "Malayalam and not Tamil: a good story, a sad end, and it made them think of their mother",
+    ),
+    Sample("ml-IN", "vaayichu theernnu! oru rakshayum illa", "Malayalam: finished it, loved it"),
+    Sample(
+        "ta-IN",
+        "indha payyan paavam, yaarume avana nambala. naanum chinna vayasula apdi dhaan irundhen",
+        "Tamil and not Malayalam: nobody believes the boy, and they were like him",
+    ),
+    Sample(
+        "kn-IN",
+        "ajji helida kathe nenapaythu. ee lekhaka hallina jeevana chennagi barediddare",
+        "Kannada and not Telugu: remembers grandmother's stories, and the writer knows the village",
+    ),
+    Sample(
+        "od-IN",
+        "jhia ta ghara chhadi chaligala, mora kandha lagila. bapa kichhi kahile nahin",
+        "Odia and not Bengali: the girl left home, they felt like crying, the father said nothing",
+    ),
+    Sample("en-IN", "ok so he lied. but why??", "English. The question stays a question"),
+]
+
+
+# Long ones must get shorter, and not come back as a copy
+LONG_TYPED = [
+    Sample(
+        "hi-IN",
+        "aaj train mein tha toh bas typing hi kar raha hu. Raghav wala part aaj khatam hua, "
+        "finally. matlab jo mujhe laga tha wahi hua, usne dukaan bech di aur ghar pe kisi ko "
+        "bataya bhi nahi. aur jab uski beti ne pucha ki papa dukaan kyun band hai toh bola "
+        "ki safai chal rahi hai. yaar wo line padh ke main ek minute ke liye ruk gaya. mere "
+        "papa ne bhi aisa hi kiya tha jab unki naukri gayi thi, humein do mahine baad pata "
+        "chala. toh gussa bhi aaya Raghav pe aur samajh bhi aaya. ab dekhna ye hai ki beti "
+        "ko kab pata chalega, mujhe lagta hai use already pata hai, kyunki wo uske baad kuch "
+        "puchti hi nahi. waise writing thodi slow hai beech mein, wo mandir wala scene bahut "
+        "lamba tha.",
+        "3 to 5 short ones in English letters: sold the shop in secret, their own father did the "
+        "same, the guess that she knows, slow in the middle. Not the train, and not a copy",
+    ),
+    Sample(
+        "ta-IN",
+        "innaiku rendu chapter padichen. Kamala oda paati characterum avanga pesura vidhamum "
+        "enakku romba pudichadhu, romba strict ah irukkaanga aana ulla romba paasam. andha "
+        "kinaru scene la paati thaniya ukkandhu azhudhadhu paathu enakku oru maadhiri "
+        "aayiduchu. Kamala adha paathutaa aana onnum kekala, adhu enakku konjam kovam "
+        "vandhudhu. yen kekala nu puriyala. naan irundha kandippa poi pakkathula "
+        "ukkandhuruppen. appuram andha letter yaaru anuppinaanga nu innum therila, "
+        "maybe thaatha va irukkumo?",
+        "3 or 4 short ones in English letters: loves the strict grandmother, the crying at the "
+        "well, angry that Kamala did not ask, the guess about the letter. Not a copy",
+    ),
+    Sample(
+        "en-IN",
+        "Finished part two at last, it took me three weeks because work has been crazy. So "
+        "the main idea I think is that we remember a trip by its best moment and by how it "
+        "ended, and not by how long it was. He has this example of a man who listens to a "
+        "beautiful record and the last ten seconds are scratched, and he says it ruined the "
+        "whole thing, but it only ruined the memory of it, he did enjoy the first twenty "
+        "minutes. I keep thinking about that. It explains why I hate our Goa trip even "
+        "though six of the seven days were great, we just fought at the airport. I am not "
+        "sure I agree that the memory is what counts, though. Doesn't the enjoying count "
+        "too, even if you forget it? Anyway there is also a long part about money which I "
+        "found boring and mostly skipped.",
+        "3 to 5 short ones: the best moment and the end, the scratched record, the Goa trip, and "
+        "the question. Not the three weeks, and not a copy",
+    ),
+]
+TYPED += LONG_TYPED
+
+
 def create_sarvam() -> Sarvam:
     settings = load_settings()
     if settings.sarvam_mode == "fake":
@@ -203,19 +346,40 @@ def create_sarvam() -> Sarvam:
 async def main() -> None:
     used = usage.start()
     sarvam = create_sarvam()
-    for number, sample in enumerate(SAMPLES, 1):
-        notes = await takeaways.write(sarvam, sample.words, sample.language)
+    # `typed` or `long` tries only those, to save credits
+    some = {"typed": TYPED, "long": LONG_TYPED}
+    chosen = some.get(sys.argv[1], []) if sys.argv[1:] else [*SAMPLES, *TYPED]
+    wrong = 0
+    for number, sample in enumerate(chosen, 1):
+        language: str | None = sample.language
+        if sample in TYPED:
+            language = (await typed.read(sarvam, sample.words)).language
+            wrong += language != sample.language
+        in_english_letters = sample in TYPED and typed_in_english_letters(sample.words, language)
+        notes = await takeaways.write(
+            sarvam,
+            sample.words,
+            language,
+            typed=sample in TYPED,
+            in_english_letters=in_english_letters,
+        )
         print(f"\n{number}. {sample.language}  {sample.words}")
         print(f"   Good if: {sample.look_for}")
+        kept = sum(map(len, notes.takeaways)) / len(sample.words)
+        print(f"   Takeaways are {kept:.0%} as long as the words")
+        if language != sample.language:
+            print(f"   WRONG LANGUAGE: {language}")
         print(f"   Mood: {notes.mood}. Took {used.calls[-1].milliseconds / 1000:.1f} seconds")
-        shown, *shown_takeaways = await show(sarvam, [sample.words, *notes.takeaways], "latin")
         for takeaway in notes.takeaways:
             print(f"   - {takeaway}")
-        if sample.language != "en-IN":
+        # Typed words are never rewritten
+        if sample.language != "en-IN" and sample not in TYPED:
+            shown, *shown_takeaways = await show(sarvam, [sample.words, *notes.takeaways], "latin")
             print(f"   In English letters: {shown}")
             for takeaway in shown_takeaways:
                 print(f"   - {takeaway}")
     await sarvam.close()
+    print(f"\nFound the wrong language for {wrong} typed texts")
     read = sum(call.amount_in for call in used.calls)
     wrote = sum(call.amount_out or 0 for call in used.calls)
     rupees = (read * RUPEES_IN + wrote * RUPEES_OUT) / 1_000_000
