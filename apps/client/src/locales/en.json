@@ -33,7 +33,7 @@
     "currentlyReading": "Currently reading",
     "alsoReading": "Also reading",
     "readingMore": "Reading something else too?",
-    "lastTime": "Last time, in 30 seconds"
+    "lastTime": "Where you left off"
   },
   "circle": {
     "title": "Your circle",
@@ -297,7 +297,7 @@
     "what": "Talk about your book. Blurt keeps it in your journal.",
     "anyLanguage": "Talk in any language you like",
     "reminds": "Next time, Blurt reminds you",
-    "hear": "Before you read on, Blurt tells you what you said last time.",
+    "hear": "Blurt sums up what you said last time, and tells you in its own voice.",
     "play": "Hear an example",
     "sample": "Sample book",
     "lastEntry": "This was your last entry",
@@ -309,8 +309,8 @@
     "skip": "Skip",
     "done": "Got it",
     "micText": "Press here and talk, in your language, for up to 3 minutes.",
-    "recap": "Hear it again",
-    "recapText": "Before you read on, Blurt tells you what you said last time.",
+    "recap": "Hear your recap",
+    "recapText": "Blurt sums up what you said last time, and tells you in its own voice.",
     "journal": "Find everything you said",
     "journalText": "Your thoughts are here, book by book. You can correct or delete them.",
     "you": "This page is about you",

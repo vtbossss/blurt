@@ -415,6 +415,8 @@ Newest first.
 - **Dec 28:** In a session, Play is on what Blurt kept, for the newest entry, and opens the recap. Pin and
   Share moved to the person's own words. Pins, circles and pictures now offer their own sentences, and
   no longer the takeaways, because nobody wants to share what an AI wrote as their own.
+- **Dec 28:** The recap button says "Where you left off", and no longer "Last time, in 30 seconds", which
+  sounded like a playback of their recording. The tour says that Blurt sums it up in its own voice.
 - **Dec 28:** The tour that points at the real buttons on Home is back, for the new Home. It starts by
   itself right after the first four steps, and from "Show me around" in Settings. That button no longer opens
   the four steps, and the steps now always end on Home. The library is @wrack/react-native-tour-guide again.
