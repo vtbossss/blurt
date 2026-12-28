@@ -301,6 +301,44 @@
         }
       }
     },
+    "/v1/books/popular": {
+      "get": {
+        "summary": "List Popular Books",
+        "description": "Well-known books for someone who does not know where to start.\n\nSend one to `POST /v1/books` as it is.",
+        "operationId": "list_popular_books_v1_books_popular_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookMatch"
+                  },
+                  "type": "array",
+                  "title": "Response List Popular Books V1 Books Popular Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
     "/v1/books": {
       "get": {
         "summary": "List Books",

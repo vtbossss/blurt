@@ -227,6 +227,19 @@ def test_a_search_fetches_the_covers_before_the_phone_asks(
     assert sorted(asked) == [1, 2, 3]
 
 
+def test_the_popular_books_have_their_covers_ready(client: TestClient, tmp_path: Path) -> None:
+    """Also those that are not in our own list, because we chose some of them by hand."""
+    asked = open_library()
+
+    urls = [book["cover_url"] for book in client.get("/v1/books/popular").json()]
+
+    assert all(url.startswith(f"{OURS}/") for url in urls)
+    numbers = [url.removeprefix(f"{OURS}/").removesuffix(".jpg") for url in urls]
+    assert [show(client, number).status_code for number in numbers] == [200] * 20
+    assert sorted(asked) == sorted(map(int, numbers))
+    assert len(list(tmp_path.glob("*.jpg"))) == 20
+
+
 def test_the_app_can_send_back_what_it_got(client: TestClient) -> None:
     open_library()
     know(5)

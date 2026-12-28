@@ -39,6 +39,7 @@ we agree on them.
 | 1 | `GET /v1/me` | Nothing | Settings: `language`, `script`, `voice` |
 | 1 | `PATCH /v1/me` | Any of `language`, `script`, `voice` | Settings |
 | 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
+| 10 | `GET /v1/books/popular` | Nothing | Matches, in the same shape as a search |
 | 2 | `GET /v1/covers/{number}.jpg` | Nothing, also no token | The picture, or a redirect to Open Library |
 | 2 | `GET /v1/books` | Nothing | Books, last read first |
 | 2 | `POST /v1/books` | `title`, optional `author`, `cover_url` and `catalogue_id` | Book |
@@ -317,6 +318,11 @@ What someone thinks of Blurt, for the two leads to read.
 
 If Open Library is slow or down, our own books still show, and adding by hand still works. Only if we have
 nothing to show, the search gives `search_unavailable`. An empty list means that nobody knows the book.
+
+**Popular books.** `GET /v1/books/popular` gives 20 well-known books for someone who does not know where to start,
+half of them Indian. Each has all four fields of a search match, also a cover, so it can go to `POST /v1/books` as it is.
+Show them in the order they come. We pick them by hand for now. Later they can come from the books that people talk
+about, in the same shape. So never keep the list in the app: ask for it again when someone opens the screen.
 
 `author` can be left out for a book added by hand, because some people do not know it. It is then `""`.
 

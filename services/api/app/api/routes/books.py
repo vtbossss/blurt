@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query, Request, Response, status
 
 from app.api.reader import CurrentReader
 from app.schemas.books import BookChange, BookMatch, BookResponse, NewBook
-from app.services import books
+from app.services import books, popular_books
 from app.services.book_search import BookSearch
 from app.services.covers import Covers
 
@@ -24,6 +24,18 @@ async def search_books(
     book_search: BookSearch = request.app.state.book_search
     covers: Covers = request.app.state.covers
     found = await book_search.search(q)
+    covers.get_ready(book.cover_url for book in found)
+    return [BookMatch.model_validate(book) for book in found]
+
+
+@router.get("/popular")
+async def list_popular_books(request: Request, _: CurrentReader) -> list[BookMatch]:
+    """Well-known books for someone who does not know where to start.
+
+    Send one to `POST /v1/books` as it is.
+    """
+    covers: Covers = request.app.state.covers
+    found = popular_books.find_all()
     covers.get_ready(book.cover_url for book in found)
     return [BookMatch.model_validate(book) for book in found]
 
