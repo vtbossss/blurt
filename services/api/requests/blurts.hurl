@@ -94,6 +94,25 @@ Authorization: Bearer {{asha}}
 HTTP 404
 
 
+# Someone felt it too, and takes it back
+POST {{address}}/v1/blurts/{{blurt}}/felt
+Authorization: Bearer {{asha}}
+HTTP 204
+
+
+GET {{address}}/v1/blurts?after={{newest}}
+Authorization: Bearer {{asha}}
+HTTP 200
+[Asserts]
+jsonpath "$.blurts[0].felt" == 1
+jsonpath "$.blurts[0].felt_by_me" == true
+
+
+DELETE {{address}}/v1/blurts/{{blurt}}/felt
+Authorization: Bearer {{asha}}
+HTTP 204
+
+
 # Someone reports it, and hides the one who wrote it
 POST {{address}}/v1/blurts/{{blurt}}/reports
 Authorization: Bearer {{asha}}

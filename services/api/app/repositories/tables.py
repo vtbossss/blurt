@@ -271,6 +271,19 @@ class Blurt(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class BlurtFelt(Base):
+    """Someone felt a blurt too. Once for each reader."""
+
+    __tablename__ = "blurt_felt"
+
+    blurt_id: Mapped[UUID] = mapped_column(
+        ForeignKey("blurts.id", ondelete="CASCADE"), primary_key=True
+    )
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
 class BlurtReport(Base):
     """Someone finds that a blurt should not be there. They do not see it again."""
 

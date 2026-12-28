@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: "felt this too" and what is trending in Blurts (10.24). After that, the sound of the new sample books, in the new voices
+  Next: a test of Blurts with many people at once (10.25). After that, the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
   10.21, 10.22, 10.23, 10.24, 10.25
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
@@ -935,9 +935,10 @@ real people until the safety part (10.23) works and both leads agree who looks a
       book, is refused with a kind reason. If we cannot check one, it is not posted. No links or phone numbers. 5 a day for each reader,
       100 checks for each internet address and 2,000 for everyone. Report, and "hide this person". Three reports from different readers hide a
       blurt, and `make server-reports` lets us remove it or keep it
-- [ ] 10.24 "Felt this too", once for each reader, and what is trending: the blurts most people felt, and the books that most different
-      people talk about. Only from the 200 in the window. Nothing is trending until enough different people are there, or one person could
-      make a book popular alone. The books also go into `GET /v1/books/popular`, before our own picks
+- [x] 10.24 "Felt this too", once for each reader, and what is trending: up to 5 blurts most people felt, and up to 5 books that most different
+      people talk about, each with at least 3 people. Only from the 200 in the window, and only when 10 different people are there, or a few
+      friends could decide it. Covered spoilers are never trending. The books also come first in `GET /v1/books/popular`, if they are in our own
+      list and have a cover
 - [ ] 10.25 A test with many people posting and reading at once. Everyone who has the window open asks us again and again, so
       the answer comes from memory and not from the database
 
@@ -990,6 +991,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** "Felt this too", trending, and popular books that follow what people talk about (10.24). Only books from our own list can get into those rows. A
+  title that someone typed by hand must not end up where everyone looks. The numbers, 3 and 10 people, are a first guess for a small community. One
+  person with several guests could still reach 3, so we raise it when more people use Blurts.
 - **Dec 29:** We tried the check of Blurts with the real Sarvam, on 87 made-up ones in 11 languages, for about ₹0.15 in three rounds. It costs about ₹1
   for 1,000 blurts. Rude ones and spoilers were clear every time. "Off topic" first nearly refused a memory of a father who read
   aloud, so the question now says that memories are fine. Of 24 new ones at the end, it missed 2 bad ones and refused a lone heart, which we

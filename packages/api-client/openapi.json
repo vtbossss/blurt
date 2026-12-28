@@ -304,7 +304,7 @@
     "/v1/books/popular": {
       "get": {
         "summary": "List Popular Books",
-        "description": "Well-known books for someone who does not know where to start.\n\nSend one to `POST /v1/books` as it is.",
+        "description": "Books for someone who does not know where to start: first those that people talk about in\nBlurts, and then well-known ones.\n\nSend one to `POST /v1/books` as it is.",
         "operationId": "list_popular_books_v1_books_popular_get",
         "responses": {
           "200": {
@@ -1816,6 +1816,82 @@
         "summary": "Delete Blurt",
         "description": "Delete one of their own. For everyone else, it is gone the next time their app asks.",
         "operationId": "delete_blurt_v1_blurts__blurt_id__delete",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "blurt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Blurt Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/blurts/{blurt_id}/felt": {
+      "post": {
+        "summary": "Feel Blurt",
+        "description": "\"Felt this too\". It counts once for each person, so sending it twice is fine.",
+        "operationId": "feel_blurt_v1_blurts__blurt_id__felt_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "blurt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Blurt Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unfeel Blurt",
+        "description": "Take \"felt this too\" back.",
+        "operationId": "unfeel_blurt_v1_blurts__blurt_id__felt_delete",
         "security": [
           {
             "Reader token": []

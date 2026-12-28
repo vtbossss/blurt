@@ -333,8 +333,10 @@ It is not a stream. While the window is on the screen, the app asks what is new.
 - A blurt says nothing about who wrote it, only `mine`. `name` and `picture`, an emoji, are made up. They stay the same for each person,
   they cannot change them, and they are never the name in the profile. They are in English for everyone.
 - Everyone sees every language. `language` can be `null` if we do not know it.
-- `trending` is `null` until enough different people are there. Then it has `blurts`, the ones that most people felt,
-  and `books`, each with its `book` and how many `people` talk about it. It only counts the newest 200.
+- `trending` is `null` until at least 10 different people are in the window. Then show the popular books in its place. After that, it has up to 5
+  `blurts`, the ones that most people felt, and up to 5 `books`, each with its `book` and how many `people` talk about it. Each needs
+  at least 3 different people, so one of the two lists can be empty. It only counts the newest 200, and never has a covered spoiler. It comes
+  with every answer, so show the newest one.
 
 ### Posting
 
@@ -410,8 +412,8 @@ nothing to show, the search gives `search_unavailable`. An empty list means that
 
 **Popular books.** `GET /v1/books/popular` gives 20 well-known books for someone who does not know where to start,
 half of them Indian. Each has all four fields of a search match, also a cover, so it can go to `POST /v1/books` as it is.
-Show them in the order they come. We pick them by hand for now. Later they can come from the books that people talk
-about, in the same shape. So never keep the list in the app: ask for it again when someone opens the screen.
+Show them in the order they come: first the books that at least 3 different people talk about in [Blurts](#blurts), and then our own picks. So
+the list changes. Never keep it in the app: ask for it again when someone opens the screen.
 
 `author` can be left out for a book added by hand, because some people do not know it. It is then `""`.
 

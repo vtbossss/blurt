@@ -100,6 +100,7 @@ def fill_a_journal(client: TestClient, guest: Guest) -> list[str]:
     # The other one's
     about = f"/v1/blurts/{blurt.json()['id']}"
     assert client.post(f"{about}/hide-person", headers=guest.headers).status_code == 200
+    assert client.post(f"{about}/felt", headers=guest.headers).status_code == 204
     app.state.blurt_limits = BlurtLimits()
     report = client.post(f"{about}/reports", headers=guest.headers, json={"reason": "rude"})
     assert report.status_code == 204

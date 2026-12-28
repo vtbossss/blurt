@@ -1,7 +1,7 @@
 """Save and find blurts, and the made-up names of who wrote them."""
 
 import secrets
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import count
@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories.books import SharedBook
 from app.repositories.database import Sessions
-from app.repositories.tables import Blurt, BlurtName, BlurtReport, HiddenPerson
+from app.repositories.tables import Blurt, BlurtFelt, BlurtName, BlurtReport, HiddenPerson
 
 
 @dataclass(frozen=True)
@@ -89,6 +89,23 @@ async def remove(sessions: Sessions, author_id: UUID, blurt_id: UUID) -> bool:
     query = delete(Blurt).where(Blurt.id == blurt_id, Blurt.author_id == author_id)
     async with sessions.begin() as session:
         return await session.scalar(query.returning(Blurt.id)) is not None
+
+
+async def find_felt(sessions: Sessions, ids: Collection[UUID]) -> Sequence[tuple[UUID, UUID]]:
+    """Which of these blurts were felt too, and by whom."""
+    query = select(BlurtFelt.blurt_id, BlurtFelt.reader_id).where(BlurtFelt.blurt_id.in_(ids))
+    async with sessions() as session:
+        return [(blurt_id, reader_id) for blurt_id, reader_id in await session.execute(query)]
+
+
+async def feel(sessions: Sessions, reader_id: UUID, blurt_id: UUID, *, too: bool) -> None:
+    """Say that they felt it too, or take that back."""
+    row = {"blurt_id": blurt_id, "reader_id": reader_id}
+    async with sessions.begin() as session:
+        if too:
+            await session.execute(insert(BlurtFelt).values(row).on_conflict_do_nothing())
+        else:
+            await session.execute(delete(BlurtFelt).filter_by(**row))
 
 
 async def report(

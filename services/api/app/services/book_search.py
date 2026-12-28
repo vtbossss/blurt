@@ -180,8 +180,8 @@ def _once(books: Iterable[CatalogueBook]) -> list[CatalogueBook]:
     for book in books:
         if book.author is None or max(len(book.title), len(book.author)) > MAX_LETTERS:
             continue
-        places = by_title.setdefault(joined(without_article(plain_words(book.title))), [])
-        same = next((n for n in places if _same_author(book.author, kept[n].author)), None)
+        places = by_title.setdefault(title_key(book.title), [])
+        same = next((n for n in places if same_author(book.author, kept[n].author)), None)
         if same is None:
             places.append(len(kept))
             kept.append(book)
@@ -191,7 +191,12 @@ def _once(books: Iterable[CatalogueBook]) -> list[CatalogueBook]:
     return kept
 
 
-def _same_author(one: str, other: str | None) -> bool:
+def title_key(title: str) -> str:
+    """Equal for two copies of one book."""
+    return joined(without_article(plain_words(title)))
+
+
+def same_author(one: str, other: str | None) -> bool:
     """Also "Premchand" and "Munshi Premchand", or "HADFIELD" and "Chris Hadfield"."""
     shorter, longer = sorted((joined(one), joined(other or "")), key=len)
     if shorter == longer:

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query, Request, Response, status
 from app.api.reader import CurrentReader
 from app.schemas.books import BookChange, BookMatch, BookResponse, NewBook
 from app.services import books, popular_books
+from app.services.blurts import Window
 from app.services.book_search import BookSearch
 from app.services.covers import Covers
 
@@ -30,12 +31,18 @@ async def search_books(
 
 @router.get("/popular")
 async def list_popular_books(request: Request, _: CurrentReader) -> list[BookMatch]:
-    """Well-known books for someone who does not know where to start.
+    """Books for someone who does not know where to start: first those that people talk about in
+    Blurts, and then well-known ones.
 
     Send one to `POST /v1/books` as it is.
     """
     covers: Covers = request.app.state.covers
-    found = popular_books.find_all()
+    window: Window = request.app.state.window
+    talked_about = []
+    if request.app.state.blurts_open:
+        await window.refresh()
+        talked_about = [one.book for one in window.talked_about()]
+    found = popular_books.find_all(talked_about)
     covers.get_ready(book.cover_url for book in found)
     return [BookMatch.model_validate(book) for book in found]
 

@@ -132,7 +132,8 @@ export interface paths {
         };
         /**
          * List Popular Books
-         * @description Well-known books for someone who does not know where to start.
+         * @description Books for someone who does not know where to start: first those that people talk about in
+         *     Blurts, and then well-known ones.
          *
          *     Send one to `POST /v1/books` as it is.
          */
@@ -658,6 +659,30 @@ export interface paths {
          * @description Delete one of their own. For everyone else, it is gone the next time their app asks.
          */
         delete: operations["delete_blurt_v1_blurts__blurt_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/blurts/{blurt_id}/felt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Feel Blurt
+         * @description "Felt this too". It counts once for each person, so sending it twice is fine.
+         */
+        post: operations["feel_blurt_v1_blurts__blurt_id__felt_post"];
+        /**
+         * Unfeel Blurt
+         * @description Take "felt this too" back.
+         */
+        delete: operations["unfeel_blurt_v1_blurts__blurt_id__felt_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2707,6 +2732,64 @@ export interface operations {
         };
     };
     delete_blurt_v1_blurts__blurt_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                blurt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    feel_blurt_v1_blurts__blurt_id__felt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                blurt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unfeel_blurt_v1_blurts__blurt_id__felt_delete: {
         parameters: {
             query?: never;
             header?: never;

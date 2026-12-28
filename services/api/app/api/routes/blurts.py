@@ -97,6 +97,18 @@ async def delete_blurt(window: OpenWindow, reader: CurrentReader, blurt_id: UUID
     await window.remove(reader.id, blurt_id)
 
 
+@router.post("/{blurt_id}/felt", status_code=status.HTTP_204_NO_CONTENT)
+async def feel_blurt(window: OpenWindow, reader: CurrentReader, blurt_id: UUID) -> None:
+    """ "Felt this too". It counts once for each person, so sending it twice is fine."""
+    await window.feel(reader.id, blurt_id, too=True)
+
+
+@router.delete("/{blurt_id}/felt", status_code=status.HTTP_204_NO_CONTENT)
+async def unfeel_blurt(window: OpenWindow, reader: CurrentReader, blurt_id: UUID) -> None:
+    """Take "felt this too" back."""
+    await window.feel(reader.id, blurt_id, too=False)
+
+
 @router.post("/{blurt_id}/reports", status_code=status.HTTP_204_NO_CONTENT)
 async def report_blurt(
     request: Request,
