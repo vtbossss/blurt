@@ -174,6 +174,82 @@
         ]
       }
     },
+    "/v1/me/profile": {
+      "get": {
+        "summary": "Get Profile",
+        "description": "What the reader says about themselves. Everyone starts without a name.",
+        "operationId": "get_profile_v1_me_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Change Profile",
+        "description": "Change any of it. Leave a field out to keep it.",
+        "operationId": "change_profile_v1_me_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
     "/v1/books/search": {
       "get": {
         "summary": "Search Books",
@@ -683,6 +759,189 @@
           }
         }
       }
+    },
+    "/v1/pins": {
+      "get": {
+        "summary": "List Pins",
+        "description": "The phrases on the reader's own page, newest first.",
+        "operationId": "list_pins_v1_pins_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PinResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Pins V1 Pins Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Add Pin",
+        "description": "Pin a phrase that they typed, or one from their journal.\n\n`client_id` is the app's own random name for the pin. Sending the same one again gives back the\nsame pin with status 200, so trying again is always safe.",
+        "operationId": "add_pin_v1_pins_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PinResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PinResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/pins/{pin_id}": {
+      "patch": {
+        "summary": "Change Pin",
+        "description": "Change the words. The book and the entry stay.",
+        "operationId": "change_pin_v1_pins__pin_id__patch",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pin Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PinResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Pin",
+        "description": "Take a phrase away. The journal entry it came from stays.",
+        "operationId": "delete_pin_v1_pins__pin_id__delete",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pin Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1091,6 +1350,76 @@
         "title": "NewBook",
         "description": "Send a match as it is. For a book added by hand, send only the title and the author."
       },
+      "NewPin": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Client Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id"
+          },
+          "book_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Title"
+          },
+          "book_author": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Author"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "text"
+        ],
+        "title": "NewPin",
+        "description": "`entry_id` is only for a phrase from the journal, and gives the pin its book. For a typed\none, send `book_id`, only a title and an author, or no book."
+      },
       "NewReaderResponse": {
         "properties": {
           "reader_id": {
@@ -1109,6 +1438,189 @@
           "token"
         ],
         "title": "NewReaderResponse"
+      },
+      "PinChange": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PinChange"
+      },
+      "PinResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id"
+          },
+          "book_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Title"
+          },
+          "book_author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Author"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "client_id",
+          "text",
+          "book_id",
+          "book_title",
+          "book_author",
+          "entry_id",
+          "created_at"
+        ],
+        "title": "PinResponse",
+        "description": "A phrase on the reader's own page. `entry_id` is `null` if they typed it."
+      },
+      "ProfileChange": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "line": {
+            "type": "string",
+            "title": "Line",
+            "default": ""
+          },
+          "card_colours": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fever",
+                  "monsoon",
+                  "marigold",
+                  "dream"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Colours"
+          },
+          "card_picture": {
+            "type": "string",
+            "enum": [
+              "books",
+              "letter"
+            ],
+            "title": "Card Picture",
+            "default": "books"
+          }
+        },
+        "type": "object",
+        "title": "ProfileChange",
+        "description": "Leave one out to keep it."
+      },
+      "ProfileResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "line": {
+            "type": "string",
+            "title": "Line"
+          },
+          "card_colours": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fever",
+                  "monsoon",
+                  "marigold",
+                  "dream"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Colours"
+          },
+          "card_picture": {
+            "type": "string",
+            "enum": [
+              "books",
+              "letter"
+            ],
+            "title": "Card Picture"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "line",
+          "card_colours",
+          "card_picture"
+        ],
+        "title": "ProfileResponse",
+        "description": "What the reader says about themselves. `card_colours` is `null` for the same as the app."
       },
       "RecapFeedbackRequest": {
         "properties": {

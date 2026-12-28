@@ -12,20 +12,17 @@
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
-- **Working on:** phases 1 and 2. Recordings up to 3 minutes work with the fake Sarvam, which can
-  also fail on purpose. Each request and Sarvam call leaves a row of numbers, and
-  `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
-  protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
-  with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
-  entry with takeaways (2.5).
-  Next: check that credits last through judging, and set the daily limits (5.8)
+- **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
+  work. People can save who they are and pin phrases (9.6).
+  Next: friends, by an invite link (10.19)
+- **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
   saving it as an entry. Left: Chrome, and a recording made by the app (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
-  `/health`, new readers, their settings, book search, books, and entries: add, list, correct and
-  delete
+  `/health`, new readers, their settings and profile, book search, books, entries by voice or text, pins,
+  and recaps with their sound
 - **Blocked by:** nothing
 
 ## Need from the other side
@@ -274,6 +271,16 @@ edited entry; and another default colour, because Settings has other themes.
   the token. The reasons are `too_formal`, `odd_voice` and `not_what_i_said`. It gives status 204 with
   no body. Only the first answer for each recap counts, so sending it twice is safe. We never save who
   answered, or what the recap said.
+- `GET /v1/me/profile` and `PATCH /v1/me/profile` keep the reader's `name`, `line`, `card_colours` and
+  `card_picture`. Everyone starts with an empty name. Leave a field out to keep it.
+- `GET`, `POST`, `PATCH` and `DELETE` on `/v1/pins` keep their pinned phrases, newest first.
+  - `client_id` works as for entries: the same one again gives the same pin, with status 200. So, to move the
+    pins that are already on a device, send each one once, with the ID it has now as `client_id`.
+  - Send `entry_id` for a phrase from the journal. The pin then gets the book by itself. The sample book has no
+    ID here, so send `book_title` and `book_author` without IDs.
+  - Deleting an entry deletes its pins. The rules are in the [API contract](../api-contract.md#you).
+  - Two things change in the app together with this: "Delete my data" must call `DELETE /v1/me`, and the text
+    must no longer say that the name and the pins stay on the device.
 - `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
   body, and the token stops working at once. If the first answer is lost, the second gives
   `unauthorized`, which means it is done.
@@ -412,6 +419,8 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `last_read_at`, `created_at` |
 | `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
+| `profiles` | `reader_id`, `name`, `line`, `card_colours`, `card_picture`. No row until they say something |
+| `pins` | `id`, `reader_id`, `client_id`, `text`, `book_id`, `book_title`, `book_author`, `entry_id`, `created_at` |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio` (the MP3), `seconds`, `voice`, `mood`, `newest_entry_id` (to know if it is out of date), `created_at`. One for each book and scope |
 | `recap_feedback` | `id`, `day`, `reason`, `scope`, `language`, `voice`, `mood`. No reader and no time, so nobody can tell who answered |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
@@ -557,6 +566,8 @@ under the right book.
       their own: each recording counts as at least 10 seconds, so 360 a day at most, or about ₹5.
       Recaps get theirs in 3.7
 - [x] 2.11 Remove `POST /v1/transcripts`
+- [ ] 2.12 Search shows each book once, also when the catalogue writes the author in several ways, and forgives
+      a small typing mistake. A tester noticed both
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every
@@ -610,6 +621,9 @@ says nothing the reader did not say.
       only one reading session it is the same as `recent`, and free. Tried with the real Sarvam on 6
       made-up journals in 4 languages
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
+- [ ] 3.12 Before a recap is spoken, Sarvam Prism checks that it never says "you" for what someone in the book
+      did. In a first try it was right in 10 of 11 languages
+- [ ] 3.13 A calmer woman's voice, chosen by ear. It comes before any new sound for the sample books
 - [x] 3.11 `POST /v1/recaps/{id}/feedback`: a reader says if a recap was too formal, had an odd voice, or
       said something they did not. The dashboard shows it for each language. We save the choice, the
       language, the voice, the mood and the day, but never who or which words
@@ -636,6 +650,8 @@ is slow.
       no mark, because guests have no book limit. Left: the app plays their own recap right after they
       talk
 - [ ] 4.4 People who do not speak or have no microphone hear the ready recap from 4.2
+- [ ] 4.6 Ready recaps for the new sample books, which the frontend lead chooses (T2). One book in all 11
+      languages first
 - [x] 4.5 Set `last_read_at` when an entry is saved, so the app opens on the right book
 
 # Phase 5: Ready to submit
@@ -681,7 +697,8 @@ is slow.
       The frontend lead wrote it. Online since Dec 28
 - [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that,
       undo it, and see the status, logs and dashboard. If `main` changes the deploy scripts, the backend lead has
-      to deploy it once first. Left: let the frontend lead in with `make server-let-in`
+      to deploy it once first. We let them in on Dec 28.
+      Left: their first deploy
 
 **Signing in** is not part of this phase. Everyone is a guest with every feature until we submit, and the
 daily limits are the same for everyone. The plan for later is in phase 10.
@@ -730,6 +747,8 @@ The journal grows into a private picture of the reader, made from their own word
 - [ ] 9.4 Chat with an AI that knows what they have read. It answers from the journal and
       shows which entry it used
 - [ ] 9.5 Everything here is private. The reader can see it, correct it and delete it
+- [x] 9.6 The You page: a name, a line about them, the look of their card, and pinned phrases. Deleting an
+      entry deletes its pins, and `DELETE /v1/me` deletes all of it
 
 # Phase 10: Community (last phase)
 
@@ -772,6 +791,7 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 **Reading circle**, 2 to 5 friends reading the same book
 
+- [ ] 10.19 Friends: invite by a link, accept, see what they read, hide a book, and stop being friends
 - [ ] 10.3 Create a circle, invite by link, join, leave and remove someone
 - [ ] 10.4 Share a takeaway with the circle. Nothing is shared unless the reader chooses
 - [ ] 10.5 No spoilers: show a friend's takeaway only after the reader has finished that
@@ -821,6 +841,11 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** The You page can be saved: a name, a line, the card and pinned phrases. The profile has its own table,
+  so a name is not loaded with every request. A pin is a copy with its own words, and Postgres deletes it together
+  with its entry, in one step. Everything is optional, and only the reader sees it.
+- **Dec 28:** We build friends and circles before we submit, and leave signing in for later. "Before we submit"
+  at the top lists the steps that count now.
 - **Dec 28:** Each takeaway says who it is about: "I think Meera's brother sold the ring", and not "I think he
   sold it". If the reader never said a name, "he" stays, and no name is made up. "I think" while someone tries
   to remember goes, but a real guess keeps it. In English and Hindi our code adds it again if Sarvam calls
