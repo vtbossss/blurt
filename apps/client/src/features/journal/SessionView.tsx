@@ -11,6 +11,7 @@ import { circles, peopleOf } from '@/lib/circles';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { pins } from '@/lib/pins';
+import { useEntries } from '@/lib/queries';
 import { openRecap } from '@/lib/stage';
 import { space } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
@@ -37,6 +38,15 @@ export function SessionView({ book, session, onTalk }: Props) {
   const [editing, setEditing] = useState<Entry | null>(null);
   const [pinning, setPinning] = useState<Entry | null>(null);
   const [sharing, setSharing] = useState<Entry | null>(null);
+  // The recap is about the whole book, up to the last thing they said. So Play is only there
+  const entries = useEntries(book.id).data ?? [];
+  const latest = entries.reduce<Entry | null>(
+    (newest, entry) =>
+      newest && Date.parse(newest.created_at) >= Date.parse(entry.created_at)
+        ? newest
+        : entry,
+    null,
+  );
   const pinned = usePersisted(pins);
   const pinOf = (entry: Entry) => pinned.find(({ entryId }) => entryId === entry.id);
   const { circles: all, friends } = usePersisted(circles);
@@ -67,6 +77,11 @@ export function SessionView({ book, session, onTalk }: Props) {
               onPin={() => setPinning(item)}
               sharedWith={sharedWith(item)}
               onShare={() => setSharing(item)}
+              onPlay={
+                item.id === latest?.id && item.recap_available
+                  ? () => openRecap(wide)
+                  : undefined
+              }
               onEdit={() => setEditing(item)}
             />
           ) : (

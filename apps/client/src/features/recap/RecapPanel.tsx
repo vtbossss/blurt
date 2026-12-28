@@ -17,7 +17,7 @@ import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { canPlayLater, messageForRecap } from './problems';
-import { splitForReading } from './splitForReading';
+import { splitForReading } from '@/lib/splitForReading';
 import { usePlayback, type Playback } from './usePlayback';
 
 type Props = { book: Book; onClose: () => void; onTalk: () => void };

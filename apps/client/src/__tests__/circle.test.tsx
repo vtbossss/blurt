@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { ReactNode } from 'react';
 
 import { ShareSheet } from '@/components/ShareSheet';
+import { SessionView } from '@/features/journal/SessionView';
 import { CircleHome, CircleView, StartCircle, useCircle } from '@/features/circle';
 import { byDay, weekOf } from '@/features/circle/week';
 import type { Book } from '@/lib/api/types';
@@ -122,6 +123,25 @@ test('share one thought from the journal, hidden, and take it back', async () =>
   expect(screen.getByText('I am sure.')).toBeTruthy();
   await fireEvent.press(screen.getByText('Take back'));
   expect(mine()).toEqual([]);
+});
+
+test('in a session, they pin and share their own words, and play what Blurt kept', async () => {
+  backend.hear('I never trusted him. Now I do.', ['Trust comes late.']);
+  const book = await talkAbout();
+  const older = entryOf(book);
+  await saveRecording({ bookId: book.id, clientId: 'two' });
+  const newer = known.get().entries[book.id]!.find(({ id }) => id !== older.id)!;
+  const session = [older, newer].map((entry) => ({ kind: 'entry' as const, ...entry }));
+  await show(<SessionView book={book} session={session} onTalk={() => {}} />);
+
+  // Only one Play, because there is only one recap
+  await fireEvent.press(screen.getByLabelText('Play'));
+  expect(mockGoTo).toHaveBeenLastCalledWith('/recap');
+
+  await fireEvent.press(screen.getAllByLabelText('Pin a phrase')[0]!);
+  expect(screen.getByDisplayValue('I never trusted him.')).toBeTruthy();
+  expect(screen.getByLabelText('Now I do.')).toBeTruthy();
+  expect(screen.getAllByText('Trust comes late.')).toHaveLength(2);
 });
 
 test('pick a thought inside the circle. A shared one cannot go out twice', async () => {

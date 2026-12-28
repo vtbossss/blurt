@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import type { Entry } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
@@ -11,6 +11,8 @@ import { timeOf } from '@/lib/time';
 import { Bubble } from './Bubble';
 
 const LONG_TRANSCRIPT = 220;
+/** Behind a button on their own words, once it is pinned or shared */
+const ON_ACCENT = 'rgba(255, 255, 255, 0.22)';
 
 type Props = {
   entry: Entry;
@@ -20,11 +22,14 @@ type Props = {
   /** Who can read a thought from it, such as "Asha, Sunday readers" */
   sharedWith: string;
   onShare: () => void;
+  /** Opens the recap, which speaks what Blurt kept. Only the newest entry has it */
+  onPlay?: () => void;
   onEdit: () => void;
 };
 
 /** What someone said on the right, and what Blurt kept from it on the left */
-export function EntryView({ entry, pinned, onPin, sharedWith, onShare, onEdit }: Props) {
+export function EntryView(props: Props) {
+  const { entry, pinned, onPin, sharedWith, onShare, onPlay, onEdit } = props;
   const { t } = useTranslation();
   const { theme } = useTheme();
   const long = entry.transcript_shown.length > LONG_TRANSCRIPT;
@@ -36,17 +41,41 @@ export function EntryView({ entry, pinned, onPin, sharedWith, onShare, onEdit }:
         <Text color={theme.onAccent} numberOfLines={open ? undefined : 4}>
           {entry.transcript_shown}
         </Text>
-        <View style={styles.row}>
+        {long && (
+          <Pressable
+            role="button"
+            hitSlop={12}
+            onPress={() => setOpen(!open)}
+            style={styles.more}
+          >
+            <Text size="small" weight="semibold" color={theme.onAccent}>
+              {open ? t('entry.showLess') : t('entry.showAll')}
+            </Text>
+          </Pressable>
+        )}
+        {sharedWith !== '' && (
           <Text size="small" weight="semibold" color={theme.onAccent}>
+            {t('share.sharedWith', { names: sharedWith })}
+          </Text>
+        )}
+        <View style={styles.header}>
+          <Text size="small" weight="semibold" color={theme.onAccent} style={styles.fill}>
             {timeOf(entry.created_at)}
           </Text>
-          {long && (
-            <Pressable role="button" hitSlop={12} onPress={() => setOpen(!open)}>
-              <Text size="small" weight="semibold" color={theme.onAccent}>
-                {open ? t('entry.showLess') : t('entry.showAll')}
-              </Text>
-            </Pressable>
-          )}
+          <SmallButton
+            icon="pin"
+            label={pinned ? t('profile.editPin') : t('profile.addPin')}
+            color={theme.onAccent}
+            ground={pinned ? ON_ACCENT : undefined}
+            onPress={onPin}
+          />
+          <SmallButton
+            icon="share"
+            label={t('entry.share')}
+            color={theme.onAccent}
+            ground={sharedWith ? ON_ACCENT : undefined}
+            onPress={onShare}
+          />
         </View>
       </Bubble>
 
@@ -55,42 +84,20 @@ export function EntryView({ entry, pinned, onPin, sharedWith, onShare, onEdit }:
           <Text size="small" weight="semibold" color={theme.accent} style={styles.fill}>
             {t('entry.kept')}
           </Text>
-          <Pressable
-            role="button"
-            aria-label={pinned ? t('profile.editPin') : t('profile.addPin')}
-            onPress={onPin}
-            style={({ pressed }) => [
-              styles.edit,
-              pinned && { backgroundColor: theme.tint },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Icon name="pin" color={pinned ? theme.accent : theme.muted} size={19} />
-          </Pressable>
-          <Pressable
-            role="button"
-            aria-label={t('entry.share')}
-            onPress={onShare}
-            style={({ pressed }) => [
-              styles.edit,
-              sharedWith !== '' && { backgroundColor: theme.tint },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Icon
-              name="share"
-              color={sharedWith ? theme.accent : theme.muted}
-              size={19}
+          {onPlay && (
+            <SmallButton
+              icon="play"
+              label={t('recap.play')}
+              color={theme.accent}
+              onPress={onPlay}
             />
-          </Pressable>
-          <Pressable
-            role="button"
-            aria-label={t('entry.edit')}
+          )}
+          <SmallButton
+            icon="edit"
+            label={t('entry.edit')}
+            color={theme.muted}
             onPress={onEdit}
-            style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
-          >
-            <Icon name="edit" color={theme.muted} size={19} />
-          </Pressable>
+          />
         </View>
         {entry.takeaways.length === 0 && (
           <Text color={theme.muted}>{t('entry.onlyWords')}</Text>
@@ -101,11 +108,6 @@ export function EntryView({ entry, pinned, onPin, sharedWith, onShare, onEdit }:
             <Text style={styles.fill}>{takeaway}</Text>
           </View>
         ))}
-        {sharedWith !== '' && (
-          <Text size="small" weight="semibold" color={theme.accent}>
-            {t('share.sharedWith', { names: sharedWith })}
-          </Text>
-        )}
         {!entry.recap_available && (
           <Text size="small" color={theme.muted}>
             {t('entry.notSpoken')}
@@ -116,8 +118,31 @@ export function EntryView({ entry, pinned, onPin, sharedWith, onShare, onEdit }:
   );
 }
 
+type SmallButtonProps = {
+  icon: IconName;
+  label: string;
+  color: string;
+  ground?: string;
+  onPress: () => void;
+};
+
+const SmallButton = ({ icon, label, color, ground, onPress }: SmallButtonProps) => (
+  <Pressable
+    role="button"
+    aria-label={label}
+    onPress={onPress}
+    style={({ pressed }) => [
+      styles.small,
+      { backgroundColor: ground },
+      pressed && styles.pressed,
+    ]}
+  >
+    <Icon name={icon} color={color} size={19} />
+  </Pressable>
+);
+
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
+  more: { alignSelf: 'flex-start' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -125,8 +150,8 @@ const styles = StyleSheet.create({
     marginRight: -space.md,
   },
   fill: { flex: 1 },
-  edit: {
-    // Narrower than usual, so that three fit beside the words on a small phone
+  small: {
+    // Narrower than usual, so that two fit beside the words on a small phone
     width: 40,
     height: tapTarget,
     marginVertical: -space.sm,
