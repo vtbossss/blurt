@@ -95,6 +95,9 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     words = text.partition("\n\n")[2]
     if asked["response_format"]["json_schema"]["name"] == "language":
         return _chat_answer(asked, {"language": _language(words)})
+    if asked["response_format"]["json_schema"]["name"] == "chapter":
+        said = re.search(r"chapter (\d+)", words, re.IGNORECASE)
+        return _chat_answer(asked, {"chapter": int(said[1]) if said else None})
     if answer == "no_takeaways":
         return httpx2.Response(500, json={"error": {"code": "internal_server_error"}})
     if asked["response_format"]["json_schema"]["name"] == "script":

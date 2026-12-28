@@ -139,7 +139,7 @@ we agree on them.
 ### What the fields mean
 
 - `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, and the app does not ask
-  for it. Circles hide spoilers in another way: see `hidden` in [shared thoughts](#shared-thoughts).
+  for it. If the app sends none and the reader says one, such as "I finished chapter 4", we save "4". Circles hide spoilers in another way: see `hidden` in [shared thoughts](#shared-thoughts).
 - `client_id` is a random ID the app makes for each recording or typed entry. If a weak connection
   makes the app send it twice, the backend saves it once.
 - `text` is for people who type instead of speaking: 1 to 3,000 letters, with line breaks if they like.

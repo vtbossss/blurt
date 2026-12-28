@@ -5,11 +5,19 @@ from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
 
-# "language" finds the one that someone typed in. "script" writes the same words in English
-# letters. "choice" finds what matters most, and
+# "language" finds the one that someone typed in, and "chapter" the one they are in, if they say it.
+# "script" writes the same words in English letters. "choice" finds what matters most, and
 # "spoilers" what gives away the story. "recap" writes one, and "voice" speaks it
 type Job = Literal[
-    "speech", "language", "takeaways", "choice", "script", "spoilers", "recap", "voice"
+    "speech",
+    "language",
+    "takeaways",
+    "choice",
+    "chapter",
+    "script",
+    "spoilers",
+    "recap",
+    "voice",
 ]
 type Unit = Literal["seconds", "characters", "tokens"]
 # Sarvam may charge for "ok", and also for "failed", "no_answer" and "stopped", because it had
