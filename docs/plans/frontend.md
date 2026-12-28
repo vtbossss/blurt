@@ -263,6 +263,8 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
       in any language, and hear it next time. They need no sound and no microphone to go on
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words on the fourth step, and hear your own recap there
+- [x] 4.17 Then a tour of the real buttons on Home: the mic, the recap, Journal and You. It can be
+      skipped, and seen again from Settings
 - [x] 4.12 If they do not speak or the mic is refused, play the ready example
 
 **Settings**
@@ -404,6 +406,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** The tour that points at the real buttons on Home is back, for the new Home. It starts by
+  itself right after the first four steps, and from "Show me around" in Settings. That button no longer opens
+  the four steps, and the steps now always end on Home. The library is @wrack/react-native-tour-guide again.
 - **Dec 28:** Home on a phone shows only the book, its recap and the mic. What they said last is in the
   journal, one tap on the book away.
 - **Dec 28:** The fourth step plays the recap of what they said a moment ago, for any book. While

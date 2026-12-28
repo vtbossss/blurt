@@ -17,8 +17,9 @@ import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
+import { TourSpot } from '@/components/Tour';
 import { TalkPanel } from '@/features/journal';
-import { FirstSteps, useFirstSteps } from '@/features/onboarding';
+import { FirstSteps, useFirstSteps, useHomeTour } from '@/features/onboarding';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
 import { APP_NAME } from '@/lib/appName';
@@ -62,6 +63,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
   const { mode } = useStage();
   const navigation = useNavigation();
   const { height } = useWindowDimensions();
+  useHomeTour({ hasRecap: book.entry_count > 0 });
   const others = books.filter(({ id }) => id !== book.id).slice(0, ALSO_READING);
 
   return (
@@ -124,13 +126,13 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             }}
             top={
               book.entry_count > 0 && (
-                <View style={styles.chip}>
+                <TourSpot spot="recap" style={styles.chip}>
                   <GlassButton
                     icon="play"
                     label={t('home.lastTime')}
                     onPress={() => openRecap(true)}
                   />
-                </View>
+                </TourSpot>
               )
             }
           />
@@ -147,6 +149,7 @@ function PhoneHome({ book }: { book: Book }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const said = Boolean(useEntries(book.id).data?.length);
+  useHomeTour({ hasRecap: said });
 
   return (
     <ScrollView
@@ -186,20 +189,22 @@ function PhoneHome({ book }: { book: Book }) {
           </View>
         </Pressable>
         {said && (
-          <Pressable
-            role="button"
-            aria-label={t('home.lastTime')}
-            onPress={() => openRecap(false)}
-            style={({ pressed }) => [styles.recap, pressed && styles.pressed]}
-          >
-            <Silk style={[StyleSheet.absoluteFill, styles.recapSilk]} />
-            <View style={styles.play}>
-              <Icon name="play" color={theme.silk[3]} strokeWidth={2.6} />
-            </View>
-            <Text weight="medium" size="heading" color="#FFFFFF" style={styles.fill}>
-              {t('home.lastTime')}
-            </Text>
-          </Pressable>
+          <TourSpot spot="recap" style={styles.recapSilk}>
+            <Pressable
+              role="button"
+              aria-label={t('home.lastTime')}
+              onPress={() => openRecap(false)}
+              style={({ pressed }) => [styles.recap, pressed && styles.pressed]}
+            >
+              <Silk style={[StyleSheet.absoluteFill, styles.recapSilk]} />
+              <View style={styles.play}>
+                <Icon name="play" color={theme.silk[3]} strokeWidth={2.6} />
+              </View>
+              <Text weight="medium" size="heading" color="#FFFFFF" style={styles.fill}>
+                {t('home.lastTime')}
+              </Text>
+            </Pressable>
+          </TourSpot>
         )}
       </View>
       {/* Right above the mic, so it needs no words on where to tap */}
@@ -233,7 +238,7 @@ const styles = StyleSheet.create({
   },
   stage: { flex: 1, minWidth: 0, padding: space.xl },
   book: { alignItems: 'flex-start', gap: space.lg },
-  chip: { alignSelf: 'flex-start' },
+  chip: { alignSelf: 'flex-start', borderRadius: radius.md },
   bookTitle: { lineHeight: 38 },
   also: { gap: space.sm },
   others: { flexDirection: 'row', alignItems: 'center', gap: space.md },

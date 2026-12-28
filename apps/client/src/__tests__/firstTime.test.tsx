@@ -11,6 +11,8 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import Home from '@/app/(tabs)/index';
+import { TourStage } from '@/components/Tour';
+import { showTourAgain, tourSeen } from '@/features/onboarding/tourSeen';
 import { firstSteps, openFirstSteps } from '@/features/onboarding/stepsDone';
 import { addToShelf, openJournal } from '@/lib/journal';
 import { say } from '@/lib/outbox';
@@ -71,11 +73,14 @@ const openHome = () =>
     <SafeAreaProvider initialMetrics={metrics}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider initial="fever">
-          <Home />
+          <TourStage>
+            <Home />
+          </TourStage>
         </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>,
   );
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 900)));
 const tap = async (words: string) => fireEvent.press(await screen.findByText(words));
 const emma = { title: 'Emma', author: 'Austen', cover_url: null, catalogue_id: null };
 const bar = (number: number) => screen.getByRole('tab', { name: `Step ${number}` });
@@ -113,6 +118,23 @@ test.each([
   await screen.findByText('Last time, in 30 seconds');
   expect(screen.getByText(/^For example/)).toBeTruthy();
   expect(firstSteps.get()).toBe('done');
+  // The tour of the real buttons starts by itself, once Home stands still
+  expect(tourSeen.get()).toBe(false);
+  await settle();
+  expect(tourSeen.get()).toBe(true);
+});
+
+test('"Show me around" starts the tour on Home, and not the first steps', async () => {
+  await tourSeen.set(() => true);
+  await addToShelf(emma);
+  await openHome();
+  await screen.findAllByText('Emma');
+  await settle();
+
+  await act(() => showTourAgain());
+  await settle();
+  expect(tourSeen.get()).toBe(true);
+  expect(screen.queryByText('Remember what you read')).toBeNull();
 });
 
 test('a mic that led here does not start to record by itself later', async () => {

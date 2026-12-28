@@ -7,6 +7,7 @@ import { radius, space, squareCorner } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Silk } from './Silk';
 import { Text } from './Text';
+import { TourSpot } from './Tour';
 
 const BAR_SIZE = 80;
 
@@ -53,7 +54,11 @@ export function TalkButton({ kind, onPress }: Props) {
     </Pressable>
   );
   if (kind === 'row') return button;
-  return <View style={styles.rising}>{button}</View>;
+  return (
+    <TourSpot spot="mic" style={[styles.rising, corner]}>
+      {button}
+    </TourSpot>
+  );
 }
 
 const styles = StyleSheet.create({

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +29,7 @@ import { AnyLanguage } from './AnyLanguage';
 import { OwnRecap } from './OwnRecap';
 import { Page } from './Page';
 import { finishFirstSteps, openFirstSteps } from './stepsDone';
+import { showTourAgain } from './tourSeen';
 import { WordsCard } from './WordsCard';
 
 const STEPS = ['remember', 'book', 'talk', 'recap'] as const;
@@ -49,7 +49,6 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
   const [searching, setSearching] = useState(false);
   // The search stays until its book is saved, also when the book is on the shelf already
   const [choosing, setChoosing] = useState(false);
-  const [said, setSaid] = useState(false);
 
   // Their first book must not end this halfway
   useEffect(() => {
@@ -68,13 +67,8 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
     setSearching(false);
     setChoosing(next === 'book' && !book);
   };
-  const finish = () => {
-    void finishFirstSteps();
-    // What they said is waiting for them there
-    if (!said) return;
-    if (wide) router.navigate({ pathname: '/journal', params: { at: '' } });
-    else router.push('/session');
-  };
+  // Home comes next, with a tour of the real buttons
+  const finish = () => void showTourAgain().then(finishFirstSteps);
 
   const sample = book !== undefined && onlySample(book.id);
   // The talk panel fills the page, with the bars inside it
@@ -103,10 +97,7 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
         <TalkPanel
           key={book.id}
           book={book}
-          onSaid={() => {
-            setSaid(true);
-            open('recap');
-          }}
+          onSaid={() => open('recap')}
           hint={<AnyLanguage />}
           // Not while they talk, or a tap here would end it
           bottom={

@@ -1,2 +1,4 @@
 export { FirstSteps } from './FirstSteps';
-export { openFirstSteps, useFirstSteps } from './stepsDone';
+export { useFirstSteps } from './stepsDone';
+export { showTourAgain } from './tourSeen';
+export { useHomeTour } from './useHomeTour';
