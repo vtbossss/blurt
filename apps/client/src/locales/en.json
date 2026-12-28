@@ -151,6 +151,9 @@
     "reminds": "Next time, Blurt reminds you",
     "hear": "Before you read on, Blurt tells you what you said last time.",
     "play": "Hear an example",
+    "sample": "Sample book",
+    "lastEntry": "This was your last entry",
+    "recapFirst": "Listen to a recap before you continue",
     "done": "Got it"
   },
   "share": {

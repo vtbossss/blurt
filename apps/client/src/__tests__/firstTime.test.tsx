@@ -80,10 +80,13 @@ test.each([
   expect(screen.queryByText('Next')).toBeNull();
 
   await tap('Try it with a sample book');
-  // Few people have read it, so they hear about it before they talk
-  await screen.findByText('Next time, Blurt reminds you');
+  // Few people have read it, so nobody asks them to talk about it
+  await screen.findByText('This was your last entry');
+  expect(screen.getByText(/He stole a little gold/)).toBeTruthy();
+  await tap('Next');
+  await screen.findByText('Listen to a recap before you continue');
   expect(mockRecap).not.toHaveBeenCalled();
-  await tap('Hear an example');
+  await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
   expect(mockRecap).toHaveBeenCalled();
 
   // Back is fine, and so is the way they came
@@ -121,7 +124,10 @@ test('someone with their own book sees the steps only when they ask', async () =
   await act(() => openFirstSteps());
   await tap('Next');
   await tap('Next');
+  await screen.findByText('Blurt out your thoughts');
+  // Nobody has to talk, or listen, to go on
   await tap('Later');
+  await screen.findByText('Next time, Blurt reminds you');
   await tap('Got it');
   await screen.findAllByText('Emma');
   expect(firstSteps.get()).toBe('done');

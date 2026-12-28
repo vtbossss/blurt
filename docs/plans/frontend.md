@@ -382,8 +382,8 @@ Newest first.
 - **Dec 28:** The folds of the silk sway slowly on the web, like a curtain. They stand still for
   someone who asked their device for less motion, and on Android, which has no folds.
 - **Dec 28:** Four steps show a new person what Blurt is, in place of the first screen and the tour.
-  They choose a book and talk inside the steps. The sample book goes straight to the last
-  one, with a recap to hear. The names of the 11 languages take turns on the
+  They choose a book and talk inside the steps. For the sample book they see its last entry
+  and hear its recap, and nobody asks them to talk about a book they have not read. The names of the 11 languages take turns on the
   third one. Until someone talks, Home shows an example of what to say. "Show me around" in You
   opens the steps again. The tour library is gone.
 - **Dec 28:** Recordings can be 3 minutes long. Takeaways and "Kept in your journal" show in full on

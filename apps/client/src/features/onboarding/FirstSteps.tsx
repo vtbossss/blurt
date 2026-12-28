@@ -7,7 +7,9 @@ import { BookCover } from '@/components/BookCover';
 import { Button } from '@/components/Button';
 import { Expand } from '@/components/Expand';
 import { GlassButton } from '@/components/GlassButton';
+import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
+import { RoundButton } from '@/components/RoundButton';
 import { SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
 import { TalkPanel } from '@/features/journal';
@@ -16,7 +18,8 @@ import { Spoken } from '@/features/recap';
 import { sampleRecap } from '@/lib/api/sampleRecaps';
 import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
-import { addSample } from '@/lib/journal';
+import { addSample, onlySample } from '@/lib/journal';
+import { useEntries } from '@/lib/queries';
 import { closeRecap, useStage } from '@/lib/stage';
 import { radius, space, tapTarget, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
@@ -68,6 +71,9 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
     else router.push('/session');
   };
 
+  const sample = book !== undefined && onlySample(book.id);
+  // The talk panel fills the page, with the bars inside it
+  const talking = step === 'talk' && !sample;
   const bars = <Bars step={step} furthest={furthest} onOpen={open} />;
   const next = (to: Step) => (
     <Button kind="light" label={t('steps.next')} onPress={() => open(to)} />
@@ -82,12 +88,13 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
           searching={searching}
           onOpen={setSearching}
           onChosen={() => open('talk')}
-          // Few people have read it, so they hear about it before anyone asks them to talk
-          onSample={() => open('recap')}
         />
       ),
     talk: () =>
-      book && (
+      book &&
+      (sample ? (
+        <LastEntry book={book} next={next('recap')} />
+      ) : (
         <TalkPanel
           key={book.id}
           book={book}
@@ -104,8 +111,8 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
             </View>
           }
         />
-      ),
-    recap: () => <NextTime onDone={finish} />,
+      )),
+    recap: () => (sample ? <RecapFirst onDone={finish} /> : <NextTime onDone={finish} />),
   }[step];
 
   return (
@@ -127,9 +134,9 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
               },
         ]}
       >
-        {step !== 'talk' && <Logo onSilk />}
+        {!talking && <Logo onSilk />}
         {page()}
-        {step !== 'talk' && <Expand open={!searching}>{bars}</Expand>}
+        {!talking && <Expand open={!searching}>{bars}</Expand>}
       </SilkStage>
     </View>
   );
@@ -223,11 +230,10 @@ type ChooseBookProps = {
   searching: boolean;
   onOpen: (open: boolean) => void;
   onChosen: () => void;
-  onSample: () => void;
 };
 
 /** Nobody can talk about a book before there is one */
-function ChooseBook({ searching, onOpen, onChosen, onSample }: ChooseBookProps) {
+function ChooseBook({ searching, onOpen, onChosen }: ChooseBookProps) {
   const { t } = useTranslation();
   const wide = useIsWide();
   const [height, setHeight] = useState(0);
@@ -259,7 +265,7 @@ function ChooseBook({ searching, onOpen, onChosen, onSample }: ChooseBookProps) 
         <View style={styles.sample}>
           <GlassButton
             label={t('home.trySample')}
-            onPress={() => void addSample().then(onSample)}
+            onPress={() => void addSample().then(onChosen)}
           />
         </View>
       </Expand>
@@ -270,24 +276,80 @@ function ChooseBook({ searching, onOpen, onChosen, onSample }: ChooseBookProps) 
 /** The recap comes on another day, so let them hear one now */
 function NextTime({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
-  const [recap, setRecap] = useState<ReturnType<typeof sampleRecap> | null>(null);
-  const done = <Button kind="light" label={t('steps.done')} onPress={onDone} />;
-  if (recap) {
-    return (
-      <View style={styles.playing}>
-        <Spoken recap={recap} />
-        <View style={styles.next}>{done}</View>
-      </View>
-    );
-  }
   return (
-    <Page title={t('steps.reminds')} text={t('steps.hear')} next={done}>
-      <GlassButton
-        icon="play"
-        label={t('steps.play')}
-        onPress={() => setRecap(sampleRecap())}
-      />
+    <Hear onDone={onDone}>
+      {(play, done) => (
+        <Page title={t('steps.reminds')} text={t('steps.hear')} next={done('light')}>
+          <GlassButton icon="play" label={t('steps.play')} onPress={play} />
+        </Page>
+      )}
+    </Hear>
+  );
+}
+
+/**
+ * Few people have read the sample book, so nobody asks them to talk about it. They see what
+ * someone comes back to instead: first what was said last time, and then the recap.
+ */
+function LastEntry({ book, next }: { book: Book; next: ReactNode }) {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  const last = useEntries(book.id).data?.[0];
+  return (
+    <Page title={t('steps.lastEntry')} next={next}>
+      <View style={[styles.entry, { backgroundColor: theme.background }]}>
+        <View style={styles.entryBook}>
+          <BookCover title={book.title} url={book.cover_url} width={48} />
+          <View style={styles.entryWords}>
+            <Text size="small" weight="semibold" color={theme.accent}>
+              {t('steps.sample')}
+            </Text>
+            <Text weight="semibold">{book.title}</Text>
+          </View>
+        </View>
+        {last && <Text>{`“${last.transcript_shown}”`}</Text>}
+      </View>
     </Page>
+  );
+}
+
+function RecapFirst({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  return (
+    <Hear onDone={onDone}>
+      {(play, done) => (
+        <Page title={t('steps.recapFirst')} next={done('glass')}>
+          <RoundButton label={t('recap.play')} size={108} onPress={play}>
+            <Icon name="play" size={46} color={theme.silk[3]} />
+          </RoundButton>
+        </Page>
+      )}
+    </Hear>
+  );
+}
+
+type HearProps = {
+  onDone: () => void;
+  children: (play: () => void, done: (kind: 'light' | 'glass') => ReactNode) => ReactNode;
+};
+
+/** A page that turns into the sample recap when they ask for it */
+function Hear({ onDone, children }: HearProps) {
+  const { t } = useTranslation();
+  const [recap, setRecap] = useState<ReturnType<typeof sampleRecap> | null>(null);
+  const done = (kind: 'light' | 'glass') =>
+    kind === 'light' ? (
+      <Button kind="light" label={t('steps.done')} onPress={onDone} />
+    ) : (
+      <GlassButton label={t('steps.done')} onPress={onDone} />
+    );
+  if (!recap) return children(() => setRecap(sampleRecap()), done);
+  return (
+    <View style={styles.playing}>
+      <Spoken recap={recap} />
+      <View style={styles.next}>{done('light')}</View>
+    </View>
   );
 }
 
@@ -304,6 +366,15 @@ const styles = StyleSheet.create({
     gap: space.lg,
     paddingVertical: space.lg,
   },
+  entry: {
+    width: '100%',
+    maxWidth: 560,
+    padding: space.xl,
+    borderRadius: radius.xl,
+    gap: space.lg,
+  },
+  entryBook: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  entryWords: { flex: 1 },
   playing: { flex: 1, minHeight: 0, gap: space.lg },
   next: { alignItems: 'center' },
   bottom: { alignItems: 'center', gap: space.md },
