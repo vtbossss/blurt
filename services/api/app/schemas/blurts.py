@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict
@@ -18,6 +18,16 @@ class NewBlurt(BaseModel):
     client_id: ClientId
     book: NewBook
     text: BlurtText
+
+
+class NewReport(BaseModel):
+    reason: Literal["rude", "spoiler", "private", "other"]
+
+
+class GoneResponse(BaseModel):
+    """The IDs to take off the screen."""
+
+    gone: list[UUID]
 
 
 class BlurtResponse(BaseModel):

@@ -339,7 +339,8 @@ It is not a stream. While the window is on the screen, the app asks what is new.
 ### Posting
 
 - `text` is 1 to 200 characters after tidying, as in [You](#you). `book` is the same as in `POST /v1/books`, and need not be on the
-  reader's shelf. `client_id` works as it does for entries: the same one again gives back the same blurt, with status 200.
+  reader's shelf. Show the book from the answer, because its title, author and cover come from our own list. That way nobody can
+  put rude words or another picture on a book. A book added by hand can be posted too, but it has no cover. `client_id` works as it does for entries: the same one again gives back the same blurt, with status 200.
 - There is no recording here. To say one, people talk in their journal, and post a takeaway from there. They can
   change it first.
 - **Nobody sees a blurt before we have checked it.** A rude one, one with private details or a link, or one that is
@@ -347,16 +348,21 @@ It is not a stream. While the window is on the screen, the app asks what is new.
 - If we cannot check it now, it is not posted either: `sarvam_unavailable`, with `retry`. Keep the text in the field.
 - `spoiler` is for the app to cover the text until a tap. Blurt decides it alone, and nobody can change it, also not the author. The text
   is sent anyway. Tell the author when theirs is covered.
-- 5 a day for each person. Over that, or when everyone together has used up the day, the answer is `daily_limit`.
+- 5 a day for each person. Over that, or when an internet address or everyone together has used up the day, the answer is
+  `daily_limit`. A refused one does not count, but after 20 tries a day it ends too. The fake Sarvam is not counted.
+- On a laptop, the fake lets you see each answer: "He died" is covered, "You are stupid" is rude, "My neighbour Ravi is ill" is
+  private, and "Buy now" is off topic.
 - Only the author can delete one. For everyone else, it is gone the next time their app asks.
 
 ### Felt, reports and hiding
 
 - "Felt this too" counts once for each person, and sending it twice is fine. Not for their own: that gives `invalid_input`.
-- Someone who reports a blurt does not see it again. After three reports from different people, it is gone for
+- Someone who reports a blurt does not see it again, so take it off the screen. One internet address can send 10 reports a day. Over
+  that, the answer is `daily_limit`. After three reports from different people, it is gone for
   everyone until one of us has looked at it.
 - `hide-person` hides everything of the person who wrote that blurt, now and later, only for the reader who asks. That person never
   knows. `gone` has the ones to take off the screen at once.
+- People cannot report or hide their own: that gives `invalid_input`. Offer to delete it.
 - A blurt that is no longer there gives `not_found`. Then take it off the screen.
 
 ## Deleting everything

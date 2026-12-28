@@ -1760,7 +1760,7 @@
       },
       "post": {
         "summary": "Post Blurt",
-        "description": "Say one short thought about a book. Everyone can read it, with a made-up name.\n\n`client_id` is the app's own random name for it. Sending the same one again gives back the same\nblurt with status 200, so trying again is always safe.",
+        "description": "Say one short thought about a book. Everyone can read it, with a made-up name.\n\nWe check it first. A rude one, one with private details or a link, and one that is not about a\nbook each have their own error code. If we cannot check it, it is not posted.\n\n`client_id` is the app's own random name for it. Sending the same one again gives back the same\nblurt with status 200, so trying again is always safe.",
         "operationId": "post_blurt_v1_blurts_post",
         "security": [
           {
@@ -1836,6 +1836,101 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/blurts/{blurt_id}/reports": {
+      "post": {
+        "summary": "Report Blurt",
+        "description": "Say that a blurt should not be there. They do not see it again.\n\nAfter three reports from different people, it is gone for everyone until one of us has looked.",
+        "operationId": "report_blurt_v1_blurts__blurt_id__reports_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "blurt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Blurt Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/blurts/{blurt_id}/hide-person": {
+      "post": {
+        "summary": "Hide Person",
+        "description": "Hide everything of the person who wrote this, now and later. They never know.",
+        "operationId": "hide_person_v1_blurts__blurt_id__hide_person_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "blurt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Blurt Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoneResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",
@@ -2525,6 +2620,24 @@
         "title": "FriendResponse",
         "description": "All that a friend can see."
       },
+      "GoneResponse": {
+        "properties": {
+          "gone": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Gone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gone"
+        ],
+        "title": "GoneResponse",
+        "description": "The IDs to take off the screen."
+      },
       "Health": {
         "properties": {
           "status": {
@@ -2864,6 +2977,25 @@
           "token"
         ],
         "title": "NewReaderResponse"
+      },
+      "NewReport": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "rude",
+              "spoiler",
+              "private",
+              "other"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "NewReport"
       },
       "NewThoughts": {
         "properties": {

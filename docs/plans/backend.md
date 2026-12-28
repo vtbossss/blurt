@@ -930,13 +930,12 @@ real people until the safety part (10.23) works and both leads agree who looks a
 - [x] 10.22 Post, read and delete a blurt: a book and up to 200 letters, typed or from a takeaway. Each reader gets a made-up
       name and an emoji that stay the same, and are not their profile name. We keep only the newest 200, in memory too, and give
       the app only what is new since it last asked. Switched off for real people: `BLURTS_OPEN`
-- [ ] 10.23 Safety, before 10.22 is public. Sarvam Prism looks at each blurt before anyone sees it, in one request: does it give the
-      story away, is it rude, does it have private details, and is it about a book? A likely spoiler is covered until a tap, and
-      nobody can change that. A rude or private one, or one that is clearly not about a book, is refused with a kind reason. First try the three new
-      questions on made-up blurts in several languages. If we cannot check one, it is not posted.
-      At most 2,000 checks a day, and 5 blurts a day for each reader. Also a limit for each internet address, no links or phone numbers,
-      report, and "hide this person". After three reports from different readers a blurt hides by itself, and we
-      can look at it and take it away, or bring it back, with one command
+- [ ] 10.23 Safety, before 10.22 is public. Built and tested with the fake: Sarvam Prism looks at each blurt before anyone sees it, in one
+      request. A likely spoiler is covered until a tap, and nobody can change that. A rude or private one, or one that is clearly not about a
+      book, is refused with a kind reason. If we cannot check one, it is not posted. No links or phone numbers. 5 a day for each reader,
+      100 checks for each internet address and 2,000 for everyone. Report, and "hide this person". Three reports from different readers hide a
+      blurt, and `make server-reports` lets us remove it or keep it.
+      Left: try the three new questions with the real Sarvam, on made-up blurts in several languages
 - [ ] 10.24 "Felt this too", once for each reader, and what is trending: the blurts most people felt, and the books that most different
       people talk about. Only from the 200 in the window. Nothing is trending until enough different people are there, or one person could
       make a book popular alone. The books also go into `GET /v1/books/popular`, before our own picks
@@ -992,6 +991,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** The safety part of Blurts (10.23) is built, and still switched off. The book in a blurt comes from our own list, or someone could
+  put rude words or another picture on a well-known book. Reports are counted for each reader, and not for each internet address, because people on
+  mobile data can share one. So that nobody empties the window with many guests, one address can send only 10 reports a day.
 - **Dec 29:** People can post, read and delete blurts (10.22), but only on a laptop. The app asks every 10 seconds what is new, and we do not
   send a stream: lines that stay open break often on mobile data. The names are made up and not from the profile, because the app promises that the name there
   stays on the device. Nothing goes public before Sarvam has checked it, so "over the limit, it starts hidden" is gone from the plan.

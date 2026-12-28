@@ -265,7 +265,37 @@ class Blurt(Base):
     language: Mapped[str | None]
     # The app covers it until a tap
     spoiler: Mapped[bool]
+    # "shown", or "hidden" after enough reports. "kept" means that we looked at it and it is fine,
+    # so reports do not hide it again
+    status: Mapped[str] = mapped_column(server_default="shown")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BlurtReport(Base):
+    """Someone finds that a blurt should not be there. They do not see it again."""
+
+    __tablename__ = "blurt_reports"
+
+    blurt_id: Mapped[UUID] = mapped_column(
+        ForeignKey("blurts.id", ondelete="CASCADE"), primary_key=True
+    )
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    reason: Mapped[str]
+
+
+class HiddenPerson(Base):
+    """A reader does not want to see blurts of this person, who never knows."""
+
+    __tablename__ = "hidden_people"
+
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True
+    )
+    person_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
 
 
 class Friendship(Base):

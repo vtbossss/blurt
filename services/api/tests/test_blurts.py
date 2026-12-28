@@ -68,7 +68,13 @@ def test_everyone_sees_a_blurt_but_not_who_wrote_it(hana: Person, asha: Person) 
         *("id", "name", "picture", "book", "text", "language", "spoiler"),
         *("felt", "felt_by_me", "mine", "created_at"),
     }
-    assert seen["book"] == GODAN | {"cover_url": None}
+    # Nobody here has Godan in our own list yet
+    assert seen["book"] == {
+        "title": "Godan",
+        "author": "Premchand",
+        "cover_url": None,
+        "catalogue_id": None,
+    }
     everything = asha.ask("GET", "/blurts").text
     assert hana.id not in everything
     assert "Hana Real Name" not in everything

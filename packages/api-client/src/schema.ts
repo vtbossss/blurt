@@ -630,6 +630,9 @@ export interface paths {
          * Post Blurt
          * @description Say one short thought about a book. Everyone can read it, with a made-up name.
          *
+         *     We check it first. A rude one, one with private details or a link, and one that is not about a
+         *     book each have their own error code. If we cannot check it, it is not posted.
+         *
          *     `client_id` is the app's own random name for it. Sending the same one again gives back the same
          *     blurt with status 200, so trying again is always safe.
          */
@@ -655,6 +658,48 @@ export interface paths {
          * @description Delete one of their own. For everyone else, it is gone the next time their app asks.
          */
         delete: operations["delete_blurt_v1_blurts__blurt_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/blurts/{blurt_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Blurt
+         * @description Say that a blurt should not be there. They do not see it again.
+         *
+         *     After three reports from different people, it is gone for everyone until one of us has looked.
+         */
+        post: operations["report_blurt_v1_blurts__blurt_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/blurts/{blurt_id}/hide-person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide Person
+         * @description Hide everything of the person who wrote this, now and later. They never know.
+         */
+        post: operations["hide_person_v1_blurts__blurt_id__hide_person_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -945,6 +990,14 @@ export interface components {
             /** Reading */
             reading: components["schemas"]["Reading"][];
         };
+        /**
+         * GoneResponse
+         * @description The IDs to take off the screen.
+         */
+        GoneResponse: {
+            /** Gone */
+            gone: string[];
+        };
         /** Health */
         Health: {
             /**
@@ -1076,6 +1129,14 @@ export interface components {
             reader_id: string;
             /** Token */
             token: string;
+        };
+        /** NewReport */
+        NewReport: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "rude" | "spoiler" | "private" | "other";
         };
         /**
          * NewThoughts
@@ -2662,6 +2723,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_blurt_v1_blurts__blurt_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                blurt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    hide_person_v1_blurts__blurt_id__hide_person_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                blurt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoneResponse"];
+                };
             };
             /** @description Error */
             default: {

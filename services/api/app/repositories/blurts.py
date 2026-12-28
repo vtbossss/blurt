@@ -5,14 +5,16 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import count
+from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import Row, Select, delete, select
+from sqlalchemy import Row, Select, delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories.books import SharedBook
 from app.repositories.database import Sessions
-from app.repositories.tables import Blurt, BlurtName
+from app.repositories.tables import Blurt, BlurtName, BlurtReport, HiddenPerson
 
 
 @dataclass(frozen=True)
@@ -30,10 +32,21 @@ class SavedBlurt:
     created_at: datetime
 
 
+@dataclass(frozen=True)
+class ReportedBlurt:
+    id: UUID
+    title: str
+    author: str
+    text: str
+    hidden: bool
+    reasons: list[str]
+
+
 async def find_newest(sessions: Sessions, *, at_most: int) -> Sequence[SavedBlurt]:
-    """Oldest first."""
+    """Those that are not hidden, oldest first."""
+    query = _all().where(Blurt.status != "hidden").order_by(Blurt.number.desc()).limit(at_most)
     async with sessions() as session:
-        rows = await session.execute(_all().order_by(Blurt.number.desc()).limit(at_most))
+        rows = await session.execute(query)
         return [_saved(row) for row in rows][::-1]
 
 
@@ -76,6 +89,80 @@ async def remove(sessions: Sessions, author_id: UUID, blurt_id: UUID) -> bool:
     query = delete(Blurt).where(Blurt.id == blurt_id, Blurt.author_id == author_id)
     async with sessions.begin() as session:
         return await session.scalar(query.returning(Blurt.id)) is not None
+
+
+async def report(
+    sessions: Sessions, reader_id: UUID, blurt_id: UUID, reason: str, *, enough: int
+) -> Literal["not_found", "own", "saved", "hidden"]:
+    """Save a report, once for each reader. With `enough` of them, the blurt is hidden."""
+    async with sessions.begin() as session:
+        # Held, so that two reports at the same moment are both counted
+        blurt = await session.get(Blurt, blurt_id, with_for_update=True)
+        if blurt is None or blurt.status == "hidden":
+            return "not_found"
+        if blurt.author_id == reader_id:
+            return "own"
+        new = insert(BlurtReport).values(blurt_id=blurt_id, reader_id=reader_id, reason=reason)
+        await session.execute(new.on_conflict_do_nothing())
+        reports = select(func.count()).where(BlurtReport.blurt_id == blurt_id)
+        if blurt.status == "shown" and (await session.scalar(reports) or 0) >= enough:
+            blurt.status = "hidden"
+            return "hidden"
+        return "saved"
+
+
+async def hide_person(sessions: Sessions, reader_id: UUID, person_id: UUID) -> None:
+    new = insert(HiddenPerson).values(reader_id=reader_id, person_id=person_id)
+    async with sessions.begin() as session:
+        await session.execute(new.on_conflict_do_nothing())
+
+
+async def find_reports(sessions: Sessions) -> Sequence[tuple[UUID, UUID]]:
+    """Who reported which blurt."""
+    async with sessions() as session:
+        rows = await session.execute(select(BlurtReport.reader_id, BlurtReport.blurt_id))
+        return [(reader_id, blurt_id) for reader_id, blurt_id in rows]
+
+
+async def find_hidden_people(sessions: Sessions) -> Sequence[tuple[UUID, UUID]]:
+    """Who does not want to see whom."""
+    async with sessions() as session:
+        rows = await session.execute(select(HiddenPerson.reader_id, HiddenPerson.person_id))
+        return [(reader_id, person_id) for reader_id, person_id in rows]
+
+
+async def find_reported(sessions: Sessions) -> Sequence[ReportedBlurt]:
+    """What one of us still has to look at. The hidden ones first, and then the oldest."""
+    query = (
+        select(Blurt, func.array_agg(BlurtReport.reason))
+        .join(BlurtReport, BlurtReport.blurt_id == Blurt.id)
+        .where(Blurt.status != "kept")
+        .group_by(Blurt.id)
+        .order_by((Blurt.status == "hidden").desc(), Blurt.number)
+    )
+    async with sessions() as session:
+        return [
+            ReportedBlurt(
+                blurt.id,
+                blurt.title,
+                blurt.author,
+                blurt.text,
+                blurt.status == "hidden",
+                list(reasons),
+            )
+            for blurt, reasons in await session.execute(query)
+        ]
+
+
+async def take_down(sessions: Sessions, blurt_id: UUID) -> None:
+    """Delete one for everyone, whoever wrote it."""
+    async with sessions.begin() as session:
+        await session.execute(delete(Blurt).where(Blurt.id == blurt_id))
+
+
+async def keep(sessions: Sessions, blurt_id: UUID) -> None:
+    async with sessions.begin() as session:
+        await session.execute(update(Blurt).where(Blurt.id == blurt_id).values(status="kept"))
 
 
 async def _free_name(session: AsyncSession, names: int) -> int:

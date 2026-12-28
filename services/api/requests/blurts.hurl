@@ -63,10 +63,49 @@ jsonpath "$.blurts[0].id" == "{{blurt}}"
 jsonpath "$.blurts[0].mine" == false
 
 
+# Refused, each with its own code
+POST {{address}}/v1/blurts
+Authorization: Bearer {{hana}}
+{ "client_id": "try-3", "book": { "title": "Godan" }, "text": "Call me on 98765 43210" }
+HTTP 422
+[Asserts]
+jsonpath "$.error.code" == "blurt_private"
+
+
+POST {{address}}/v1/blurts
+Authorization: Bearer {{hana}}
+{ "client_id": "try-4", "book": { "title": "Godan" }, "text": "You are stupid" }
+HTTP 422
+[Asserts]
+jsonpath "$.error.code" == "blurt_rude"
+
+
+POST {{address}}/v1/blurts
+Authorization: Bearer {{hana}}
+{ "client_id": "try-5", "book": { "title": "Godan" }, "text": "Buy now for half the price" }
+HTTP 422
+[Asserts]
+jsonpath "$.error.code" == "blurt_off_topic"
+
+
 # Only the author can delete it
 DELETE {{address}}/v1/blurts/{{blurt}}
 Authorization: Bearer {{asha}}
 HTTP 404
+
+
+# Someone reports it, and hides the one who wrote it
+POST {{address}}/v1/blurts/{{blurt}}/reports
+Authorization: Bearer {{asha}}
+{ "reason": "other" }
+HTTP 204
+
+
+POST {{address}}/v1/blurts/{{blurt}}/hide-person
+Authorization: Bearer {{asha}}
+HTTP 200
+[Asserts]
+jsonpath "$.gone" includes "{{blurt}}"
 
 
 DELETE {{address}}/v1/blurts/{{blurt}}

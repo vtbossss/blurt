@@ -65,7 +65,8 @@ api/
   [Open Library](https://openlibrary.org/dev/docs/api/covers) does not allow it. The database always holds Open Library's address.
 - `BLURTS_OPEN` switches on the window with everyone's blurts. It is on for a laptop, and off everywhere else. **Leave it off on
   the live server** until reports, hiding people and the checks work, and both leads agree. The newest 200 are
-  also in memory, so run only one backend process.
+  also in memory, with the limits for each day, so run only one backend process. `make server-reports` shows what
+  people reported, and asks if you want to remove or keep each one. On a laptop, it is `make look-at-reports`.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
   between. On a laptop that is `http://localhost:8081`. On the server, set it in the
   settings file, as in [`deploy/README.md`](deploy/README.md).

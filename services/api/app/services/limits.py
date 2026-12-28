@@ -189,6 +189,71 @@ class SpoilerChecks:
         return True
 
 
+class BlurtLimits:
+    """Counts what people post in public today. Only in memory, like the guests.
+
+    A refused blurt gives back its place, so people can say it in another way. But each try is a
+    check that we pay for, so those have limits too.
+    """
+
+    def __init__(
+        self,
+        each_reader: int = 5,
+        checks_each_reader: int = 20,
+        # Many phones on mobile data can share one address
+        checks_each_address: int = 100,
+        checks_everyone: int = 2000,
+        # Three hide a blurt, so one person with many guests cannot empty the window
+        reports_each_address: int = 10,
+    ) -> None:
+        self._each_reader = each_reader
+        self._checks_each_reader = checks_each_reader
+        self._checks_each_address = checks_each_address
+        self._checks_everyone = checks_everyone
+        self._reports_each_address = reports_each_address
+        self._day = today()
+        self._posts: Counter[UUID] = Counter()
+        self._checks: Counter[UUID | str] = Counter()
+        self._reports: Counter[str] = Counter()
+
+    def take_post(self, reader_id: UUID, address: str) -> None:
+        """Before the check, so that many at the same moment count too."""
+        self._start_day()
+        who = place(address)
+        if self._posts[reader_id] >= self._each_reader:
+            raise _over("Those were all your blurts for today. Come back tomorrow for more.")
+        if self._checks[reader_id] >= self._checks_each_reader:
+            raise _over("That was a lot for one day. You can post again tomorrow.")
+        if self._checks[who] >= self._checks_each_address:
+            logger.warning("One internet address reached today's limit for blurts")
+            raise _over("Your internet connection has reached its limit for today. Try tomorrow.")
+        if self._checks[EVERYONE] >= self._checks_everyone:
+            logger.warning("Everyone together reached today's limit for blurts")
+            raise _over("That's all the blurts for today. Come back tomorrow.")
+        self._posts[reader_id] += 1
+        self._checks.update((reader_id, who, EVERYONE))
+
+    def give_back(self, reader_id: UUID, address: str, *, check: bool) -> None:
+        """It was not posted. `check` if Sarvam cannot have charged for it either."""
+        self._posts[reader_id] -= 1
+        if check:
+            self._checks.subtract((reader_id, place(address), EVERYONE))
+
+    def take_report(self, address: str) -> None:
+        self._start_day()
+        who = place(address)
+        if self._reports[who] >= self._reports_each_address:
+            logger.warning("One internet address reached today's limit for reports")
+            raise _over("Thank you. You have reported a lot today, and can go on tomorrow.")
+        self._reports[who] += 1
+
+    def _start_day(self) -> None:
+        if self._day != today():
+            self._day = today()
+            for counts in (self._posts, self._checks, self._reports):
+                counts.clear()
+
+
 def day_began() -> datetime:
     return datetime.combine(today(), time(), INDIA)
 

@@ -3,11 +3,15 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
+from app.api.address import Address
 from app.api.reader import CurrentReader
 from app.core.errors import ApiError, not_found
 from app.repositories.books import SharedBook
-from app.schemas.blurts import BlurtResponse, NewBlurt, WindowResponse
+from app.schemas.blurts import BlurtResponse, GoneResponse, NewBlurt, NewReport, WindowResponse
+from app.services import blurts
 from app.services.blurts import Window
+from app.services.covers import Covers
+from app.services.limits import BlurtLimits
 
 
 async def _window(request: Request) -> Window:
@@ -15,7 +19,7 @@ async def _window(request: Request) -> Window:
     if not request.app.state.blurts_open:
         raise not_found()
     window: Window = request.app.state.window
-    await window.load()
+    await window.refresh()
     return window
 
 
@@ -53,21 +57,37 @@ async def list_blurts(
     responses={status.HTTP_200_OK: {"model": BlurtResponse, "description": "Already posted"}},
 )
 async def post_blurt(
-    response: Response, window: OpenWindow, reader: CurrentReader, blurt: NewBlurt
+    request: Request,
+    response: Response,
+    window: OpenWindow,
+    reader: CurrentReader,
+    address: Address,
+    blurt: NewBlurt,
 ) -> BlurtResponse:
     """Say one short thought about a book. Everyone can read it, with a made-up name.
+
+    We check it first. A rude one, one with private details or a link, and one that is not about a
+    book each have their own error code. If we cannot check it, it is not posted.
 
     `client_id` is the app's own random name for it. Sending the same one again gives back the same
     blurt with status 200, so trying again is always safe.
     """
-    posted, is_new = await window.post(
+    state = request.app.state
+    posted, is_new = await blurts.post(
+        window,
+        state.sarvam,
+        state.sessions,
+        state.blurt_limits,
         reader.id,
+        address,
         client_id=blurt.client_id,
         book=SharedBook(**blurt.book.model_dump()),
         text=blurt.text,
     )
     if not is_new:
         response.status_code = status.HTTP_200_OK
+    covers: Covers = state.covers
+    covers.get_ready([posted.book.cover_url])
     return BlurtResponse.model_validate(posted)
 
 
@@ -75,3 +95,27 @@ async def post_blurt(
 async def delete_blurt(window: OpenWindow, reader: CurrentReader, blurt_id: UUID) -> None:
     """Delete one of their own. For everyone else, it is gone the next time their app asks."""
     await window.remove(reader.id, blurt_id)
+
+
+@router.post("/{blurt_id}/reports", status_code=status.HTTP_204_NO_CONTENT)
+async def report_blurt(
+    request: Request,
+    window: OpenWindow,
+    reader: CurrentReader,
+    address: Address,
+    blurt_id: UUID,
+    report: NewReport,
+) -> None:
+    """Say that a blurt should not be there. They do not see it again.
+
+    After three reports from different people, it is gone for everyone until one of us has looked.
+    """
+    limits: BlurtLimits = request.app.state.blurt_limits
+    limits.take_report(address)
+    await window.report(reader.id, blurt_id, report.reason)
+
+
+@router.post("/{blurt_id}/hide-person")
+async def hide_person(window: OpenWindow, reader: CurrentReader, blurt_id: UUID) -> GoneResponse:
+    """Hide everything of the person who wrote this, now and later. They never know."""
+    return GoneResponse(gone=await window.hide_person(reader.id, blurt_id))

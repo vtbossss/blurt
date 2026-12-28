@@ -61,6 +61,15 @@ class Transcript:
     language: str | None
 
 
+@dataclass(frozen=True)
+class Question:
+    """One that is answered with yes or no. `yes` and `no` say when."""
+
+    ask: str
+    yes: str
+    no: str
+
+
 class _Body(TypedDict, total=False):
     """What a request carries: a form with a file, or JSON."""
 
@@ -190,8 +199,22 @@ class Sarvam:
         self, job: Job, *, about: str, questions: Sequence[str], yes: str, no: str
     ) -> list[float]:
         """For each question, how likely the answer is yes, from 0 to 1. `yes` and `no` say when."""
-        criteria = {"true": yes, "false": no}
-        asked = [{"type": "noul", "instructions": ask, "criteria": criteria} for ask in questions]
+        return await self.judge_each(
+            job, about=about, questions=[Question(ask, yes, no) for ask in questions]
+        )
+
+    async def judge_each(
+        self, job: Job, *, about: str, questions: Sequence[Question]
+    ) -> list[float]:
+        """The same, for questions that each have their own yes and no."""
+        asked = [
+            {
+                "type": "noul",
+                "instructions": one.ask,
+                "criteria": {"true": one.yes, "false": one.no},
+            }
+            for one in questions
+        ]
         return await self._decide(job, about, asked, "noul")
 
     async def _decide(

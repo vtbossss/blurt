@@ -46,3 +46,7 @@ PICKED = (
 
 def find_all() -> Sequence[SharedBook]:
     return PICKED
+
+
+def find(catalogue_id: str) -> SharedBook | None:
+    return next((book for book in PICKED if book.catalogue_id == catalogue_id), None)

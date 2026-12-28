@@ -7,7 +7,8 @@ from uuid import UUID
 
 # "language" finds the one that someone typed in, and "chapter" the one they are in, if they say it.
 # "script" writes the same words in English letters. "choice" finds what matters most, and
-# "spoilers" what gives away the story. "recap" writes one, and "voice" speaks it
+# "spoilers" what gives away the story. "blurts" checks one before it is public. "recap" writes a
+# recap, and "voice" speaks it
 type Job = Literal[
     "speech",
     "language",
@@ -16,6 +17,7 @@ type Job = Literal[
     "chapter",
     "script",
     "spoilers",
+    "blurts",
     "recap",
     "voice",
 ]

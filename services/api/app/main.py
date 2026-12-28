@@ -36,7 +36,7 @@ from app.services.app_feedback import SuggestionBox
 from app.services.blurts import Window
 from app.services.book_search import BookSearch
 from app.services.covers import Covers
-from app.services.limits import NewGuests, RecapLimits, SpeechLimits, SpoilerChecks
+from app.services.limits import BlurtLimits, NewGuests, RecapLimits, SpeechLimits, SpoilerChecks
 from app.services.recap_feedback import FeedbackBox
 from app.services.recordings import Recordings
 from app.services.saved_recaps import RecapMaker
@@ -86,6 +86,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.covers = Covers(settings.covers_folder, CoverClient(), app.state.sessions)
     app.state.blurts_open = settings.blurts_open
     app.state.window = Window(app.state.sessions)
+    app.state.blurt_limits = BlurtLimits()
     open_library = OpenLibrary()
     app.state.book_search = BookSearch(open_library, app.state.sessions)
     await usage.delete_old(app.state.sessions)
