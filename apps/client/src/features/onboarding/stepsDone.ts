@@ -4,7 +4,7 @@ import { useCurrentBook } from '@/lib/queries';
 
 /**
  * `new` until Home has shown the first steps, and `open` until they reach the end of them.
- * Settings opens them again. It goes back to `new` with "Delete my data"
+ * It goes back to `new` with "Delete my data"
  */
 export const firstSteps = persisted<'new' | 'open' | 'done'>('first-steps', 'new');
 

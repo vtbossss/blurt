@@ -303,5 +303,17 @@
     "lastEntry": "This was your last entry",
     "recapFirst": "Listen to a recap before you continue",
     "done": "Got it"
+  },
+  "tour": {
+    "next": "Next",
+    "skip": "Skip",
+    "done": "Got it",
+    "micText": "Press here and talk, in your language, for up to 3 minutes.",
+    "recap": "Hear it again",
+    "recapText": "Before you read on, Blurt tells you what you said last time.",
+    "journal": "Find everything you said",
+    "journalText": "Your thoughts are here, book by book. You can correct or delete them.",
+    "you": "This page is about you",
+    "youText": "Keep the phrases you love here. The language and the colours are in Settings."
   }
 }

@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { CatchCrash } from '@/components/Crash';
+import { TourStage } from '@/components/Tour';
 import { getReaderToken } from '@/lib/api/reader';
 import { currentLanguage, languages, loadLanguage } from '@/lib/i18n';
 import { openJournal } from '@/lib/journal';
@@ -68,13 +69,15 @@ function Screens() {
     <>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
       <CatchCrash>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            title: 'Blurt',
-            contentStyle: { backgroundColor: theme.background },
-          }}
-        />
+        <TourStage>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              title: 'Blurt',
+              contentStyle: { backgroundColor: theme.background },
+            }}
+          />
+        </TourStage>
       </CatchCrash>
     </>
   );

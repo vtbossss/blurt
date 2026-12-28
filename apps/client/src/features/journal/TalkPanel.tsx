@@ -6,12 +6,13 @@ import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { RoundButton } from '@/components/RoundButton';
 import { Text } from '@/components/Text';
+import { TourSpot } from '@/components/Tour';
 import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { nothingSaidYet } from '@/lib/journal';
 import { say } from '@/lib/outbox';
 import { startTaken, useStage } from '@/lib/stage';
-import { radius, space, useTheme } from '@/lib/theme';
+import { radius, space, squareCorner, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -185,14 +186,16 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
           {t('talk.question')}
         </Text>
         {hint}
-        <RoundButton
-          label={t('talk.start')}
-          size={size}
-          disabled={phase === 'asking'}
-          onPress={begin}
-        >
-          <Icon name="mic" size={60} strokeWidth={1.9} color={theme.silk[3]} />
-        </RoundButton>
+        <TourSpot spot="bigMic" style={{ borderRadius: squareCorner(size) }}>
+          <RoundButton
+            label={t('talk.start')}
+            size={size}
+            disabled={phase === 'asking'}
+            onPress={begin}
+          >
+            <Icon name="mic" size={60} strokeWidth={1.9} color={theme.silk[3]} />
+          </RoundButton>
+        </TourSpot>
         {!(hint && phase === 'idle' && !tooShort) && (
           <Text weight="medium" color="#FFFFFF" aria-live="polite" style={styles.message}>
             {message}
