@@ -289,7 +289,7 @@ def test_the_circle_with_the_newest_thought_comes_first(person: People) -> None:
     assert [one["id"] for one in seen_by(hana)] == [first["id"], second["id"]]
 
 
-def test_only_a_takeaway_of_their_own_about_this_book_can_be_shared(person: People) -> None:
+def test_only_what_is_in_their_journal_about_this_book_can_be_shared(person: People) -> None:
     hana = person("Hana")
     [asha] = friends_of(hana, person, "Asha")
     circle = start(hana, asha)
@@ -306,10 +306,45 @@ def test_only_a_takeaway_of_their_own_about_this_book_can_be_shared(person: Peop
     assert refused(theirs, "She knew.") == (404, "not_found")
     assert refused({"id": str(uuid4())}, "He lied.") == (404, "not_found")
     assert refused(another, "He left.") == (422, "invalid_input")
-    for words in ("Buy my book!", "he lied.", "He lied", ""):
+    for words in ("Buy my book!", "he lied.", "He lied. Buy my book!", "He  lied.", " ", ""):
         assert refused(mine, words) == (422, "invalid_input")
     # All of them or none
     assert seen_by(hana)[0]["thoughts"] == []
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        "उसने झूठ बोला।",
+        "Why?\n\nI think he was scared.",
+        "he was scared",
+        "उसने झूठ बोला। Why?\n\nI think he was scared.",
+    ],
+)
+def test_any_part_of_their_own_words_can_be_shared(person: People, part: str) -> None:
+    """Exactly as they wrote it. Nobody wants to share as their own what an AI wrote."""
+    hana = person("Hana")
+    [asha] = friends_of(hana, person, "Asha")
+    circle = start(hana, asha)
+    entry = hana.read(words="उसने झूठ बोला। Why?\n\nI think he was scared.")
+    path = f"/circles/{circle['id']}/thoughts"
+
+    shared = hana.ask("POST", path, thoughts=[{"entry_id": entry["id"], "text": part}])
+
+    assert texts(shared.json()) == texts(seen_by(asha)[0]) == [part]
+
+
+def test_their_own_words_stay_shareable_after_correcting_the_takeaways(person: People) -> None:
+    hana = person("Hana")
+    [asha] = friends_of(hana, person, "Asha")
+    circle = start(hana, asha)
+    entry = hana.read(words="He lied. She knew.")
+    hana.ask("PATCH", f"/entries/{entry['id']}", takeaways=["She was not fooled."])
+    path = f"/circles/{circle['id']}/thoughts"
+
+    for text in ("She was not fooled.", "She knew."):
+        answer = hana.ask("POST", path, thoughts=[{"entry_id": entry["id"], "text": text}])
+        assert answer.status_code == 200
 
 
 def test_the_same_book_can_be_added_by_hand(person: People) -> None:

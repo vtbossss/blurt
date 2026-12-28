@@ -87,7 +87,7 @@ we agree on them.
   "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
   "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
   "takeaways": ["Uska bhai kuch chhupa raha hai"],
-  "recap_available": true, "created_at": "2026-12-27T14:05:00Z" }
+  "recap_available": true, "typed": false, "created_at": "2026-12-27T14:05:00Z" }
 ```
 
 ### Recap
@@ -148,6 +148,8 @@ we agree on them.
 - For a typed entry, `transcript` and `transcript_shown` are both exactly what they typed. Hindi, or any of our
   languages, can be typed in its own script or in English letters. On Automatic, the takeaways and
   the recap's text come back in the letters they typed.
+- `typed` is `true` for an entry that someone wrote, and `false` for one they spoke. Spoken words have gaps and
+  repeats, so the app can offer the takeaways for those, and the own words of a typed one.
 - `script` is `native` or `latin`. It only changes what is shown, never what is spoken.
 - `mood` is one of `tense`, `sad`, `happy`, `romantic`, `funny`, `calm`, `curious`,
   `neutral`.
@@ -257,9 +259,9 @@ you read. A name that was typed earlier was only for the reader, so having one i
 - Nothing goes to a circle by itself. One call shares 1 to 20 thoughts, all of them or none.
 - The entry must be the reader's own, and about the same book: the same catalogue ID or, if one of the two has
   none, the same title and author in any mix of capitals.
-- `text` must be exactly one of the takeaways of that entry or, if it has none, its `transcript_shown`.
-  Otherwise it is `invalid_input`. People can correct their takeaways, so this does not
-  promise that Sarvam wrote it.
+- `text` must be exactly one of the takeaways of that entry, or an exact part of its `transcript_shown`, with
+  the same letters and line breaks. Otherwise it is `invalid_input`. So only what is in the journal can be shared.
+  People can correct their takeaways, so this does not promise that they said it.
 - The same `entry_id` and `text` in the same circle is saved once.
 - **`hidden` is for spoilers.** Leave it out, and Blurt decides for each thought: does it tell what
   happens, a secret or an ending? Then tell the reader which ones it hid. If Blurt cannot look, they are hidden.

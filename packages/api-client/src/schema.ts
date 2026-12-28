@@ -550,7 +550,7 @@ export interface paths {
         put?: never;
         /**
          * Share Thoughts
-         * @description Share takeaways from the reader's own journal, about the book of this circle.
+         * @description Share takeaways or own words from the reader's journal, about the book of this circle.
          *
          *     Without `hidden`, Blurt hides what looks like a spoiler. Tell the reader, and let them change
          *     it. Sending the same one again is safe.
@@ -738,6 +738,8 @@ export interface components {
             transcript_shown: string;
             /** Takeaways */
             takeaways: string[];
+            /** Typed */
+            typed?: boolean;
             /**
              * Created At
              * Format: date-time
@@ -909,7 +911,8 @@ export interface components {
         };
         /**
          * PickedThought
-         * @description `text` is one of the takeaways of the entry, exactly as it is there.
+         * @description `text` is one of the takeaways of the entry, or a part of what they said, exactly as it is
+         *     there.
          */
         PickedThought: {
             /**

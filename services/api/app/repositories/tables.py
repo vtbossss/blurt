@@ -79,6 +79,8 @@ class Entry(Base):
     client_id: Mapped[str]
     # Empty if the reader did not say where they are
     chapter: Mapped[str]
+    # Written instead of spoken
+    typed: Mapped[bool] = mapped_column(server_default=false())
     language: Mapped[str | None]
     # The way Saaras wrote it: Indian words in their own script
     transcript: Mapped[str]

@@ -77,6 +77,7 @@ typed: jsonpath "$.id"
 [Asserts]
 jsonpath "$.language" == "hi-IN"
 jsonpath "$.transcript_shown" == "mujhe uske bhai pe bharosa nahi hai"
+jsonpath "$.typed" == true
 
 
 # Only the recording is needed for the rest

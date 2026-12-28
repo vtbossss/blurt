@@ -15,8 +15,8 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: better book search (2.12)
-- **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19
+  Next: our own list of books for the search (2.12)
+- **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -303,6 +303,9 @@ the frontend lead, on the same day. Link it here.
   - `POST /v1/circles/{id}/thoughts` shares takeaways. Leave out `hidden`, and Blurt hides what looks like a
     spoiler. Then tell the reader which ones: "This looks like a spoiler, so we hid it", with a tap to show it.
     That is `PATCH /v1/circles/{id}/thoughts/{thought_id}`.
+  - The `text` can be a takeaway, or an exact part of `transcript_shown`. Our suggestion
+    ([issue 130](https://github.com/vtbossss/blurt/issues/130)): each entry has `typed`. Offer the own words first if it is
+    true, and the takeaway first if someone spoke, because speech has gaps, "umm" and repeats.
   - Someone who joins later sees only what is shared from then on.
   - After others have left, `members` can be empty, and `name` can still be `null`.
   - The fake Sarvam hides a thought with "ending", "died" or "मर", so you can try both.
@@ -444,7 +447,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `last_read_at`, `created_at` |
-| `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
+| `entries` | `id`, `book_id`, `client_id`, `chapter`, `typed`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
 | `profiles` | `reader_id`, `name`, `line`, `card_colours`, `card_picture`. No row until they say something |
 | `pins` | `id`, `reader_id`, `client_id`, `text`, `book_id`, `book_title`, `book_author`, `entry_id`, `created_at` |
 | `friendships` | `reader_id`, `friend_id`, `created_at`. Two rows for two friends |
@@ -599,8 +602,25 @@ under the right book.
 - [x] 2.11 Remove `POST /v1/transcripts`
 - [x] 2.13 When someone says where they are, such as "I finished chapter 4", save it as the chapter of the entry.
       Only what they say themselves, and never a guess. The app does not ask for it
-- [ ] 2.12 Search shows each book once, also when the catalogue writes the author in several ways, and forgives
-      a small typing mistake. A tester noticed both
+- [ ] 2.12 **Our own list of books, which grows with each search.** It answers in a few milliseconds, forgives small
+      typing mistakes, and has no shared limit of one search a second. Decided on Dec 28, and built after the frontend
+      lead's new issues. It is also our half of [issue 123](https://github.com/vtbossss/blurt/issues/123)
+  - **Start with about 30,000 books:** the popular ones (`readinglog_count:[50 TO *]`, 22,146 of them) and books in our
+    Indian languages. The normal search gives 1,000 at a time in about 8 seconds, with `sort=readinglog`,
+    so nothing big has to be downloaded. A `make` command does it, on a laptop and on the server
+  - **Each search** looks in our list first. Only if it has no good match, ask Open Library as today, show that, and save
+    those books for everyone. Save only books, and never what someone typed or who searched
+  - **Spelling:** Postgres with `pg_trgm` and `unaccent`. In a try with 4,874 books it took 3 to 40 ms, and found "atomik
+    habits", "hary poter", "premchnd" and "गोदान". A likely match and a popular book come first. `har` alone must
+    show Harry Potter, so also look for words that start with what was typed
+  - **Each book once,** also when the author is "Premchand" in one place and "Munshi Premchand" in another. Keep the copy
+    with a cover and the most readers. A tester noticed this
+  - **A sync,** with a setting for how often. Once a week refreshes the popular books. Open Library also lists
+    each new book as it comes in (`/recentchanges.json`), if we ever want that every day
+  - **A book without an author,** for one added by hand. The frontend lead asked for it
+  - Tell the app when Open Library is slow, so that it does not look as if the book does not exist
+  - Not the whole library: that is about 18 GB packed, and our daily backup of everything must stay under 500 MB.
+    About 700,000 useful books would be roughly 300 MB, if we ever need more
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every
@@ -830,6 +850,9 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 - [x] 10.19 Friends: invite by a link, accept, see what they read, hide a book, and stop being friends
 - [x] 10.3 Create a circle, invite by link, join, leave and remove someone
 - [x] 10.4 Share a takeaway with the circle. Nothing is shared unless the reader chooses
+- [x] 10.20 Share a part of someone's own words too, and not only a takeaway. Each entry says if it was `typed`, so
+      the app can offer own words for typed notes, and the short version for spoken ones
+      ([issue 130](https://github.com/vtbossss/blurt/issues/130))
 - [x] 10.5 No spoilers, without chapters ([issue 92](https://github.com/vtbossss/blurt/issues/92)): Sarvam Prism
       looks at each shared thought, and hides what tells the story. The one who shares it can change that, and
       the others see it after a tap
@@ -852,9 +875,6 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 # Phase 11: Later ideas
 
 - iPhone app
-- Our own copy of Open Library's catalogue, with only the books people read. Then there is no shared limit of one
-  search a second, and small mistakes are easier to forgive. They give all of it away for free, but it has
-  tens of millions of books. So first try how big a useful part is
 - A small portable device for reading without a phone
 - Paid plan. One reader offered Rs 100 a month for a beta
 - Live streaming instead of splitting recordings
@@ -872,6 +892,11 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 ## Still to decide
 
+- **A cleaner address** ([issue 129](https://github.com/vtbossss/blurt/issues/129)). A journal opens only on the address
+  where it was started, so moving makes everyone a new guest. Not during judging.
+- **Seeing how people use the app** ([issue 126](https://github.com/vtbossss/blurt/issues/126)), with Microsoft Clarity or
+  only with our own numbers. Clarity records screens, and ours show private journals.
+
 - Which 2 or 3 languages do we show in the demo?
 - After the hackathon: what is an email for? Only to get the journal back, then we save it scrambled and
   cannot read it. For news and feedback too, then we must be able to read it. We suggest asking for each
@@ -881,6 +906,9 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** What to share depends on how someone said it. Typed words are already clean, so people share those as they
+  are. Spoken ones have gaps, "umm" and second tries, so there the takeaway is nicer to read, with the
+  exact words as a second choice. The backend takes both, and says which entries were typed.
 - **Dec 28:** Someone who says "I finished chapter 4" gets it saved with the entry, and the recap can say it. We never ask
   and never guess. Sarvam 105B only looks if the word for a chapter was said, at the same time as the takeaways, so it
   costs nearly nothing and nobody waits longer. With the real Sarvam it was right 24 of 24 times, in 11

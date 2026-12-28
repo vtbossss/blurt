@@ -81,7 +81,7 @@ async def see_circle(request: Request, reader: CurrentReader, circle_id: UUID) -
 async def share_thoughts(
     request: Request, reader: CurrentReader, circle_id: UUID, new: NewThoughts
 ) -> CircleResponse:
-    """Share takeaways from the reader's own journal, about the book of this circle.
+    """Share takeaways or own words from the reader's journal, about the book of this circle.
 
     Without `hidden`, Blurt hides what looks like a spoiler. Tell the reader, and let them change
     it. Sending the same one again is safe.
