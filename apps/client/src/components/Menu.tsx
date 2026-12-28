@@ -7,6 +7,7 @@ import { radius, space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { Icon, type IconName } from './Icon';
+import { Logo } from './Logo';
 import { Text } from './Text';
 import { TourSpot } from './Tour';
 
@@ -102,12 +103,9 @@ export function SettingsLink() {
 }
 
 export function Wordmark() {
-  const { theme } = useTheme();
   return (
     <View style={styles.wordmark}>
-      <Text size="title" weight="medium" color={theme.accent}>
-        Blurt
-      </Text>
+      <Logo />
     </View>
   );
 }

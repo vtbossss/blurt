@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { APP_NAME } from '@/lib/appName';
 import { useTranslation } from '@/lib/i18n';
 import { radius, space, squareCorner } from '@/lib/theme';
 
@@ -23,7 +24,10 @@ export function TalkButton({ kind, onPress }: Props) {
   const button = (
     <Pressable
       role="button"
-      aria-label={t('talk.tapAndTalk')}
+      // What people read on the button must be in its name, or voice control cannot find it
+      aria-label={
+        kind === 'row' ? `${APP_NAME}. ${t('talk.tapAndTalk')}` : t('talk.tapAndTalk')
+      }
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -44,7 +48,7 @@ export function TalkButton({ kind, onPress }: Props) {
       </View>
       {kind === 'row' && (
         <Text weight="semibold" color="#FFFFFF">
-          {t('talk.talk')}
+          {APP_NAME}
         </Text>
       )}
     </Pressable>

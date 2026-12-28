@@ -16,6 +16,7 @@ import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
+import { Logo } from '@/components/Logo';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
@@ -26,6 +27,7 @@ import { showTourAgain, useHomeTour } from '@/features/onboarding';
 import { AddBook } from '@/features/reading-session';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
+import { APP_NAME } from '@/lib/appName';
 import { currentBookId } from '@/lib/currentBook';
 import { useTranslation } from '@/lib/i18n';
 import { addSample } from '@/lib/journal';
@@ -94,11 +96,7 @@ function FirstBook() {
             !wide && { paddingTop: insets.top + space.xl, paddingBottom: space.xxl * 2 },
           ]}
         >
-          {!wide && (
-            <Text size="title" weight="medium" color="#FFFFFF">
-              Blurt
-            </Text>
-          )}
+          {!wide && <Logo onSilk />}
           <View style={styles.firstMiddle}>
             {/* While someone looks for a book, the page makes room for the books */}
             <Expand open={!searching || height >= ROOM_FOR_QUESTION}>
@@ -189,7 +187,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
       </ScrollView>
       <SilkStage
         style={[styles.stage, styles.rounded]}
-        aria-label={t('talk.talk')}
+        aria-label={APP_NAME}
         role="region"
       >
         {mode === 'recap' ? (

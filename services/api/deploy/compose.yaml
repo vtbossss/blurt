@@ -64,8 +64,9 @@ services:
       DATABASE_URL: postgresql://blurt_api:${API_DB_PASSWORD}@postgres:5432/blurt
       # The settings file also holds the owner's password. The backend must not know it
       POSTGRES_PASSWORD: ""
-      # Nor where our backups go
+      # Nor where our backups go, or the dashboard's login
       BACKUP_LINK: ""
+      DASHBOARD_PASSWORD: ""
       # The live server never uses the fake
       SARVAM_MODE: real
       WEB_ORIGINS: ${WEB_ORIGINS:-https://${DOMAIN:?is missing. Run make server-setup}}
@@ -113,6 +114,45 @@ services:
       retries: 3
       start_period: 30s
       start_interval: 1s
+
+  # Runs once in each deploy: gives the dashboard a login that can read only the numbers
+  prepare-dashboard:
+    <<: *service
+    restart: "no"
+    profiles: [tools]
+    image: blurt-api:${TAG:-live}
+    command: [python, -m, app.dashboard_login]
+    environment:
+      DATABASE_URL: postgresql://blurt:${POSTGRES_PASSWORD}@postgres:5432/blurt
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+    networks: [private]
+
+  # Our private dashboard. It has no address and no open port. `make dashboard on=live` reaches it
+  # through your own login to this server
+  dashboard:
+    <<: *service
+    image: grafana/grafana:13.4.1
+    profiles: [dashboard]
+    env_file: ../dashboard/grafana.env
+    environment:
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+    volumes:
+      - ../dashboard/datasource.yaml:/etc/grafana/provisioning/datasources/blurt.yaml:ro
+      - ../dashboard/provider.yaml:/etc/grafana/provisioning/dashboards/blurt.yaml:ro
+      - ../dashboard/blurt.json:/etc/grafana/blurt/blurt.json:ro
+    networks: [private]
+    mem_limit: 768m
+    cap_drop: [ALL]
+    read_only: true
+    # It has nothing to remember. Everything it shows is in the database
+    tmpfs: ["/tmp:size=64m", "/var/lib/grafana:size=128m,uid=472", "/var/log/grafana:size=16m,uid=472"]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+      start_interval: 2s
 
 networks:
   # No way in or out, except through the backend

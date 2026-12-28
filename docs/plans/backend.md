@@ -285,7 +285,7 @@ The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 
 ## Seeing how Blurt is doing
 
-A private dashboard, only for the two leads. It answers five questions:
+A private dashboard, only for the two leads. It answers seven questions:
 
 | Question | What it shows |
 |---|---|
@@ -293,7 +293,9 @@ A private dashboard, only for the two leads. It answers five questions:
 | Is anything broken? | Errors by code, and how often Sarvam is busy, slow or down |
 | Is it fast enough? | How long each step takes: the usual time and the slowest |
 | Do recaps sound right? | What readers did not like, in each language |
-| Is anyone using it? | New guests, active readers, recordings and recaps each day, and which languages |
+| Is anyone using it? | New guests, how far people get, recordings and recaps each day, and which languages |
+| Is Blurt okay right now? | Up or down, the last hour, today's limits and the newest problems |
+| Is the server healthy? | Memory, disk, backups, and what was put online when |
 
 - **How:** the backend saves one small row for each request and each Sarvam call. Grafana, in
   Docker next to the database, draws the charts, so we build no pages. The charts are files in
@@ -326,6 +328,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
 | `recap_use` | The same for new recaps: `day`, `who`, `recaps` |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
+| `server_checks` | `id`, `backend_up`, `app_up`, `memory_used`, `disk_used`, `backup_hours`, `copy_hours`, `backend_version`, `app_version`, `created_at`. The live server adds one every 5 minutes. Deleted after 30 days |
 | `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways, script, recap or voice), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
 
 - One book per `catalogue_id` for each reader. For books added by hand, one per title and author,
@@ -423,10 +426,9 @@ This is the riskiest part, so it comes before anything that depends on it.
 - [x] 1.12 Record each request: the endpoint, the status, the error code and how long it took.
       Delete these rows and the ones from 1.11 after 30 days. `/health` and addresses that do
       not exist leave no rows
-- [ ] 1.13 `make dashboard`: Grafana on a laptop first, with its own database login that can only
-      read those two tables. A test fails if that login can open anything else. Done: the
-      laptop. Left, after 1.9: the same dashboard on the server, reached only through a server
-      login
+- [x] 1.13 `make dashboard`: Grafana on a laptop, with its own database login that can only read the
+      numbers. A test fails if that login can open anything else. `make dashboard on=live` shows the
+      live server, reached only through a server login
 
 **Watch out:** cutting at a fixed 30 seconds chops words in half, so always cut at a pause.
 
@@ -550,9 +552,9 @@ is slow.
 - [x] 5.1 Live server: Docker Compose with Caddy, API and Postgres, all restarting by
       themselves. After a restart of the whole server, everything was back in 31 seconds
 - [x] 5.2 Postgres closed to the internet, strong passwords, only ports 22, 80 and 443 open
-- [ ] 5.3 Daily backup copied off the server, and one test restore. Done: on Dec 27, two
+- [x] 5.3 Daily backup copied off the server, and one test restore. On Dec 27, two
       real backups reached Oracle, the second one replaced the first, and a test restore had the same
-      number of rows as the live database in every table. Left: see that the first automatic one ran.
+      number of rows as the live database in every table. The first automatic one ran on Dec 28 at 3 AM.
       Oracle's link stops working on Dec 31, 2027
 - [ ] 5.4 `make rollback`, `make backup` and `make restore`, each tried once for real. Done: a deploy
       saves a backup first, and goes back by itself if the new version does not start.
@@ -580,11 +582,12 @@ is slow.
       and 25 of the 60 minutes. A reader can have 200 books. The live server has no page that lists every
       endpoint. If someone still uses up a day, `make server-reset-limits` starts it again
 
-- [ ] 5.15 The web app at `https://blurt.vtbossss.com`, in its own small container, next to the backend.
+- [x] 5.15 The web app at `https://blurt.vtbossss.com`, in its own small container, next to the backend.
       `make deploy-app` changes only the app, `make deploy-api` only the backend, and `make deploy` both.
-      Done: the frontend lead wrote it, and it was tried on a pretend server. Left: put it online
-- [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that, and
-      see its status and logs. A change in `services/api/deploy` then needs the backend lead's yes
+      The frontend lead wrote it. Online since Dec 28
+- [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that,
+      undo it, and see the status, logs and dashboard. If `main` changes the deploy scripts, the backend lead has
+      to deploy it once first. Left: let the frontend lead in with `make server-let-in`
 
 **Signing in** is not part of this phase. Everyone is a guest with every feature until we submit, and the
 daily limits are the same for everyone. The plan for later is in phase 10.
@@ -724,6 +727,16 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** Both leads can open the live dashboard. The frontend lead's login still cannot open a tunnel. The side
+  door passes the dashboard through itself, because a tunnel right in SSH also reaches other things on the
+  server, such as its own sockets.
+- **Dec 28:** The dashboard runs on the live server too, without any address. It starts with what is happening
+  now, because that matters most while judges use Blurt. The server writes down how it is doing every 5
+  minutes itself, and not through the backend, so we also see when the backend was down.
+- **Dec 28:** The frontend lead gets a side door to the server and not a normal login. Whoever can use Docker
+  there can open everything: journals, keys and the other apps. The rules are in a program on the server,
+  because a laptop's rules can be changed on that laptop. We do not tie the key to an internet address,
+  because home addresses change often.
 - **Dec 28:** The web app gets its own container on the same server, and its own deploy command. So a small
   change in a button never restarts the backend. It is only files, and needs about 15 MB of memory while it
   runs. A second server would cost money.

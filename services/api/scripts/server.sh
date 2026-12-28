@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Looks after the live server from your laptop, through your own login to it.
-#   server.sh setup | deploy | deploy-api | deploy-app | logs | status | db | reset-limits | backup | test-restore
+#   server.sh setup | deploy | deploy-api | deploy-app | undo-app | logs | status
+#   server.sh db | reset-limits | backup | test-restore | let-in | keep-out | dashboard
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -22,6 +23,19 @@ if [ -z "$SERVER" ]; then
 fi
 
 on_server() { ssh -o ConnectTimeout=15 "$SERVER" "$@"; }
+
+# Some people may only look after the web app. The server decides that, with door.sh. Here we only
+# speak its language, and say it kindly
+only_the_app() { [ "$(ssh -G "$SERVER" 2> /dev/null | sed -n 's/^user //p')" = blurt-app ]; }
+
+# One question, such as "version". A server from before the web app does not know every word
+ask_server() { # word
+  if only_the_app; then
+    on_server "$1"
+  else
+    on_server "[ ! -x $THERE ] || $THERE $1 2> /dev/null || true"
+  fi
+}
 
 is_healthy() { curl --fail --silent --max-time 10 "https://$DOMAIN/api/health" > /dev/null; }
 
@@ -76,7 +90,7 @@ success
 # Show what is about to change in the backend
 say_changes() { # commit
   local live
-  live=$(on_server "[ ! -x $THERE ] || $THERE version")
+  live=$(ask_server version)
   live=${live%-dirty}
   echo
   if [ -z "$live" ]; then
@@ -99,8 +113,7 @@ say_changes() { # commit
 # Show what is about to change in the web app
 say_app_changes() { # commit
   local live
-  # A server from before the web app does not know this command
-  live=$(on_server "[ ! -x $THERE ] || $THERE app-version 2> /dev/null || true")
+  live=$(ask_server app-version)
   live=${live%-dirty}
   echo
   if [ -z "$live" ]; then
@@ -120,7 +133,7 @@ say_app_changes() { # commit
 # The app can need a newer backend than the one that is running
 warn_about_backend() { # commit
   local backend
-  backend=$(on_server "[ ! -x $THERE ] || $THERE version")
+  backend=$(ask_server version)
   backend=${backend%-dirty}
   if [ -z "$backend" ]; then
     echo "WARNING: the backend is not running. Run this first: make deploy-api"
@@ -133,8 +146,12 @@ warn_about_backend() { # commit
 
 # Stop unless a person agrees
 ask_first() { # commit, command
-  local answer
   say_checks "$1"
+  confirm "$2"
+}
+
+confirm() { # command
+  local answer
   echo
 
   if [ "${CONFIRMED:-}" = yes ]; then
@@ -142,8 +159,8 @@ ask_first() { # commit, command
   fi
   if [ ! -t 0 ]; then
     echo "Nobody is at the keyboard, so nothing was changed."
-    echo "AI agents: show your person the lines above. Only after they say yes to this deploy, run:"
-    echo "  make $2 confirmed=yes"
+    echo "AI agents: show your person the lines above. Only after they say yes to exactly this, run:"
+    echo "  make $1 confirmed=yes"
     exit 1
   fi
   printf 'Type yes to put this in front of real people: '
@@ -160,6 +177,10 @@ newest_main() {
 }
 
 put_online() { # commit, command
+  if only_the_app; then
+    on_server "$2 $1"
+    return
+  fi
   on_server "set -e
     [ -d $FOLDER/.git ] || { echo 'Run this first: make server-setup' >&2; exit 1; }
     cd $FOLDER
@@ -168,6 +189,8 @@ put_online() { # commit, command
       { echo 'Someone else is deploying right now. Try again in a few minutes.' >&2; exit 1; }
     git fetch --quiet origin main
     git checkout --quiet --force --detach $1
+    # You have a full login and said yes, so these scripts are fine. See door.sh
+    git update-ref refs/blurt/approved $1
     exec $THERE $2"
 }
 
@@ -215,7 +238,69 @@ deploy_app() {
   wait_for shows_app "The web app" "https://$DOMAIN"
 }
 
-logs() { ssh -t "$SERVER" "$THERE logs"; }
+undo_app() {
+  echo "This puts the web app back to the version before the one that is online now."
+  confirm undo-app
+  if only_the_app; then on_server undo-app; else on_server "$THERE undo-app"; fi
+  wait_for shows_app "The web app" "https://$DOMAIN"
+}
+
+logs() {
+  if only_the_app; then
+    on_server logs
+    echo "These are the newest lines. Run it again for more."
+  else
+    ssh -t "$SERVER" "$THERE logs"
+  fi
+}
+
+# Their public key is not a secret, but it does not belong in this repo
+let_in() {
+  local key=${KEY:-}
+  case "${NAME:-}" in '' | *[!a-z0-9-]*) echo "Say who, in small letters: make server-let-in name=asha"; exit 2 ;; esac
+  if [ -z "$key" ] && [ -t 0 ]; then
+    printf "Paste %s's PUBLIC key. It starts with ssh-ed25519: " "$NAME"
+    read -r key
+  fi
+  echo
+  echo "$NAME will be able to deploy the web app, undo that, and see the status, logs and dashboard."
+  echo "The key's fingerprint. Ask $NAME if it is the same on their side, with ssh-keygen -lf:"
+  ssh-keygen -lf - <<< "$key" | sed 's/^/  /' || { echo "That is not a public key."; exit 1; }
+  confirm "server-let-in name=$NAME"
+  printf '%s\n' "$key" | on_server "$THERE let-in $NAME"
+}
+
+# Through your own login. The dashboard has no address on the internet
+dashboard() {
+  local address port tunnel page
+  only_the_app || address=$(on_server "$THERE dashboard-address")
+  for port in {3003..3012}; do (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null || break; done
+  if only_the_app; then
+    python3 -I services/api/scripts/dashboard_pipe.py "$port" "$SERVER" &
+  else
+    ssh -N -o ConnectTimeout=15 -o ExitOnForwardFailure=yes -L "127.0.0.1:$port:$address:3000" "$SERVER" &
+  fi
+  tunnel=$!
+  # shellcheck disable=SC2064
+  trap "kill $tunnel 2> /dev/null || true" EXIT
+  for _ in {1..30}; do
+    ! curl --silent --fail --noproxy '*' --max-time 5 --output /dev/null "http://127.0.0.1:$port/api/health" || break
+    kill -0 "$tunnel" 2> /dev/null || { echo "The way to the dashboard did not open."; exit 1; }
+    sleep 1
+  done
+  curl --silent --fail --noproxy '*' --max-time 5 --output /dev/null "http://127.0.0.1:$port/api/health" ||
+    { echo "The dashboard does not answer. Is it running? See: make server-status"; exit 1; }
+  page="http://localhost:$port/d/blurt?kiosk"
+  echo "The LIVE dashboard is open: $page"
+  echo "Only this laptop can see it. Keep this window open, and press Ctrl+C to close it."
+  { open "$page" || xdg-open "$page"; } > /dev/null 2>&1 || true
+  wait "$tunnel"
+}
+
+keep_out() {
+  case "${NAME:-}" in '' | *[!a-z0-9-]*) echo "Say who: make server-keep-out name=asha"; exit 2 ;; esac
+  on_server "$THERE keep-out $NAME"
+}
 
 db() {
   echo "This is the live database, with real people's journals. You can look, but not change it."
@@ -234,7 +319,7 @@ reset_limits() {
 }
 
 status() {
-  on_server "$THERE status"
+  if only_the_app; then on_server status; else on_server "$THERE status"; fi
   if is_healthy; then
     echo "From here: https://$DOMAIN/api answers"
   else
@@ -249,14 +334,29 @@ status() {
   fi
 }
 
+if only_the_app; then
+  case "${1:-}" in
+    deploy-app | undo-app | logs | status | dashboard) ;;
+    *)
+      echo "Your login is only for the web app: make deploy-app, undo-app, server-status, server-logs and dashboard on=live."
+      echo "For the rest, ask the backend lead."
+      exit 1
+      ;;
+  esac
+fi
+
 case "${1:-}" in
   setup | deploy | logs | status | db) "$1" ;;
   deploy-api) deploy_api ;;
   deploy-app) deploy_app ;;
+  undo-app) undo_app ;;
+  let-in) let_in ;;
+  keep-out) keep_out ;;
+  dashboard) dashboard ;;
   reset-limits) reset_limits ;;
   backup | test-restore) on_server "$THERE $1" ;;
   *)
-    echo "Use: make server-setup, deploy, deploy-api, deploy-app, server-logs, server-status, server-db, server-reset-limits, server-backup or server-test-restore"
+    echo "Use: make server-setup, deploy, deploy-api, deploy-app, undo-app, server-logs, server-status, server-db, server-reset-limits, server-backup, server-test-restore, server-let-in, server-keep-out or dashboard on=live"
     exit 2
     ;;
 esac

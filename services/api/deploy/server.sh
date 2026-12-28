@@ -2,7 +2,7 @@
 # Runs on the live server. From your laptop, use the `make` commands instead.
 # Never prints a key or password.
 #   server.sh config | deploy | deploy-api | deploy-app | version | app-version | logs | status | db | reset-limits [reader]
-#   server.sh nightly | backup | test-restore
+#   server.sh check-up | dashboard-address | nightly | backup | test-restore | undo-app | recent-logs | let-in name | keep-out name
 set -euo pipefail
 # At night, the server's timer looks for commands in fewer places than your login does
 PATH=$PATH:/usr/local/bin:/usr/bin:/bin:/snap/bin
@@ -13,11 +13,16 @@ ENV_FILE=$ROOT/.env
 ROUTES=${EDGE_APPS_DIR:-/srv/edge/apps}
 PROXY=${EDGE_CONTAINER:-edge-caddy}
 BACKUPS=${BACKUPS:-/var/backups/blurt}
+# For people who may only look after the web app. See door.sh
+DOOR=/usr/local/bin/blurt-door
+VISITOR=blurt-app
+KEYS=/var/lib/blurt-door/.ssh/authorized_keys
 KEEP_BACKUPS_DAYS=14
 # Oracle keeps 10 GB for free. 14 copies of this size are 7 GB, so we never pay
 LARGEST_COPY_MB=500
 # Every day at this time on the server's clock. If that is UTC, it is 3 AM in India
 NIGHTLY="30 21 * * *"
+CHECK_UP="*/5 * * * *"
 
 stop() {
   echo "$*" >&2
@@ -45,6 +50,13 @@ put() { # name, value. The value goes through the environment, not the command l
   mv "$new" "$ENV_FILE"
 }
 
+# A database password that nobody has to type or see
+make_up() { # name
+  [ -z "$(get "$1")" ] || return 0
+  put "$1" "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+  echo "Made up a database password: $1"
+}
+
 config() {
   local name
   if [ ! -f "$ENV_FILE" ]; then
@@ -52,12 +64,7 @@ config() {
     echo "Made the server's settings file"
   fi
   chmod 600 "$ENV_FILE"
-  for name in POSTGRES_PASSWORD API_DB_PASSWORD; do
-    if [ -z "$(get $name)" ]; then
-      put $name "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
-      echo "Made up a database password: $name"
-    fi
-  done
+  for name in POSTGRES_PASSWORD API_DB_PASSWORD DASHBOARD_PASSWORD; do make_up "$name"; done
 
   # An AI agent has no keyboard here, so it is never asked for a key
   if [ -t 0 ]; then
@@ -158,11 +165,39 @@ nightly() {
   backup nightly
 }
 
-# Keeps every other line, because other apps on this server may have their own
-schedule_backups() {
-  local line="$NIGHTLY $HERE/server.sh nightly >> $BACKUPS/nightly.log 2>&1" old problem
+# Writes down how the server is doing, for our dashboard. It runs here and not in the backend, so it
+# also sees when the backend is down
+answers() { # path, what the answer must contain
+  local domain
+  domain=$(get DOMAIN)
+  # Through the proxy, the way people come in
+  [[ "$(curl --silent --fail --max-time 10 --resolve "$domain:443:127.0.0.1" "https://$domain$1")" == *"$2"* ]] &&
+    echo true || echo false
+}
+
+hours_since() { # file. Nothing if there is none
+  [ ! -f "$1" ] || awk -v now="$(date +%s)" -v then="$(date -r "$1" +%s)" 'BEGIN { printf "%.2f", (now - then) / 3600 }'
+}
+
+check_up() {
+  compose exec -T postgres psql --username blurt --quiet --set ON_ERROR_STOP=1 \
+    --set backend_up="$(answers /api/health '"database":"ok"')" --set app_up="$(answers / '<title>Blurt</title>')" \
+    --set memory="$(free | awk 'NR == 2 { printf "%.4f", 1 - $7 / $2 }')" \
+    --set disk="$(df --output=pcent / | awk 'NR == 2 { printf "%.4f", $1 / 100 }')" \
+    --set backup="$(hours_since "$(newest_backup)")" --set copy="$(hours_since "$BACKUPS/.copied")" \
+    --set backend="$(version)" --set app="$(app_version)" blurt << 'SQL'
+INSERT INTO server_checks (id, backend_up, app_up, memory_used, disk_used, backup_hours, copy_hours,
+  backend_version, app_version)
+VALUES (gen_random_uuid(), :'backend_up', :'app_up', :'memory', :'disk', NULLIF(:'backup', '')::float,
+  NULLIF(:'copy', '')::float, NULLIF(:'backend', ''), NULLIF(:'app', ''));
+SQL
+}
+
+# Two lines in this server's timetable. Keeps every other line, because other apps may have their own
+schedule() {
+  local old new problem
   if ! command -v crontab > /dev/null; then
-    echo "WARNING: this server has no cron, so there are no nightly backups"
+    echo "WARNING: this server has no cron, so there are no nightly backups and no checks"
     return 0
   fi
   problem=$(mktemp)
@@ -172,12 +207,34 @@ schedule_backups() {
     return 0
   fi
   rm -f "$problem"
-  if grep -qxF "$line" <<< "$old"; then return 0; fi
-  {
-    [ -z "$old" ] || printf '%s\n' "$old" | grep -vF "$HERE/server.sh nightly" || true
-    printf '%s\n' "$line"
-  } | crontab -
-  echo "A backup is saved every night from now on"
+  new=$(
+    [ -z "$old" ] || grep -vF "$HERE/server.sh " <<< "$old" || true
+    echo "$NIGHTLY $HERE/server.sh nightly >> $BACKUPS/nightly.log 2>&1"
+    echo "$CHECK_UP $HERE/server.sh check-up > /dev/null 2>> $BACKUPS/checks.log"
+  )
+  [ "$old" != "$new" ] || return 0
+  crontab - <<< "$new"
+  echo "The server saves a backup every night, and checks itself every 5 minutes"
+}
+
+# Our dashboard only looks. If it does not start, people never notice, so the deploy goes on
+start_dashboard() {
+  make_up DASHBOARD_PASSWORD
+  echo "Starting our dashboard. The first time downloads about 1 GB"
+  if compose run --rm prepare-dashboard &&
+    compose up --detach --wait --wait-timeout 150 --force-recreate --quiet-pull dashboard; then
+    echo "To open it: make dashboard on=live"
+  else
+    echo "WARNING: our dashboard did not start. Blurt itself is fine"
+  fi
+}
+
+# Only this server can reach it there
+dashboard_address() {
+  local container
+  container=$(compose ps --quiet dashboard 2> /dev/null) || true
+  [ -n "$container" ] || stop "Our dashboard is not running. It starts with: make deploy-api"
+  docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$container"
 }
 
 # How many rows each table has. Never what is in them
@@ -305,7 +362,8 @@ deploy_api() {
   fi
   docker tag "blurt-api:$TAG" blurt-api:live
   put_routes_in_place
-  schedule_backups
+  schedule
+  start_dashboard
   echo "Version $TAG of the backend is running."
   [ -n "$(get SARVAM_API_KEY)" ] ||
     echo "There is no Sarvam key yet, so speech will not work. To add it: make server-setup"
@@ -336,7 +394,31 @@ deploy_app() {
   fi
   docker tag "blurt-web:$TAG" blurt-web:live
   put_routes_in_place
+  # For undo-app. The same version again is nothing to go back to
+  if [ -n "$before" ] && [ "$before" != "$TAG" ]; then echo "$before" > "$APP_BEFORE"; fi
   echo "Version $TAG of the web app is running."
+}
+
+APP_BEFORE=$ROOT/.git/blurt-app-before
+
+# Back to the app's version before this one. Doing it twice brings the newer one back
+undo_app() {
+  local now before
+  get_ready
+  now=$(app_version)
+  before=$(cat "$APP_BEFORE" 2> /dev/null) || true
+  [ -n "$before" ] && [ "$before" != "$now" ] && docker image inspect "blurt-web:$before" > /dev/null 2>&1 ||
+    stop "There is no earlier version of the web app to go back to."
+  echo "Going back from $now to $before"
+  export TAG=$before
+  if ! start_app; then
+    export TAG=$now
+    start_app || stop "Neither version starts. The web app is DOWN. See: make server-logs"
+    stop "Version $before does not start any more, so $now is still running."
+  fi
+  docker tag "blurt-web:$before" blurt-web:live
+  echo "$now" > "$APP_BEFORE"
+  echo "Version $before of the web app is running. The next deploy puts the newest one online again."
 }
 
 # Both. The backend goes first, because a new app can need it. If the app does not even build,
@@ -349,6 +431,70 @@ deploy() {
 }
 
 logs() { compose logs --follow --tail 100; }
+
+# The app and the backend, never the database
+recent_logs() { compose logs --no-color --tail 150 web api; }
+
+# Lets someone in who may only look after the web app. Their public key comes in through a pipe
+let_in() { # name
+  local name=${1:-} key kind code owner new
+  [[ $name =~ ^[a-z][a-z0-9-]{0,30}$ ]] || stop "Give them a short name, such as: make server-let-in name=asha"
+  read -r key || true
+  # Only the kind and the code. Whatever else is on the line could be a rule for the server
+  read -r kind code _ <<< "$key"
+  case "$kind" in ssh-ed25519 | ecdsa-sha2-nistp256 | ssh-rsa) ;; *) stop "That is not a public key. It starts with ssh-ed25519" ;; esac
+  [[ $code =~ ^[A-Za-z0-9+/=]+$ ]] && ssh-keygen -lf - <<< "$kind $code" > /dev/null 2>&1 ||
+    stop "That public key is not complete. Copy the whole line."
+  owner=$(id -un)
+  if ! id "$VISITOR" > /dev/null 2>&1; then
+    # No password at all, so only a key works
+    sudo useradd --system --home-dir "$(dirname "$(dirname "$KEYS")")" --shell /bin/sh "$VISITOR"
+    sudo usermod --password '*' "$VISITOR"
+  fi
+  # All of this belongs to root, so the visitor cannot change what the key may do
+  sudo install -d -m 755 -o root -g root "$(dirname "$(dirname "$KEYS")")" "$(dirname "$KEYS")"
+  sudo install -m 755 -o root -g root "$HERE/door.sh" "$DOOR"
+  new=$(mktemp)
+  echo "$VISITOR ALL=($owner) NOPASSWD: $DOOR" > "$new"
+  sudo visudo --check --quiet --file "$new" || stop "This server refuses the new rule, so nothing was opened."
+  sudo install -m 440 -o root -g root "$new" /etc/sudoers.d/blurt-door
+  {
+    sudo cat "$KEYS" 2> /dev/null | grep -vE "blurt-door $name\"" || true
+    echo "restrict,command=\"$DOOR $name\" $kind $code $name"
+  } > "$new"
+  sudo install -m 644 -o root -g root "$new" "$KEYS"
+  rm -f "$new"
+  if grep -qiE '^(allowusers|allowgroups) ' <<< "$(sudo sshd -T 2> /dev/null)"; then
+    echo "WARNING: this server only lets some logins in. Until $VISITOR is one of them, $name cannot get in"
+  fi
+  echo "$name can now deploy the web app, undo that, and see the status, logs and dashboard. Nothing else."
+  echo "Their login is: $VISITOR@this-server"
+}
+
+keep_out() { # name
+  local name=${1:-} new
+  [[ $name =~ ^[a-z][a-z0-9-]{0,30}$ ]] || stop "Say who, such as: make server-keep-out name=asha"
+  grep -qx "$name" <<< "$(visitors)" || stop "$name cannot get in now."
+  new=$(mktemp)
+  sudo cat "$KEYS" | grep -vE "blurt-door $name\"" > "$new" || true
+  sudo install -m 644 -o root -g root "$new" "$KEYS"
+  rm -f "$new"
+  # Also what they have open right now. A deploy that already started still ends well
+  sudo pkill -u "$VISITOR" || true
+  echo "$name can no longer get in."
+}
+
+visitors() { sed -n 's/.*blurt-door \([a-z0-9-]*\)".*/\1/p' "$KEYS" 2> /dev/null || true; }
+
+say_visitors() {
+  local names
+  names=$(visitors | paste -sd ' ' -)
+  [ -n "$names" ] || return 0
+  echo "Can deploy only the web app: $names"
+  tail -n 3 "$ROOT/.git/blurt-door.log" 2> /dev/null | sed 's/^/  /' || true
+  cmp -s "$HERE/door.sh" "$DOOR" ||
+    echo "WARNING: their door is an older one. To renew it, run make server-let-in again with their key"
+}
 
 # Read-only, so a typing mistake cannot change what readers saved
 db() {
@@ -376,6 +522,7 @@ status() {
   echo "Disk: $(df -h / | awk 'NR == 2 { print $4 " free of " $2 }')"
   echo "Memory: $(free -h | awk 'NR == 2 { print $7 " free of " $2 }')"
   say_backups
+  say_visitors
 }
 
 case "${1:-}" in
@@ -385,6 +532,12 @@ case "${1:-}" in
   deploy-api) deploy_api ;;
   deploy-app) deploy_app ;;
   app-version) app_version ;;
+  undo-app) undo_app ;;
+  check-up) check_up ;;
+  dashboard-address) dashboard_address ;;
+  recent-logs) recent_logs ;;
+  let-in) let_in "${2:-}" ;;
+  keep-out) keep_out "${2:-}" ;;
   reset-limits) reset_limits "${2:-}" ;;
-  *) stop "Use: server.sh config, deploy, deploy-api, deploy-app, version, app-version, logs, status, db, reset-limits, backup or test-restore" ;;
+  *) stop "Use: server.sh config, deploy, deploy-api, deploy-app, version, app-version, logs, status, db, reset-limits, backup, test-restore, undo-app, recent-logs, let-in, keep-out, check-up or dashboard-address" ;;
 esac

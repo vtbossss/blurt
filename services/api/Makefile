@@ -17,7 +17,7 @@ SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 .PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples \
 	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
 	api-build api-client \
-	dashboard deploy deploy-api deploy-app server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
+	dashboard dashboard-here deploy deploy-api deploy-app undo-app server-let-in server-keep-out server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
 	db-up db-down db-migrate db-migration db-shell
 
 ##@ Backend
@@ -56,6 +56,9 @@ api-fake: ## See what happens when Sarvam fails: make api-fake answer=busy
 
 # In the root Makefile's list, so it needs no "##" here
 dashboard:
+	@if [ "$(on)" = live ]; then scripts/server.sh dashboard; else $(MAKE) dashboard-here; fi
+
+dashboard-here:
 	@cd $(ROOT) && scripts/config.sh dashboard
 	@$(QUIET) build api
 	@$(MAKE) db-migrate
@@ -148,6 +151,9 @@ deploy-api: ## Only the backend
 deploy-app: ## Only the web app
 	@CONFIRMED=$(confirmed) scripts/server.sh deploy-app
 
+undo-app: ## Put the web app back to the version before
+	@CONFIRMED=$(confirmed) scripts/server.sh undo-app
+
 server-logs: ## Follow what the live server says. Ctrl+C to leave
 	@scripts/server.sh logs
 
@@ -165,6 +171,12 @@ server-test-restore: ## Check that the newest backup works, in an empty database
 
 server-reset-limits: ## Start today's limits again for real people. Asks first. [reader=ID]
 	@READER="$(reader)" scripts/server.sh reset-limits
+
+server-let-in: ## Let someone deploy only the web app: make server-let-in name=asha
+	@CONFIRMED=$(confirmed) NAME="$(name)" KEY="$(key)" scripts/server.sh let-in
+
+server-keep-out: ## Take that away again: make server-keep-out name=asha
+	@NAME="$(name)" scripts/server.sh keep-out
 
 ##@ Database
 db-up: ## Start only the database

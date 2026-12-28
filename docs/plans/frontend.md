@@ -37,9 +37,9 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [ ] **The chapter.** The frontend lead chose on Dec 27 that the app does not ask for it. The API
       contract says that the app always asks, because circles need it to hide spoilers. Please
       change that line. Circles then need another way to hide spoilers.
-- [ ] A place for the reader's name, their line about themselves and their pinned phrases. Today
-      they are only on the device, so they are lost with it. A pin has `text`, an optional
-      `book_id` and an optional `entry_id`. Not needed before the submission.
+- [ ] A place for the reader's name, their line about themselves, the look of their card and their
+      pinned phrases. Today they are only on the device, so they are lost with it. Deleting an entry
+      must also delete the pins that come from it. Not needed before the submission.
 - [ ] An author that can be left out for a book added by hand. Some people do not know it, and
       today they cannot add their book.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
@@ -394,6 +394,8 @@ Newest first.
 - **Dec 27:** You is now about the reader, and Settings has its own page behind the button at the
   top. A phrase can be typed on You, or pinned from an entry. Deleting an entry also takes its
   pinned phrase away.
+- **Dec 28:** The Talk button says "Blurt" in every language. The logo is beside the name at the
+  top. It is Three Spines, like the app icon, until the final logo is chosen.
 - **Dec 28:** The sample button opens Home with the tour. Before, it played the recap at once.
 - **Dec 27:** The app no longer asks for the chapter or shows it. Every new entry has an empty
   `chapter`, which the API allows. The tour has 4 steps now.

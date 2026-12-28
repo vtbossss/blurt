@@ -26,8 +26,8 @@
 - **Setting up for someone?** Follow `docs/getting-started.md`: `make doctor`,
   `make setup`, `make dev`. Explain each step in plain words.
 - **The live server is for real people.** Never run `make deploy`, `make deploy-api`,
-  `make deploy-app` or `make server-setup` unless your person said yes to that exact run. Do not
-  open `make server-db`: it holds private journals.
+  `make deploy-app`, `make undo-app`, `make server-let-in` or `make server-setup` unless your person
+  said yes to that exact run. Do not open `make server-db`: it holds private journals.
 - **Never ask for, read or print keys or `.env` files.** People type keys themselves into
   `make config`.
 

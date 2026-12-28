@@ -1,18 +1,20 @@
-"""Gives our private dashboard its own database login. It can read the usage rows and what
-people thought of their recaps, and no more.
+"""Gives our private dashboard its own database login. It can read the usage rows, what people
+thought of their recaps and how the server is doing, and no more.
 
-Run it with `make dashboard`. It is safe to run again.
+`make dashboard` runs it on a laptop, and each deploy on the server. It is safe to run again.
 """
 
 from sqlalchemy import Engine, NullPool, create_engine, text
 
 from app.core.settings import load_settings
 from app.database_login import prepare_login
-from app.repositories.tables import RecapFeedback, RequestRow, SarvamCallRow
+from app.repositories.tables import RecapFeedback, RequestRow, SarvamCallRow, ServerCheck
 
 LOGIN = "dashboard"
 MAX_CONNECTIONS = 10
-TABLES = ", ".join(table.__tablename__ for table in (RequestRow, SarvamCallRow, RecapFeedback))
+TABLES = ", ".join(
+    table.__tablename__ for table in (RequestRow, SarvamCallRow, RecapFeedback, ServerCheck)
+)
 
 
 def allow_dashboard(engine: Engine, password: str) -> None:

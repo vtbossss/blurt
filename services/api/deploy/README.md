@@ -14,8 +14,10 @@ Run these on your laptop, from the top folder.
 | `make deploy` | Put the current `main` online: the backend, then the web app. Merge your pull request first. It shows what changes, and asks you to type `yes` |
 | `make deploy-api` | The same, but only for the backend. The web app keeps running |
 | `make deploy-app` | The same, but only for the web app. The backend and the database keep running |
+| `make undo-app` | Put the web app back to the version before. The next deploy brings the newest one again |
 | `make server-status` | See the version, health, memory and disk space |
 | `make api-try on=live` | Send it real requests and check the answers. [More](../requests/README.md) |
+| `make dashboard on=live` | Open our private dashboard with the real numbers. See below |
 | `make server-logs` | Follow what the server says. Ctrl+C to leave |
 | `make server-db` | Look inside the live database, without a password. Read-only. It holds private journals, so open it only to fix a problem |
 | `make server-backup` | Save a backup now, with a copy in Oracle |
@@ -33,7 +35,62 @@ start, people keep the last one. It warns you if `main` has backend changes that
 **If a change needs both, use `make deploy`.** It changes nothing if the web app does not build.
 
 **Before you deploy:** only from `main`, only after GitHub's checks pass, and not in the last hours
-before a deadline unless something is broken. One person deploys. AI agents ask every time.
+before a deadline unless something is broken. Only the backend lead deploys the backend. AI agents ask
+every time.
+
+## The live dashboard
+
+`make dashboard on=live` opens it in your browser. Start at the top: **Is Blurt okay right now?** Red means
+that you should look closer.
+
+| Question | What it shows |
+|---|---|
+| Is Blurt okay right now? | Up or down, failures and people in the last hour, today's limits, the newest problems |
+| Are we running out of credits? | What we spent, about how many credits are left, and for how many days |
+| Is anything broken? Is it fast enough? | Errors, how Sarvam answered, and how long people wait |
+| Is anyone using it? | How far people get, from opening Blurt to coming back, and what one reader costs |
+| Do recaps sound right? | What readers did not like, in each language |
+| Is the server healthy? | Memory, disk, the newest backup and its copy, and what was put online when |
+
+- **Only the two leads can open it.** It has no address and no open port. The command goes through your own login
+  to the server, and closing the window closes it.
+- **It holds no journals.** Its database login can read only numbers, and a test fails if that changes.
+- **The server checks itself** every 5 minutes, with a line in its own timetable, so the dashboard also shows
+  when the backend was down.
+- **The credits are our guess.** Look at the real balance on Sarvam's dashboard, and put it in `credits_were` and
+  `credits_on`, at the end of `../dashboard/blurt.json`.
+- **It cannot warn you by itself,** and it is gone when the whole server is down. Use an uptime check from
+  outside for that.
+
+## Someone who may only deploy the web app
+
+They get their own login, and it opens a side door: [`door.sh`](door.sh). It knows only `make deploy-app`,
+`make undo-app`, `make server-status`, `make server-logs` and `make dashboard on=live`. It never gives a
+command line or a tunnel, and they do not need your login, the Oracle account or any key of ours.
+
+**You, the backend lead:**
+
+1. Ask for their **public** key. It is one line that starts with `ssh-ed25519`. Never take a private key.
+2. Run `make server-let-in name=asha`, and paste the key. It shows a fingerprint. Ask them if it is the same
+   on their side.
+3. Send them the server's address in private. Neither the address nor their key belongs in this repo.
+
+To take it away: `make server-keep-out name=asha`. `make server-status` shows who has a door, and what they
+did last.
+
+**They:** put `SERVER=blurt-app@the-address` in `.env` in the top folder. If their key does not have the usual
+name, they also need an entry for the server in `~/.ssh/config`. Then they try `make server-status`.
+
+**What the server checks each time,** whatever their laptop says:
+
+- Only the newest `main`, and only after GitHub's checks passed.
+- If `main` changes anything in this folder besides guides, you have to deploy it once yourself. So nobody can
+  open their own door wider with a pull request.
+- The logs are the app's and the backend's, never the database's. They hold no journals, voices or keys.
+- It writes down who did what, in `.git/blurt-door.log` on the server.
+
+The door itself belongs to `root`, outside this repo. After a change to `door.sh`, `make server-status`
+reminds you to run `make server-let-in` again.
 
 ## Changing the database
 
@@ -140,5 +197,5 @@ Internet -> shared Caddy proxy (HTTPS) -> /api/*          -> blurt-api -> Postgr
 
 ## Not here yet
 
-`make restore`, `make rollback`, alerts and the live dashboard. They are in the
+`make restore`, `make rollback` and alerts. They are in the
 [backend plan](../../../docs/plans/backend.md), phase 5 and step 1.13.

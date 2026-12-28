@@ -15,7 +15,7 @@ HAS_APP := $(wildcard apps/client/Makefile)
 COMPOSE := docker compose --profile check --profile dashboard
 
 .PHONY: help doctor setup config config-check config-phone config-laptop \
-	dev dashboard deploy deploy-api deploy-app stop status logs check fix test reset FORCE
+	dev dashboard deploy deploy-api deploy-app undo-app stop status logs check fix test reset FORCE
 
 ##@ Start here
 help: ## List every command
@@ -38,7 +38,7 @@ dev: ## Start the database, the backend and the app
 	@$(API) api-dev
 	@$(if $(HAS_APP),$(APP) app-dev,true)
 
-dashboard: ## Open our private dashboard. Only this laptop can see it
+dashboard: ## Open our private dashboard. Only this laptop can see it. on=live for the real numbers
 	@$(API) dashboard
 
 stop: ## Stop everything. Your data stays
@@ -90,7 +90,7 @@ api-% db-% server-%: FORCE
 	@$(API) $@
 
 # In the backend's list, so they need no "##" here
-deploy deploy-api deploy-app:
+deploy deploy-api deploy-app undo-app:
 	@$(API) $@
 
 app-%: FORCE
