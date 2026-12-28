@@ -13,8 +13,8 @@
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
-  work. People can save who they are and pin phrases (9.6).
-  Next: friends, by an invite link (10.19)
+  work. People can save who they are, pin phrases (9.6) and add friends (10.19).
+  Next: circles, for 2 to 5 people and one book (10.3)
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
@@ -104,6 +104,9 @@ edited entry; and another default colour, because Settings has other themes.
 
 ### Everything else
 
+**Backend agent:** a line here is easy to miss. So whatever the app has to do also gets a GitHub issue, assigned to
+the frontend lead, on the same day. Link it here.
+
 - [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
 - [x] Recordings of up to 3 minutes in the app again, instead of 1. On `main` since Dec 28. On a phone, 1 minute was too short,
       because people stop and think while they talk. The backend and the
@@ -111,37 +114,37 @@ edited entry; and another default colour, because Settings has other themes.
       `useRecorder.ts`, and the tour's "up to 1 minute" in every language.
 - [x] Show every takeaway in full. On `main` since Dec 28. On an Android phone, the last words of each were cut off, and of the
       title "Kept in" too. Takeaways are shorter now, but some still need two or three lines.
-- [ ] A yes to this: a new reading session starts by itself when the last entry for that book
+- [x] A yes to this: a new reading session starts by itself when the last entry for that book
       is more than 3 hours old. No button. The app and the recap group entries the same way.
-- [ ] A yes to this: nobody picks a language before they speak. Language and script start on
+- [x] A yes to this: nobody picks a language before they speak. Language and script start on
       Automatic. Blurt follows the language they speak, and shows text the way Sarvam writes it.
       Anyone can choose a language or script later in Settings, and go back to Automatic. For
       the app, that means no language picker on first use (1.9 and 4.6 in the frontend plan),
       and an Automatic choice in Settings (4.13). For the [API contract](../api-contract.md), it
       means adding to `/v1/me`: `null` is Automatic, and a setting left out of `PATCH` stays as
       it was. Our two endpoints already work this way.
-- [ ] Test recordings made by the app, from Android and from Chrome: one of about 10 seconds
+- [ ] Test recordings made by the app ([issue 109](https://github.com/vtbossss/blurt/issues/109)), from Android and from Chrome: one of about 10 seconds
       and one of about 50 seconds each. Send them privately, never through this repo.
 - [x] The web app's address: `https://blurt.vtbossss.com`, with the app at `/` and the API at `/api`, as
       now. Agreed on Dec 27. The API already allows it. We do not move it during judging, because a
       browser remembers a guest only on the address where they started.
-- [ ] A yes to one more rule in "Adding the right book" in the [API contract](../api-contract.md): a
+- [x] A yes to one more rule in "Adding the right book" in the [API contract](../api-contract.md): a
       book added by hand with the same title and author as an earlier one gives back the earlier
       one. The backend already does this, so a double tap never splits a journal in two.
 - [ ] When someone speaks with no internet, the recording can reach us hours later. We save the time
       it reaches us, so it can land in the wrong reading session. Suggested: the app may also send
       `created_at`, the time they spoke, and we use it if it is in the last 7 days. This needs a yes,
       and a line in the [API contract](../api-contract.md).
-- [ ] A yes to a new setting, `voice`, in `/v1/me`: `woman`, `man`, or `null` until they choose, which
+- [x] They said yes on Dec 27, and wait for us. A new setting, `voice`, in `/v1/me`: `woman`, `man`, or `null` until they choose, which
       plays a woman's voice. It changes who speaks the recap. The app needs the choice in Settings,
       and we choose the real voices behind it. It goes into the [API contract](../api-contract.md)
       after your yes.
-- [ ] A yes to `daily_limit` also meaning "too many new guests from this internet address
+- [x] A yes to `daily_limit` also meaning "too many new guests from this internet address
       today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
       today". The app shows the message either way.
 - [x] Guests only until we submit. Agreed on Dec 27. Guests have every feature, and signing in waits for
       phase 10. So there is no Google button, no limit message and no `sign_in_needed`.
-- [ ] One plain line in the app, for example in Settings: "Only this device can open your journal. If you
+- [x] One plain line in the app, for example in Settings: "Only this device can open your journal. If you
       uninstall Blurt or clear your browser's data, you can't get it back." The journal is on our
       server, and the device has the only key to it, so please do not say that it is only on the device.
 - [ ] **For the sample book** (phase 4), a yes to these:
@@ -160,7 +163,7 @@ edited entry; and another default colour, because Settings has other themes.
     "Next time you open the book, you will hear this", with a "Play my recap" button. It is
     `POST /v1/books/{id}/recaps` with `recent`, as for any book, and takes about 3 to 6 seconds.
     Today the app only says that Blurt reminds them next time, so most new people never hear it.
-- [ ] A yes to a small "Didn't sound right?" line after a recap ends. One tap opens three choices:
+- [ ] A yes to a small "Didn't sound right?" line after a recap ends ([issue 108](https://github.com/vtbossss/blurt/issues/108)). One tap opens three choices:
       "Too formal", "Voice sounds odd" and "Not what I said". The app sends the choice to
       `POST /v1/recaps/{id}/feedback`, says thanks, and hides the line. Our side is ready. Please add
       it only after the app plays our recaps and has "Play my recap", which matter more. The ready
@@ -168,13 +171,13 @@ edited entry; and another default colour, because Settings has other themes.
       [API contract](../api-contract.md) after your yes.
 - [x] How `DELETE /v1/me` answers, in ["Deleting everything"](../api-contract.md#deleting-everything). Agreed
       on Dec 27.
-- [ ] Use `DELETE /v1/me` in "Delete my data", so the book titles go too. In `deleteMyData.ts`, it
+- [ ] Use `DELETE /v1/me` in "Delete my data" ([issue 107](https://github.com/vtbossss/blurt/issues/107)), so the book titles go too. In `deleteMyData.ts`, it
       replaces `deleteAllEntries`. Please call it without `asReader`: after an `unauthorized`, that makes a
       new guest and tries again. The text in the app can then say that everything is deleted, and that
       copies in our backups are gone within about two weeks.
 - [x] One more error code, `server_error`, for when the backend itself breaks. Agreed on
       Dec 26.
-- [ ] Lint, types and a `make` command for everything on the app side, in
+- [x] Lint, types and a `make` command for everything on the app side, in
       `apps/client/Makefile`. Please add this to the frontend plan. Suggested commands:
       `app-setup`, `app-dev`, `app-web`, `app-android`, `app-check`, `app-lint`, `app-fix`,
       `app-test`, `app-build-web` and `app-build-android`. The root commands `make setup`,
@@ -279,8 +282,17 @@ edited entry; and another default colour, because Settings has other themes.
   - Send `entry_id` for a phrase from the journal. The pin then gets the book by itself. The sample book has no
     ID here, so send `book_title` and `book_author` without IDs.
   - Deleting an entry deletes its pins. The rules are in the [API contract](../api-contract.md#you).
-  - Two things change in the app together with this: "Delete my data" must call `DELETE /v1/me`, and the text
+  - Two things change in the app together with this ([issue 89](https://github.com/vtbossss/blurt/issues/89) and [107](https://github.com/vtbossss/blurt/issues/107)): "Delete my data" must call `DELETE /v1/me`, and the text
     must no longer say that the name and the pins stay on the device.
+- **Friends.** `POST /v1/invites` gives a `code` for a link. `POST /v1/invites/open` says who it is from, and
+  `POST /v1/invites/accept` makes the two people friends. `GET /v1/friends` gives each friend's name and the books
+  they read. `DELETE /v1/friends/{id}` ends it for both, and `DELETE /v1/invites` stops every open link.
+  - Put the code after a `#` in the link, such as `https://blurt.vtbossss.com/join#the-code`. A browser never
+    sends that part to a server, so it is in nobody's logs. Send it to us only in the body.
+  - Before someone makes or accepts an invite, say in the app: friends will see your name and the books you read.
+  - Without a name, both give `name_needed` with status 409. Ask for one, and try again.
+  - `PATCH /v1/books/{id}` with `hidden_from_friends` hides a book. Each book now has that field.
+  - The rules are in the [API contract](../api-contract.md#friends).
 - `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
   body, and the token stops working at once. If the first answer is lost, the second gives
   `unauthorized`, which means it is done.
@@ -417,10 +429,12 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | Table | Columns |
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
-| `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `last_read_at`, `created_at` |
+| `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `last_read_at`, `created_at` |
 | `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
 | `profiles` | `reader_id`, `name`, `line`, `card_colours`, `card_picture`. No row until they say something |
 | `pins` | `id`, `reader_id`, `client_id`, `text`, `book_id`, `book_title`, `book_author`, `entry_id`, `created_at` |
+| `friendships` | `reader_id`, `friend_id`, `created_at`. Two rows for two friends |
+| `invites`, `invite_uses` | A hash of the code, `expires_at`, and who used it |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio` (the MP3), `seconds`, `voice`, `mood`, `newest_entry_id` (to know if it is out of date), `created_at`. One for each book and scope |
 | `recap_feedback` | `id`, `day`, `reason`, `scope`, `language`, `voice`, `mood`. No reader and no time, so nobody can tell who answered |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
@@ -747,6 +761,9 @@ The journal grows into a private picture of the reader, made from their own word
 - [ ] 9.4 Chat with an AI that knows what they have read. It answers from the journal and
       shows which entry it used
 - [ ] 9.5 Everything here is private. The reader can see it, correct it and delete it
+- [ ] 9.7 After we submit: work out where someone is in a book from what they say, such as the chapter, or that
+      they passed a certain event. A tester asked for it. It needs facts about the book from outside, and our recaps
+      promise to use only the journal, so it must stay apart from them. It could open spoilers by itself (10.5)
 - [x] 9.6 The You page: a name, a line about them, the look of their card, and pinned phrases. Deleting an
       entry deletes its pins, and `DELETE /v1/me` deletes all of it
 
@@ -791,7 +808,7 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 **Reading circle**, 2 to 5 friends reading the same book
 
-- [ ] 10.19 Friends: invite by a link, accept, see what they read, hide a book, and stop being friends
+- [x] 10.19 Friends: invite by a link, accept, see what they read, hide a book, and stop being friends
 - [ ] 10.3 Create a circle, invite by link, join, leave and remove someone
 - [ ] 10.4 Share a takeaway with the circle. Nothing is shared unless the reader chooses
 - [ ] 10.5 No spoilers: show a friend's takeaway only after the reader has finished that
@@ -841,6 +858,11 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** Friends work, with an invite link and without accounts. It is the first place where one reader sees
+  something about another, so a test compares the whole answer: a name, books that are not hidden, and the day.
+  Books show unless someone hides them, because an empty page says nothing, and the app has to say so before
+  an invite. Two people who act at the same moment wait for each other, always in the same order. So there
+  is never half a friendship.
 - **Dec 28:** The You page can be saved: a name, a line, the card and pinned phrases. The profile has its own table,
   so a name is not loaded with every request. A pin is a copy with its own words, and Postgres deletes it together
   with its entry, in one step. Everything is optional, and only the reader sees it.

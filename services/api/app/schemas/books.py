@@ -2,7 +2,8 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic.config import JsonDict
 
 from app.schemas.text import something_on_one_line
 
@@ -42,6 +43,16 @@ class NewBook(BaseModel):
     catalogue_id: CatalogueId | None = None
 
 
+def _without_default(schema: JsonDict) -> None:
+    schema.pop("default", None)
+
+
+class BookChange(BaseModel):
+    """Leave it out to keep it."""
+
+    hidden_from_friends: bool = False
+
+
 class BookResponse(BaseModel):
     """A book in the reader's journal."""
 
@@ -56,3 +67,6 @@ class BookResponse(BaseModel):
     last_chapter: str | None
     last_read_at: datetime | None
     entry_count: int
+    # We always send it. But the app has copies from before, and a sample book of its own, so its
+    # types say that it can be missing
+    hidden_from_friends: Annotated[bool, Field(json_schema_extra=_without_default)] = False

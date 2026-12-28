@@ -391,6 +391,62 @@
         ]
       }
     },
+    "/v1/books/{book_id}": {
+      "patch": {
+        "summary": "Change Book",
+        "description": "Hide a book from friends, or show it again. It works at once.",
+        "operationId": "change_book_v1_books__book_id__patch",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/books/{book_id}/entries": {
       "post": {
         "summary": "Add Entry",
@@ -942,10 +998,248 @@
           }
         }
       }
+    },
+    "/v1/invites": {
+      "post": {
+        "summary": "Create Invite",
+        "description": "Make a link that works for 7 days, for up to 10 people. The code is shown only this once.\n\nFirst tell the reader that friends will see their name and the books they read.",
+        "operationId": "create_invite_v1_invites_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewInviteResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Cancel Invites",
+        "description": "Every link that this reader made stops working. Friends stay.",
+        "operationId": "cancel_invites_v1_invites_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/invites/open": {
+      "post": {
+        "summary": "Open Invite",
+        "description": "See who an invite is from. This changes nothing.",
+        "operationId": "open_invite_v1_invites_open_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/invites/accept": {
+      "post": {
+        "summary": "Accept Invite",
+        "description": "Become friends with who made it. Doing it twice is fine.\n\nFirst tell the reader that friends will see their name and the books they read.",
+        "operationId": "accept_invite_v1_invites_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/friends": {
+      "get": {
+        "summary": "List Friends",
+        "description": "The reader's friends, newest first, and what each of them reads now.",
+        "operationId": "list_friends_v1_friends_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FriendResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Friends V1 Friends Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/friends/{friend_id}": {
+      "delete": {
+        "summary": "Remove Friend",
+        "description": "Stop being friends, for both at once. The reader's open invites stop working too.",
+        "operationId": "remove_friend_v1_friends__friend_id__delete",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "friend_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Friend Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AcceptedResponse": {
+        "properties": {
+          "friend_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Friend Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "friend_id"
+        ],
+        "title": "AcceptedResponse"
+      },
       "Body_add_entry_v1_books__book_id__entries_post": {
         "properties": {
           "client_id": {
@@ -989,6 +1283,18 @@
           "client_id"
         ],
         "title": "Body_add_entry_v1_books__book_id__entries_post"
+      },
+      "BookChange": {
+        "properties": {
+          "hidden_from_friends": {
+            "type": "boolean",
+            "title": "Hidden From Friends",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "BookChange",
+        "description": "Leave it out to keep it."
       },
       "BookMatch": {
         "properties": {
@@ -1089,6 +1395,10 @@
           "entry_count": {
             "type": "integer",
             "title": "Entry Count"
+          },
+          "hidden_from_friends": {
+            "type": "boolean",
+            "title": "Hidden From Friends"
           }
         },
         "type": "object",
@@ -1243,6 +1553,7 @@
               "language_not_supported",
               "nothing_to_recap",
               "daily_limit",
+              "name_needed",
               "sarvam_unavailable",
               "server_error"
             ],
@@ -1277,6 +1588,34 @@
         ],
         "title": "ErrorResponse"
       },
+      "FriendResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reading": {
+            "items": {
+              "$ref": "#/components/schemas/Reading"
+            },
+            "type": "array",
+            "title": "Reading"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "reading"
+        ],
+        "title": "FriendResponse",
+        "description": "All that a friend can see."
+      },
       "Health": {
         "properties": {
           "status": {
@@ -1302,6 +1641,34 @@
           "database"
         ],
         "title": "Health"
+      },
+      "InviteCode": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "InviteCode"
+      },
+      "InviteResponse": {
+        "properties": {
+          "from_name": {
+            "type": "string",
+            "title": "From Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_name"
+        ],
+        "title": "InviteResponse",
+        "description": "Who the invite is from."
       },
       "NewBook": {
         "properties": {
@@ -1349,6 +1716,26 @@
         ],
         "title": "NewBook",
         "description": "Send a match as it is. For a book added by hand, send only the title and the author."
+      },
+      "NewInviteResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "NewInviteResponse",
+        "description": "The app makes a link from the code. It is shown only this once."
       },
       "NewPin": {
         "properties": {
@@ -1622,6 +2009,25 @@
         "title": "ProfileResponse",
         "description": "What the reader says about themselves. `card_colours` is `null` for the same as the app."
       },
+      "Reading": {
+        "properties": {
+          "book": {
+            "$ref": "#/components/schemas/SharedBook"
+          },
+          "last_read_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Read At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book",
+          "last_read_at"
+        ],
+        "title": "Reading",
+        "description": "`last_read_at` is the start of that day. A friend does not need the hour."
+      },
       "RecapFeedbackRequest": {
         "properties": {
           "reason": {
@@ -1816,6 +2222,49 @@
         ],
         "title": "SettingsResponse",
         "description": "`null` means automatic: we follow the language the reader speaks."
+      },
+      "SharedBook": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "catalogue_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalogue Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "author",
+          "cover_url",
+          "catalogue_id"
+        ],
+        "title": "SharedBook",
+        "description": "A book as others see it. Never its ID, or anything about its entries."
       }
     },
     "securitySchemes": {

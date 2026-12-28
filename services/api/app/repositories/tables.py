@@ -11,6 +11,7 @@ from sqlalchemy import (
     MetaData,
     String,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -58,6 +59,8 @@ class Book(Base):
     catalogue_id: Mapped[str | None]
     # The same for the same book, so it cannot be saved twice. Made in services/books.py
     same_book: Mapped[str] = mapped_column(String(64))
+    # Only from friends. A circle about this book still shows it
+    hidden_from_friends: Mapped[bool] = mapped_column(server_default=false())
     # Empty until the first entry
     last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -123,6 +126,49 @@ class Pin(Base):
         ForeignKey("entries.id", ondelete="CASCADE"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Friendship(Base):
+    """One person's friend. Two friends have two rows, one for each side."""
+
+    __tablename__ = "friendships"
+
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True
+    )
+    friend_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Invite(Base):
+    """A link that makes someone a friend."""
+
+    __tablename__ = "invites"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), index=True
+    )
+    # The code itself is never saved
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    # Cancelling it sets this to now
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class InviteUse(Base):
+    """Who accepted an invite, so that one link cannot bring in everyone."""
+
+    __tablename__ = "invite_uses"
+
+    invite_id: Mapped[UUID] = mapped_column(
+        ForeignKey("invites.id", ondelete="CASCADE"), primary_key=True
+    )
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
 
 
 class Recap(Base):

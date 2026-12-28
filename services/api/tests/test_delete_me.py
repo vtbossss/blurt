@@ -69,6 +69,14 @@ def fill_a_journal(client: TestClient, guest: Guest) -> list[str]:
         ).json()
         for about in ({"client_id": "typed"}, {"entry_id": entry["id"]})
     ]
+    other = new_guest(client)
+    client.patch("/v1/me/profile", headers=other.headers, json={"name": "Asha"})
+    for one, two in ((guest, other), (other, guest)):
+        invite = client.post("/v1/invites", headers=one.headers).json()
+        client.post("/v1/invites/accept", headers=two.headers, json={"code": invite["code"]})
+        # Not friends for a moment, so that the second invite is used too
+        if one is guest:
+            client.delete(f"/v1/friends/{other.id}", headers=guest.headers)
     for table, amount in (("speech_use", "seconds"), ("recap_use", "recaps")):
         # The fake is not counted, so add what the real Sarvam would
         run(f"INSERT INTO {table} (day, who, {amount}) VALUES (now(), :who, 1)", who=guest.id)

@@ -1,9 +1,10 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Query, Request, Response, status
 
 from app.api.reader import CurrentReader
-from app.schemas.books import BookMatch, BookResponse, NewBook
+from app.schemas.books import BookChange, BookMatch, BookResponse, NewBook
 from app.services import books
 from app.services.book_search import BookSearch
 
@@ -46,3 +47,14 @@ async def add_book(
     if not is_new:
         response.status_code = status.HTTP_200_OK
     return BookResponse.model_validate(saved)
+
+
+@router.patch("/{book_id}")
+async def change_book(
+    request: Request, reader: CurrentReader, book_id: UUID, change: BookChange
+) -> BookResponse:
+    """Hide a book from friends, or show it again. It works at once."""
+    changed = await books.change(
+        request.app.state.sessions, reader.id, book_id, change.model_dump(exclude_unset=True)
+    )
+    return BookResponse.model_validate(changed)

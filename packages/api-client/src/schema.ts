@@ -147,6 +147,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/books/{book_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Book
+         * @description Hide a book from friends, or show it again. It works at once.
+         */
+        patch: operations["change_book_v1_books__book_id__patch"];
+        trace?: never;
+    };
     "/v1/books/{book_id}/entries": {
         parameters: {
             query?: never;
@@ -323,10 +343,126 @@ export interface paths {
         patch: operations["change_pin_v1_pins__pin_id__patch"];
         trace?: never;
     };
+    "/v1/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Invite
+         * @description Make a link that works for 7 days, for up to 10 people. The code is shown only this once.
+         *
+         *     First tell the reader that friends will see their name and the books they read.
+         */
+        post: operations["create_invite_v1_invites_post"];
+        /**
+         * Cancel Invites
+         * @description Every link that this reader made stops working. Friends stay.
+         */
+        delete: operations["cancel_invites_v1_invites_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invites/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Invite
+         * @description See who an invite is from. This changes nothing.
+         */
+        post: operations["open_invite_v1_invites_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Invite
+         * @description Become friends with who made it. Doing it twice is fine.
+         *
+         *     First tell the reader that friends will see their name and the books they read.
+         */
+        post: operations["accept_invite_v1_invites_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Friends
+         * @description The reader's friends, newest first, and what each of them reads now.
+         */
+        get: operations["list_friends_v1_friends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/friends/{friend_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Friend
+         * @description Stop being friends, for both at once. The reader's open invites stop working too.
+         */
+        delete: operations["remove_friend_v1_friends__friend_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptedResponse */
+        AcceptedResponse: {
+            /**
+             * Friend Id
+             * Format: uuid
+             */
+            friend_id: string;
+        };
         /** Body_add_entry_v1_books__book_id__entries_post */
         Body_add_entry_v1_books__book_id__entries_post: {
             /** Client Id */
@@ -340,6 +476,17 @@ export interface components {
              * @default
              */
             chapter: string;
+        };
+        /**
+         * BookChange
+         * @description Leave it out to keep it.
+         */
+        BookChange: {
+            /**
+             * Hidden From Friends
+             * @default false
+             */
+            hidden_from_friends: boolean;
         };
         /**
          * BookMatch
@@ -379,6 +526,8 @@ export interface components {
             last_read_at: string | null;
             /** Entry Count */
             entry_count: number;
+            /** Hidden From Friends */
+            hidden_from_friends?: boolean;
         };
         /**
          * EntryChange
@@ -439,7 +588,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "sarvam_unavailable" | "server_error";
+            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "sarvam_unavailable" | "server_error";
             /** Message */
             message: string;
             /** Retry */
@@ -448,6 +597,21 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        /**
+         * FriendResponse
+         * @description All that a friend can see.
+         */
+        FriendResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Reading */
+            reading: components["schemas"]["Reading"][];
         };
         /** Health */
         Health: {
@@ -462,6 +626,19 @@ export interface components {
              */
             database: "ok" | "unreachable";
         };
+        /** InviteCode */
+        InviteCode: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * InviteResponse
+         * @description Who the invite is from.
+         */
+        InviteResponse: {
+            /** From Name */
+            from_name: string;
+        };
         /**
          * NewBook
          * @description Send a match as it is. For a book added by hand, send only the title and the author.
@@ -475,6 +652,19 @@ export interface components {
             cover_url?: string | null;
             /** Catalogue Id */
             catalogue_id?: string | null;
+        };
+        /**
+         * NewInviteResponse
+         * @description The app makes a link from the code. It is shown only this once.
+         */
+        NewInviteResponse: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /**
          * NewPin
@@ -579,6 +769,18 @@ export interface components {
              */
             card_picture: "books" | "letter";
         };
+        /**
+         * Reading
+         * @description `last_read_at` is the start of that day. A friend does not need the hour.
+         */
+        Reading: {
+            book: components["schemas"]["SharedBook"];
+            /**
+             * Last Read At
+             * Format: date-time
+             */
+            last_read_at: string;
+        };
         /** RecapFeedbackRequest */
         RecapFeedbackRequest: {
             /**
@@ -653,6 +855,20 @@ export interface components {
             language: ("bn-IN" | "en-IN" | "gu-IN" | "hi-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "ta-IN" | "te-IN") | null;
             /** Script */
             script: ("native" | "latin") | null;
+        };
+        /**
+         * SharedBook
+         * @description A book as others see it. Never its ID, or anything about its entries.
+         */
+        SharedBook: {
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Catalogue Id */
+            catalogue_id: string | null;
         };
     };
     responses: never;
@@ -965,6 +1181,41 @@ export interface operations {
             };
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_book_v1_books__book_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1353,6 +1604,186 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PinResponse"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_invite_v1_invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewInviteResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_invites_v1_invites_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    open_invite_v1_invites_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteCode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_invite_v1_invites_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteCode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_friends_v1_friends_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendResponse"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_friend_v1_friends__friend_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                friend_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

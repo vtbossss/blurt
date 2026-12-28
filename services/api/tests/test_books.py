@@ -72,6 +72,7 @@ def test_a_book_from_a_search_is_saved(client: TestClient, reader: Headers) -> N
         "last_chapter": None,
         "last_read_at": None,
         "entry_count": 0,
+        "hidden_from_friends": False,
     }
     assert client.get("/v1/books", headers=reader).json() == [saved]
 
@@ -166,6 +167,40 @@ def test_the_last_read_book_comes_first(
 
     # A book that was just added counts as new, so it is not lost under old ones
     assert titles(client, reader) == ["Read today", "Just added", "Read last week"]
+
+
+def test_a_book_can_be_hidden_from_friends_and_shown_again(
+    client: TestClient, reader: Headers
+) -> None:
+    saved = add(client, reader, GODAN)
+    address = f"/v1/books/{saved['id']}"
+
+    for hidden in (True, True, False):
+        response = client.patch(address, headers=reader, json={"hidden_from_friends": hidden})
+        assert response.status_code == 200
+        assert response.json() == saved | {"hidden_from_friends": hidden}
+        assert client.get("/v1/books", headers=reader).json() == [response.json()]
+
+
+def test_changing_nothing_about_a_book_changes_nothing(client: TestClient, reader: Headers) -> None:
+    saved = add(client, reader, GODAN)
+    address = f"/v1/books/{saved['id']}"
+    client.patch(address, headers=reader, json={"hidden_from_friends": True})
+
+    for body in ({}, {"title": "Another"}):
+        response = client.patch(address, headers=reader, json=body)
+        assert response.json() == saved | {"hidden_from_friends": True}
+
+
+def test_only_its_reader_can_hide_a_book(client: TestClient, reader: Headers) -> None:
+    saved = add(client, reader, GODAN)
+
+    response = client.patch(
+        f"/v1/books/{saved['id']}", headers=new_reader(client), json={"hidden_from_friends": True}
+    )
+
+    assert response.status_code == 404
+    assert client.get("/v1/books", headers=reader).json() == [saved]
 
 
 def test_titles_are_tidied(client: TestClient, reader: Headers) -> None:

@@ -13,6 +13,7 @@ ErrorCode = Literal[
     "language_not_supported",
     "nothing_to_recap",
     "daily_limit",
+    "name_needed",
     "sarvam_unavailable",
     "server_error",
 ]
