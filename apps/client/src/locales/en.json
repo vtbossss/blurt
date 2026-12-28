@@ -29,7 +29,6 @@
   },
   "home": {
     "question": "What are you reading?",
-    "intro": "Read anywhere. Then tell Blurt what stuck with you.",
     "trySample": "Try it with a sample book",
     "currentlyReading": "Currently reading",
     "alsoReading": "Also reading",
@@ -96,7 +95,7 @@
   },
   "talk": {
     "tapAndTalk": "Tap and talk",
-    "question": "What stuck with you?",
+    "question": "Blurt out your thoughts",
     "start": "Start talking",
     "stop": "Stop and save",
     "secondsLeft_one": "{{count}} second left",
@@ -110,7 +109,8 @@
     "refusedWeb": "Blurt cannot hear you. Allow the microphone in the address bar, then try again.",
     "refusedPhone": "Blurt cannot hear you. Allow the microphone in Settings, then try again.",
     "broken": "The microphone did not start. Check that it is connected, then try again.",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "example": "For example: “I did not expect that ending.”"
   },
   "entry": {
     "count_one": "{{count}} entry",
@@ -176,19 +176,6 @@
     "play": "Play",
     "pause": "Pause",
     "talkNow": "Talk now"
-  },
-  "tour": {
-    "next": "Next",
-    "skip": "Skip",
-    "done": "Got it",
-    "mic": "Say what stuck with you",
-    "micText": "Press here and talk, in your language, for up to 1 minute.",
-    "recap": "Hear it again",
-    "recapText": "Before you read on, Blurt tells you what you said last time.",
-    "journal": "Find everything you said",
-    "journalText": "Your thoughts are here, book by book. You can correct or delete them.",
-    "you": "This page is about you",
-    "youText": "Keep the phrases you love here. The language and the colours are in Settings."
   },
   "share": {
     "title": "Share a line",
@@ -303,5 +290,20 @@
     "letter": "The letter to his father. I had to stop reading for a while.",
     "father": "His father said nothing, and that was the strongest part.",
     "kettle": "I also spelled “kettle” wrong at school."
+  },
+  "steps": {
+    "step": "Step {{number}}",
+    "next": "Next",
+    "later": "Later",
+    "remember": "Remember what you read",
+    "what": "Talk about your book. Blurt keeps it in your journal.",
+    "anyLanguage": "Talk in any language you like",
+    "reminds": "Next time, Blurt reminds you",
+    "hear": "Before you read on, Blurt tells you what you said last time.",
+    "play": "Hear an example",
+    "sample": "Sample book",
+    "lastEntry": "This was your last entry",
+    "recapFirst": "Listen to a recap before you continue",
+    "done": "Got it"
   }
 }

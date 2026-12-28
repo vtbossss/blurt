@@ -482,7 +482,7 @@ def test_it_works_with_the_free_fake_and_counts_nothing(client: TestClient, book
 
     recap = open_recap(client, book).json()
 
-    assert recap["text_shown"] == "Last time, in chapter 4, It scared you."
+    assert recap["text_shown"] == "Last time, in chapter 4, it scared you."
     assert client.get(recap["audio_url"]).content == SOUND
     assert used() == {}
 

@@ -62,10 +62,17 @@ def fill_a_journal(client: TestClient, guest: Guest) -> list[str]:
         ).json()
         for scope in ("recent", "whole_book")
     ]
+    client.patch("/v1/me/profile", headers=guest.headers, json={"name": "Hana"})
+    pins = [
+        client.post(
+            "/v1/pins", headers=guest.headers, json={"client_id": "a", "text": "A wish."} | about
+        ).json()
+        for about in ({"client_id": "typed"}, {"entry_id": entry["id"]})
+    ]
     for table, amount in (("speech_use", "seconds"), ("recap_use", "recaps")):
         # The fake is not counted, so add what the real Sarvam would
         run(f"INSERT INTO {table} (day, who, {amount}) VALUES (now(), :who, 1)", who=guest.id)
-    return [guest.id, entry["book_id"], entry["id"], *(recap["id"] for recap in recaps)]
+    return [guest.id, entry["book_id"], entry["id"], *(saved["id"] for saved in recaps + pins)]
 
 
 def tables_with(name: str) -> set[str]:

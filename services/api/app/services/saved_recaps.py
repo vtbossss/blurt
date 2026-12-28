@@ -19,6 +19,7 @@ from app.services import audio, voices, whole_book
 from app.services import recaps as writing
 from app.services.limits import RecapLimits, count_recap
 from app.services.recordings import Turns
+from app.services.script import letters_for
 from app.services.takeaways import LANGUAGES
 
 type Scope = Literal["recent", "whole_book"]
@@ -93,8 +94,10 @@ class RecapMaker:
             counted = nullcontext()
         else:
             counted = count_recap(self.sessions, self.limits, reader.id, address)
+        # Someone who types Hindi in English letters also reads it so
+        script = letters_for(reader.script, journal[0].transcript, journal[0].language)
         async with counted:
-            words = await WRITERS[scope](self.sarvam, journal, language, reader.script, self.gap)
+            words = await WRITERS[scope](self.sarvam, journal, language, script, self.gap)
             if words is None:
                 self._nothing[newest, scope] = None
                 if len(self._nothing) > REMEMBER_AT_MOST:

@@ -1,1 +1,1 @@
-export { RecapPanel } from './RecapPanel';
+export { RecapPanel, Spoken } from './RecapPanel';

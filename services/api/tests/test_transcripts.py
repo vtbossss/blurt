@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from collections.abc import Iterator
+from typing import Any
 
 import httpx2
 import pytest
@@ -118,8 +119,16 @@ def test_the_file_name_is_not_passed_on(client: TestClient) -> None:
     assert b"My diary" not in sent[0].content
 
 
-def test_silence_is_no_speech(client: TestClient) -> None:
-    answer_with(httpx2.Response(200, json={"transcript": " ", "language_code": None}))
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"transcript": " ", "language_code": None},
+        # What it really sends, although the docs say otherwise
+        {"request_id": "1", "transcript": ""},
+    ],
+)
+def test_silence_is_no_speech(client: TestClient, answer: dict[str, Any]) -> None:
+    answer_with(httpx2.Response(200, json=answer))
 
     response = send(client)
 
@@ -199,7 +208,8 @@ def test_the_language_is_the_one_spoken_for_longest(client: TestClient) -> None:
 
 
 def test_a_silent_part_is_left_out(client: TestClient) -> None:
-    answer_by_length({20: heard("one", "bn-IN"), 16: heard("", None), 26: heard("two", "bn-IN")})
+    silent = httpx2.Response(200, json={"request_id": "1", "transcript": ""})
+    answer_by_length({20: heard("one", "bn-IN"), 16: silent, 26: heard("two", "bn-IN")})
 
     assert said(send(client, LONG)) == ("one two", "bn-IN")
 

@@ -1,5 +1,4 @@
 import { router, useNavigation } from 'expo-router';
-import { useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -11,26 +10,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
 import { Card } from '@/components/Card';
-import { Expand } from '@/components/Expand';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
-import { Logo } from '@/components/Logo';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
-import { TourSpot } from '@/components/Tour';
 import { TalkPanel } from '@/features/journal';
-import { showTourAgain, useHomeTour } from '@/features/onboarding';
-import { AddBook } from '@/features/reading-session';
+import { FirstSteps, useFirstSteps } from '@/features/onboarding';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
 import { APP_NAME } from '@/lib/appName';
 import { currentBookId } from '@/lib/currentBook';
 import { useTranslation } from '@/lib/i18n';
-import { addSample } from '@/lib/journal';
+import { nothingSaidYet } from '@/lib/journal';
 import { useCurrentBook, useEntries } from '@/lib/queries';
 import { askToTalk, closeRecap, openRecap, useStage } from '@/lib/stage';
 import { radius, space, squareCorner, useTheme } from '@/lib/theme';
@@ -41,6 +36,7 @@ export default function Home() {
   const { t } = useTranslation();
   const wide = useIsWide();
   const { book, books } = useCurrentBook();
+  const first = useFirstSteps();
 
   if (books.isPending) return <Loading>{t('loading.books')}</Loading>;
   if (books.isError) {
@@ -52,83 +48,11 @@ export default function Home() {
       </Screen>
     );
   }
-  if (!book) return <FirstBook />;
+  if (!book || first) return <FirstSteps book={book} />;
   return wide ? (
     <WideHome book={book} books={books.data ?? []} />
   ) : (
     <PhoneHome book={book} />
-  );
-}
-
-/** On a lower page the question makes room for the books */
-const ROOM_FOR_QUESTION = 560;
-/** Below this the page scrolls after all, or no book fits */
-const LOWEST = 440;
-
-/** Nobody can talk about a book before there is one, so ask for it first */
-function FirstBook() {
-  const { t } = useTranslation();
-  const wide = useIsWide();
-  const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
-  const [searching, setSearching] = useState(false);
-  const [height, setHeight] = useState(0);
-  // The tour shows them around first. No sound starts until they ask for it
-  const trySample = () => void addSample().then(showTourAgain);
-
-  return (
-    <View
-      style={[
-        styles.fill,
-        { backgroundColor: theme.background },
-        wide && { padding: space.xl },
-      ]}
-    >
-      <SilkStage style={[styles.fill, wide && styles.rounded]}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
-          contentContainerStyle={[
-            styles.first,
-            // Only the books scroll. The question and the search stay where they are
-            searching && height > 0 && { height: Math.max(height, LOWEST) },
-            // The mic in the menu stands out over the page
-            !wide && { paddingTop: insets.top + space.xl, paddingBottom: space.xxl * 2 },
-          ]}
-        >
-          {!wide && <Logo onSilk />}
-          <View style={styles.firstMiddle}>
-            {/* While someone looks for a book, the page makes room for the books */}
-            <Expand open={!searching || height >= ROOM_FOR_QUESTION}>
-              <Text
-                role="heading"
-                size={wide ? 'hero' : 'display'}
-                weight="medium"
-                color="#FFFFFF"
-                style={[styles.centred, styles.question]}
-              >
-                {t('home.question')}
-              </Text>
-            </Expand>
-            <Expand open={!searching}>
-              <Text color="#FFFFFF" style={[styles.centred, styles.question]}>
-                {t('home.intro')}
-              </Text>
-            </Expand>
-            <AddBook onSilk onOpen={setSearching} />
-            <Expand open={!searching}>
-              <View style={styles.sample}>
-                <GlassButton
-                  icon="play"
-                  label={t('home.trySample')}
-                  onPress={trySample}
-                />
-              </View>
-            </Expand>
-          </View>
-        </ScrollView>
-      </SilkStage>
-    </View>
   );
 }
 
@@ -140,7 +64,6 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
   const { mode } = useStage();
   const navigation = useNavigation();
   const { height } = useWindowDimensions();
-  useHomeTour({ hasRecap: book.entry_count > 0 });
   const others = books.filter(({ id }) => id !== book.id).slice(0, ALSO_READING);
 
   return (
@@ -203,13 +126,13 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             }}
             top={
               book.entry_count > 0 && (
-                <TourSpot spot="recap" style={styles.chip}>
+                <View style={styles.chip}>
                   <GlassButton
                     icon="play"
                     label={t('home.lastTime')}
                     onPress={() => openRecap(true)}
                   />
-                </TourSpot>
+                </View>
               )
             }
           />
@@ -225,7 +148,6 @@ function PhoneHome({ book }: { book: Book }) {
   const insets = useSafeAreaInsets();
   const entries = useEntries(book.id);
   const last = entries.data?.[0];
-  useHomeTour({ hasRecap: last !== undefined });
 
   return (
     <ScrollView
@@ -247,22 +169,21 @@ function PhoneHome({ book }: { book: Book }) {
       </View>
       {last && (
         <>
-          <TourSpot spot="recap" style={styles.recapSilk}>
-            <Pressable
-              role="button"
-              aria-label={t('home.lastTime')}
-              onPress={() => openRecap(false)}
-              style={({ pressed }) => [styles.recap, pressed && styles.pressed]}
-            >
-              <Silk style={[StyleSheet.absoluteFill, styles.recapSilk]} />
-              <View style={styles.play}>
-                <Icon name="play" color={theme.silk[3]} strokeWidth={2.6} />
-              </View>
-              <Text weight="medium" size="heading" color="#FFFFFF" style={styles.fill}>
-                {t('home.lastTime')}
-              </Text>
-            </Pressable>
-          </TourSpot>
+          <Pressable
+            role="button"
+            aria-label={t('home.lastTime')}
+            onPress={() => openRecap(false)}
+            style={({ pressed }) => [styles.recap, pressed && styles.pressed]}
+          >
+            <Silk style={[StyleSheet.absoluteFill, styles.recapSilk]} />
+            <View style={styles.play}>
+              <Icon name="play" color={theme.silk[3]} strokeWidth={2.6} />
+            </View>
+            <Text weight="medium" size="heading" color="#FFFFFF" style={styles.fill}>
+              {t('home.lastTime')}
+            </Text>
+          </Pressable>
+
           <Text role="heading" size="heading" weight="medium">
             {t('home.saidLast')}
           </Text>
@@ -289,6 +210,11 @@ function PhoneHome({ book }: { book: Book }) {
         <Text color={theme.muted} style={styles.centred}>
           {t('home.tapMic')}
         </Text>
+        {nothingSaidYet(book) && (
+          <Text color={theme.muted} style={styles.centred}>
+            {t('talk.example')}
+          </Text>
+        )}
       </View>
     </ScrollView>
   );
@@ -300,17 +226,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   rounded: { borderRadius: radius.stage },
 
-  first: { flexGrow: 1, padding: space.xl, gap: space.md },
-  firstMiddle: {
-    flexGrow: 1,
-    flexShrink: 1,
-    minHeight: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  question: { paddingBottom: space.xl },
-  sample: { alignItems: 'center', paddingTop: space.xl },
-
   wide: { flex: 1, flexDirection: 'row', gap: space.xl, padding: space.xl },
   side: { flexGrow: 0, width: 264 },
   sideContent: {
@@ -321,7 +236,7 @@ const styles = StyleSheet.create({
   },
   stage: { flex: 1, minWidth: 0, padding: space.xl },
   book: { alignItems: 'flex-start', gap: space.lg },
-  chip: { alignSelf: 'flex-start', borderRadius: radius.md },
+  chip: { alignSelf: 'flex-start' },
   bookTitle: { lineHeight: 38 },
   also: { gap: space.sm },
   others: { flexDirection: 'row', alignItems: 'center', gap: space.md },

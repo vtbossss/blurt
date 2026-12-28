@@ -22,6 +22,7 @@ a limit, a parameter or a model name.
 |---|---|---|---|
 | Your voice becomes text | Saaras | [Overview](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/overview), [which API to use](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/which-api-to-use) | [Transcribe](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) |
 | Text becomes takeaways, then a recap | Sarvam 105B | [Model](https://docs.sarvam.ai/api/token-factory/models/sarvam-105b), [chat completions](https://docs.sarvam.ai/api/token-factory/chat-completions) | [Chat completions v2](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) |
+| The takeaways that matter most are chosen | Sarvam Prism | [Model](https://docs.sarvam.ai/api/token-factory/models/sarvam-prism), [Decisions API](https://docs.sarvam.ai/api/token-factory/decisions-api) | [Decisions](https://docs.sarvam.ai/api-reference/decisions/systemone) |
 | The recap is spoken | Bulbul | [Overview](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/overview), [voices](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices) | [Convert](https://docs.sarvam.ai/api-reference/text-to-speech/convert) |
 
 For every call: [quickstart](https://docs.sarvam.ai/api/getting-started/quickstart),
@@ -40,7 +41,7 @@ For every call: [quickstart](https://docs.sarvam.ai/api/getting-started/quicksta
 | Dictate | Speech to clean text in one call, without the "um"s. Takes files up to 1 hour as a job, so long recordings need no splitting | [Overview](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/overview) |
 | Transliteration | Turn a recap in native script into English letters, for the text on screen | [Guide](https://docs.sarvam.ai/api/api-guides-tutorials/text-processing/transliteration) |
 | Document AI | Read the photo of a chapter summary | [Overview](https://docs.sarvam.ai/doc-ai/getting-started/overview) |
-| Decisions | Yes/no, choice and score answers, such as picking the mood | [Guide](https://docs.sarvam.ai/api/token-factory/decisions-api) |
+| Decisions | Yes/no, choice and score answers, such as checking a recap before it is spoken | [Guide](https://docs.sarvam.ai/api/token-factory/decisions-api) |
 | Embeddings | Link ideas across books | [Guide](https://docs.sarvam.ai/api/token-factory/embeddings-api) |
 | Voice cloning | A recap in a chosen voice | [Overview](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/overview) |
 

@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     session_gap_hours: float = Field(default=3, gt=0)
     # High, because many phones on mobile data can share one address
     daily_guests_per_address: int = Field(default=100, ge=0)
+    # So nobody can make Blurt slow for everyone. Far more than people need, even when many of them
+    # share one address
+    requests_per_minute_per_address: int = Field(default=600, gt=0)
+    recordings_per_minute_per_address: int = Field(default=30, gt=0)
+    recordings_at_once_per_address: int = Field(default=10, gt=0)
 
     @property
     def sqlalchemy_url(self) -> str:

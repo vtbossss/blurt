@@ -6,7 +6,8 @@ from fastapi import APIRouter, Form, Request, Response, UploadFile, status
 from app.api.address import Address
 from app.api.reader import CurrentReader
 from app.api.recording import read_recording
-from app.schemas.entries import Chapter, ClientId, EntryChange, EntryResponse
+from app.core.errors import ApiError
+from app.schemas.entries import Chapter, ClientId, EntryChange, EntryResponse, Typed
 from app.services import entries
 
 router = APIRouter(prefix="/v1")
@@ -23,17 +24,26 @@ async def add_entry(
     reader: CurrentReader,
     address: Address,
     book_id: UUID,
-    audio: UploadFile,
     client_id: Annotated[ClientId, Form()],
+    audio: UploadFile | None = None,
+    text: Annotated[Typed | None, Form()] = None,
     chapter: Annotated[Chapter, Form()] = "",
 ) -> EntryResponse:
-    """Turn a recording into a journal entry. The recording itself is not saved.
+    """Turn a recording, or `text` that someone typed, into a journal entry. Send one of the two.
+    A recording itself is not saved.
 
-    `client_id` is the app's own random name for the recording. Sending the same one again gives
+    `client_id` is the app's own random name for it. Sending the same one again gives
     back the same entry with status 200, so trying again is always safe.
 
     If only the takeaways fail, the entry is still saved, with an empty list.
     """
+    said: bytes | str
+    if audio and text is None:
+        said = await read_recording(request, audio)
+    elif text and audio is None:
+        said = text
+    else:
+        raise ApiError(422, "invalid_input", "Send a recording or some text, but not both.")
     state = request.app.state
     entry, is_new = await entries.add(
         state.sarvam,
@@ -45,7 +55,7 @@ async def add_entry(
         book_id,
         client_id=client_id,
         chapter=chapter,
-        recording=await read_recording(request, audio),
+        said=said,
         max_seconds=state.max_recording_seconds,
         script=reader.script,
     )

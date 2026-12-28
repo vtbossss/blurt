@@ -1,7 +1,7 @@
 # API contract
 
 **Agreed on Dec 26, 2026.** Both sides build on this. To change it, agree first, then update
-this page before the code.
+this page before the code. The You page was added on Dec 28.
 
 This is what we will build, not what works today. What works on `main` is listed in the
 [backend plan](plans/backend.md#ready-for-the-other-side). Until an endpoint is there, the app
@@ -39,13 +39,19 @@ we agree on them.
 | 2 | `GET /v1/books/search?q=` | Title or author | Matches: `title`, `author`, `cover_url`, `catalogue_id` |
 | 2 | `GET /v1/books` | Nothing | Books, last read first |
 | 2 | `POST /v1/books` | `title`, `author`, optional `cover_url` and `catalogue_id` | Book |
-| 2 | `POST /v1/books/{id}/entries` | `audio`, `chapter`, `client_id` | Entry |
+| 2 | `POST /v1/books/{id}/entries` | `audio` or `text`, `chapter`, `client_id` | Entry |
 | 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
 | 2 | `PATCH /v1/entries/{id}` | Corrected `takeaways` or `chapter` | Entry |
 | 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
 | 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
 | 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
 | 5 | `DELETE /v1/me` | Nothing | Nothing |
+| 9 | `GET /v1/me/profile` | Nothing | Profile |
+| 9 | `PATCH /v1/me/profile` | Any of `name`, `line`, `card_colours`, `card_picture` | Profile |
+| 9 | `GET /v1/pins` | Nothing | Pins, newest first |
+| 9 | `POST /v1/pins` | `client_id`, `text`, optional `entry_id`, `book_id`, `book_title`, `book_author` | Pin |
+| 9 | `PATCH /v1/pins/{id}` | `text` | Pin |
+| 9 | `DELETE /v1/pins/{id}` | Nothing | Nothing |
 
 ## Shapes
 
@@ -75,12 +81,32 @@ we agree on them.
   "seconds": 28 }
 ```
 
+### Profile
+
+```json
+{ "name": "Hana", "line": "Slow, and only at night", "card_colours": null, "card_picture": "books" }
+```
+
+### Pin
+
+```json
+{ "id": "p1", "client_id": "7c1e", "text": "A cow is a wish.", "book_id": "b1",
+  "book_title": "Godan", "book_author": "Premchand", "entry_id": null,
+  "created_at": "2026-12-28T04:00:00Z" }
+```
+
 ### What the fields mean
 
 - `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, but the
   app should always ask: reading circles need it later to hide spoilers.
-- `client_id` is a random ID the app makes for each recording. If a weak connection
+- `client_id` is a random ID the app makes for each recording or typed entry. If a weak connection
   makes the app send it twice, the backend saves it once.
+- `text` is for people who type instead of speaking: 1 to 3,000 letters, with line breaks if they like.
+  Send it in the same form, in place of `audio`. Both or neither gives `invalid_input`. Everything else is as
+  for a recording, also the daily limit: each typed entry counts as 10 seconds of speech.
+- For a typed entry, `transcript` and `transcript_shown` are both exactly what they typed. Hindi, or any of our
+  languages, can be typed in its own script or in English letters. On Automatic, the takeaways and
+  the recap's text come back in the letters they typed.
 - `script` is `native` or `latin`. It only changes what is shown, never what is spoken.
 - `mood` is one of `tense`, `sad`, `happy`, `romantic`, `funny`, `calm`, `curious`,
   `neutral`.
@@ -101,10 +127,35 @@ we agree on them.
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
 | `server_error` | The backend itself broke | Offer to try again |
 
+## You
+
+**Profile.** A field left out of `PATCH` stays as it was. Nobody else can see any of this.
+
+| Field | Rule | Start value |
+|---|---|---|
+| `name` | Up to 40 characters. Can be empty | `""` |
+| `line` | Up to 120 characters. Can be empty | `""` |
+| `card_colours` | `fever`, `monsoon`, `marigold`, `dream`, or `null` for the same as the app | `null` |
+| `card_picture` | `books` or `letter` | `books` |
+
+**Pins.** `text` is 1 to 200 characters.
+
+- `client_id` works as it does for entries: the same one again gives back the same pin, with status 200.
+- `entry_id` is only for a phrase from the journal, and `null` for one they typed. The pin then has the
+  book of that entry. With a `book_id`, we take the title and author from that book. Without both, the
+  app can send `book_title` and `book_author` by itself.
+- An entry or book of someone else gives `not_found`. The IDs of the sample book are refused with
+  `invalid_input`, so send a pin from there without them.
+- A pin is a copy. Correcting its entry does not change it, but deleting the entry deletes it.
+- Up to 1,000 pins. One more gives `invalid_input`.
+
+In every text here, spaces at the ends go, and a line break becomes a space. We count characters
+after that, and never bytes.
+
 ## Deleting everything
 
-`DELETE /v1/me` deletes the reader and everything of theirs, for good: settings, books, entries and
-recaps with their sound. It gives status 204.
+`DELETE /v1/me` deletes the reader and everything of theirs, for good: settings, books, entries, recaps
+with their sound, profile and pins. It gives status 204.
 
 - The token stops working at once, and every call with it gives `unauthorized`. The app then starts
   as a new guest.
