@@ -197,12 +197,14 @@ And a recap has no "Try again", so starting the limits again does not help someo
 [issue 136](https://github.com/vtbossss/blurt/issues/136). No text has a number in it, so changing a limit makes nothing
 wrong. If you want to say exactly whose limit it is, tell us, and we add a field for it to the contract.
 
-### Blurts, and popular books
+### Blurts, popular books and Fives
 
-Two new ideas for the empty space at the bottom of Circle. Please say what you think in the issues:
+Three new ideas for the empty space at the bottom of Circle. Please say what you think in the issues:
 
 - [ ] [issue 145](https://github.com/vtbossss/blurt/issues/145): a row of popular books. Small, and it can come first.
 - [ ] [issue 146](https://github.com/vtbossss/blurt/issues/146): Blurts, a window with everyone's short thoughts. After we submit. Our tasks are 10.21 to 10.25.
+- [ ] [issue 148](https://github.com/vtbossss/blurt/issues/148): Fives, your idea of book recommendations. We gave it a shape, so please say if that is what you meant. Our
+  tasks are 10.26 and 10.27.
 
 ## Ready for the other side
 
@@ -930,6 +932,14 @@ Our open questions for Blurts:
   would look empty otherwise.
 - **Who looks at reports?** One of us has to, every day. We do not open it to everyone before we agree on who.
 
+
+**Fives**, the frontend lead's idea of book recommendations in Circle ([issue 148](https://github.com/vtbossss/blurt/issues/148)). One theme, five books, and a line on why
+for each. After we submit, and it uses no Sarvam credits.
+
+- [ ] 10.26 Fives: first about 6 that we make by hand, and then people make their own from their books, for the friends and circles
+      they choose. Next to `GET /v1/books/popular` (10.21), so the empty Circle can show both
+- [ ] 10.27 Books that several friends have and the reader does not. We only count them. A book that someone hides from friends
+      never counts, and we never say who has it if it is only one person
 
 # Phase 11: Later ideas
 
