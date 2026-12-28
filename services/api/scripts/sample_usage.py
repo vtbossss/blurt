@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.settings import load_settings
 from app.dashboard_login import allow_dashboard
 from app.repositories.tables import (
+    Feedback,
     Reader,
     RecapFeedback,
     RecapUse,
@@ -34,6 +35,8 @@ LANGUAGES = {"hi-IN": 40, "en-IN": 22, "ta-IN": 14, "bn-IN": 10, "ml-IN": 8, "mr
 ENTRY = "POST /v1/books/{book_id}/entries"
 RECAP = "POST /v1/books/{book_id}/recaps"
 
+FEELINGS = {"love_it": 6, "okay": 3, "not_for_me": 1}
+WORDS = ["The recap felt like me.", "Please add a dark theme.", None, None, None]
 REASONS = {"too_formal": 5, "odd_voice": 3, "not_what_i_said": 1}
 
 type Row = RequestRow | SarvamCallRow
@@ -194,6 +197,14 @@ def fill() -> None:
         past = [row for row in rows if row.created_at < now]
         spoken = [row for row in past if isinstance(row, SarvamCallRow) and row.job == "voice"]
         session.add_all([*past, *feedback(spoken), *checks(now)])
+        session.add_all(
+            Feedback(
+                day=today() - timedelta(days=pick.randint(0, 13)),
+                feeling=pick.choices(list(FEELINGS), list(FEELINGS.values()))[0],
+                words=pick.choice(WORDS),
+            )
+            for _ in range(20)
+        )
         session.add_all(
             [
                 SpeechUse(day=today(), who=EVERYONE, amount=1450),

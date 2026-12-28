@@ -23,7 +23,7 @@ from app.services.limits import EVERYONE, today
 pytestmark = pytest.mark.usefixtures("tables")
 
 PASSWORD = "it's 100% made: up"
-OPEN = {"requests", "sarvam_calls", "recap_feedback", "server_checks"}
+OPEN = {"requests", "sarvam_calls", "recap_feedback", "feedback", "server_checks"}
 PANELS = [
     panel
     for panel in json.loads(Path("dashboard/blurt.json").read_text())["panels"]
@@ -154,7 +154,8 @@ def test_every_chart_can_ask_its_question(dashboard: Engine, panel: dict[str, ob
     [target] = targets
     # Fill in what Grafana fills in
     query = re.sub(r"\$__timeFilter\((\w+)\)", r"\1 > now() - interval '7 days'", target["rawSql"])
-    query = re.sub(r"\$__timeFrom\(\)", "now() - interval '7 days'", query)
+    query = re.sub(r"\$__timeFrom\(\)", "(now() - interval '7 days')", query)
+    query = query.replace("$__timeTo()", "now()")
     query = query.replace("$credits_on", "2026-12-27 19:30+05:30")
     query = re.sub(r"\$(rupees_\w+|credits_were|recaps_a_day|minutes_a_day)", "1", query)
     assert "$" not in query

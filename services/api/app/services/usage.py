@@ -9,9 +9,10 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.core.usage import Usage
-from app.repositories import daily_use, usage
+from app.repositories import daily_use, feedback, usage
 from app.repositories.database import Sessions
 from app.repositories.tables import RequestRow, SarvamCallRow
+from app.services import app_feedback
 from app.services.limits import today
 
 KEEP_FOR = timedelta(days=30)
@@ -48,8 +49,9 @@ async def delete_old(sessions: Sessions) -> None:
     try:
         await usage.delete_before(sessions, datetime.now(UTC) - KEEP_FOR)
         await daily_use.delete_before(sessions, today())
+        await feedback.delete_before(sessions, today() - app_feedback.KEEP_FOR)
     except SQLAlchemyError:
-        logger.warning("Could not delete old usage rows", exc_info=True)
+        logger.warning("Could not delete old rows", exc_info=True)
 
 
 async def delete_old_every_day(sessions: Sessions) -> None:

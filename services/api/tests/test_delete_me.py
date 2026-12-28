@@ -23,7 +23,7 @@ from tests.speaking import create_sarvam, speak
 pytestmark = pytest.mark.usefixtures("tables")
 
 # These never say who
-NOBODYS = {"recap_feedback", "server_checks", "circles", "catalogue", "refreshes"}
+NOBODYS = {"recap_feedback", "feedback", "server_checks", "circles", "catalogue", "refreshes"}
 
 
 @dataclass

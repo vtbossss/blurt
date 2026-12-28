@@ -34,7 +34,7 @@ api/
 - Each `/v1` request and each Sarvam call leaves a row of numbers in the database, for our
   private dashboard. Never add content to them. A new kind of Sarvam call goes through `_post`
   in `clients/sarvam.py`, which notes it by itself.
-- The dashboard's database login can read only those rows, and ask `todays_pool()` for what everyone together used
+- The dashboard's database login can read only those rows and the feedback about Blurt, and ask `todays_pool()` for what everyone together used
   of today's limits. `app/dashboard_login.py` sets both up, and a test fails if it can open any other table.
 - The live backend has its own database login too, which cannot change the tables.
   `app/api_login.py` sets it up in each deploy, and covers new tables by itself.

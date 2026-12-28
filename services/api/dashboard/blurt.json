@@ -2565,12 +2565,160 @@
       }
     },
     {
+      "id": 55,
+      "type": "row",
+      "title": "What do people think of Blurt?",
+      "gridPos": {
+        "x": 0,
+        "y": 85,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 56,
+      "type": "stat",
+      "title": "How they feel",
+      "gridPos": {
+        "x": 0,
+        "y": 86,
+        "w": 8,
+        "h": 9
+      },
+      "description": "One tap in the app. Never who it was. Answers with only words are not counted here.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT\n  count(*) FILTER (WHERE feeling = 'love_it') AS \"Love it\",\n  count(*) FILTER (WHERE feeling = 'okay') AS \"It's okay\",\n  count(*) FILTER (WHERE feeling = 'not_for_me') AS \"Not for me\"\nFROM feedback WHERE day BETWEEN ($__timeFrom() AT TIME ZONE 'Asia/Kolkata')::date AND ($__timeTo() AT TIME ZONE 'Asia/Kolkata')::date"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 57,
+      "type": "table",
+      "title": "What they told us",
+      "gridPos": {
+        "x": 8,
+        "y": 86,
+        "w": 16,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT to_char(day, 'DD Mon') AS \"Day\", CASE feeling WHEN 'love_it' THEN 'Love it' WHEN 'okay' THEN 'It''s okay' WHEN 'not_for_me' THEN 'Not for me' END AS \"Feeling\", words AS \"Words\"\nFROM feedback WHERE words IS NOT NULL AND day BETWEEN ($__timeFrom() AT TIME ZONE 'Asia/Kolkata')::date AND ($__timeTo() AT TIME ZONE 'Asia/Kolkata')::date\nORDER BY day DESC, id LIMIT 200"
+        }
+      ],
+      "description": "They wrote this for us to read. We do not know who it was, and it is deleted after 90 days. It can have a name in it, so do not share a picture of it.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing yet",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Feeling"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Words"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
       "id": 22,
       "type": "row",
       "title": "Do recaps sound right?",
       "gridPos": {
         "x": 0,
-        "y": 85,
+        "y": 95,
         "w": 24,
         "h": 1
       },
@@ -2583,7 +2731,7 @@
       "title": "What did not sound right, in each language",
       "gridPos": {
         "x": 0,
-        "y": 86,
+        "y": 96,
         "w": 24,
         "h": 9
       },
@@ -2625,7 +2773,7 @@
       "title": "Is the server healthy?",
       "gridPos": {
         "x": 0,
-        "y": 95,
+        "y": 105,
         "w": 24,
         "h": 1
       },
@@ -2638,7 +2786,7 @@
       "title": "Up",
       "gridPos": {
         "x": 0,
-        "y": 96,
+        "y": 106,
         "w": 4,
         "h": 4
       },
@@ -2692,7 +2840,7 @@
       "title": "Newest backup",
       "gridPos": {
         "x": 4,
-        "y": 96,
+        "y": 106,
         "w": 4,
         "h": 4
       },
@@ -2758,7 +2906,7 @@
       "title": "Newest copy in Oracle",
       "gridPos": {
         "x": 0,
-        "y": 100,
+        "y": 110,
         "w": 8,
         "h": 4
       },
@@ -2824,7 +2972,7 @@
       "title": "Memory and disk in use",
       "gridPos": {
         "x": 8,
-        "y": 96,
+        "y": 106,
         "w": 8,
         "h": 8
       },
@@ -2912,7 +3060,7 @@
       "title": "What was put online",
       "gridPos": {
         "x": 16,
-        "y": 96,
+        "y": 106,
         "w": 8,
         "h": 8
       },

@@ -48,6 +48,7 @@ we agree on them.
 | 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
 | 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
 | 5 | `DELETE /v1/me` | Nothing | Nothing |
+| 5 | `POST /v1/feedback` | `feeling`, `words`, or both | Nothing |
 | 9 | `GET /v1/me/profile` | Nothing | Profile |
 | 9 | `PATCH /v1/me/profile` | Any of `name`, `line`, `card_colours`, `card_picture` | Profile |
 | 9 | `GET /v1/pins` | Nothing | Pins, newest first |
@@ -166,7 +167,7 @@ we agree on them.
 | `no_speech` | Nothing was said | "I couldn't hear you" |
 | `language_not_supported` | A recap was asked for in a language Bulbul cannot speak | Offer the 10 languages plus English |
 | `nothing_to_recap` | The book has no entries | Hide the recap |
-| `daily_limit` | Too many AI calls or new invites today | Show the message |
+| `daily_limit` | Too many AI calls, new invites or feedback today | Show the message |
 | `name_needed` | Making or accepting an invite, without a name in the profile | Ask for a name |
 | `circle_full` | The circle has 5 people | Show the message |
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
@@ -286,6 +287,21 @@ status 204.
   new guest and try again.
 - A recording that is still on its way is not saved. It gives `not_found` or `unauthorized`.
 - Copies in our backups are gone after about 14 days.
+
+## Feedback
+
+What someone thinks of Blurt, for the two leads to read.
+
+| Field | Rule |
+|---|---|
+| `feeling` | `love_it`, `okay` or `not_for_me` |
+| `words` | Up to 1,000 letters. Line breaks stay |
+
+- Send one of them, or both. With neither, the answer is `invalid_input`.
+- It gives status 204 with no body. Each answer is saved, so turn the button off while it sends.
+- Up to 5 a day from each reader. Over that, the answer is `daily_limit`.
+- We save only the answer and the day, and delete it after 90 days. We never save who it was. So we cannot reply, and
+  `DELETE /v1/me` does not delete it. Say so next to the text field.
 
 ## Adding the right book
 
