@@ -46,7 +46,7 @@ ENDING = re.compile(r"ending|the end|died|dies|मर|अंत")
 SAYS_YES = {
     "offend": re.compile(r"stupid", re.IGNORECASE),
     "private details": re.compile(r"my neighbour", re.IGNORECASE),
-    "something else": re.compile(r"buy now", re.IGNORECASE),
+    "an advert": re.compile(r"buy now", re.IGNORECASE),
     "spoil": ENDING,
 }
 

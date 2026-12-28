@@ -87,11 +87,11 @@ api-recap-samples: ## Write recaps of made-up journals. Uses credits, so it asks
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.recap_samples
 
-api-blurt-samples: ## Try the check of blurts on made-up ones. Uses credits, so it asks first
-	@read -r -p "This sends about 45 made-up blurts to the REAL Sarvam, for less than 1 rupee, in about 2 minutes. Go on? [y/N] " answer; \
+api-blurt-samples: ## Try the check of blurts on made-up ones. Uses credits, so it asks first. [skip=63]
+	@read -r -p "This sends up to 90 made-up blurts to the REAL Sarvam, for less than 1 rupee, in up to 5 minutes. Go on? [y/N] " answer; \
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
-	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.blurt_samples
+	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real --env SKIP="$(skip)" api python -m scripts.blurt_samples
 
 api-sample-words: ## Write the sample book's recaps. Uses credits, so it asks first. [language=hi-IN]
 	@read -r -p "This writes $(or $(language),every missing) sample recap with the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \

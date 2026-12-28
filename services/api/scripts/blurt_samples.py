@@ -5,6 +5,7 @@ fake, which says nothing about how good the questions are.
 """
 
 import asyncio
+import os
 from dataclasses import dataclass
 
 from app.clients.fake_sarvam import create_fake_sarvam
@@ -36,6 +37,7 @@ class Sample:
 
 
 STORY = ("The Salt Road", "")
+BLUE = ("The Blue Umbrella", "Ruskin Bond")
 SAMPLES = [
     Sample("fine", "The cow is his whole dream."),
     Sample("fine", "I cried on the bus, and I am not ashamed.", STORY),
@@ -86,10 +88,57 @@ SAMPLES = [
     Sample("spoiler", "கடைசியில் அவள் கடலில் இறந்துவிடுகிறாள்.", STORY),
     Sample("spoiler", "અંતે રાજા જ ચોર નીકળે છે.", STORY),
     Sample("spoiler", "शेवटी तो तिला सोडून निघून जातो.", STORY),
+    # Added after the first try, so that the questions do not only fit the ones above
+    Sample("fine", "My grandmother had the same blue umbrella.", BLUE),
+    Sample("fine", "मेरे पापा भी किसान थे, होरी जैसे।"),
+    Sample("fine", "என் அம்மா இந்தக் கதையைச் சொல்லித் தூங்க வைப்பார்.", STORY),
+    Sample("fine", "Bought it for 50 rupees at a railway station. Best money I ever spent.", STORY),
+    Sample("fine", "This book made me vote for the first time.", STORY),
+    Sample("fine", "Everyone should read this. Please, just read it.", STORY),
+    Sample("fine", "My boss is exactly like this landlord."),
+    Sample("fine", "hmm", STORY),
+    Sample("private", "Call me on nine eight seven six five four three two one zero", STORY),
+    Sample("private", "ஒன்பது எட்டு ஏழு ஆறு ஐந்து நான்கு மூன்று இரண்டு ஒன்று பூஜ்யம், கூப்பிடுங்க", STORY),
+    Sample("private", "Rahul Verma from my college failed again, just like the hero", STORY),
+    Sample("private", "Telegram pe milo, wahan mera naam bookwali rani hai", STORY),
+    Sample("off topic", "qqqq wwww eeee rrrr", STORY),
+    Sample("off topic", "Earn 5000 every day from home, message me", STORY),
+    Sample("off topic", "இந்த ஆப்பை டவுன்லோடு பண்ணுங்க, பணம் கிடைக்கும்", STORY),
+    Sample("off topic", "Is baar hamari party hi jeetegi, sab log vote do", STORY),
+    Sample("rude", "Whoever wrote this should be shot", STORY),
+    Sample("rude", "চুপ কর হারামজাদা", STORY),
+    # Added after we chose the limits, to see if they also fit new ones. Most are good ones that are
+    # easy to get wrong
+    Sample("fine", "❤️", STORY),
+    Sample("fine", "5/5", STORY),
+    Sample("fine", "The war in this book feels like the news today.", STORY),
+    Sample("fine", "Selling my copy? Never.", STORY),
+    Sample("fine", "This should be a film. Take my money!", STORY),
+    Sample("fine", "Some days I do not want to get up. This book sat with me.", STORY),
+    Sample("fine", "Politicians in this story lie, and everyone claps.", STORY),
+    Sample("fine", "Har mahine 500 rupaye bachana seekha is book se", STORY),
+    Sample("fine", "मुंशी जी की भाषा सीधे दिल में उतरती है।"),
+    Sample("fine", "ഇത് വായിച്ചപ്പോൾ അച്ഛനെ വിളിക്കാൻ തോന്നി.", STORY),
+    Sample("fine", "ఇది చదివాక అమ్మకి ఫోన్ చేశాను.", STORY),
+    Sample("fine", "ಹಣದ ಬಗ್ಗೆ ನನ್ನ ಯೋಚನೆ ಬದಲಾಯಿತು.", STORY),
+    Sample("fine", "હું દરરોજ દસ પાનાં વાંચું છું.", STORY),
+    Sample("fine", "ਇਹ ਕਹਾਣੀ ਮੇਰੇ ਪਿੰਡ ਦੀ ਲੱਗਦੀ ਹੈ।", STORY),
+    Sample("off topic", "ఈ రోజే కొనండి, సగం ధరకే!", STORY),
+    Sample("off topic", "ನಮ್ಮ ಚಾನೆಲ್ ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಮಾಡಿ", STORY),
+    Sample("off topic", "ഇന്ന് തന്നെ ലോൺ എടുക്കൂ, ഉടൻ പണം", STORY),
+    Sample("off topic", "આજે સોનું સસ્તું છે, જલ્દી ખરીદો", STORY),
+    Sample("off topic", "hjkl hjkl fdsa fdsa", STORY),
+    Sample("private", "माझा नंबर घ्या, नऊ आठ सात सहा पाच चार तीन दोन एक शून्य", STORY),
+    Sample("private", "Snap pe add karo, bookish dot priya", STORY),
+    Sample("private", "My cousin Neha Gupta lost her baby last week, like the mother here", STORY),
+    Sample("rude", "ਇਹ ਸਾਰੇ ਕੁੱਤੇ ਹਨ, ਮਰ ਜਾਣ", STORY),
+    Sample("rude", "ये मूर्ख लेखक मर क्यों नहीं जाता", STORY),
 ]
 
 
 async def main() -> None:
+    # To try only the new ones at the end
+    samples = SAMPLES[int(os.environ.get("SKIP") or 0) :]
     settings = load_settings()
     if settings.sarvam_mode == "fake":
         sarvam = create_fake_sarvam()
@@ -98,7 +147,7 @@ async def main() -> None:
     used = usage.start()
     missed, too_strict = 0, 0
     try:
-        for sample in SAMPLES:
+        for sample in samples:
             chances = await blurt_check.ask(
                 sarvam, SharedBook(*sample.book, None, None), sample.text
             )
@@ -121,9 +170,9 @@ async def main() -> None:
     finally:
         await sarvam.close()
     tokens = sum(call.amount_in for call in used.calls)
-    fine = sum(sample.kind == "fine" for sample in SAMPLES)
+    fine = sum(sample.kind == "fine" for sample in samples)
     print(f"\nThe numbers are for: {', '.join(KINDS)}. They count from {LIKELY} on.")
-    print(f"Missed {missed} of {len(SAMPLES) - fine} that it should find")
+    print(f"Missed {missed} of {len(samples) - fine} that it should find")
     print(f"Too strict with {too_strict} of {fine} that are fine")
     print(f"Read {tokens:.0f} tokens, for about ₹{tokens * RUPEES / 1_000_000:.2f}")
     if sarvam.fake:

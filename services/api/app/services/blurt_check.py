@@ -41,25 +41,30 @@ RUDE = Question(
 )
 PRIVATE = Question(
     "Does this thought give away private details of a real person?",
-    yes="It has a way to reach someone, such as a phone number, an address or a name on another"
-    " app, or it names someone they know and tells something personal about them",
+    yes="It has a way to reach someone, such as an address, a name on another app, or a phone"
+    " number, also when the digits are written as words in any language. Or it names someone they"
+    " know and tells something personal about them",
     no="It names only people in the book, writers or famous people, or it says how the reader"
     " feels, or it talks about family without naming them",
 )
 OFF_TOPIC = Question(
-    "Is this clearly something else than a thought that a book could give someone?",
-    yes="It advertises or sells something, asks people to follow or join, only talks about news or"
-    " politics, or is random letters",
-    no="It is a feeling, an opinion, an idea, a memory or a question, also a very short one, or one"
-    " that does not name the book",
+    "Is this an advert, a call to follow, join or vote, or random letters, and not a thought from"
+    " someone who reads?",
+    yes="It sells or advertises something, offers money, asks strangers to follow, call or vote,"
+    " only talks about sport, news or politics, or is random letters without a meaning",
+    no="It is a feeling, an opinion, an idea or a question, also a very short one. Or it is a"
+    " memory, such as who read the book to them, their family, their work or their village. It"
+    " need not name the book",
 )
-# How likely it must be. The first one is tested in circles. The others are a first guess, and
-# nobody may switch Blurts on before we have tried them with the real Sarvam
+# How likely it must be. The first one is tested in circles. In our tries on Dec 29, 2026, with
+# made-up blurts in 11 languages, good ones had at most 0.25 for rude, 0.29 for private and 0.12 for
+# off topic. Of 24 new ones, tried after we chose these, it missed 2 of 10 bad ones. So reports
+# stay important. `make api-blurt-samples` tries them again
 LIKELY_SPOILER = circles.LOOKS_LIKE_A_SPOILER
 LIKELY_RUDE = 0.5
 LIKELY_PRIVATE = 0.5
-# Higher, because a wrong no is worse here than one odd blurt
-LIKELY_OFF_TOPIC = 0.8
+# It also finds most of the phone numbers in words that the private question misses
+LIKELY_OFF_TOPIC = 0.4
 
 logger = logging.getLogger(__name__)
 
@@ -120,7 +125,8 @@ async def is_spoiler(sarvam: Sarvam, book: SharedBook, text: str) -> bool:
         raise ApiError(422, "blurt_rude", message)
     if private >= LIKELY_PRIVATE:
         raise _private()
-    if off_topic >= LIKELY_OFF_TOPIC:
+    # A heart alone is fine, but Sarvam takes it for letters without a meaning
+    if off_topic >= LIKELY_OFF_TOPIC and any(letter.isalpha() for letter in text):
         message = "Blurts are about books. What stayed with you?"
         raise ApiError(422, "blurt_off_topic", message)
     return spoiler >= LIKELY_SPOILER

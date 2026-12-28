@@ -143,7 +143,7 @@ def test_a_likely_spoiler_is_covered(hana: Person, asha: Person) -> None:
     [
         ((0, 0.5, 0, 0), "blurt_rude"),
         ((0, 0, 0.5, 0), "blurt_private"),
-        ((0, 0, 0, 0.8), "blurt_off_topic"),
+        ((0, 0, 0, 0.4), "blurt_off_topic"),
         ((0.9, 0.9, 0.9, 0.9), "blurt_rude"),
     ],
 )
@@ -158,6 +158,13 @@ def test_what_nobody_should_see_is_refused(
     assert response.json()["error"]["retry"] is False
     assert texts(hana) == []
     assert run("SELECT 1 FROM blurts") == []
+
+
+@pytest.mark.parametrize("text", ["❤️", "5/5", "😭😭😭"])
+def test_one_without_words_is_never_off_topic(hana: Person, text: str) -> None:
+    checked(0, 0, 0, 0.9)
+
+    assert post(hana, text)["text"] == text
 
 
 def slow(_: httpx2.Request) -> httpx2.Response:
