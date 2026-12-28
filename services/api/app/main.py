@@ -6,7 +6,7 @@ from datetime import timedelta
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import books, entries, health, pins, profile, readers, recaps
+from app.api.routes import books, entries, friends, health, pins, profile, readers, recaps
 from app.api.speed import LimitSpeed, Speed
 from app.api.usage import RecordUsage
 from app.clients.fake_sarvam import create_fake_sarvam
@@ -103,3 +103,4 @@ app.include_router(books.router)
 app.include_router(entries.router)
 app.include_router(recaps.router)
 app.include_router(pins.router)
+app.include_router(friends.router)

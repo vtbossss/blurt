@@ -26,13 +26,13 @@ class NewReader:
 async def create(sessions: Sessions, new_guests: NewGuests, address: str) -> NewReader:
     new_guests.add(address)
     token = secrets.token_urlsafe(TOKEN_BYTES)
-    reader = await readers.add(sessions, _hash(token))
+    reader = await readers.add(sessions, hash_secret(token))
     usage.current().reader_id = reader.id
     return NewReader(reader_id=reader.id, token=token)
 
 
 async def find(sessions: Sessions, token: str) -> Reader | None:
-    reader = await readers.find_by_token_hash(sessions, _hash(token))
+    reader = await readers.find_by_token_hash(sessions, hash_secret(token))
     if reader:
         usage.current().reader_id = reader.id
     return reader
@@ -55,6 +55,6 @@ async def remove(sessions: Sessions, recordings: Recordings, reader_id: UUID) ->
     usage.current().reader_id = None
 
 
-def _hash(token: str) -> str:
-    # A fast hash is enough: the token is long and random, so nobody can guess it
-    return hashlib.sha256(token.encode()).hexdigest()
+def hash_secret(secret: str) -> str:
+    # A fast hash is enough: ours are long and random, so nobody can guess them
+    return hashlib.sha256(secret.encode()).hexdigest()

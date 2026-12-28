@@ -3,9 +3,10 @@
 import hashlib
 import unicodedata
 from collections.abc import Sequence
+from typing import Any
 from uuid import UUID
 
-from app.core.errors import ApiError
+from app.core.errors import ApiError, not_found
 from app.repositories import books
 from app.repositories.books import SavedBook
 from app.repositories.database import Sessions
@@ -37,6 +38,19 @@ async def add(
     if added is None:
         raise ApiError(422, "invalid_input", f"You can keep up to {MAX_BOOKS} books in Blurt.")
     return added
+
+
+async def change(
+    sessions: Sessions, reader_id: UUID, book_id: UUID, changes: dict[str, Any]
+) -> SavedBook:
+    """Save only what is in `changes`, and keep the rest."""
+    if changes:
+        book = await books.change(sessions, reader_id, book_id, changes)
+    else:
+        book = await books.find(sessions, reader_id, book_id)
+    if book is None:
+        raise not_found()
+    return book
 
 
 async def find_all(sessions: Sessions, reader_id: UUID) -> Sequence[SavedBook]:

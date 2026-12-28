@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.repositories.database import Sessions
@@ -25,6 +25,7 @@ class SavedBook:
     last_read_at: datetime | None
     last_chapter: str | None
     entry_count: int
+    hidden_from_friends: bool
 
 
 async def add(
@@ -84,6 +85,17 @@ async def find_all(sessions: Sessions, reader_id: UUID) -> Sequence[SavedBook]:
         return [SavedBook(**row._mapping) for row in await session.execute(query)]
 
 
+async def change(
+    sessions: Sessions, reader_id: UUID, book_id: UUID, changes: dict[str, Any]
+) -> SavedBook | None:
+    """Nothing if it belongs to someone else."""
+    query = update(Book).where(Book.id == book_id, Book.reader_id == reader_id).values(**changes)
+    async with sessions.begin() as session:
+        await session.execute(query)
+        row = (await session.execute(_books(reader_id).where(Book.id == book_id))).one_or_none()
+        return SavedBook(**row._mapping) if row else None
+
+
 def _books(reader_id: UUID) -> Select[*tuple[Any, ...]]:
     last_chapter = (
         select(Entry.chapter)
@@ -102,4 +114,5 @@ def _books(reader_id: UUID) -> Select[*tuple[Any, ...]]:
         Book.last_read_at,
         last_chapter.label("last_chapter"),
         entry_count.label("entry_count"),
+        Book.hidden_from_friends,
     ).where(Book.reader_id == reader_id)

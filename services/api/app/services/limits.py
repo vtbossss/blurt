@@ -8,7 +8,7 @@ from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from ipaddress import IPv6Address, ip_address, ip_network
 from uuid import UUID
 
@@ -164,6 +164,10 @@ class NewGuests:
         if self._counts[who] >= self._each_address:
             raise _over("Too many new readers started from here today. Try again tomorrow.")
         self._counts[who] += 1
+
+
+def day_began() -> datetime:
+    return datetime.combine(today(), time(), INDIA)
 
 
 def today() -> date:

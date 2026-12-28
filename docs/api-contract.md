@@ -1,7 +1,8 @@
 # API contract
 
 **Agreed on Dec 26, 2026.** Both sides build on this. To change it, agree first, then update
-this page before the code. The You page was added on Dec 28.
+this page before the code. The You page and
+friends were added on Dec 28.
 
 This is what we will build, not what works today. What works on `main` is listed in the
 [backend plan](plans/backend.md#ready-for-the-other-side). Until an endpoint is there, the app
@@ -12,7 +13,8 @@ uses fake responses in the shapes below.
 - **Who is asking:** on first open, the app calls `POST /v1/readers` and gets a private
   token. It sends `Authorization: Bearer <token>` with every other `/v1` call.
 - **Privacy:** a reader can only reach their own data. Asking for someone else's gives
-  the same `404` as something that does not exist.
+  the same `404` as something that does not exist. The one exception is
+  [what friends see](#what-friends-see).
 - **Errors** always look like this. The app decides what to do from `code`, and may show
   `message`:
 
@@ -52,6 +54,13 @@ we agree on them.
 | 9 | `POST /v1/pins` | `client_id`, `text`, optional `entry_id`, `book_id`, `book_title`, `book_author` | Pin |
 | 9 | `PATCH /v1/pins/{id}` | `text` | Pin |
 | 9 | `DELETE /v1/pins/{id}` | Nothing | Nothing |
+| 10 | `PATCH /v1/books/{id}` | `hidden_from_friends` | Book |
+| 10 | `POST /v1/invites` | Nothing | `code` (shown once), `expires_at` |
+| 10 | `POST /v1/invites/open` | `code` | `from_name` |
+| 10 | `POST /v1/invites/accept` | `code` | `friend_id` |
+| 10 | `DELETE /v1/invites` | Nothing | Nothing. All open invites of this reader stop working |
+| 10 | `GET /v1/friends` | Nothing | Friends, newest first |
+| 10 | `DELETE /v1/friends/{id}` | Nothing | Nothing |
 
 ## Shapes
 
@@ -60,7 +69,7 @@ we agree on them.
 ```json
 { "id": "b1", "title": "Godan", "author": "Premchand", "cover_url": null,
   "catalogue_id": "/works/OL26112603W", "last_chapter": "4",
-  "last_read_at": "2026-12-27T14:05:00Z", "entry_count": 3 }
+  "last_read_at": "2026-12-27T14:05:00Z", "entry_count": 3, "hidden_from_friends": false }
 ```
 
 ### Entry
@@ -95,6 +104,15 @@ we agree on them.
   "created_at": "2026-12-28T04:00:00Z" }
 ```
 
+### Friend
+
+```json
+{ "id": "f1", "name": "Asha",
+  "reading": [ { "book": { "title": "Godan", "author": "Premchand", "cover_url": null,
+                           "catalogue_id": "/works/OL26112603W" },
+                 "last_read_at": "2026-12-28T00:00:00Z" } ] }
+```
+
 ### What the fields mean
 
 - `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, but the
@@ -123,13 +141,15 @@ we agree on them.
 | `no_speech` | Nothing was said | "I couldn't hear you" |
 | `language_not_supported` | A recap was asked for in a language Bulbul cannot speak | Offer the 10 languages plus English |
 | `nothing_to_recap` | The book has no entries | Hide the recap |
-| `daily_limit` | Too many AI calls today | Show the message |
+| `daily_limit` | Too many AI calls or new invites today | Show the message |
+| `name_needed` | Making or accepting an invite, without a name in the profile | Ask for a name |
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
 | `server_error` | The backend itself broke | Offer to try again |
 
 ## You
 
-**Profile.** A field left out of `PATCH` stays as it was. Nobody else can see any of this.
+**Profile.** A field left out of `PATCH` stays as it was. Friends can see the
+name, and nothing else of it.
 
 | Field | Rule | Start value |
 |---|---|---|
@@ -152,10 +172,42 @@ we agree on them.
 In every text here, spaces at the ends go, and a line break becomes a space. We count characters
 after that, and never bytes.
 
+## Friends
+
+There are no accounts. A friend is another guest.
+
+### What friends see
+
+- The name.
+- Up to 10 books that they talked about, last read first, with the day but never the hour. Not the hidden ones.
+
+Never what they said, a takeaway, a mood, a chapter, how many entries there are, a pin, the line or the card.
+
+**The app must say this before someone makes or accepts an invite:** friends will see your name and the books
+you read. A name that was typed earlier was only for the reader, so having one is not that yes.
+
+### Invites
+
+- The app makes a link from the `code`, and sends the code only in the body, so it is never in a log.
+- A code works for 7 days, for up to 10 people. A wrong, old, used up or cancelled one gives `not_found`.
+- Opening an invite changes nothing. Accepting makes the two people friends of each other. Accepting twice
+  is fine. Your own invite gives `invalid_input`.
+- Making or accepting one needs a name in the profile. Without it, the answer is `name_needed`.
+
+### Friends
+
+- `hidden_from_friends` hides a book, and starts as `false`. Hiding one works at once.
+- `last_read_at` is the start of that day in UTC.
+- Removing a friend works for both at once. It also cancels the open invites of the one who removes, so the
+  other one cannot come back with an old link.
+- `name` is empty if a friend has taken their name away again.
+- 50 friends for each reader, and 10 new invites a day. Over the invites, the answer is `daily_limit`, and over
+  the friends `invalid_input`, with a message to show.
+
 ## Deleting everything
 
 `DELETE /v1/me` deletes the reader and everything of theirs, for good: settings, books, entries, recaps
-with their sound, profile and pins. It gives status 204.
+with their sound, profile, pins, friends and invites. It gives status 204.
 
 - The token stops working at once, and every call with it gives `unauthorized`. The app then starts
   as a new guest.
