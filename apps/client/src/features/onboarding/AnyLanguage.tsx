@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { currentLanguage, languageIds, languages, useTranslation } from '@/lib/i18n';
-import { radius, space, useTheme } from '@/lib/theme';
 import { useCalm } from '@/lib/useCalm';
 
 const EACH_MS = 1600;
 const FADE_MS = 220;
 
-/** "Talk in any language you like", with each language in turn, so that nobody reads a list */
+/** "In English", then the same in every other language, so that nobody has to read a list */
 export function AnyLanguage() {
   const { t } = useTranslation();
-  const { theme } = useTheme();
   const calm = useCalm();
   const [at, setAt] = useState(0);
   const [seen] = useState(() => new Animated.Value(1));
@@ -39,36 +37,22 @@ export function AnyLanguage() {
   }, [calm, seen]);
 
   return (
-    <View style={styles.all}>
-      <Text weight="medium" color="#FFFFFF" style={styles.centred}>
-        {t('steps.anyLanguage')}
+    <Animated.View style={{ opacity: seen }}>
+      <Text
+        size="heading"
+        weight="medium"
+        color="#FFFFFF"
+        // A screen reader would read out every change
+        aria-label={t('steps.anyLanguage')}
+        style={styles.words}
+      >
+        {calm ? t('steps.anyLanguage') : languages[language].spokenIn}
       </Text>
-      {/* A screen reader would read out every change */}
-      <View aria-hidden style={styles.name}>
-        <Animated.View style={{ opacity: seen }}>
-          <Text
-            size="heading"
-            weight="semibold"
-            color={theme.silk[3]}
-            style={styles.centred}
-          >
-            {languages[language].own}
-          </Text>
-        </Animated.View>
-      </View>
-    </View>
+    </Animated.View>
   );
 }
 
+// Room for the tallest letters, so that nothing around it moves
 const styles = StyleSheet.create({
-  all: { alignItems: 'center', gap: space.md },
-  centred: { textAlign: 'center' },
-  // One size for every name, so that nothing around it moves
-  name: {
-    width: 168,
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-  },
+  words: { minHeight: 40, textAlign: 'center' },
 });

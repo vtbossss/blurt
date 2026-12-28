@@ -174,7 +174,7 @@ This is the riskiest part, so do it before designing more screens.
 - [ ] 1.2 Record with `expo-audio`. It makes M4A on Android and WebM on web.
       Works in Chrome. Still to check on Android
 - [x] 1.3 Talk screen: big button, time, moving sound level, stop, cancel
-- [x] 1.4 The small hint: "What stuck with you?" It fades once they start talking
+- [x] 1.4 The small hint: "Blurt out your thoughts". It fades once they start talking
 - [x] 1.5 Stop at the 3 minute limit, with a warning 15 seconds before
 - [x] 1.6 Send the recording and show the text
 - [x] 1.7 Keep the recording on the phone until the backend confirms it is saved.

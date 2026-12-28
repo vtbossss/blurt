@@ -29,7 +29,7 @@ type Props = {
   onCancel?: () => void;
   /** Shown at the top while nothing is being recorded */
   top?: ReactNode;
-  /** Shown under the question at the same time, in place of an example of what to say */
+  /** Shown under the title at the same time, in place of how to start and what to say */
   hint?: ReactNode;
   /** Shown at the bottom at the same time */
   bottom?: ReactNode;
@@ -155,9 +155,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
       ? t('talk.tooShort')
       : wide && Platform.OS === 'web'
         ? t('talk.pressSpace')
-        : hint
-          ? t('talk.tapAndTalk')
-          : t('talk.idle'),
+        : t('talk.idle'),
     asking: t('talk.asking'),
     refused: Platform.OS === 'web' ? t('talk.refusedWeb') : t('talk.refusedPhone'),
     broken: t('talk.broken'),
@@ -195,9 +193,11 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
         >
           <Icon name="mic" size={60} strokeWidth={1.9} color={theme.silk[3]} />
         </RoundButton>
-        <Text weight="medium" color="#FFFFFF" aria-live="polite" style={styles.message}>
-          {message}
-        </Text>
+        {!(hint && phase === 'idle' && !tooShort) && (
+          <Text weight="medium" color="#FFFFFF" aria-live="polite" style={styles.message}>
+            {message}
+          </Text>
+        )}
         {phase === 'idle' && !hint && nothingSaidYet(book) && (
           <Text color="#FFFFFF" style={styles.message}>
             {t('talk.example')}

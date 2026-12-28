@@ -59,7 +59,7 @@
   },
   "talk": {
     "tapAndTalk": "Tap and talk",
-    "question": "What stuck with you?",
+    "question": "Blurt out your thoughts",
     "start": "Start talking",
     "stop": "Stop and save",
     "secondsLeft_one": "{{count}} second left",
