@@ -13,10 +13,16 @@ import { Bubble } from './Bubble';
 
 const LONG_TRANSCRIPT = 220;
 
-type Props = { entry: Entry; onEdit: () => void };
+type Props = {
+  entry: Entry;
+  /** One of its phrases is on their own page */
+  pinned: boolean;
+  onPin: () => void;
+  onEdit: () => void;
+};
 
 /** What someone said on the right, and what Blurt kept from it on the left */
-export function EntryView({ entry, onEdit }: Props) {
+export function EntryView({ entry, pinned, onPin, onEdit }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const long = entry.transcript_shown.length > LONG_TRANSCRIPT;
@@ -47,6 +53,18 @@ export function EntryView({ entry, onEdit }: Props) {
           <Text size="small" weight="semibold" color={theme.accent} style={styles.fill}>
             {t('entry.kept')}
           </Text>
+          <Pressable
+            role="button"
+            aria-label={pinned ? t('profile.editPin') : t('profile.addPin')}
+            onPress={onPin}
+            style={({ pressed }) => [
+              styles.edit,
+              pinned && { backgroundColor: theme.tint },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Icon name="pin" color={pinned ? theme.accent : theme.muted} size={19} />
+          </Pressable>
           <Pressable
             role="button"
             aria-label={t('entry.share')}
@@ -87,10 +105,16 @@ export function EntryView({ entry, onEdit }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
-  header: { flexDirection: 'row', alignItems: 'center', marginRight: -space.md },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    marginRight: -space.md,
+  },
   fill: { flex: 1 },
   edit: {
-    width: tapTarget,
+    // Narrower than usual, so that three fit beside the words on a small phone
+    width: 40,
     height: tapTarget,
     marginVertical: -space.sm,
     borderRadius: radius.sm,

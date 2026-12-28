@@ -203,7 +203,7 @@ test.each([
   await settle();
   if (button === 'Start talking') expect(onTalk).toHaveBeenCalled();
   if (button === 'Try again') expect(mockPlayed).toHaveLength(1);
-  if (button === 'Choose a language') expect(mockGoTo).toHaveBeenCalledWith('/you');
+  if (button === 'Choose a language') expect(mockGoTo).toHaveBeenCalledWith('/settings');
 });
 
 test('without internet they can still talk', async () => {

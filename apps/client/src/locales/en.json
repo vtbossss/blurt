@@ -141,21 +141,6 @@
     "pause": "Pause",
     "talkNow": "Talk now"
   },
-  "steps": {
-    "step": "Step {{number}}",
-    "next": "Next",
-    "later": "Later",
-    "remember": "Remember what you read",
-    "what": "Talk about your book. Blurt keeps it in your journal.",
-    "anyLanguage": "Talk in any language you like",
-    "reminds": "Next time, Blurt reminds you",
-    "hear": "Before you read on, Blurt tells you what you said last time.",
-    "play": "Hear an example",
-    "sample": "Sample book",
-    "lastEntry": "This was your last entry",
-    "recapFirst": "Listen to a recap before you continue",
-    "done": "Got it"
-  },
   "share": {
     "title": "Share a line",
     "line": "A line from the book, if you want",
@@ -174,7 +159,42 @@
     "downloaded": "The picture is in your downloads.",
     "dialog": "Share your card"
   },
+  "profile": {
+    "addName": "Add your name",
+    "card": "Make this card yours",
+    "name": "Your name",
+    "line": "What kind of reader are you?",
+    "colours": "Colours",
+    "likeApp": "Same as the app",
+    "picture": "Picture",
+    "myBooks": "My books",
+    "myLetter": "My first letter",
+    "onlyHere": "Your name, this line and your pinned phrases stay on this device.",
+    "books_one": "{{count}} book",
+    "books_other": "{{count}} books",
+    "pins": "Pinned phrases",
+    "noPins": "Keep the phrases here that you never want to lose.",
+    "addPin": "Pin a phrase",
+    "phrase": "The phrase",
+    "whichBook": "Which book is it from?",
+    "pinIt": "Pin it",
+    "editPin": "Change this phrase",
+    "unpin": "Unpin",
+    "feelings": "How your books felt",
+    "noFeelings": "Talk about your books a few more times. Then you see here how they made you feel.",
+    "shelf": "Your books"
+  },
+  "mood": {
+    "tense": "Tense",
+    "sad": "Sad",
+    "happy": "Happy",
+    "romantic": "Romantic",
+    "funny": "Funny",
+    "calm": "Calm",
+    "curious": "Curious"
+  },
   "settings": {
+    "title": "Settings",
     "appLanguage": "App language",
     "sameAsDevice": "Same as this device",
     "theme": "Theme",
@@ -209,5 +229,20 @@
     "confessionKept1": "He stole a little gold, and told his father in a letter.",
     "confessionKept2": "His father cried, and tore up the letter.",
     "confessionKept3": "You cried too."
+  },
+  "steps": {
+    "step": "Step {{number}}",
+    "next": "Next",
+    "later": "Later",
+    "remember": "Remember what you read",
+    "what": "Talk about your book. Blurt keeps it in your journal.",
+    "anyLanguage": "Talk in any language you like",
+    "reminds": "Next time, Blurt reminds you",
+    "hear": "Before you read on, Blurt tells you what you said last time.",
+    "play": "Hear an example",
+    "sample": "Sample book",
+    "lastEntry": "This was your last entry",
+    "recapFirst": "Listen to a recap before you continue",
+    "done": "Got it"
   }
 }

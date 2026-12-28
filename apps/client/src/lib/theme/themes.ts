@@ -1,6 +1,7 @@
 /**
  * Every colour in the app comes from here. To change the look, edit a theme or add one.
- * `silk` is the gradient, light to dark. It always means voice, so use it for nothing else.
+ * `silk` is the gradient, light to dark. As silk it means voice. As soft light
+ * (`Radiance`) it is for the reader's own page.
  */
 export type Theme = {
   name: string;

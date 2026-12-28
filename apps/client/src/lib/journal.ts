@@ -18,6 +18,7 @@ import { hasReader } from '@/lib/api/reader';
 import { isSampleEntry, SAMPLE_ID, sampleBook, sampleEntries } from '@/lib/api/sample';
 import type { Book, BookMatch, Entry } from '@/lib/api/types';
 import { persisted } from '@/lib/persisted';
+import { removePinsOf } from '@/lib/pins';
 
 type Known = {
   /** Null until the backend has answered once */
@@ -197,9 +198,11 @@ export async function removeEntry(id: string): Promise<void> {
   const without = (entries: Entry[]) => entries.filter((entry) => entry.id !== id);
   if (isSampleEntry(id)) {
     await sample.set((old) => old && { ...old, entries: without(old.entries) });
+    void removePinsOf(id);
     return;
   }
   await deleteForGood(id);
+  void removePinsOf(id);
   void known.set((all) => ({
     ...all,
     entries: Object.fromEntries(

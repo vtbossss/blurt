@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -72,6 +73,24 @@ function MenuTab({ icon, name, isFocused, ...rest }: MenuTabProps) {
   return <View style={!wide && styles.phoneSpot}>{tab}</View>;
 }
 
+/** In the side menu only. Settings is a page of its own, not a tab */
+export function SettingsLink() {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      role="link"
+      onPress={() => router.push('/settings')}
+      style={({ pressed }) => [styles.wideTab, pressed && styles.pressed]}
+    >
+      <Icon name="settings" color={theme.muted} size={22} />
+      <Text weight="semibold" color={theme.muted}>
+        {t('settings.title')}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function Wordmark() {
   return (
     <View style={styles.wordmark}>
@@ -98,5 +117,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
   },
+  pressed: { opacity: 0.7 },
   wordmark: { paddingHorizontal: space.lg, paddingBottom: space.xl },
 });

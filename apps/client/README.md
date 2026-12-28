@@ -15,6 +15,7 @@ client/
     │   ├── reading-session/ Pick a book, and the sessions inside it
     │   ├── journal/         Record, see and correct saved notes
     │   ├── recap/           Play "previously in your book"
+    │   ├── profile/         The You screen: name, pinned phrases, moods
     │   ├── settings/        Language, letters, theme and data
     │   └── sharing/         Sharing cards, only if there is time
     ├── locales/             Every text in the app, one file for each language
@@ -34,7 +35,8 @@ client/
 - Show text with `components/Text`. It picks the right font for each script.
 - Never write words in a screen. Put them in `src/locales` and show them with `t('...')`.
 - Take colours from `useTheme()`. Never write a colour in a screen.
-- The gradient (`Silk`) always means voice. Do not use it for anything else.
+- The silk (`Silk`) always means voice. Do not use it for anything else. The soft light
+  (`Radiance`) is for the reader's own page.
 
 ## Setup
 

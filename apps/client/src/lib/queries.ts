@@ -1,11 +1,11 @@
-import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import type { EntryChange } from '@/lib/api/entries';
 import { openRecap } from '@/lib/api/recaps';
 import { sampleRecap, type SampleRecap } from '@/lib/api/sampleRecaps';
 import { changeSettings, getSettings, type Settings } from '@/lib/api/settings';
-import type { Book, BookMatch, Recap } from '@/lib/api/types';
+import type { Book, BookMatch, Entry, Recap } from '@/lib/api/types';
 import { currentBookId } from '@/lib/currentBook';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -107,6 +107,23 @@ export function useEntries(bookId: string | undefined) {
     ),
     query,
   );
+}
+
+/** Everything they said, in every one of these books. It fills up as the books arrive */
+export function useEveryEntry(books: Book[]): Entry[] {
+  const all = usePersisted(known);
+  const practice = usePersisted(sample);
+  useQueries({
+    queries: books
+      .map(({ id }) => backendIdOf(id))
+      .filter((id) => id !== null)
+      .map((id) => ({
+        queryKey: ['entries', id],
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          fetchEntries(id, signal).then(nothing),
+      })),
+  });
+  return books.flatMap(({ id }) => entriesOf(all, practice, id) ?? []);
 }
 
 export const useAddBook = () =>
