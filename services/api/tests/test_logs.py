@@ -93,6 +93,15 @@ def test_request_lines_leave_out_the_search_and_the_address() -> None:
     assert record.getMessage() == "GET /v1/books/search 200"
 
 
+def test_covers_get_no_line_because_they_show_which_books_someone_saw() -> None:
+    args = ("1.2.3.4:5", "GET", "/v1/covers/7.jpg", "1.1", 200)
+    record = logging.LogRecord(
+        "uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d', args, None
+    )
+
+    assert not without_search(record)
+
+
 def test_addresses_we_call_are_not_logged(caplog: pytest.LogCaptureFixture) -> None:
     importlib.import_module("app.main")
 

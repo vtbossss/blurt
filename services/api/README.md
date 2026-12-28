@@ -60,6 +60,9 @@ api/
 - The search looks in our own list of books first, and asks Open Library only for a book that we do not have.
   `BOOK_LIST_REFRESH_DAYS` says how often the popular ones are brought up to date. It is 7, and 0 on a laptop,
   where `make db-fill-books` does it. Never save or log what someone typed.
+- We keep a copy of each cover that people look at, in `COVERS_FOLDER`, and `COVERS_URL` is where phones reach them. Both
+  are empty on a laptop, so covers come from Open Library there. Never collect covers in advance, because
+  [Open Library](https://openlibrary.org/dev/docs/api/covers) does not allow it. The database always holds Open Library's address.
 - A browser may call the backend only from the addresses in `WEB_ORIGINS`, with commas
   between. On a laptop that is `http://localhost:8081`. On the server, set it in the
   settings file, as in [`deploy/README.md`](deploy/README.md).

@@ -43,5 +43,7 @@ RUN uv sync --locked --no-dev --no-cache
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
+# Copies of covers. The live server puts a volume here
+RUN install --directory --owner nobody /covers
 USER nobody
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

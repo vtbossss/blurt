@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import (
     books,
     circles,
+    covers,
     entries,
     feedback,
     friends,
@@ -20,6 +21,7 @@ from app.api.routes import (
 )
 from app.api.speed import LimitSpeed, Speed
 from app.api.usage import RecordUsage
+from app.clients.covers import CoverClient
 from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.open_library import OpenLibrary
 from app.clients.sarvam import Sarvam
@@ -31,6 +33,7 @@ from app.schemas.errors import ErrorResponse
 from app.services import book_list, usage
 from app.services.app_feedback import SuggestionBox
 from app.services.book_search import BookSearch
+from app.services.covers import Covers
 from app.services.limits import NewGuests, RecapLimits, SpeechLimits, SpoilerChecks
 from app.services.recap_feedback import FeedbackBox
 from app.services.recordings import Recordings
@@ -78,6 +81,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     app.state.feedback_box = FeedbackBox(app.state.sessions)
     app.state.suggestion_box = SuggestionBox(app.state.sessions)
+    app.state.covers = Covers(settings.covers_folder, CoverClient(), app.state.sessions)
     open_library = OpenLibrary()
     app.state.book_search = BookSearch(open_library, app.state.sessions)
     await usage.delete_old(app.state.sessions)
@@ -96,6 +100,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await task
     await app.state.sarvam.close()
     await app.state.book_search.close()
+    await app.state.covers.close()
     await app.state.engine.dispose()
 
 
@@ -132,3 +137,4 @@ app.include_router(pins.router)
 app.include_router(friends.router)
 app.include_router(circles.router)
 app.include_router(feedback.router)
+app.include_router(covers.router)

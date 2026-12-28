@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
+from app.schemas.cover import CoverShown
+
 # Any text, because a wrong code is "not found", and not a mistake in the request
 Code = Annotated[str, StringConstraints(max_length=200)]
 
@@ -34,7 +36,7 @@ class SharedBook(BaseModel):
 
     title: str
     author: str
-    cover_url: str | None
+    cover_url: CoverShown
     catalogue_id: str | None
 
 

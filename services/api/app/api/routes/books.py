@@ -7,6 +7,7 @@ from app.api.reader import CurrentReader
 from app.schemas.books import BookChange, BookMatch, BookResponse, NewBook
 from app.services import books
 from app.services.book_search import BookSearch
+from app.services.covers import Covers
 
 router = APIRouter(prefix="/v1/books")
 
@@ -21,7 +22,10 @@ async def search_books(
     offer adding the book by hand.
     """
     book_search: BookSearch = request.app.state.book_search
-    return [BookMatch.model_validate(book) for book in await book_search.search(q)]
+    covers: Covers = request.app.state.covers
+    found = await book_search.search(q)
+    covers.get_ready(book.cover_url for book in found)
+    return [BookMatch.model_validate(book) for book in found]
 
 
 @router.get("")

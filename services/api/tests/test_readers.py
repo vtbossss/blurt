@@ -14,7 +14,8 @@ from app.main import app, lifespan
 pytestmark = pytest.mark.usefixtures("tables")
 
 # The only /v1 endpoints that work without a token
-OPEN_TO_ALL = {("/v1/readers", "post")}
+# A picture on a page cannot send a token
+OPEN_TO_ALL = {("/v1/readers", "post"), ("/v1/covers/{number}.jpg", "get")}
 
 
 @pytest.fixture
