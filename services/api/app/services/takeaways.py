@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -64,6 +65,23 @@ LANGUAGES = {
     "ta-IN": "Tamil",
     "te-IN": "Telugu",
 }
+
+# A guess must not sound like a fact, but sometimes Sarvam says that it is one and leaves out the
+# "I think". In these two languages we can add it: how it starts, and the words that already say it
+GUESSES = {
+    "en-IN": (
+        "I think ",
+        r"\b(think|thought|guess|feel|feeling|maybe|perhaps|probably|might|may|could|must|seems?"
+        r"|sure|suspect|wonder|doubt|hope|believe|trust|expect|if)\b|\?",
+    ),
+    "hi-IN": (
+        "मुझे लगता है ",
+        r"लग|शायद|सोच|हो सकता|होगा|होगी|होंगे|शक|भरोसा|यकीन|पता नहीं|उम्मीद|मान|\?"
+        r"|\b(lag|shaa?yad|soch|ho sakta|hoga|hogi|honge|shak|bharosa|yakee?n|pata nahi|umm?ee?d)",
+    ),
+}
+SMALL_START = re.compile(r"(The|He|She|They|It|His|Her|Their|There|This|That|A|An|My)\b")
+HINDI_IN_ENGLISH_LETTERS = "Mujhe lagta hai "
 
 PUNCTUATION = ".,?!।:;\"'()\u201c\u201d\u2018\u2019"
 
@@ -132,7 +150,8 @@ async def write(
         logger.warning("An entry gets no takeaways, because Sarvam did not write them")
         return Notes(takeaways=[], mood="neutral")
     most = most_takeaways(transcript, typed=typed)
-    return Notes(await _choose(sarvam, transcript, _tidy(written.notes), most), written.mood)
+    guesses_stay = [_still_a_guess(note, language) for note in _tidy(written.notes)]
+    return Notes(await _choose(sarvam, transcript, guesses_stay, most), written.mood)
 
 
 def _wanted(spoken: str | None, in_english_letters: bool, letters: int) -> str:
@@ -221,6 +240,19 @@ def _tidy(notes: list[Note]) -> list[Note]:
         tidy = [other for other in tidy if other not in same]
         tidy.append(note)
     return tidy
+
+
+def _still_a_guess(note: Note, language: str | None) -> Note:
+    if note.kind != "guess" or language not in GUESSES:
+        return note
+    start, _ = GUESSES[language]
+    # In any of them, because people also say "I think" in the middle of Hindi
+    if any(re.search(already, note.note, re.IGNORECASE) for _, already in GUESSES.values()):
+        return note
+    if language == "hi-IN" and note.note.isascii():
+        start = HINDI_IN_ENGLISH_LETTERS
+    said = SMALL_START.sub(lambda word: word[0].lower(), note.note, count=1)
+    return note.model_copy(update={"note": start + said})
 
 
 def _say_the_same(one: str, other: str) -> bool:

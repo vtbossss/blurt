@@ -821,6 +821,12 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** Each takeaway says who it is about: "I think Meera's brother sold the ring", and not "I think he
+  sold it". If the reader never said a name, "he" stays, and no name is made up. "I think" while someone tries
+  to remember goes, but a real guess keeps it. In English and Hindi our code adds it again if Sarvam calls
+  something a guess and forgets the words.
+- **Dec 28:** Our Sarvam plan allows 60 requests a minute to Sarvam 105B, and an entry or a recap needs 1 to 3.
+  Tests with the real Sarvam use the same limit as the live app, so run them slowly.
 - **Dec 28:** People can type instead of speaking. A tester said that most places are not private enough to
   talk. We keep their words exactly as they typed them, and only find the language, because a recap needs
   it. Nine scripts have only one language, so that is free. For Devanagari and English letters, Sarvam

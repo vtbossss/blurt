@@ -194,6 +194,33 @@ SAMPLES = [
 ]
 
 
+# Who is who must be clear in each note, and "I think" only stays for a real guess
+WHO_IS_WHO = [
+    Sample(
+        "en-IN",
+        "Okay so Tara finally opens the box, right, the one her uncle left. And it is empty. Umm, "
+        "she laughs, which I did not expect. I think she already knew. And then her uncle's "
+        "friend, Joseph, he comes in and he is so scared, he keeps asking where it is, where it "
+        "is. I think, umm, then there was a part about the bank, two men waiting outside the "
+        "bank. I felt so sorry for him.",
+        "Names, and no lonely he or she. The guess that Tara knew. No I think about the bank",
+    ),
+    Sample(
+        "hi-IN",
+        "तो आज वाला part, उम्म, इसमें Kabir वापस आता है अपने गाँव। उसकी दादी उसको पहचानती ही नहीं, और वो "
+        "कुछ बोलता भी नहीं, बस बैठ जाता है। मुझे लगता है उसको guilt है, क्योंकि वो दस साल तक गया ही "
+        "नहीं। और फिर वो रोती है, और मैं भी रो पड़ी यार।",
+        "The guess keeps मुझे लगता है. The reader cried too, and nothing about their own family",
+    ),
+    Sample(
+        "en-IN",
+        "He never says sorry, not even once. She waits the whole evening for him. I think he will "
+        "never say it.",
+        "He and she stay, because the reader never said a name. No made-up names",
+    ),
+]
+SAMPLES += WHO_IS_WHO
+
 # Typed instead of spoken, mostly in English letters. The language here is the one it should find
 TYPED = [
     Sample(
@@ -346,8 +373,8 @@ def create_sarvam() -> Sarvam:
 async def main() -> None:
     used = usage.start()
     sarvam = create_sarvam()
-    # `typed` or `long` tries only those, to save credits
-    some = {"typed": TYPED, "long": LONG_TYPED}
+    # `typed`, `long` or `who` tries only those, to save credits
+    some = {"typed": TYPED, "long": LONG_TYPED, "who": WHO_IS_WHO}
     chosen = some.get(sys.argv[1], []) if sys.argv[1:] else [*SAMPLES, *TYPED]
     wrong = 0
     for number, sample in enumerate(chosen, 1):

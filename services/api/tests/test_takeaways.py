@@ -148,6 +148,39 @@ def test_unrelated_talk_is_left_out() -> None:
     assert written.takeaways == ["The king scared me", "I miss my grandfather"]
 
 
+@pytest.mark.parametrize(
+    ("language", "said", "told"),
+    [
+        ("en-IN", "The lawyer knew.", "I think the lawyer knew."),
+        ("en-IN", "Meera's brother sold it.", "I think Meera's brother sold it."),
+        ("en-IN", "Maybe he wrote it.", "Maybe he wrote it."),
+        ("en-IN", "Tara might know.", "Tara might know."),
+        ("en-IN", "I don't trust him.", "I don't trust him."),
+        ("hi-IN", "Kabir को guilt है।", "मुझे लगता है Kabir को guilt है।"),
+        ("hi-IN", "शायद उसे पता था।", "शायद उसे पता था।"),
+        ("hi-IN", "I think वो झूठ बोल रहा है।", "I think वो झूठ बोल रहा है।"),
+        ("hi-IN", "beti ko pata hai", "Mujhe lagta hai beti ko pata hai"),
+        ("hi-IN", "Mujhe lagta hai use pata hai", "Mujhe lagta hai use pata hai"),
+        # Here we cannot tell, so it stays as it is
+        ("ta-IN", "அவனுக்கு தெரியும்.", "அவனுக்கு தெரியும்."),
+    ],
+)
+def test_a_guess_never_sounds_like_a_fact(language: str, said: str, told: str) -> None:
+    answer = {"notes": [note(said, kind="guess")], "mood": "tense"}
+
+    written, _ = write(chat(json.dumps(answer)), language=language)
+
+    assert written.takeaways == [told]
+
+
+def test_only_a_guess_gets_i_think() -> None:
+    answer = {"notes": [note("The lawyer knew.")], "mood": "tense"}
+
+    written, _ = write(chat(json.dumps(answer)), language="en-IN")
+
+    assert written.takeaways == ["The lawyer knew."]
+
+
 def test_the_same_thing_is_kept_once_and_the_longer_one_wins() -> None:
     """People come back to what they said before, and Sarvam then writes it twice."""
     assert kept(
