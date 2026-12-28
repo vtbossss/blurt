@@ -28,6 +28,12 @@ SHORTEST_WORD = 4
 MOST_TAKEAWAYS = ((120, 2), (650, 3), (1300, 4))
 MOST_FOR_A_LONG_TALK = 5
 
+# People type without "umm" and second tries, so a typed letter says about this much more
+TYPED_SAYS_MORE = 1.5
+
+# Nothing but plain letters, for people who type an Indian language in English letters
+ENGLISH_LETTERS = "^[ -~]+$"
+
 # The languages Sarvam 105B knows. It takes no language code, so we name the language
 LANGUAGES = {
     "bn-IN": "Bengali",
@@ -81,8 +87,18 @@ class Answer(BaseModel):
     notes: list[Note]
 
 
-async def write(sarvam: Sarvam, transcript: str, language: str | None) -> Notes:
+async def write(
+    sarvam: Sarvam,
+    transcript: str,
+    language: str | None,
+    *,
+    typed: bool = False,
+    in_english_letters: bool = False,
+) -> Notes:
     """What the reader said, in a few short takeaways. None at all if Sarvam fails.
+
+    `in_english_letters` is for someone who typed an Indian language that way. Their own words then
+    stay as they are. Written in native script and back, "dadu" once became "dada".
 
     By now their words are already text, and that matters most. So a problem here must never
     lose the entry.
@@ -94,25 +110,35 @@ async def write(sarvam: Sarvam, transcript: str, language: str | None) -> Notes:
             instructions=INSTRUCTIONS,
             # Not the book's title: then it could add things it knows about the book
             text=(
-                f"Write every note in {spoken or 'the language they spoke'}. "
+                f"Write every note in {_wanted(spoken, in_english_letters)}. "
                 f"The reader said:\n\n{transcript}"
             ),
-            answer_shape=_shape(spoken),
+            answer_shape=_shape(spoken, in_english_letters),
             max_tokens=MAX_TOKENS,
         )
         written = Answer.model_validate(_whole_notes(from_json(answer, allow_partial=True)))
     except (ApiError, ValueError):
         logger.warning("An entry gets no takeaways, because Sarvam did not write them")
         return Notes(takeaways=[], mood="neutral")
-    return Notes(_choose(_tidy(written.notes), most_takeaways(transcript)), written.mood)
+    most = most_takeaways(transcript, typed=typed)
+    return Notes(_choose(_tidy(written.notes), most), written.mood)
 
 
-def most_takeaways(transcript: str) -> int:
-    said = len(on_one_line(transcript))
+def _wanted(spoken: str | None, in_english_letters: bool) -> str:
+    language = spoken or "the language they spoke"
+    if in_english_letters:
+        return (
+            f"{language}, but in English letters, with their own words spelled as they typed them"
+        )
+    return language
+
+
+def most_takeaways(transcript: str, *, typed: bool = False) -> int:
+    said = len(on_one_line(transcript)) * (TYPED_SAYS_MORE if typed else 1)
     return next((most for letters, most in MOST_TAKEAWAYS if said <= letters), MOST_FOR_A_LONG_TALK)
 
 
-def _shape(spoken: str | None) -> dict[str, Any]:
+def _shape(spoken: str | None, in_english_letters: bool) -> dict[str, Any]:
     """The shape Sarvam 105B must answer in.
 
     The name of the note says its language. Without it, Sarvam wrote English notes for people who
@@ -125,6 +151,9 @@ def _shape(spoken: str | None) -> dict[str, Any]:
     if spoken:
         note = shape["$defs"]["Note"]
         name = f"note_in_{spoken}"
+        if in_english_letters:
+            name += "_in_English_letters"
+            note["properties"]["note"]["pattern"] = ENGLISH_LETTERS
         note["properties"] = {name: note["properties"].pop("note")} | note["properties"]
         note["required"] = [name, *(field for field in note["required"] if field != "note")]
     return shape

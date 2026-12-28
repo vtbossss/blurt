@@ -76,7 +76,7 @@ api-try: ## Send real requests and check the answers. on=live file=... show=yes
 	@ON="$(on)" FILE="$(file)" SHOW="$(show)" scripts/try.sh
 
 api-samples: ## Try our prompts on made-up samples. Uses credits, so it asks first. [only=typed]
-	@read -r -p "This sends $(if $(only),about 45,about 100) short texts to the REAL Sarvam, for less than $(if $(only),1 rupee,2 rupees). Go on? [y/N] " answer; \
+	@read -r -p "This sends $(if $(only),about 42,about 95) short texts to the REAL Sarvam, for less than $(if $(only),1 rupee,2 rupees). Go on? [y/N] " answer; \
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.samples $(only)

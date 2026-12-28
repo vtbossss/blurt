@@ -12,7 +12,7 @@ from app.clients.sarvam import Sarvam
 from app.core import usage
 from app.core.settings import load_settings
 from app.services import takeaways, typed
-from app.services.script import show
+from app.services.script import show, typed_in_english_letters
 
 # Sarvam's prices for a million tokens, checked on Dec 27, 2026
 RUPEES_IN = 10
@@ -263,6 +263,28 @@ TYPED = [
         "The dadi in this book is exactly like mine, bossy and full of pyaar. I miss her.",
         "English, although two words are Hindi. The feeling stays",
     ),
+    # The language prompt has no words from these, so they show if it really learned something
+    Sample(
+        "ml-IN",
+        "nalla katha aanu, pakshe avasanam vallathe sankadam thonni. ammayude karyam orthu",
+        "Malayalam and not Tamil: a good story, a sad end, and it made them think of their mother",
+    ),
+    Sample("ml-IN", "vaayichu theernnu! oru rakshayum illa", "Malayalam: finished it, loved it"),
+    Sample(
+        "ta-IN",
+        "indha payyan paavam, yaarume avana nambala. naanum chinna vayasula apdi dhaan irundhen",
+        "Tamil and not Malayalam: nobody believes the boy, and they were like him",
+    ),
+    Sample(
+        "kn-IN",
+        "ajji helida kathe nenapaythu. ee lekhaka hallina jeevana chennagi barediddare",
+        "Kannada and not Telugu: remembers grandmother's stories, and the writer knows the village",
+    ),
+    Sample(
+        "od-IN",
+        "jhia ta ghara chhadi chaligala, mora kandha lagila. bapa kichhi kahile nahin",
+        "Odia and not Bengali: the girl left home, they felt like crying, the father said nothing",
+    ),
     Sample("en-IN", "ok so he lied. but why??", "English. The question stays a question"),
 ]
 
@@ -285,16 +307,24 @@ async def main() -> None:
         if sample in TYPED:
             language = (await typed.read(sarvam, sample.words)).language
             wrong += language != sample.language
-        notes = await takeaways.write(sarvam, sample.words, language)
+        in_english_letters = sample in TYPED and typed_in_english_letters(sample.words, language)
+        notes = await takeaways.write(
+            sarvam,
+            sample.words,
+            language,
+            typed=sample in TYPED,
+            in_english_letters=in_english_letters,
+        )
         print(f"\n{number}. {sample.language}  {sample.words}")
         print(f"   Good if: {sample.look_for}")
         if language != sample.language:
             print(f"   WRONG LANGUAGE: {language}")
         print(f"   Mood: {notes.mood}. Took {used.calls[-1].milliseconds / 1000:.1f} seconds")
-        shown, *shown_takeaways = await show(sarvam, [sample.words, *notes.takeaways], "latin")
         for takeaway in notes.takeaways:
             print(f"   - {takeaway}")
-        if sample.language != "en-IN":
+        # Typed words are never rewritten
+        if sample.language != "en-IN" and sample not in TYPED:
+            shown, *shown_takeaways = await show(sarvam, [sample.words, *notes.takeaways], "latin")
             print(f"   In English letters: {shown}")
             for takeaway in shown_takeaways:
                 print(f"   - {takeaway}")

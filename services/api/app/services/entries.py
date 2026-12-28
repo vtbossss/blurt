@@ -17,7 +17,7 @@ from app.repositories.tables import Entry
 from app.services import takeaways, transcripts, typed
 from app.services.limits import SpeechLimits, count_typing
 from app.services.recordings import Recordings
-from app.services.script import letters_for, show
+from app.services.script import letters_for, show, typed_in_english_letters
 
 
 async def add(
@@ -52,10 +52,17 @@ async def add(
             )
             async with counted:
                 words = await typed.read(sarvam, said)
-                notes = await takeaways.write(sarvam, words.text, words.language)
+                script = letters_for(script, words.text, words.language)
+                notes = await takeaways.write(
+                    sarvam,
+                    words.text,
+                    words.language,
+                    typed=True,
+                    in_english_letters=script == "latin"
+                    and typed_in_english_letters(words.text, words.language),
+                )
             # Their own words stay exactly as they typed them
             shown = words.text
-            script = letters_for(script, words.text, words.language)
             shown_takeaways = await show(sarvam, notes.takeaways, script)
         else:
             words = await transcripts.transcribe(

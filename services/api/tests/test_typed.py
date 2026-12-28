@@ -58,6 +58,7 @@ class FakeSarvam:
             "takeaways": answered({"notes": notes, "mood": "tense"}),
             "script": answered({"texts_in_roman_script": [NOTE_IN_LATIN]}),
         } | others
+        self.shape: dict[str, Any] = {}
         self._slow = slow
         self.jobs: list[str] = []
         self.asked: dict[str, str] = {}
@@ -70,6 +71,8 @@ class FakeSarvam:
         self.jobs.append(job)
         self.asked[job] = body["messages"][1]["content"]
         answer = self._answers[job]
+        if job == "takeaways":
+            self.shape = body["response_format"]["json_schema"]["schema"]["$defs"]["Note"]
         if isinstance(answer, Exception):
             raise answer
         return answer
@@ -135,14 +138,44 @@ def test_typed_words_become_an_entry(client: TestClient, book: str) -> None:
 
 
 def test_hindi_in_english_letters_comes_back_in_them(client: TestClient, book: str) -> None:
-    fake = FakeSarvam()
+    """Straight away. Through native script, "dadu" once became "dada"."""
+    notes = [{"note": NOTE_IN_LATIN, "about": "book", "kind": "guess"}]
+    fake = FakeSarvam(takeaways=answered({"notes": notes, "mood": "tense"}))
 
     entry = write(client, book, HINGLISH).json()
 
     assert entry["language"] == "hi-IN"
     assert entry["transcript"] == entry["transcript_shown"] == HINGLISH
     assert entry["takeaways"] == [NOTE_IN_LATIN]
+    assert fake.jobs == ["language", "takeaways"]
+    assert fake.asked["takeaways"].startswith("Write every note in Hindi, but in English letters")
+    note = fake.shape["properties"]["note_in_Hindi_in_English_letters"]
+    assert note["pattern"] == "^[ -~]+$"
+
+
+def test_if_sarvam_uses_the_other_letters_anyway_we_rewrite_them(
+    client: TestClient, book: str
+) -> None:
+    fake = FakeSarvam()
+
+    assert write(client, book, HINGLISH).json()["takeaways"] == [NOTE_IN_LATIN]
     assert fake.jobs == ["language", "takeaways", "script"]
+
+
+def test_a_short_typed_text_can_have_more_takeaways_than_speech(
+    client: TestClient, book: str
+) -> None:
+    """Typed words have no "umm". With the limits of speech, the reason they cried was lost."""
+    notes = [
+        {"note": note, "about": "book", "kind": "event"} for note in ("One.", "Two.", "Three.")
+    ]
+    FakeSarvam("English", takeaways=answered({"notes": notes, "mood": "sad"}))
+
+    entry = write(
+        client, book, "It was slow. But then he phones his mother, and I cried. " * 2
+    ).json()
+
+    assert entry["takeaways"] == ["One.", "Two.", "Three."]
 
 
 @pytest.mark.parametrize(
