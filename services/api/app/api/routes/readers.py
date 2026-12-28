@@ -26,7 +26,10 @@ async def get_settings(reader: CurrentReader) -> SettingsResponse:
 async def change_settings(
     request: Request, reader: CurrentReader, change: SettingsChange
 ) -> SettingsResponse:
-    """Change one setting or both. Leave one out to keep it, or send `null` for automatic."""
+    """Change any of the settings. Leave one out to keep it, or send `null` for automatic.
+
+    A new `voice` also speaks the recaps they already have, the next time they open each one.
+    """
     changed = await readers.change_settings(
         request.app.state.sessions, reader, change.model_dump(exclude_unset=True)
     )

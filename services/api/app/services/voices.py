@@ -22,8 +22,8 @@ class Pair:
 
 VOICES = {
     # Chosen by ear
-    "en-IN": Pair(woman="aparna_en_companion", man="sarang_en_narration"),
-    "hi-IN": Pair(woman="roopa_hi_companion", man="shubh_hi_stories_mixed"),
+    "en-IN": Pair(woman="aditi_en_stories", man="sarang_en_narration"),
+    "hi-IN": Pair(woman="roopa_hi_companion", man="anand_hi_documentary"),
     # Only chosen from Sarvam's list. Nobody has listened to these yet
     "bn-IN": Pair(woman="roopa_bn_conversational", man="arnab_bn_conversation"),
     "gu-IN": Pair(woman="pooja_gu_conversational", man="bhavik_gu_conversation"),
@@ -36,6 +36,11 @@ VOICES = {
     "te-IN": Pair(woman="lavanya_te_narration", man="tarun_te_narration"),
 }
 
+# Voices from before, because saved recaps still have them
+USED_BEFORE: dict[str, Voice] = {
+    "aparna_en_companion": "woman",
+    "shubh_hi_stories_mixed": "man",
+}
 
 # How many letters the slower of the two voices says in a second, measured on Dec 27, 2026. After
 # changing a voice, measure it again: letters divided by the length of a clip
@@ -43,7 +48,7 @@ LETTERS_PER_SECOND = {
     "bn-IN": 12.3,
     "en-IN": 14.0,
     "gu-IN": 12.5,
-    "hi-IN": 16.0,
+    "hi-IN": 15.3,
     "kn-IN": 12.1,
     "ml-IN": 16.1,
     "mr-IN": 14.4,
@@ -88,6 +93,27 @@ def speaker(language: str, voice: Voice | None = None) -> str:
     """A woman's voice, unless the reader chose a man's."""
     pair = VOICES[language]
     return pair.man if voice == "man" else pair.woman
+
+
+def wanted(choice: str | None) -> Voice:
+    """Who speaks, from the reader's setting. A woman until they choose."""
+    return "man" if choice == "man" else "woman"
+
+
+def kind(speaker: str | None) -> Voice | None:
+    """If this is a woman's or a man's voice, or nothing if we do not know it."""
+    for pair in VOICES.values():
+        if speaker == pair.woman:
+            return "woman"
+        if speaker == pair.man:
+            return "man"
+    return USED_BEFORE.get(speaker or "")
+
+
+def fits(speaker: str | None, voice: Voice) -> bool:
+    """If a saved recap already has the voice that the reader wants. One from before is fine, so a
+    better voice here never makes us speak every saved recap again."""
+    return kind(speaker) in (None, voice)
 
 
 async def speak(

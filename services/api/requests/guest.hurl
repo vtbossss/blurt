@@ -20,11 +20,12 @@ jsonpath "$.script" == null
 # Change one setting. The other stays as it was
 PATCH {{address}}/v1/me
 Authorization: Bearer {{token}}
-{ "language": "hi-IN" }
+{ "language": "hi-IN", "voice": "man" }
 HTTP 200
 [Asserts]
 jsonpath "$.language" == "hi-IN"
 jsonpath "$.script" == null
+jsonpath "$.voice" == "man"
 
 
 # It was saved

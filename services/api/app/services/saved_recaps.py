@@ -62,13 +62,23 @@ class RecapMaker:
             if not journal:
                 raise _nothing_to_recap()
             language = _language(reader, journal)
-            if saved and (saved.newest_entry_id, saved.language) == (journal[0].id, language):
+            wanted = voices.wanted(reader.voice)
+            up_to_date = saved is not None and (
+                (saved.newest_entry_id, saved.language) == (journal[0].id, language)
+            )
+            if saved and up_to_date and voices.fits(saved.voice, wanted):
                 return saved, False
             try:
                 if scope == "whole_book" and len(writing.sessions(journal, self.gap)) == 1:
                     # The whole book is only what they said last time, so do not pay for it twice
                     recent, _ = await self.open(reader, address, book_id, "recent")
+                    if saved and up_to_date and not voices.fits(recent.voice, wanted):
+                        # It could not change its voice now, so a copy would change nothing
+                        return saved, False
                     return await self._copy(recent, journal), True
+                if saved and up_to_date:
+                    # They only chose another voice, so do not pay to write it again
+                    return await self._say_again(reader, address, saved, journal), True
                 return await self._make(reader, address, book_id, journal, language, scope), True
             except ApiError as problem:
                 if saved is None:
@@ -88,22 +98,17 @@ class RecapMaker:
         newest = journal[0].id
         if (newest, scope) in self._nothing:
             raise _nothing_to_recap()
-        counted: AbstractAsyncContextManager[None]
-        if self.sarvam.fake:
-            # Free, so there is nothing to count
-            counted = nullcontext()
-        else:
-            counted = count_recap(self.sessions, self.limits, reader.id, address)
         # Someone who types Hindi in English letters also reads it so
         script = letters_for(reader.script, journal[0].transcript, journal[0].language)
-        async with counted:
+        wanted = voices.wanted(reader.voice)
+        async with self._count(reader, address):
             words = await WRITERS[scope](self.sarvam, journal, language, script, self.gap)
             if words is None:
                 self._nothing[newest, scope] = None
                 if len(self._nothing) > REMEMBER_AT_MOST:
                     self._nothing.popitem(last=False)
                 raise _nothing_to_recap()
-            sound = await voices.speak(self.sarvam, words.spoken, language, words.mood)
+            sound = await voices.speak(self.sarvam, words.spoken, language, words.mood, wanted)
         seconds = await asyncio.to_thread(audio.length, sound, LONGEST_SECONDS)
         if seconds > SECONDS[scope] * A_LITTLE_OVER:
             # Speaking it again would cost as much again. If we see this often, lower the
@@ -118,11 +123,41 @@ class RecapMaker:
             text_shown=words.shown,
             audio=sound,
             seconds=seconds,
-            voice=voices.speaker(language),
+            voice=voices.speaker(language, wanted),
             mood=words.mood,
             newest_entry_id=newest,
         )
         return await self._save(recap, journal)
+
+    async def _say_again(
+        self, reader: Reader, address: str, saved: Recap, journal: Sequence[Entry]
+    ) -> Recap:
+        """The same words in the voice they chose. It counts as a new recap, because speaking is
+        most of what one costs."""
+        wanted = voices.wanted(reader.voice)
+        mood = saved.mood or "neutral"
+        async with self._count(reader, address):
+            sound = await voices.speak(self.sarvam, saved.text_spoken, saved.language, mood, wanted)
+        recap = Recap(
+            id=uuid4(),
+            book_id=saved.book_id,
+            scope=saved.scope,
+            language=saved.language,
+            text_spoken=saved.text_spoken,
+            text_shown=saved.text_shown,
+            audio=sound,
+            seconds=await asyncio.to_thread(audio.length, sound, LONGEST_SECONDS),
+            voice=voices.speaker(saved.language, wanted),
+            mood=saved.mood,
+            newest_entry_id=saved.newest_entry_id,
+        )
+        return await self._save(recap, journal)
+
+    def _count(self, reader: Reader, address: str) -> AbstractAsyncContextManager[None]:
+        if self.sarvam.fake:
+            # Free, so there is nothing to count
+            return nullcontext()
+        return count_recap(self.sessions, self.limits, reader.id, address)
 
     async def _copy(self, recent: Recap, journal: Sequence[Entry]) -> Recap:
         """The same recap, for the whole book."""

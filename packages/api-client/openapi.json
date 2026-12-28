@@ -133,7 +133,7 @@
       },
       "patch": {
         "summary": "Change Settings",
-        "description": "Change one setting or both. Leave one out to keep it, or send `null` for automatic.",
+        "description": "Change any of the settings. Leave one out to keep it, or send `null` for automatic.\n\nA new `voice` also speaks the recaps they already have, the next time they open each one.",
         "operationId": "change_settings_v1_me_patch",
         "requestBody": {
           "content": {
@@ -2915,6 +2915,21 @@
               }
             ],
             "title": "Script"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "woman",
+                  "man"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
           }
         },
         "type": "object",
@@ -2961,6 +2976,21 @@
               }
             ],
             "title": "Script"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "woman",
+                  "man"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
           }
         },
         "type": "object",
@@ -2969,7 +2999,7 @@
           "script"
         ],
         "title": "SettingsResponse",
-        "description": "`null` means automatic: we follow the language the reader speaks."
+        "description": "`null` means automatic: we follow the language the reader speaks, and a woman speaks the\nrecap."
       },
       "SharedBook": {
         "properties": {

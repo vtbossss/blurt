@@ -170,4 +170,8 @@ def test_it_needs_a_token(client: TestClient, method: str) -> None:
 def test_the_settings_do_not_show_it(client: TestClient, reader: dict[str, str]) -> None:
     change(client, reader, HANA)
 
-    assert client.get("/v1/me", headers=reader).json() == {"language": None, "script": None}
+    assert client.get("/v1/me", headers=reader).json() == {
+        "language": None,
+        "script": None,
+        "voice": None,
+    }

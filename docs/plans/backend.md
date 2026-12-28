@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: a calmer voice, chosen by ear (3.13)
+  Next: the sound of the new sample books, in the new voices (4.1)
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
@@ -139,10 +139,10 @@ the frontend lead, on the same day. Link it here.
       it reaches us, so it can land in the wrong reading session. Suggested: the app may also send
       `created_at`, the time they spoke, and we use it if it is in the last 7 days. This needs a yes,
       and a line in the [API contract](../api-contract.md).
-- [x] They said yes on Dec 27, and wait for us. A new setting, `voice`, in `/v1/me`: `woman`, `man`, or `null` until they choose, which
+- [x] They said yes on Dec 27, and our side is ready. A new setting, `voice`, in `/v1/me`: `woman`, `man`, or `null` until they choose, which
       plays a woman's voice. It changes who speaks the recap. The app needs the choice in Settings,
-      and we choose the real voices behind it. It goes into the [API contract](../api-contract.md)
-      after your yes.
+      and we choose the real voices behind it. The rules are in the
+      [API contract](../api-contract.md#voice-and-language).
 - [x] A yes to `daily_limit` also meaning "too many new guests from this internet address
       today". The [API contract](../api-contract.md#error-codes) says only "Too many AI calls
       today". The app shows the message either way.
@@ -215,6 +215,8 @@ wrong. If you want to say exactly whose limit it is, tell us, and we add a field
   to keep it, or send `null` to go back to Automatic. A wrong value gives `invalid_input`, and
   nothing changes. The client lists the 11 languages it takes. Script changes
   new entries. Language is the one the recap is in. On Automatic, it is the one they spoke last.
+  - It has `voice` too: `woman`, `man` or `null`, which plays a woman. After a change, `POST /v1/books/{id}/recaps` gives
+    a new recap with the same words, so show that it is getting ready, as for any new one.
 - Daily limits: 10 minutes of speech for each reader, and 60 minutes for everyone together. Each
   recording counts as at least 10 seconds. Over that, sending a recording gives `daily_limit` with
   status 429, and `retry` is false. Show the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
@@ -467,7 +469,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 
 | Table | Columns |
 |---|---|
-| `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
+| `readers` | `id`, `token_hash`, `language`, `script`, `voice`, `created_at` |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `last_read_at`, `created_at` |
 | `catalogue` | `catalogue_id`, `title`, `other_titles`, `author`, `cover_url`, `readers`, `editions`, and the words we search in. Nothing about our readers |
 | `refreshes` | When we last got the popular books |
@@ -696,7 +698,8 @@ says nothing the reader did not say.
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
 - [ ] 3.12 Before a recap is spoken, Sarvam Prism checks that it never says "you" for what someone in the book
       did. In a first try it was right in 10 of 11 languages
-- [ ] 3.13 A calmer woman's voice, chosen by ear. It comes before any new sound for the sample books
+- [x] 3.13 Calmer voices, chosen by ear, and a choice between a woman's and a man's. English has a new woman's voice, and
+      Hindi a new man's. Recaps that are already saved keep their voice. Left: the sample book still has the old ones
 - [x] 3.11 `POST /v1/recaps/{id}/feedback`: a reader says if a recap was too formal, had an odd voice, or
       said something they did not. The dashboard shows it for each language. We save the choice, the
       language, the voice, the mood and the day, but never who or which words
@@ -928,6 +931,10 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** A tester found the woman's voice too seductive. We listened to 16 voices in Hindi and English, without knowing
+  which ones we use already. English gets Aditi in place of Aparna, whose style is made to sound like a close friend, and Hindi
+  gets Anand in place of Shubh. Sarang and Roopa won again, so they stay. Someone who changes between a woman and a man hears the same words again,
+  because writing them again could change what the recap says.
 - **Dec 28:** People can tell us what they think of Blurt. We save the day and never who, because they are more honest
   then, and it stays apart from their journal. So we cannot reply, or delete one answer later. The app asks only once, and
   otherwise waits quietly in Settings.
