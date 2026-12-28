@@ -1,12 +1,12 @@
-import { ComingSoon } from '@/components/ComingSoon';
-import { Screen } from '@/components/Screen';
-import { useTranslation } from '@/lib/i18n';
+import { useLocalSearchParams } from 'expo-router';
 
+import { CircleHome, CircleView, useCircle } from '@/features/circle';
+import { useIsWide } from '@/lib/useIsWide';
+
+/** On a wide screen, an open circle takes the place of the list. On a phone, see together.tsx */
 export default function Circle() {
-  const { t } = useTranslation();
-  return (
-    <Screen title={t('circle.title')}>
-      <ComingSoon>{t('circle.text')}</ComingSoon>
-    </Screen>
-  );
+  const { open } = useLocalSearchParams<{ open?: string }>();
+  const circle = useCircle(open);
+  const wide = useIsWide();
+  return wide && circle ? <CircleView key={circle.id} circle={circle} /> : <CircleHome />;
 }

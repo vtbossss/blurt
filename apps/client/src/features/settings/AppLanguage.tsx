@@ -1,4 +1,5 @@
 import { Option, OptionGroup } from '@/components/Option';
+import { translateExamples } from '@/lib/circles';
 import {
   chooseLanguage,
   languageChoice,
@@ -17,6 +18,7 @@ export function AppLanguage() {
   const choose = async (id: typeof choice) => {
     await chooseLanguage(id);
     await translateSample();
+    await translateExamples();
   };
   return (
     <Setting

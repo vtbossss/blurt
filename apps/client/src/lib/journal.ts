@@ -17,6 +17,7 @@ import {
 import { hasReader } from '@/lib/api/reader';
 import { isSampleEntry, SAMPLE_ID, sampleBook, sampleEntries } from '@/lib/api/sample';
 import type { Book, BookMatch, Entry } from '@/lib/api/types';
+import { takeBackEntry } from '@/lib/circles';
 import { persisted } from '@/lib/persisted';
 import { removePinsOf } from '@/lib/pins';
 
@@ -194,17 +195,23 @@ export async function removeEntry(id: string): Promise<void> {
   const without = (entries: Entry[]) => entries.filter((entry) => entry.id !== id);
   if (isSampleEntry(id)) {
     await sample.set((old) => old && { ...old, entries: without(old.entries) });
-    void removePinsOf(id);
+    forgetCopiesOf(id);
     return;
   }
   await deleteForGood(id);
-  void removePinsOf(id);
+  forgetCopiesOf(id);
   void known.set((all) => ({
     ...all,
     entries: Object.fromEntries(
       Object.entries(all.entries).map(([book, entries]) => [book, without(entries)]),
     ),
   }));
+}
+
+/** What they pinned or shared from it. Who deletes an entry wants its words gone everywhere */
+function forgetCopiesOf(entryId: string) {
+  void removePinsOf(entryId);
+  void takeBackEntry(entryId);
 }
 
 /** Already gone is just as good */

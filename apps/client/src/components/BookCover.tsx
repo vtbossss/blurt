@@ -12,7 +12,8 @@ export const coverHeight = (width: number) => Math.round(width * 1.375);
 
 /** The same title always gets the same drawing */
 const drawingFor = (title: string) =>
-  [...title].reduce((sum, letter) => sum + letter.codePointAt(0)!, 0) % DRAWINGS;
+  [...title].reduce((sum, letter) => (sum * 33 + letter.codePointAt(0)!) % 9973, 0) %
+  DRAWINGS;
 
 /** A book's cover, or a drawing in the theme's colours when it has none. Decoration only */
 export function BookCover({ title, url, width }: Props) {

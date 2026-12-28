@@ -36,6 +36,5 @@ export const changePin = (id: string, text: string) =>
 export const removePin = (id: string) =>
   pins.set((all) => all.filter((pin) => pin.id !== id));
 
-/** Who deletes an entry wants its words gone everywhere */
 export const removePinsOf = (entryId: string) =>
   pins.set((all) => all.filter((pin) => pin.entryId !== entryId));

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -18,11 +17,14 @@ type Props = {
   /** One of its phrases is on their own page */
   pinned: boolean;
   onPin: () => void;
+  /** Who can read a thought from it, such as "Asha, Sunday readers" */
+  sharedWith: string;
+  onShare: () => void;
   onEdit: () => void;
 };
 
 /** What someone said on the right, and what Blurt kept from it on the left */
-export function EntryView({ entry, pinned, onPin, onEdit }: Props) {
+export function EntryView({ entry, pinned, onPin, sharedWith, onShare, onEdit }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const long = entry.transcript_shown.length > LONG_TRANSCRIPT;
@@ -68,12 +70,18 @@ export function EntryView({ entry, pinned, onPin, onEdit }: Props) {
           <Pressable
             role="button"
             aria-label={t('entry.share')}
-            onPress={() =>
-              router.push({ pathname: '/share', params: { entry: entry.id } })
-            }
-            style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+            onPress={onShare}
+            style={({ pressed }) => [
+              styles.edit,
+              sharedWith !== '' && { backgroundColor: theme.tint },
+              pressed && styles.pressed,
+            ]}
           >
-            <Icon name="share" color={theme.muted} size={19} />
+            <Icon
+              name="share"
+              color={sharedWith ? theme.accent : theme.muted}
+              size={19}
+            />
           </Pressable>
           <Pressable
             role="button"
@@ -93,6 +101,11 @@ export function EntryView({ entry, pinned, onPin, onEdit }: Props) {
             <Text style={styles.fill}>{takeaway}</Text>
           </View>
         ))}
+        {sharedWith !== '' && (
+          <Text size="small" weight="semibold" color={theme.accent}>
+            {t('share.sharedWith', { names: sharedWith })}
+          </Text>
+        )}
         {!entry.recap_available && (
           <Text size="small" color={theme.muted}>
             {t('entry.notSpoken')}
