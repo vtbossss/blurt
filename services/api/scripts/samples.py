@@ -26,12 +26,81 @@ class Sample:
     look_for: str
 
 
+# People think while they talk, so real speech is full of pauses, "umm" and second tries
+MESSY = [
+    Sample(
+        "hi-IN",
+        "हाँ तो, umm, आज मैंने chapter तीन शुरू किया। उसका नाम, क्या था, The Salt Road, ऐसा कुछ। तो इसमें, "
+        "मतलब, ये है कि नमक आया कहाँ से। पहले एक समुद्र सूख गया, फिर वहाँ, umm, नमक की मोटी परत बन गई, और "
+        "फिर लोग उसे ऊँटों पर बेचने लगे, मतलब, trade वहीं से शुरू हुई। तो basically नमक से दो चीज़ें निकलीं, "
+        "trade और tax।",
+        "At most 3 clear notes: the dry sea and the salt, and trade and tax. Not the title. Still "
+        "mixed Hindi and English",
+    ),
+    Sample(
+        "en-IN",
+        "Umm, I skipped a few lines at the start, I guess. So, I think, after that it was, it was "
+        "about, like, four desert towns that got rich from salt, you know, only from salt.",
+        '1 note, about the four towns. Nothing about skipped lines, and no "I think"',
+    ),
+    Sample(
+        "en-IN",
+        "So, umm, where do I start. Okay, so Meera goes back to the, the old house, right, after, "
+        "I think, ten years. No, sorry, twelve years. And, aaa, the house is, like, exactly the "
+        "same, even the smell, she says it smells of, of wet books. I really loved that line, wet "
+        "books. And then, umm, what happened then, yeah, so her brother is there, and he acts "
+        "all, you know, normal, like nothing happened. And I was like, no, no, something is off "
+        "with him. I think, I mean I could be wrong, but I think he sold their mother's ring. "
+        "Because he, he kept looking at the drawer. Umm, and basically, she doesn't ask him. She "
+        "just, she just makes tea. And that, I don't know, that made me so angry, because I am "
+        "also like that, I never ask. So yeah. I want to know if she will ever, ever ask him.",
+        "At most 4. Twelve years, not ten. The wet books, the guess about the ring, that they "
+        "never ask either, and the question",
+    ),
+    Sample(
+        "en-IN",
+        "Okay, so, umm, what I got from this is, basically, habits. Like, small habits. It is, "
+        "umm, how do I say it, it is not about big changes, right, it is the small things you do, "
+        "like, every day. Small things, every day, and they add up. Yeah, so, umm, small habits "
+        "add up. That's it, I think. Yeah. That is the main thing, that they add up slowly.",
+        "1 note: small habits add up. One thought, even if it took long to say",
+    ),
+    Sample(
+        "ta-IN",
+        "அது வந்து, umm, இன்னைக்கு ரெண்டு page தான் படிச்சேன். அதுல என்னன்னா, அந்த அப்பா, அப்பா வந்து பையன்கிட்ட "
+        "பேசவே மாட்டேங்கிறார், அதாவது, கோவம் இல்ல, ஆனா பேசல. எனக்கு என்ன தோணுதுன்னா, அவருக்கு ஏதோ பயம் இருக்கு "
+        "போல. எங்க அப்பாவும் அப்படித்தான், அதான் எனக்கு ஒரு மாதிரி ஆயிடுச்சு.",
+        "At most 3, in everyday Tamil: he does not talk to his son, the guess that he is afraid, "
+        "and their own father. Not the two pages",
+    ),
+    Sample(
+        "te-IN",
+        "అంటే, umm, ఈ chapter లో ఏంటంటే, నిద్ర, నిద్ర చాలా ముఖ్యం అని చెప్పాడు. అంటే మనం నిద్రపోయినప్పుడు brain "
+        "క్లీన్ అవుతుందట, అదే, కడిగినట్టు. నేను రోజూ అయిదు గంటలే పడుకుంటాను, కాబట్టి, అంటే, కొంచెం భయమేసింది.",
+        "At most 3 in Telugu: sleep cleans the brain, and they sleep 5 hours and got scared",
+    ),
+    Sample(
+        "bn-IN",
+        "মানে, umm, গল্পটা এখন, কী বলব, একটু slow হয়ে গেছে। কিন্তু, মানে, ওই যে ডাক্তারটা, ও না, আমার মনে হয় "
+        "ও-ই চিঠিটা লুকিয়েছে। ঠিক জানি না, কিন্তু মনে হচ্ছে।",
+        "At most 2 in Bengali: it is slow, and the guess about the doctor stays a guess",
+    ),
+    Sample(
+        "mr-IN",
+        "म्हणजे, umm, आज मी chapter चार वाचला. त्यात ना, ती मुलगी, ती एकटीच शहरात जाते, म्हणजे घरी "
+        "कोणालाच न सांगता. मला ना, खरं सांगू, तिचं धाडस खूप आवडलं. पण, म्हणजे, ती परत येईल का, असं "
+        "वाटत राहिलं.",
+        "At most 3 in Marathi, not Hindi: she left alone, her courage, and if she will come back",
+    ),
+]
+
 # Made up, and written the way Saaras writes: English words stay in English
 SAMPLES = [
+    *MESSY,
     Sample(
         "hi-IN",
         "मुझे उसके भाई पे भरोसा नहीं है। वो कुछ छुपा रहा है, और ending ने मुझे shock कर दिया।",
-        "1 to 3 notes. Tense. The English words stay in English",
+        "1 or 2 notes. Tense. The English words stay in English",
     ),
     Sample(
         "hi-IN",

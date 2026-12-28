@@ -35,16 +35,18 @@ def notes(*lines: str, mood: str = "tense", about: str = "book") -> httpx2.Respo
     return chat(json.dumps({"notes": [note(line, about) for line in lines], "mood": mood}))
 
 
-def note(line: str, about: str = "book", *, goes_on: bool = False) -> dict[str, object]:
-    return {"note": line, "about": about, "goes_on": goes_on}
+def note(line: str, about: str = "book", *, kind: str = "event") -> dict[str, object]:
+    return {"note_in_Hindi": line, "about": about, "kind": kind}
 
 
-def joined(*lines: dict[str, object]) -> list[str]:
-    written, _ = write(chat(json.dumps({"notes": lines, "mood": "tense"})))
+def kept(*lines: dict[str, object], words: str = "a" * 5000) -> list[str]:
+    written, _ = write(chat(json.dumps({"notes": lines, "mood": "tense"})), words=words)
     return written.takeaways
 
 
-def write(*answers: Answer, language: str | None = "hi-IN") -> tuple[Notes, list[dict[str, Any]]]:
+def write(
+    *answers: Answer, language: str | None = "hi-IN", words: str = WORDS
+) -> tuple[Notes, list[dict[str, Any]]]:
     """Ask a Sarvam that gives these answers in order. Also returns what it was sent."""
     sent: list[dict[str, Any]] = []
     left = iter(answers)
@@ -60,7 +62,7 @@ def write(*answers: Answer, language: str | None = "hi-IN") -> tuple[Notes, list
     async def ask() -> Notes:
         client = Sarvam("key", transport=httpx2.MockTransport(handler))
         try:
-            return await takeaways.write(client, WORDS, language)
+            return await takeaways.write(client, words, language)
         finally:
             await client.close()
 
@@ -80,7 +82,7 @@ def test_words_become_takeaways_and_a_mood() -> None:
     assert asked["model"] == "sarvam-105b"
     system, user = asked["messages"]
     assert system == {"role": "system", "content": takeaways.INSTRUCTIONS}
-    assert user["content"] == f"Write the notes in Hindi. The reader said:\n\n{WORDS}"
+    assert user["content"] == f"Write every note in Hindi. The reader said:\n\n{WORDS}"
 
 
 def test_reasoning_is_off_because_it_costs_as_much_as_the_answer() -> None:
@@ -99,7 +101,19 @@ def test_the_answer_must_have_our_shape() -> None:
     assert wanted["strict"] is True
     assert wanted["schema"]["additionalProperties"] is False
     assert wanted["schema"]["required"] == ["mood", "notes"]
+    assert wanted["schema"]["properties"]["notes"]["minItems"] == 1
     assert "tense" in wanted["schema"]["properties"]["mood"]["enum"]
+
+
+@pytest.mark.parametrize(
+    ("language", "name"), [("hi-IN", "note_in_Hindi"), ("ta-IN", "note_in_Tamil"), (None, "note")]
+)
+def test_the_name_of_a_note_says_its_language(language: str | None, name: str) -> None:
+    _, [asked] = write(notes(), language=language)
+
+    shape = asked["response_format"]["json_schema"]["schema"]["$defs"]["Note"]
+    assert list(shape["properties"]) == [name, "about", "kind"]
+    assert shape["required"] == [name, "about", "kind"]
 
 
 def test_unrelated_talk_is_left_out() -> None:
@@ -113,33 +127,78 @@ def test_unrelated_talk_is_left_out() -> None:
     assert written.takeaways == ["The king scared me", "I miss my grandfather"]
 
 
-def test_notes_about_the_same_thought_become_one_takeaway() -> None:
-    assert joined(
-        note("I thought the king would shout."),
-        note("He only smiled", goes_on=True),
-        note("that scared me.", goes_on=True),
-        note("My uncle smiled like that too.", "reader"),
-    ) == [
-        "I thought the king would shout. He only smiled, that scared me.",
-        "My uncle smiled like that too.",
-    ]
+def test_the_same_thing_is_kept_once_and_the_longer_one_wins() -> None:
+    """People come back to what they said before, and Sarvam then writes it twice."""
+    assert kept(
+        note("शुरुआत में music और dance discuss की गई।", kind="idea"),
+        note("राजा को गाना पसंद था।", kind="idea"),
+        note("शुरुआत में 2 चीज़ें discuss की गईं, music और dance।", kind="idea"),
+        note("राजा को गाना पसंद था।", kind="idea"),
+    ) == ["राजा को गाना पसंद था।", "शुरुआत में 2 चीज़ें discuss की गईं, music और dance।"]
 
 
-def test_joined_takeaways_stay_short_and_lose_nothing() -> None:
-    lines = [letter * 100 + "." for letter in "abc"]
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("I loved the line about wet books.", "The house smells of wet books."),
+        ("She left him.", "She left her job."),
+        ("I think her brother sold the ring.", "Will she ever ask her brother?"),
+    ],
+)
+def test_two_different_things_are_both_kept(one: str, other: str) -> None:
+    assert kept(note(one), note(other)) == [one, other]
 
-    first, *others = (note(line, goes_on=True) for line in lines)
 
-    assert joined(first, *others) == [f"{lines[0]} {lines[1]}", lines[2]]
+@pytest.mark.parametrize(
+    ("said", "most"), [(10, 2), (120, 2), (121, 3), (650, 3), (1300, 4), (1301, 5), (9000, 5)]
+)
+def test_the_more_they_say_the_more_takeaways_there_can_be(said: int, most: int) -> None:
+    written, _ = write(notes(*"abcdefgh"), words="a" * said)
+
+    # If all of them matter the same, how it ended is kept
+    assert written.takeaways == list("abcdefgh")[-most:]
 
 
-def test_nothing_is_joined_across_unrelated_talk() -> None:
-    assert joined(
+def test_their_own_thoughts_come_first_in_the_order_they_said_them() -> None:
+    assert kept(
+        note("The end made me cry.", kind="feeling"),
+        note("She took a train.", kind="event"),
+        note("I think he lied.", kind="guess"),
+        note("It rained.", kind="event"),
+        words="short",
+    ) == ["The end made me cry.", "I think he lied."]
+
+
+def test_where_they_are_in_the_book_is_left_out() -> None:
+    assert kept(
+        note("I read page 1.", "how_far_they_read"),
+        note("The chapter is called The Storm.", "name_of_the_chapter"),
+        note("Four towns got rich from salt."),
+        note("I skipped a few lines.", "how_far_they_read"),
+        note("Why did they happen?"),
+    ) == ["Four towns got rich from salt.", "Why did they happen?"]
+
+
+def test_a_doubt_about_what_they_read_is_left_out() -> None:
+    assert kept(
+        note("I think I skipped some lines.", "how_far_they_read", kind="guess"),
+        note("Four towns got rich from salt.", kind="idea"),
+    ) == ["Four towns got rich from salt."]
+
+
+def test_what_they_felt_about_a_chapter_is_kept() -> None:
+    """Sarvam once said that this was only about where they are, and it was lost."""
+    assert kept(
+        note("I loved this chapter.", "how_far_they_read", kind="feeling"),
+        note("Why did he lie?", kind="question"),
+    ) == ["I loved this chapter.", "Why did he lie?"]
+
+
+def test_where_they_are_is_kept_if_they_said_nothing_else() -> None:
+    assert kept(
+        note("I read page 1.", "how_far_they_read"),
         note("Traffic was bad.", "unrelated"),
-        note("The king scared me.", goes_on=True),
-        note("My phone is dying.", "unrelated", goes_on=True),
-        note("The queen left.", goes_on=True),
-    ) == ["The king scared me.", "The queen left."]
+    ) == ["I read page 1."]
 
 
 def test_only_unrelated_talk_gives_no_takeaways() -> None:
@@ -201,7 +260,7 @@ def test_an_answer_that_stops_early_keeps_its_notes() -> None:
 
 
 @pytest.mark.parametrize(
-    "last", ['{"note": "two", "about": "book", "goes_on":\n    ', '{"note": "tw', "{"]
+    "last", ['{"note": "two", "about": "book", "kind":\n    ', '{"note": "tw', "{"]
 )
 def test_a_note_that_stops_halfway_does_not_lose_the_others(last: str) -> None:
     """Sarvam really stopped like this, and the whole recording had no takeaways."""

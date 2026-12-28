@@ -8,7 +8,7 @@
 
 ## Where we are
 
-- **Updated:** Dec 27, 2026
+- **Updated:** Dec 28, 2026
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
@@ -19,8 +19,8 @@
   with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
   entry with takeaways (2.5).
   Next: check that credits last through judging, and set the daily limits (5.8)
-- **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
-  languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
+- **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
+  languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
   saving it as an entry. Left: Chrome, and a recording made by the app (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
@@ -31,10 +31,12 @@
 ## Need from the other side
 
 - [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
-- [ ] A yes to 1 minute for each recording, instead of 3. People can record as many times as
-      they like in one reading session. The [API contract](../api-contract.md) and the talk
-      screen (1.5 in the frontend plan) still say 3, and change after the yes. Switch the app
-      and the backend together, so nobody speaks for 2 minutes and is then refused.
+- [ ] Recordings of up to 3 minutes in the app again, instead of 1. On a phone, 1 minute was too short,
+      because people stop and think while they talk. The backend and the
+      [API contract](../api-contract.md) already say 3, so only the app changes: `MAX_SECONDS` in
+      `useRecorder.ts`, and the tour's "up to 1 minute" in every language.
+- [ ] Show every takeaway in full. On an Android phone, the last words of each were cut off, and of the
+      title "Kept in" too. Takeaways are shorter now, but some still need two or three lines.
 - [ ] A yes to this: a new reading session starts by itself when the last entry for that book
       is more than 3 hours old. No button. The app and the recap group entries the same way.
 - [ ] A yes to this: nobody picks a language before they speak. Language and script start on
@@ -409,10 +411,8 @@ This is the riskiest part, so it comes before anything that depends on it.
       Tested with made-up M4A, WebM, OGG, MP4, MP3 and WAV files
 - [x] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
       the text in the right order. Each part is 10 to 29.5 seconds, cut at the quietest moment
-- [ ] 1.6 Refuse recordings over 1 minute, and very large files, before using credits. Measure
-      the length ourselves, before sending anything. Make the limit a setting, so it is easy
-      to change. Done: we measure the length, and `MAX_RECORDING_SECONDS` sets the limit. It is
-      180, as in the contract. Left: change it to 60 after the frontend lead agrees
+- [x] 1.6 Refuse recordings over 3 minutes, and very large files, before using credits. We measure the
+      length ourselves, before sending anything. `MAX_RECORDING_SECONDS` sets the limit
 - [x] 1.7 Find the language automatically. Handle silence with `no_speech`
 - [x] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
 - [x] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
@@ -441,10 +441,13 @@ under the right book.
       adding by hand still works
 - [x] 2.2 Add, list and reuse books. Same catalogue ID means same book
 - [x] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
-      fixed JSON. Tried with the real Sarvam on 18 made-up samples in 11 languages. A 1-minute
-      recording gives about 4 to 12 takeaways
+      fixed JSON. Tried with the real Sarvam on 26 made-up samples in 11 languages, 8 of them messy
+      like real speech. Two of the messy ones were replaced later, and not tried again. How much
+      someone says decides how many there can be: up to 2 for a few words, 3 for about a minute, 4 for
+      two, and 5 for more
   - Keep only what the reader said. Never add facts about the book
-  - One takeaway or many. Do not force a number
+  - That is the most, and never a goal. One thought is one takeaway
+  - Short and clear, and not a copy of the speech. Guesses stay guesses, and questions stay questions
   - Send only the text it needs, with reasoning off. Check the live docs for how
   - Keep their own words, tone and language, including mixed Hindi and English
 - [x] 2.4 Send Saaras the book title and author as hint words, so names come out right. With a real
@@ -491,6 +494,9 @@ says nothing the reader did not say.
     recordings count as one. Make the gap a setting
   - Matches the reader's tone and the mood: a thrilling chapter gets a thrilling recap
   - Uses only their journal. No outside facts, no spoilers
+  - Never says "you" for what someone in the book did. In English and Hindi our code checks each
+    sentence. In the other 9 it can only see "your", because "I" can be a part of the verb, so look
+    out for it there (3.10)
 - [x] 3.2 Write Indian words in native script for speaking, and a second version to show. Readers
       who chose English letters get those on screen. If that fails, they see what they hear
 - [x] 3.3 Speak it with Bulbul v4 Flash, as an MP3. The model and the voices are in one list,
@@ -732,6 +738,27 @@ Newest first.
   special one would mean changing the proxy that other apps share. It answers with `server_error` and
   `retry`, so the API stays as it is. Browsers also get rules now: no other site can show Blurt inside its
   own page. Cloudflare in front of the server waits until after the hackathon.
+- **Dec 28:** Takeaways are short and clear now. In the first test with a real phone they were nearly a
+  copy of the speech, with every "I think" and "basically", and the recap said all of that again. The
+  prompt had asked Sarvam to stay close to the reader's words. Now it writes each thought clearly and
+  says what kind it is, and our code chooses: feelings, guesses, questions and ideas before what happened.
+  When Sarvam chose by itself, it lost questions and kept "I read two pages".
+- **Dec 28:** Real speech showed more than our made-up samples. People come back to the same thing, so our
+  code removes notes that say it twice. And for someone who mixes Hindi and English, notes sometimes
+  came in English, until the name of the answer's field said the language. A second step that tidied up
+  the notes sounded good, but made up a whole story when it had no notes. So we do not use one.
+- **Dec 28:** A quiet part of about 20 seconds could make a whole recording fail, because Sarvam leaves out
+  the language when nobody speaks, although its docs say it is always there. Fixed. It matters more with
+  longer recordings.
+- **Dec 28:** With fewer takeaways, the one with a person's name can be gone. Then a recap told the reader
+  "you wrote a letter to your father", but Gandhi did. So the recap also gets the full words, only to
+  know who is who, and never those of an entry the reader edited. Our code also puts
+  the reader's own note back when the recap says "you" and the note is not about them. That works fully
+  in English and Hindi, and for "your" in the other languages.
+- **Dec 28:** Someone can speak Hindi first and then English. The recap left whole sentences in the other
+  language. Now such a note is marked, and we ask once more if it still happens.
+- **Dec 28:** Recordings stay at up to 3 minutes. We had agreed on 1, but on a phone that was too short to
+  think while talking. The daily limits stay, so a day cannot cost more.
 - **Dec 28:** Both leads can open the live dashboard. The frontend lead's login still cannot open a tunnel. The side
   door passes the dashboard through itself, because a tunnel right in SSH also reaches other things on the
   server, such as its own sockets.

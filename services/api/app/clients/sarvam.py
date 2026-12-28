@@ -103,10 +103,12 @@ class Sarvam:
         if response.status_code != 200:
             raise unavailable()
         body = response.json()
-        call.language = body["language_code"]
+        # The docs say it is always there. But for a part without any speech, Sarvam leaves it out,
+        # and then one quiet part lost the whole recording
+        call.language = body.get("language_code")
         # The database cannot save this character
         text = body["transcript"].replace("\x00", "").strip()
-        return Transcript(text=text, language=body["language_code"])
+        return Transcript(text=text, language=call.language)
 
     async def ask(
         self,
