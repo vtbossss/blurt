@@ -5,14 +5,25 @@ __DOMAIN__ {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
+		# No other site can show Blurt inside its own page, to trick people into tapping things
+		Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+		X-Frame-Options DENY
+		# The only thing we ask a browser for is the microphone
+		Permissions-Policy "microphone=(self), camera=(), geolocation=(), payment=()"
 		-Server
 	}
 
 	# /api/v1/me reaches the backend as /v1/me
 	handle_path /api/* {
 		# The backend takes recordings up to 10 MB. Stop anything much bigger here
-		request_body {
+		@recording path */entries
+		request_body @recording {
 			max_size 12MB
+		}
+		# Everything else is a few words. The backend holds it in memory, so keep it small
+		@words not path */entries
+		request_body @words {
+			max_size 100KB
 		}
 		reverse_proxy blurt-api:8000 {
 			# Wait a moment while a new version starts
