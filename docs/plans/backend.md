@@ -187,6 +187,13 @@ the frontend lead, on the same day. Link it here.
 - [ ] The app steps in `docs/getting-started.md`: Node, the web app, and running on an
       Android phone. The app keeps running outside Docker.
 
+### When a daily limit is reached
+
+The app says "That is enough recaps for today" also to someone who made none, when everyone together used them up.
+And a recap has no "Try again", so starting the limits again does not help someone who has it open. What to change is in
+[issue 136](https://github.com/vtbossss/blurt/issues/136). No text has a number in it, so changing a limit makes nothing
+wrong. If you want to say exactly whose limit it is, tell us, and we add a field for it to the contract.
+
 ## Ready for the other side
 
 - **The live backend:** `https://blurt.vtbossss.com/api`. Use it as `EXPO_PUBLIC_API_URL` to test on
@@ -414,10 +421,11 @@ The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 
 ## Seeing how Blurt is doing
 
-A private dashboard, only for the two leads. It answers seven questions:
+A private dashboard, only for the two leads. It answers eight questions:
 
 | Question | What it shows |
 |---|---|
+| How much of today is left? | Minutes of speech and new recaps, used and left for everyone together. And what each person used today, on average |
 | Are we running out of credits? | Estimated rupees, today and over the last 30 days, for speech, takeaways and recaps |
 | Is anything broken? | Errors by code, and how often Sarvam is busy, slow or down |
 | Is it fast enough? | How long each step takes: the usual time and the slowest |
@@ -434,6 +442,9 @@ A private dashboard, only for the two leads. It answers seven questions:
 - **Never what readers said:** Grafana gets its own database login, which can only read the
   usage rows. It cannot open journals or books.
 - **Not kept for long:** rows are deleted after 30 days.
+- **Today's limits** come from the same counts that stop people, so `make server-reset-limits` shows there within a
+  minute. The login can only ask for the total of everyone, not for one reader. The rupees do not start again,
+  because they are spent.
 - **Never in the way:** if saving a row fails, the reader still gets their answer.
 - **Limits:** rupees are our own estimate, and Sarvam's dashboard has the real balance. It does
   not show crashes inside the app.
@@ -565,6 +576,8 @@ This is the riskiest part, so it comes before anything that depends on it.
 - [x] 1.13 `make dashboard`: Grafana on a laptop, with its own database login that can only read the
       numbers. A test fails if that login can open anything else. `make dashboard on=live` shows the
       live server, reached only through a server login
+- [x] 1.14 The dashboard shows what is left of today's limits, and what each person used on average. It counted the
+      calls since midnight before, so a reset did not show, and typed entries were missing
 
 **Watch out:** cutting at a fixed 30 seconds chops words in half, so always cut at a pause.
 

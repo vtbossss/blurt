@@ -15,7 +15,7 @@ HAS_APP := $(wildcard apps/client/Makefile)
 COMPOSE := docker compose --profile check --profile dashboard
 
 .PHONY: help doctor setup config config-check config-phone config-laptop \
-	dev dashboard deploy deploy-api deploy-app undo-app stop status logs check fix test reset FORCE
+	dev dashboard deploy deploy-api deploy-app undo-app reset-limits stop status logs check fix test reset FORCE
 
 ##@ Start here
 help: ## List every command
@@ -90,7 +90,7 @@ api-% db-% server-%: FORCE
 	@$(API) $@
 
 # In the backend's list, so they need no "##" here
-deploy deploy-api deploy-app undo-app:
+deploy deploy-api deploy-app undo-app reset-limits:
 	@$(API) $@
 
 app-%: FORCE

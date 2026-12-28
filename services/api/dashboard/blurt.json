@@ -411,10 +411,10 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT 100.0 * count(*) / $recaps_a_day AS share FROM sarvam_calls WHERE job = 'voice' AND NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
+          "rawSql": "SELECT 100.0 * recaps / $recaps_a_day AS share FROM todays_pool()"
         }
       ],
-      "description": "How much of today's $recaps_a_day for everyone is used. At 100, people hear their last recap again. A new day starts at midnight in India.",
+      "description": "How much of today's $recaps_a_day for everyone is used. At 100, people hear their last recap again. It starts again at midnight in India, or when someone runs make server-reset-limits.",
       "fieldConfig": {
         "defaults": {
           "min": 0,
@@ -486,10 +486,10 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT 100.0 * COALESCE(sum(amount_in), 0) / 60 / $minutes_a_day AS share FROM sarvam_calls WHERE job = 'speech' AND NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
+          "rawSql": "SELECT 100.0 * speech_seconds / 60 / $minutes_a_day AS share FROM todays_pool()"
         }
       ],
-      "description": "About how much of today's $minutes_a_day minutes for everyone is used. At 100, nobody can talk until midnight in India.",
+      "description": "How much of today's $minutes_a_day minutes for everyone is used. At 100, nobody can talk until midnight in India, or until someone runs make server-reset-limits. A short recording and a typed entry count as 10 seconds.",
       "fieldConfig": {
         "defaults": {
           "min": 0,
@@ -716,12 +716,201 @@
       }
     },
     {
+      "id": 51,
+      "type": "row",
+      "title": "How much of today is left?",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 52,
+      "type": "stat",
+      "title": "Speech, in minutes",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 8,
+        "h": 4
+      },
+      "description": "What everyone together used of today's $minutes_a_day minutes, and what is left. The backend counts the same way for the limit. It starts again at midnight in India, or when someone runs make server-reset-limits.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT speech_seconds / 60 AS \"Used\", greatest($minutes_a_day - speech_seconds / 60, 0) AS \"Left\" FROM todays_pool()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 53,
+      "type": "stat",
+      "title": "New recaps",
+      "gridPos": {
+        "x": 8,
+        "y": 14,
+        "w": 8,
+        "h": 4
+      },
+      "description": "What everyone together used of today's $recaps_a_day, and what is left. Playing a saved recap is free. It starts again at midnight in India, or when someone runs make server-reset-limits.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT recaps AS \"Used\", greatest($recaps_a_day - recaps, 0) AS \"Left\" FROM todays_pool()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 54,
+      "type": "stat",
+      "title": "Each person today, on average",
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 8,
+        "h": 4
+      },
+      "description": "For each person who used Sarvam since midnight in India. A reset does not change it, because the credits are spent. The cost is our own estimate, without GST.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT\n  sum(amount_in) FILTER (WHERE job = 'speech') / 60 / NULLIF(count(DISTINCT reader_id), 0) AS \"Minutes of speech\",\n  count(*) FILTER (WHERE job = 'voice')::float / NULLIF(count(DISTINCT reader_id), 0) AS \"New recaps\",\n  sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) / NULLIF(count(DISTINCT reader_id), 0) AS \"Cost\"\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyINR"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto"
+      }
+    },
+    {
       "id": 1,
       "type": "row",
       "title": "Are we running out of credits?",
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 18,
         "w": 24,
         "h": 1
       },
@@ -734,7 +923,7 @@
       "title": "Today",
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 19,
         "w": 4,
         "h": 4
       },
@@ -788,7 +977,7 @@
       "title": "Credits left, about",
       "gridPos": {
         "x": 4,
-        "y": 14,
+        "y": 19,
         "w": 4,
         "h": 4
       },
@@ -853,7 +1042,7 @@
       "title": "Last 30 days",
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 23,
         "w": 4,
         "h": 4
       },
@@ -907,7 +1096,7 @@
       "title": "Days left at this pace",
       "gridPos": {
         "x": 4,
-        "y": 18,
+        "y": 23,
         "w": 4,
         "h": 4
       },
@@ -960,7 +1149,7 @@
       "title": "Rupees each day, our estimate",
       "gridPos": {
         "x": 8,
-        "y": 14,
+        "y": 19,
         "w": 16,
         "h": 8
       },
@@ -1068,7 +1257,7 @@
       "title": "Is anything broken?",
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 27,
         "w": 24,
         "h": 1
       },
@@ -1081,7 +1270,7 @@
       "title": "Our failures",
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 28,
         "w": 5,
         "h": 8
       },
@@ -1135,7 +1324,7 @@
       "title": "Problems each day",
       "gridPos": {
         "x": 5,
-        "y": 23,
+        "y": 28,
         "w": 19,
         "h": 8
       },
@@ -1227,7 +1416,7 @@
       "title": "Errors readers got",
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 36,
         "w": 12,
         "h": 7
       },
@@ -1306,7 +1495,7 @@
       "title": "How Sarvam answered",
       "gridPos": {
         "x": 12,
-        "y": 31,
+        "y": 36,
         "w": 12,
         "h": 7
       },
@@ -1381,7 +1570,7 @@
       "title": "Is it fast enough?",
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 43,
         "w": 24,
         "h": 1
       },
@@ -1394,7 +1583,7 @@
       "title": "How long people wait after speaking",
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 44,
         "w": 12,
         "h": 8
       },
@@ -1482,7 +1671,7 @@
       "title": "How long people wait for a new recap",
       "gridPos": {
         "x": 12,
-        "y": 39,
+        "y": 44,
         "w": 12,
         "h": 8
       },
@@ -1570,7 +1759,7 @@
       "title": "Each request",
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 52,
         "w": 12,
         "h": 8
       },
@@ -1656,7 +1845,7 @@
       "title": "Each Sarvam step",
       "gridPos": {
         "x": 12,
-        "y": 47,
+        "y": 52,
         "w": 12,
         "h": 8
       },
@@ -1763,7 +1952,7 @@
       "title": "Is anyone using it?",
       "gridPos": {
         "x": 0,
-        "y": 55,
+        "y": 60,
         "w": 24,
         "h": 1
       },
@@ -1776,7 +1965,7 @@
       "title": "New guests",
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 61,
         "w": 4,
         "h": 4
       },
@@ -1828,7 +2017,7 @@
       "title": "Active readers",
       "gridPos": {
         "x": 4,
-        "y": 56,
+        "y": 61,
         "w": 4,
         "h": 4
       },
@@ -1880,7 +2069,7 @@
       "title": "Recordings",
       "gridPos": {
         "x": 0,
-        "y": 60,
+        "y": 65,
         "w": 4,
         "h": 4
       },
@@ -1932,7 +2121,7 @@
       "title": "Recaps",
       "gridPos": {
         "x": 4,
-        "y": 60,
+        "y": 65,
         "w": 4,
         "h": 4
       },
@@ -1984,7 +2173,7 @@
       "title": "How far people get",
       "gridPos": {
         "x": 8,
-        "y": 56,
+        "y": 61,
         "w": 16,
         "h": 8
       },
@@ -2045,7 +2234,7 @@
       "title": "Active readers each day",
       "gridPos": {
         "x": 8,
-        "y": 64,
+        "y": 69,
         "w": 8,
         "h": 8
       },
@@ -2122,7 +2311,7 @@
       "title": "Recordings and recaps each day",
       "gridPos": {
         "x": 16,
-        "y": 64,
+        "y": 69,
         "w": 8,
         "h": 8
       },
@@ -2214,7 +2403,7 @@
       "title": "One active reader costs",
       "gridPos": {
         "x": 0,
-        "y": 64,
+        "y": 69,
         "w": 8,
         "h": 4
       },
@@ -2268,7 +2457,7 @@
       "title": "Deleted everything",
       "gridPos": {
         "x": 0,
-        "y": 68,
+        "y": 73,
         "w": 8,
         "h": 4
       },
@@ -2320,7 +2509,7 @@
       "title": "Minutes spoken in each language",
       "gridPos": {
         "x": 0,
-        "y": 72,
+        "y": 77,
         "w": 24,
         "h": 8
       },
@@ -2381,7 +2570,7 @@
       "title": "Do recaps sound right?",
       "gridPos": {
         "x": 0,
-        "y": 80,
+        "y": 85,
         "w": 24,
         "h": 1
       },
@@ -2394,7 +2583,7 @@
       "title": "What did not sound right, in each language",
       "gridPos": {
         "x": 0,
-        "y": 81,
+        "y": 86,
         "w": 24,
         "h": 9
       },
@@ -2436,7 +2625,7 @@
       "title": "Is the server healthy?",
       "gridPos": {
         "x": 0,
-        "y": 90,
+        "y": 95,
         "w": 24,
         "h": 1
       },
@@ -2449,7 +2638,7 @@
       "title": "Up",
       "gridPos": {
         "x": 0,
-        "y": 91,
+        "y": 96,
         "w": 4,
         "h": 4
       },
@@ -2503,7 +2692,7 @@
       "title": "Newest backup",
       "gridPos": {
         "x": 4,
-        "y": 91,
+        "y": 96,
         "w": 4,
         "h": 4
       },
@@ -2569,7 +2758,7 @@
       "title": "Newest copy in Oracle",
       "gridPos": {
         "x": 0,
-        "y": 95,
+        "y": 100,
         "w": 8,
         "h": 4
       },
@@ -2635,7 +2824,7 @@
       "title": "Memory and disk in use",
       "gridPos": {
         "x": 8,
-        "y": 91,
+        "y": 96,
         "w": 8,
         "h": 8
       },
@@ -2723,7 +2912,7 @@
       "title": "What was put online",
       "gridPos": {
         "x": 16,
-        "y": 91,
+        "y": 96,
         "w": 8,
         "h": 8
       },
