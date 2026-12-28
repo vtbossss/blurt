@@ -1485,7 +1485,7 @@
     "/v1/circles/{circle_id}/thoughts": {
       "post": {
         "summary": "Share Thoughts",
-        "description": "Share takeaways from the reader's own journal, about the book of this circle.\n\nWithout `hidden`, Blurt hides what looks like a spoiler. Tell the reader, and let them change\nit. Sending the same one again is safe.",
+        "description": "Share takeaways or own words from the reader's journal, about the book of this circle.\n\nWithout `hidden`, Blurt hides what looks like a spoiler. Tell the reader, and let them change\nit. Sending the same one again is safe.",
         "operationId": "share_thoughts_v1_circles__circle_id__thoughts_post",
         "security": [
           {
@@ -2022,6 +2022,10 @@
             "type": "array",
             "title": "Takeaways"
           },
+          "typed": {
+            "type": "boolean",
+            "title": "Typed"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -2497,7 +2501,7 @@
           "text"
         ],
         "title": "PickedThought",
-        "description": "`text` is one of the takeaways of the entry, exactly as it is there."
+        "description": "`text` is one of the takeaways of the entry, or a part of what they said, exactly as it is\nthere."
       },
       "PinChange": {
         "properties": {

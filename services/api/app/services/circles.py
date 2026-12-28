@@ -167,7 +167,8 @@ def _check(entry: OwnEntry, book: SharedBook, text: str) -> None:
     """Only what is in the journal can be shared, and only where it belongs."""
     if not is_same(entry.book, book):
         raise ApiError(422, "invalid_input", "This thought is about another book.")
-    if text not in (entry.takeaways or [entry.transcript_shown]):
+    is_theirs = text in entry.takeaways or (text.strip() and text in entry.transcript_shown)
+    if not is_theirs:
         raise ApiError(422, "invalid_input", "Pick a thought from your journal.")
 
 

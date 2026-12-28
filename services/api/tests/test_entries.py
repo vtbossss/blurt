@@ -177,6 +177,7 @@ def test_a_recording_becomes_an_entry(client: TestClient, book: str) -> None:
         "transcript_shown": WORDS,
         "takeaways": ["ending पसंद आई"],
         "recap_available": True,
+        "typed": False,
         "created_at": entry["created_at"],
     }
     assert WORDS in fake.chats[0]["messages"][1]["content"]

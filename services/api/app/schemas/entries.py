@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, computed_field
 
+from app.schemas.new_fields import without_default
 from app.schemas.readers import Language
 from app.schemas.text import (
     at_most,
@@ -45,6 +46,7 @@ class EntryResponse(BaseModel):
     transcript: str
     transcript_shown: str
     takeaways: list[str]
+    typed: Annotated[bool, Field(json_schema_extra=without_default)] = False
     created_at: datetime
 
     @computed_field  # type: ignore[prop-decorator]

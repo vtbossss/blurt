@@ -24,7 +24,8 @@ class CircleChange(BaseModel):
 
 
 class PickedThought(BaseModel):
-    """`text` is one of the takeaways of the entry, exactly as it is there."""
+    """`text` is one of the takeaways of the entry, or a part of what they said, exactly as it is
+    there."""
 
     entry_id: UUID
     # As long as the longest entry can be

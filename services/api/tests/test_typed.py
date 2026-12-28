@@ -131,6 +131,7 @@ def test_typed_words_become_an_entry(client: TestClient, book: str) -> None:
         "transcript_shown": HINDI,
         "takeaways": [NOTE],
         "recap_available": True,
+        "typed": True,
         "created_at": entry["created_at"],
     }
     assert fake.asked["language"].endswith(HINDI)

@@ -90,6 +90,7 @@ async def add(
                 book_id,
                 client_id,
                 chapter=chapter,
+                typed=isinstance(said, str),
                 language=words.language,
                 transcript=words.text,
                 transcript_shown=shown,
