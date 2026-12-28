@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: keep the chapter when someone says it (2.13)
+  Next: better book search (2.12)
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
@@ -248,6 +248,10 @@ the frontend lead, on the same day. Link it here.
     3,000 letters. Each typed entry counts as 10 seconds of the daily limit.
   - If Sarvam is down, it gives `sarvam_unavailable` with `retry`, as for a recording. Keep the text on the
     device until it is saved.
+- **The chapter.** If someone says it, such as "I finished chapter 4" in any of our languages, `chapter` of the entry
+  is `"4"`, and the book has it in `last_chapter`. The app does not have to ask or send anything. Please show it where
+  it fits, such as "Chapter 4" on the book, and let people correct it with `PATCH /v1/entries/{id}`. Most
+  entries have none. Pages and how far someone is come later.
 - With `script` set to `latin`, new entries have `transcript_shown` and `takeaways` in English letters.
   On Automatic and `native`, they are the way Sarvam writes them. Changing the setting does not
   change older entries. If rewriting fails, `transcript_shown` is the same as `transcript`.
@@ -593,7 +597,7 @@ under the right book.
       their own: each recording counts as at least 10 seconds, so 360 a day at most, or about ₹5.
       Recaps get theirs in 3.7
 - [x] 2.11 Remove `POST /v1/transcripts`
-- [ ] 2.13 When someone says where they are, such as "I finished chapter 4", save it as the chapter of the entry.
+- [x] 2.13 When someone says where they are, such as "I finished chapter 4", save it as the chapter of the entry.
       Only what they say themselves, and never a guess. The app does not ask for it
 - [ ] 2.12 Search shows each book once, also when the catalogue writes the author in several ways, and forgives
       a small typing mistake. A tester noticed both
@@ -848,6 +852,9 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 # Phase 11: Later ideas
 
 - iPhone app
+- Our own copy of Open Library's catalogue, with only the books people read. Then there is no shared limit of one
+  search a second, and small mistakes are easier to forgive. They give all of it away for free, but it has
+  tens of millions of books. So first try how big a useful part is
 - A small portable device for reading without a phone
 - Paid plan. One reader offered Rs 100 a month for a beta
 - Live streaming instead of splitting recordings
@@ -874,6 +881,10 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** Someone who says "I finished chapter 4" gets it saved with the entry, and the recap can say it. We never ask
+  and never guess. Sarvam 105B only looks if the word for a chapter was said, at the same time as the takeaways, so it
+  costs nearly nothing and nobody waits longer. With the real Sarvam it was right 24 of 24 times, in 11
+  languages, also for "I read three chapters", which is not one.
 - **Dec 28:** Circles work: one book, 2 to 5 people, and only the thoughts that someone chooses to share. Who joins
   later does not see older thoughts, because the others shared them with fewer people.
 - **Dec 28:** Spoilers without chapters. We tried three ways with the real Sarvam. It could not say how far into a

@@ -1,7 +1,8 @@
 """What readers say about a book: from a recording or typed text to a saved entry, and changing it
 later."""
 
-from collections.abc import Sequence
+import asyncio
+from collections.abc import Coroutine, Sequence
 from contextlib import AbstractAsyncContextManager, nullcontext
 from typing import Any
 from uuid import UUID
@@ -14,10 +15,11 @@ from app.repositories import books, entries
 from app.repositories.books import SavedBook
 from app.repositories.database import Sessions
 from app.repositories.tables import Entry
-from app.services import takeaways, transcripts, typed
+from app.services import chapters, takeaways, transcripts, typed
 from app.services.limits import SpeechLimits, count_typing
 from app.services.recordings import Recordings
 from app.services.script import letters_for, show, typed_in_english_letters
+from app.services.takeaways import Notes
 
 
 async def add(
@@ -53,7 +55,7 @@ async def add(
             async with counted:
                 words = await typed.read(sarvam, said)
                 script = letters_for(script, words.text, words.language)
-                notes = await takeaways.write(
+                writing = takeaways.write(
                     sarvam,
                     words.text,
                     words.language,
@@ -61,6 +63,7 @@ async def add(
                     in_english_letters=script == "latin"
                     and typed_in_english_letters(words.text, words.language),
                 )
+                notes, chapter = await _with_chapter(sarvam, writing, words.text, chapter)
             # Their own words stay exactly as they typed them
             shown = words.text
             shown_takeaways = await show(sarvam, notes.takeaways, script)
@@ -78,7 +81,8 @@ async def add(
             )
             # Neither of these can fail. At worst, there are no takeaways, or the words stay as
             # they are
-            notes = await takeaways.write(sarvam, words.text, words.language)
+            writing = takeaways.write(sarvam, words.text, words.language)
+            notes, chapter = await _with_chapter(sarvam, writing, words.text, chapter)
             shown, *shown_takeaways = await show(sarvam, [words.text, *notes.takeaways], script)
         try:
             added = await entries.add(
@@ -100,6 +104,19 @@ async def add(
     if isinstance(said, bytes):
         recordings.forget(reader_id, said)
     return added
+
+
+async def _with_chapter(
+    sarvam: Sarvam, writing: Coroutine[Any, Any, Notes], words: str, chapter: str
+) -> tuple[Notes, str]:
+    """The takeaways, and the chapter if they said it. Both at once, so nobody waits longer.
+
+    A chapter from the app comes first.
+    """
+    if chapter:
+        return await writing, chapter
+    notes, said = await asyncio.gather(writing, chapters.find(sarvam, words))
+    return notes, said
 
 
 async def find_all(sessions: Sessions, reader_id: UUID, book_id: UUID) -> Sequence[Entry]:

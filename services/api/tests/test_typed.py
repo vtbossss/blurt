@@ -57,6 +57,7 @@ class FakeSarvam:
             "language": answered({"language": language}),
             "takeaways": answered({"notes": notes, "mood": "tense"}),
             "script": answered({"texts_in_roman_script": [NOTE_IN_LATIN]}),
+            "chapter": answered({"chapter": None}),
         } | others
         self.shape: dict[str, Any] = {}
         self._slow = slow
