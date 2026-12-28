@@ -183,7 +183,7 @@ def test_every_voice_we_use_says_if_it_is_a_woman_or_a_man() -> None:
         ("roopa_hi_companion", "woman", True),
         ("roopa_hi_companion", "man", False),
         # We changed these on Dec 28, 2026. Their recaps stay as they are
-        ("aparna_en_companion", "woman", True),
+        ("aditi_en_stories", "woman", True),
         ("shubh_hi_stories_mixed", "man", True),
         ("shubh_hi_stories_mixed", "woman", False),
         # We cannot know, so we do not pay to speak it again

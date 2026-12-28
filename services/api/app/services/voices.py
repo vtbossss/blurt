@@ -22,7 +22,7 @@ class Pair:
 
 VOICES = {
     # Chosen by ear
-    "en-IN": Pair(woman="aditi_en_stories", man="sarang_en_narration"),
+    "en-IN": Pair(woman="aparna_en_companion", man="sarang_en_narration"),
     "hi-IN": Pair(woman="roopa_hi_companion", man="anand_hi_documentary"),
     # Only chosen from Sarvam's list. Nobody has listened to these yet
     "bn-IN": Pair(woman="roopa_bn_conversational", man="arnab_bn_conversation"),
@@ -38,7 +38,7 @@ VOICES = {
 
 # Voices from before, because saved recaps still have them
 USED_BEFORE: dict[str, Voice] = {
-    "aparna_en_companion": "woman",
+    "aditi_en_stories": "woman",
     "shubh_hi_stories_mixed": "man",
 }
 

@@ -589,7 +589,7 @@ def test_a_reader_can_say_what_did_not_sound_right(client: TestClient, book: str
         "reason": "too_formal",
         "scope": "recent",
         "language": "en-IN",
-        "voice": "aditi_en_stories",
+        "voice": "aparna_en_companion",
         "mood": "tense",
     }
     query = "SELECT reader_id FROM requests WHERE endpoint LIKE '%/feedback'"
@@ -658,7 +658,7 @@ def test_another_voice_says_the_same_words_again(
     assert error(client.get(first["audio_url"])) == (404, "not_found")
     # Written once, and spoken twice in the same mood
     assert fake.jobs == ["recap", "voice", "voice"]
-    assert speakers(fake) == ["aditi_en_stories", "sarang_en_narration"]
+    assert speakers(fake) == ["aparna_en_companion", "sarang_en_narration"]
     assert fake.spoken[0] | {"speaker": ""} == fake.spoken[1] | {"speaker": ""}
     assert set(used().values()) == {2}
     assert open_recap(client, book).json() == second
@@ -681,7 +681,7 @@ def test_a_better_voice_in_our_list_does_not_change_saved_recaps(
 ) -> None:
     say(book, "It scared me.")
     first = open_recap(client, book).json()
-    run("UPDATE recaps SET voice = 'aparna_en_companion' WHERE book_id = :book", book=book)
+    run("UPDATE recaps SET voice = 'aditi_en_stories' WHERE book_id = :book", book=book)
 
     assert open_recap(client, book).json() == first
     assert fake.jobs == ["recap", "voice"]
