@@ -13,6 +13,8 @@ let failures: { path: RegExp; code: string }[] = [];
 let held: { path: RegExp; until: Promise<void> }[] = [];
 /** Each call that arrived, such as "POST /v1/books" */
 export const calls: string[] = [];
+/** What people said about Blurt */
+export const feedback: unknown[] = [];
 /** What every search finds */
 export const catalogue: BookMatch[] = [
   { title: 'Godan', author: 'Premchand', cover_url: null, catalogue_id: '/works/OL1W' },
@@ -30,6 +32,7 @@ export const backend = {
     failures = [];
     held = [];
     calls.length = 0;
+    feedback.length = 0;
   },
   forgetReaders: () => {
     readers = [];
@@ -82,6 +85,10 @@ async function answer(request: Request, call: string): Promise<Response> {
   const owner = request.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
   if (!readers.includes(owner)) return refuse(401, 'unauthorized');
   const own = books.filter((saved) => saved.owner === owner);
+  if (call === 'POST /v1/feedback') {
+    feedback.push(await request.json());
+    return json(204, null);
+  }
   if (call === 'GET /v1/books/search') return json(200, catalogue);
 
   if (call === 'GET /v1/books') {

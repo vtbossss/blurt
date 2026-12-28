@@ -33,6 +33,7 @@ jest.mock('expo-router', () => ({
     replace: (to: unknown) => mockGoTo(to),
     canGoBack: () => false,
   },
+  useIsFocused: () => true,
 }));
 jest.mock(
   'react-native-safe-area-context',

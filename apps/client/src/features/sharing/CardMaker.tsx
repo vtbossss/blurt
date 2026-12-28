@@ -1,14 +1,15 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type HostInstance } from 'react-native';
+import { StyleSheet, View, type HostInstance } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Choice, ChoiceRow } from '@/components/Choice';
 import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { thoughtsOf } from '@/components/ShareSheet';
 import { Text } from '@/components/Text';
 import type { Book, Entry } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
-import { radius, space, tapTarget, useTheme } from '@/lib/theme';
+import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { lookFor, lookIds, looksIn } from './looks';
@@ -79,7 +80,7 @@ export function CardMaker({ book, entry }: { book: Book; entry: Entry }) {
           onChangeText={setThought}
         />
         <Label>{t('share.look')}</Label>
-        <View role="radiogroup" aria-label={t('share.look')} style={styles.row}>
+        <ChoiceRow label={t('share.look')}>
           {lookIds.map((id) => (
             <Choice
               key={id}
@@ -88,9 +89,9 @@ export function CardMaker({ book, entry }: { book: Book; entry: Entry }) {
               onChoose={() => setLookId(id)}
             />
           ))}
-        </View>
+        </ChoiceRow>
         <Label>{t('share.shape')}</Label>
-        <View role="radiogroup" aria-label={t('share.shape')} style={styles.row}>
+        <ChoiceRow label={t('share.shape')}>
           <Choice
             label={t('share.tall')}
             chosen={shape === 'tall'}
@@ -101,7 +102,7 @@ export function CardMaker({ book, entry }: { book: Book; entry: Entry }) {
             chosen={shape === 'square'}
             onChoose={() => setShape('square')}
           />
-        </View>
+        </ChoiceRow>
         {state === 'failed' && <Notice>{t('share.failed')}</Notice>}
         <Button
           icon="share"
@@ -128,41 +129,9 @@ function Label({ children }: { children: string }): ReactNode {
   );
 }
 
-type ChoiceProps = { label: string; chosen: boolean; onChoose: () => void };
-
-function Choice({ label, chosen, onChoose }: ChoiceProps) {
-  const { theme } = useTheme();
-  return (
-    <Pressable
-      role="radio"
-      aria-checked={chosen}
-      onPress={onChoose}
-      style={[
-        styles.choice,
-        {
-          borderColor: chosen ? theme.accent : theme.line,
-          backgroundColor: chosen ? theme.tint : theme.card,
-        },
-      ]}
-    >
-      <Text weight="semibold" color={chosen ? theme.accent : theme.ink}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   maker: { gap: space.xl, alignItems: 'center' },
   side: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xxl },
   fill: { flex: 1 },
   choices: { alignSelf: 'stretch', gap: space.md },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  choice: {
-    minHeight: tapTarget,
-    paddingHorizontal: space.lg,
-    borderWidth: 2,
-    borderRadius: radius.md,
-    justifyContent: 'center',
-  },
 });

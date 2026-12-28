@@ -262,6 +262,17 @@
     "deleteAll": "Delete everything",
     "keep": "Keep my data"
   },
+  "feedback": {
+    "title": "How is Blurt so far?",
+    "tell": "Tell us what you think",
+    "loveIt": "Love it",
+    "okay": "It’s okay",
+    "notForMe": "Not for me",
+    "change": "What should we change?",
+    "private": "We read every answer, and delete it after 90 days. We do not save who wrote it. So we cannot reply, and “Delete my data” does not delete it.",
+    "send": "Send",
+    "thanks": "Thank you. This helps us make Blurt better."
+  },
   "sample": {
     "title": "My Experiments with Truth",
     "author": "M. K. Gandhi",
