@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Platform, StyleSheet, View, type ViewProps } from 'react-native';
+import { Platform, StyleSheet, View, type ViewProps, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
+import { useCalm } from '@/lib/useCalm';
 
 /** The gradient surface. It always means voice, so use it only where someone can talk */
 export function Silk(props: ViewProps) {
@@ -17,17 +18,45 @@ export function Silk(props: ViewProps) {
   );
 }
 
-/** Soft folds of light, as a share of the width. Blur is not reliable on older Android */
+/**
+ * Soft folds of light, as a share of the width. Blur is not reliable on older Android.
+ * They sway like a curtain, each at its own pace, by a share of their own width. The lightest
+ * one moves the least, because white words are hard to read on it.
+ */
 const FOLDS = [
-  { left: '66%', width: '12%', color: 1, opacity: 1 },
-  { left: '82%', width: '10%', color: 0, opacity: 1 },
-  { left: '46%', width: '7%', color: 1, opacity: 0.6 },
-  { left: '57%', width: '5%', color: 4, opacity: 0.55 },
+  { left: '66%', width: '12%', color: 1, opacity: 1, sway: 45, seconds: 11 },
+  { left: '82%', width: '10%', color: 0, opacity: 1, sway: 30, seconds: 14 },
+  { left: '46%', width: '7%', color: 1, opacity: 0.6, sway: 90, seconds: 9 },
+  { left: '57%', width: '5%', color: 4, opacity: 0.55, sway: 110, seconds: 13 },
 ] as const;
+
+const TILT = -20;
+const hang = (move: number, tilt: number, wide: number) =>
+  `translateX(${move}%) rotate(${TILT + tilt}deg) scaleX(${wide})`;
+
+/** Only a browser knows these styles. It runs them itself, so our code has nothing to do */
+const swaying = ({ sway, seconds }: (typeof FOLDS)[number]) =>
+  ({
+    animationKeyframes: {
+      from: { transform: hang(-sway, -2, 0.85) },
+      to: { transform: hang(sway, 2, 1.3) },
+    },
+    animationDuration: `${seconds}s`,
+    // Already on its way when the page opens
+    animationDelay: `${-seconds / 2}s`,
+    animationDirection: 'alternate',
+    animationIterationCount: 'infinite',
+    animationTimingFunction: 'ease-in-out',
+    willChange: 'transform',
+  }) as ViewStyle;
+
+// The keyframes work only from a style sheet
+const sways = FOLDS.map((fold) => StyleSheet.create({ fold: swaying(fold) }).fold);
 
 /** The large voice surface behind Talk and the recap. Words on it are always white */
 export function SilkStage({ style, children, ...rest }: ViewProps) {
   const { silk } = useTheme().theme;
+  const calm = useCalm();
   if (Platform.OS !== 'web') {
     return (
       <View {...rest} style={[styles.stage, style]}>
@@ -39,10 +68,19 @@ export function SilkStage({ style, children, ...rest }: ViewProps) {
   return (
     <View {...rest} style={[styles.stage, { backgroundColor: silk[3] }, style]}>
       <View style={styles.behind} aria-hidden>
-        {FOLDS.map(({ left, width, color, opacity }) => (
+        {FOLDS.map((fold, index) => (
           <View
-            key={left}
-            style={[styles.fold, { left, width, opacity, backgroundColor: silk[color] }]}
+            key={fold.left}
+            style={[
+              styles.fold,
+              {
+                left: fold.left,
+                width: fold.width,
+                opacity: fold.opacity,
+                backgroundColor: silk[fold.color],
+              },
+              !calm && sways[index],
+            ]}
           />
         ))}
         {/* Darker towards the bottom, so that white words stay easy to read */}
@@ -64,7 +102,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: '-30%',
     height: '105%',
-    transform: [{ rotate: '-20deg' }],
+    transform: [{ rotate: `${TILT}deg` }],
     filter: 'blur(34px)',
   },
 });

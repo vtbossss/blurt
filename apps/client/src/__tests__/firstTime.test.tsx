@@ -71,7 +71,7 @@ test.each([
 ])('four steps lead to Home with the sample book on %s', async (_, wide) => {
   mockWide = wide;
   await openHome();
-  await screen.findByText('Read anywhere');
+  await screen.findByText('Remember what you read');
   // Nobody can jump ahead
   await fireEvent.press(bar(4));
   expect(bar(2)).toBeDisabled();
@@ -101,16 +101,16 @@ test.each([
 test('a mic that led here does not start to record by itself later', async () => {
   askToTalk();
   await openHome();
-  await screen.findByText('Read anywhere');
+  await screen.findByText('Remember what you read');
   const { result } = await renderHook(() => useStage());
   expect(result.current).toEqual({ mode: 'talk', start: false });
 });
 
 test('a first book of their own does not end the steps halfway', async () => {
   await openHome();
-  await screen.findByText('Read anywhere');
+  await screen.findByText('Remember what you read');
   await act(() => addToShelf(emma));
-  expect(screen.getByText('Read anywhere')).toBeTruthy();
+  expect(screen.getByText('Remember what you read')).toBeTruthy();
 });
 
 test('someone with their own book sees the steps only when they ask', async () => {

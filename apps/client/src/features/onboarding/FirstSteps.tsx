@@ -25,19 +25,19 @@ import { useIsWide } from '@/lib/useIsWide';
 import { AnyLanguage } from './AnyLanguage';
 import { finishFirstSteps, openFirstSteps } from './stepsDone';
 
-const STEPS = ['read', 'book', 'talk', 'recap'] as const;
+const STEPS = ['remember', 'book', 'talk', 'recap'] as const;
 type Step = (typeof STEPS)[number];
 
 /**
- * What a new person sees before Home: read anywhere, choose your book, talk about it, and hear
- * it next time. There is no way to skip it, so nobody may need sound or a microphone to go on.
+ * What a new person sees before Home: what it is for, choose your book, talk about it, and
+ * hear it next time. There is no way to skip it, so nobody may need sound or a microphone to go on.
  */
 export function FirstSteps({ book }: { book: Book | undefined }) {
   const { t } = useTranslation();
   const wide = useIsWide();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<Step>('read');
+  const [step, setStep] = useState<Step>('remember');
   const [furthest, setFurthest] = useState(0);
   const [searching, setSearching] = useState(false);
   // The search stays until its book is saved, also when the book is on the shelf already
@@ -74,7 +74,7 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
     <Button kind="light" label={t('steps.next')} onPress={() => open(to)} />
   );
   const page = {
-    read: () => <ReadAnywhere next={next('book')} />,
+    remember: () => <Remember next={next('book')} />,
     book: () =>
       book && !choosing ? (
         <YourBook book={book} next={next('talk')} />
@@ -215,18 +215,19 @@ function Tile({ icon }: { icon: IconName }) {
   );
 }
 
-function ReadAnywhere({ next }: { next: ReactNode }) {
+/** Read, talk, and it is in the journal */
+function Remember({ next }: { next: ReactNode }) {
   const { t } = useTranslation();
   return (
     <Page
       above={
         <View style={styles.tiles}>
           <Tile icon="journal" />
-          <Tile icon="reader" />
-          <Tile icon="phone" />
+          <Tile icon="mic" />
+          <Tile icon="page" />
         </View>
       }
-      title={t('steps.read')}
+      title={t('steps.remember')}
       text={t('steps.what')}
       next={next}
     />

@@ -241,7 +241,7 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
       web only that one language is loaded, about 400 KB
 - [x] 4.8 Open a sample book that already has entries. No sound plays by itself. It leaves the
       shelf once there is a real book
-- [x] 4.11 Four steps before Home, which nobody can skip: read anywhere, choose your book, talk
+- [x] 4.11 Four steps before Home, which nobody can skip: what it is for, your book, talk
       in any language, and hear it next time. They need no sound and no microphone to go on
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words in the session, then "Play my recap" and "Add my book"
@@ -379,6 +379,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** The folds of the silk sway slowly on the web, like a curtain. They stand still for
+  someone who asked their device for less motion, and on Android, which has no folds.
 - **Dec 28:** Four steps show a new person what Blurt is, in place of the first screen and the tour.
   They choose a book and talk inside the steps. The names of the 11 languages take turns on the
   third one. Until someone talks, Home shows an example of what to say. "Show me around" in You
