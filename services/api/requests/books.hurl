@@ -72,6 +72,11 @@ HTTP 200
 jsonpath "$.id" == "{{godan}}"
 
 
+# Its cover. We have a copy, or send the phone on to Open Library
+GET {{address}}/v1/covers/999999999999.jpg
+HTTP 302
+
+
 # Add one by hand
 POST {{address}}/v1/books
 Authorization: Bearer {{token}}

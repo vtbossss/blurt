@@ -243,6 +243,7 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
     type, without waiting for a long pause.
   - The title is the one that fits what they typed, so the same book can come as "The Alchemist" or "O Alquimista".
     Its `catalogue_id` is always the same.
+  - `cover_url` is on our own server now, and mostly there at once. Show it as it is.
   - Half words, small mistakes and missing spaces are fine: `har`, "hary poter" and "harrypotter" all work.
   - An empty list means that nobody knows the book. If we have nothing to show because Open Library is slow or
     down, the answer is `search_unavailable` with status 503 and `retry`. The app already shows "The search is not
@@ -789,6 +790,9 @@ is slow.
       calls go to the backup, and nobody notices. After an hour we try ours again. It never helps when Sarvam is busy,
       because its limits are for each account, and two accounts must not get us around them. The dashboard shows which key
       is in use. Left: a person types it with `make server-setup`
+- [x] 5.19 Covers come from our own server. Open Library sends each one through three servers, which took 3 to 5 seconds in the live
+      app, next to a search of 0.04. Now the first person who looks at a cover waits, and everyone after them gets it in 0.02. A search
+      starts to fetch its covers before the phone asks. If anything goes wrong, the phone gets the cover from Open Library, as before
 - [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that,
       undo it, and see the status, logs and dashboard. If `main` changes the deploy scripts, the backend lead has
       to deploy it once first. We let them in on Dec 28.
@@ -984,6 +988,8 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** We keep copies of covers, but only of those that someone looked at. We wanted to collect the 24,000 covers of our books in
+  advance, but Open Library asks nobody to do that, and can block us. The copies are not in our backups, because we can get them again.
 - **Dec 29:** Aparna speaks English again for now, in recaps and in the sample book. The frontend lead likes her better than Aditi, who
   took over yesterday after one tester found Aparna too seductive. Changing it again is one line, and one sound for the sample.
 - **Dec 29:** We start with the backend of Blurts now, and not after we submit. Until reports, hiding people and the checks work, it

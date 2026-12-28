@@ -7,6 +7,9 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.core.usage import start
 from app.services import usage
 
+# Dozens on one page. They would hide what people really do
+PICTURES = "/v1/covers/"
+
 
 class RecordUsage:
     def __init__(self, app: ASGIApp) -> None:
@@ -34,7 +37,7 @@ class RecordUsage:
             # The pattern, such as /v1/books/{id}. The real address can be private. There is
             # none if the address does not exist, so strangers guessing add no rows.
             pattern = getattr(scope.get("route"), "path", "")
-            if pattern.startswith("/v1/"):
+            if pattern.startswith("/v1/") and not pattern.startswith(PICTURES):
                 # The reader already has their answer, so this never keeps them waiting
                 await usage.save(
                     scope["app"].state.sessions,

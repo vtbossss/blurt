@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
+from app.schemas.cover import CoverShown, CoverUrl
 from app.schemas.new_fields import without_default
 from app.schemas.text import on_one_line, something_on_one_line
 
@@ -19,10 +20,6 @@ Line = Annotated[
 LineOrNothing = Annotated[
     str, StringConstraints(max_length=MAX_LETTERS), AfterValidator(on_one_line)
 ]
-# Exactly what a search gives. The app shows covers by itself, so no other address may get in
-CoverUrl = Annotated[
-    str, StringConstraints(pattern=r"^https://covers\.openlibrary\.org/b/id/[0-9]{1,12}-M\.jpg$")
-]
 CatalogueId = Annotated[str, StringConstraints(pattern=r"^/works/OL[0-9]{1,12}W$")]
 
 
@@ -33,7 +30,7 @@ class BookMatch(BaseModel):
 
     title: str
     author: str
-    cover_url: str | None
+    cover_url: CoverShown
     catalogue_id: str
 
 
@@ -61,7 +58,7 @@ class BookResponse(BaseModel):
     id: UUID
     title: str
     author: str
-    cover_url: str | None
+    cover_url: CoverShown
     catalogue_id: str | None
     # From the newest entry that has one, so the app can suggest the next
     last_chapter: str | None

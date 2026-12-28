@@ -26,9 +26,14 @@ class SafeFormatter(logging.Formatter):
 
 
 def without_search(record: logging.LogRecord) -> bool:
-    """Shorten uvicorn's line for each request. What follows the "?" can be private."""
+    """Shorten uvicorn's line for each request. What follows the "?" can be private.
+
+    Covers get no line. They would show which books someone looked at.
+    """
     if isinstance(record.args, tuple) and len(record.args) == 5:
         _, method, path, _, status = record.args
+        if str(path).startswith("/v1/covers/"):
+            return False
         record.msg, record.args = "%s %s %s", (method, str(path).partition("?")[0], status)
     return True
 
