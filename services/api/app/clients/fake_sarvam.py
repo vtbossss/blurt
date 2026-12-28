@@ -38,6 +38,8 @@ IN_ENGLISH_LETTERS = {
     SPEECH[3][1]: "Golpota khub sundor, kintu sheshta amake kandiye dilo.",
 }
 
+NAMES = {"hi-IN": "Hindi", "ta-IN": "Tamil", "ml-IN": "Malayalam", "bn-IN": "Bengali"}
+
 # A few soft notes instead of a voice, so nobody takes it for a real recap
 VOICE = b64encode((Path(__file__).parent / "fake_voice.mp3").read_bytes()).decode()
 
@@ -78,10 +80,12 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
 
 
 def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
-    if answer == "no_takeaways":
-        return httpx2.Response(500, json={"error": {"code": "internal_server_error"}})
     text = asked["messages"][-1]["content"]
     words = text.partition("\n\n")[2]
+    if asked["response_format"]["json_schema"]["name"] == "language":
+        return _chat_answer(asked, {"language": _language(words)})
+    if answer == "no_takeaways":
+        return httpx2.Response(500, json={"error": {"code": "internal_server_error"}})
     if asked["response_format"]["json_schema"]["name"] == "script":
         texts = [_in_english_letters(text) for text in json.loads(words)]
         return _chat_answer(asked, {"texts_in_roman_script": texts})
@@ -91,6 +95,17 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     notes = [{"note": sentence, "about": "book", "kind": "event"} for sentence in _sentences(words)]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
     return _chat_answer(asked, {"notes": notes, "mood": mood})
+
+
+def _language(words: str) -> str:
+    """English, unless it finds a few words of the made-up thoughts above. So "mujhe" is Hindi."""
+    typed = set(re.findall(r"\w+", words.lower()))
+    for language, own_script in SPEECH:
+        thought = f"{own_script} {IN_ENGLISH_LETTERS.get(own_script, '')}".lower()
+        known = set(re.findall(r"\w+", thought)) - {"chapter", "ending", "shock"}
+        if language in NAMES and typed & known:
+            return NAMES[language]
+    return "English"
 
 
 def _recap(asked: dict[str, Any], words: str) -> dict[str, str]:

@@ -4,13 +4,14 @@ Run it after every change to a prompt: `make api-samples`. It uses credits.
 """
 
 import asyncio
+import sys
 from dataclasses import dataclass
 
 from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.sarvam import Sarvam
 from app.core import usage
 from app.core.settings import load_settings
-from app.services import takeaways
+from app.services import takeaways, typed
 from app.services.script import show
 
 # Sarvam's prices for a million tokens, checked on Dec 27, 2026
@@ -193,6 +194,79 @@ SAMPLES = [
 ]
 
 
+# Typed instead of spoken, mostly in English letters. The language here is the one it should find
+TYPED = [
+    Sample(
+        "hi-IN",
+        "yaar ye chapter toh ekdum boring tha, par end mein jab wo apni maa ko phone karta hai na, "
+        "tab thoda rona aa gaya",
+        "Boring at first, and the phone call to his mother that made them cry. In Hindi",
+    ),
+    Sample("hi-IN", "ending bahut shocking thi", "1 note, in Hindi and not in English"),
+    Sample(
+        "hi-IN",
+        "मुझे लगता है माली ने ही घड़ी चुराई है, वो बार बार बगीचे की तरफ़ देख रहा था",
+        "The guess about the gardener stays a guess",
+    ),
+    Sample(
+        "mr-IN",
+        "मला वाटतं ती परत गावी जाणार नाही. तिला शहर आवडायला लागलंय.",
+        "Marathi and not Hindi, although the letters are the same",
+    ),
+    Sample(
+        "mr-IN",
+        "mala hi goshta khup avadli, pan shevat jara lavkar zala asa vatla",
+        "Marathi in English letters: loved the story, and the end came too soon",
+    ),
+    Sample(
+        "ta-IN",
+        "indha kadhai romba slow ah pogudhu, aana andha thatha character enakku romba pudichirukku",
+        "Tamil: slow, and they like the grandfather",
+    ),
+    Sample(
+        "te-IN",
+        "ee pustakam chala bagundi, kani aa ammayi enduku velipoyindo naku ardham kaledu",
+        "Telugu: a good book, and they do not understand why the girl left",
+    ),
+    Sample(
+        "bn-IN",
+        "golpota bhalo lagche, kintu ami bujhte parchi na dadu keno mithye bollo",
+        "Bengali: likes it, and wonders why grandfather lied",
+    ),
+    Sample(
+        "ml-IN",
+        "ee kadha vayichappol enikku ente veedu orma vannu",
+        "Malayalam: the story made them think of home",
+    ),
+    Sample(
+        "kn-IN",
+        "ee pusthaka thumba chennagide, aadre konegu avanu yaake hoda antha gothagilla",
+        "Kannada: a very good book, and they do not know why he left",
+    ),
+    Sample(
+        "gu-IN",
+        "mane aa varta bahu gami, pan chhelle e kem radi e samjayu nahi",
+        "Gujarati: liked it, and did not understand why she cried",
+    ),
+    Sample(
+        "pa-IN",
+        "mainu eh kitaab bahut vadhiya laggi, par veer da jhooth bol ke jaana changa nahi laggeya",
+        "Punjabi: liked the book, but not that the brother lied and left",
+    ),
+    Sample(
+        "od-IN",
+        "mote ei gapa bahut bhala lagila, kintu sesa ta bahut dukha thila",
+        "Odia: liked it, and the end was sad",
+    ),
+    Sample(
+        "en-IN",
+        "The dadi in this book is exactly like mine, bossy and full of pyaar. I miss her.",
+        "English, although two words are Hindi. The feeling stays",
+    ),
+    Sample("en-IN", "ok so he lied. but why??", "English. The question stays a question"),
+]
+
+
 def create_sarvam() -> Sarvam:
     settings = load_settings()
     if settings.sarvam_mode == "fake":
@@ -203,10 +277,19 @@ def create_sarvam() -> Sarvam:
 async def main() -> None:
     used = usage.start()
     sarvam = create_sarvam()
-    for number, sample in enumerate(SAMPLES, 1):
-        notes = await takeaways.write(sarvam, sample.words, sample.language)
+    # `typed` tries only those, to save credits
+    spoken = [] if sys.argv[1:] == ["typed"] else SAMPLES
+    wrong = 0
+    for number, sample in enumerate([*spoken, *TYPED], 1):
+        language: str | None = sample.language
+        if sample in TYPED:
+            language = (await typed.read(sarvam, sample.words)).language
+            wrong += language != sample.language
+        notes = await takeaways.write(sarvam, sample.words, language)
         print(f"\n{number}. {sample.language}  {sample.words}")
         print(f"   Good if: {sample.look_for}")
+        if language != sample.language:
+            print(f"   WRONG LANGUAGE: {language}")
         print(f"   Mood: {notes.mood}. Took {used.calls[-1].milliseconds / 1000:.1f} seconds")
         shown, *shown_takeaways = await show(sarvam, [sample.words, *notes.takeaways], "latin")
         for takeaway in notes.takeaways:
@@ -216,6 +299,7 @@ async def main() -> None:
             for takeaway in shown_takeaways:
                 print(f"   - {takeaway}")
     await sarvam.close()
+    print(f"\nFound the wrong language for {wrong} of {len(TYPED)} typed texts")
     read = sum(call.amount_in for call in used.calls)
     wrote = sum(call.amount_out or 0 for call in used.calls)
     rupees = (read * RUPEES_IN + wrote * RUPEES_OUT) / 1_000_000

@@ -421,12 +421,16 @@ def test_wrong_input_is_refused(
     assert fake.speech == []
 
 
-def test_the_client_id_and_audio_are_needed(client: TestClient, book: str) -> None:
-    response = client.post(f"/v1/books/{book}/entries")
+@pytest.mark.parametrize(
+    ("sent", "message"), [({}, "client_id"), ({"client_id": "a"}, "recording")]
+)
+def test_the_client_id_and_something_they_said_are_needed(
+    client: TestClient, book: str, sent: dict[str, str], message: str
+) -> None:
+    response = client.post(f"/v1/books/{book}/entries", data=sent)
 
     assert error(response) == (422, "invalid_input")
-    for name in ("audio", "client_id"):
-        assert name in response.json()["error"]["message"]
+    assert message in response.json()["error"]["message"]
 
 
 def test_numbers_are_saved_but_not_words(client: TestClient, book: str) -> None:

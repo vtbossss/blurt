@@ -86,6 +86,36 @@ async def count_speech(
 
 
 @asynccontextmanager
+async def count_typing(
+    sessions: Sessions, limits: SpeechLimits, reader_id: UUID, address: str
+) -> AsyncIterator[None]:
+    """Count a typed entry as a short recording, or refuse it if it goes over a limit.
+
+    It costs far less than speech. But without a count, nobody could stop someone from sending
+    thousands. Afterwards, give it back if Sarvam cannot have charged for anything.
+    """
+    day = today()
+    counts = _counts(limits, reader_id, address)
+    full = await daily_use.add(sessions, SpeechUse, day, limits.at_least, counts)
+    if full == EVERYONE:
+        logger.warning("Everyone together reached today's speech limit")
+        raise _over("Blurt has reached its limit for today. You can add more tomorrow.")
+    if full == str(reader_id):
+        raise _over("That goes over your limit for today. You can add more tomorrow.")
+    if full:
+        logger.warning("One internet address reached today's speech limit")
+        raise _over("Your internet connection has reached its limit for today. Try again tomorrow.")
+    try:
+        yield
+    finally:
+        if not usage.current().may_have_paid():
+            try:
+                await daily_use.take_off(sessions, SpeechUse, day, limits.at_least, counts)
+            except SQLAlchemyError:
+                logger.warning("Could not give back an unused typed entry", exc_info=True)
+
+
+@asynccontextmanager
 async def count_recap(
     sessions: Sessions, limits: RecapLimits, reader_id: UUID, address: str
 ) -> AsyncIterator[None]:

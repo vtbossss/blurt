@@ -64,6 +64,13 @@ async def show(sarvam: Sarvam, texts: Sequence[str], script: str | None) -> list
     return shown
 
 
+def letters_for(script: str | None, words: str, language: str | None) -> str | None:
+    """The letters to show. On Automatic, someone who types Hindi in English letters reads it so."""
+    if script is None and language not in {None, "en-IN"} and not _has_other_letters(words):
+        return "latin"
+    return script
+
+
 class Rewritten(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

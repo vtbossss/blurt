@@ -138,9 +138,10 @@ export interface paths {
         put?: never;
         /**
          * Add Entry
-         * @description Turn a recording into a journal entry. The recording itself is not saved.
+         * @description Turn a recording, or `text` that someone typed, into a journal entry. Send one of the two.
+         *     A recording itself is not saved.
          *
-         *     `client_id` is the app's own random name for the recording. Sending the same one again gives
+         *     `client_id` is the app's own random name for it. Sending the same one again gives
          *     back the same entry with status 200, so trying again is always safe.
          *
          *     If only the takeaways fail, the entry is still saved, with an empty list.
@@ -253,13 +254,12 @@ export interface components {
     schemas: {
         /** Body_add_entry_v1_books__book_id__entries_post */
         Body_add_entry_v1_books__book_id__entries_post: {
-            /**
-             * Audio
-             * Format: binary
-             */
-            audio: string;
             /** Client Id */
             client_id: string;
+            /** Audio */
+            audio?: string | null;
+            /** Text */
+            text?: string | null;
             /**
              * Chapter
              * @default
