@@ -30,6 +30,74 @@
 
 ## Need from the other side
 
+### First: feedback from a tester, Dec 28
+
+Someone who had never seen Blurt tried the live web app. They liked the simple screens, the tour and the
+search bar. The rest is below, as our suggestions. Nothing here is decided yet.
+
+**Frontend agent:** before you build any of it, go through T1 to T10 with your person, one at a time. Say
+what the tester said, what we suggest and what you think of it yourself: good, not good, or good with a change. Then
+write their answer in the frontend plan as "T1: yes", "T1: no, because …" or "T1: yes, but …". We tick it here
+after that.
+
+**Before we submit**
+
+- [ ] **T1. Type instead of speaking** ([issue 88](https://github.com/vtbossss/blurt/issues/88)). "Don't make
+      it audio only." Most places are not private enough to talk. We suggest a small "Type instead" near
+      the talk button, and also when the microphone is refused. We build our half first
+      ([issue 87](https://github.com/vtbossss/blurt/issues/87)).
+- [ ] **T2. Three or four sample books, and you choose them**
+      ([issue 83](https://github.com/vtbossss/blurt/issues/83)). Gandhi's book has parts that people argue
+      about, so we suggest to replace it. Each book has another tone, so that everybody finds one they like. The
+      choice is yours, and you do not need our yes for it. What matters:
+  - No politics, no religion, no textbooks, and nothing that people argue about. A children's book is fine.
+  - Well known, and easy to find in as many of our 11 languages as possible.
+  - Ideas, most of them from the tester: the Panchatantra (a fable, such as The Monkey and the Crocodile),
+    Ruskin Bond (warm), Cosmos by Carl Sagan (science), And Then There Were None by Agatha
+    Christie (a thriller). Never tell how a thriller ends.
+  - The notes are always our own words, and nothing is copied from the book.
+  - Start with one book in all 11 languages, in place of Gandhi's. The app shows only the books that are ready,
+    so each new one can come later. Tell us each book when you have chosen it, with its two entries.
+  - Our half: the words and the sound of each ready recap, in its own folder, such as
+    `packages/sample-recaps/panchatantra`. The API does not change. One book adds about 4.4 MB to the Android
+    app. On the web, load only the sound that plays.
+- [ ] **T3. Covers that make people curious**, one for each sample book. We suggest your own drawings, so
+      we do not need anyone's permission, and they work without internet.
+- [ ] **T4. Sample notes that make people curious** ([issue 84](https://github.com/vtbossss/blurt/issues/84)).
+      We suggest that each one has a real reaction or a guess, in the tone of its book. For example: "I
+      think the crocodile will say it before they reach the other side."
+- [ ] **T5. A clear way back from the sample book** ([issue 82](https://github.com/vtbossss/blurt/issues/82)).
+      The back button was not easy to see. Home and the Blurt logo did nothing there. We suggest that both
+      always go to the first screen.
+- [ ] **T6. Say that people can speak in 11 languages** ([issue 86](https://github.com/vtbossss/blurt/issues/86)).
+      Nothing on the first screen says it. We suggest one quiet line there, and no choice to make.
+
+**Small, if there is time**
+
+- [ ] **T7. Say what happens to their words, before they first speak.** They asked if it runs on the device
+      or on a server. The answer is in Settings, where they did not see it. We suggest one short line under the
+      talk button, only the first time: "Sarvam AI turns your voice into words. We never keep the
+      recording." With a tap to the longer text.
+- [ ] **T8. Keyboard shortcuts** on the web. They reached for Cmd+Enter to save, and nothing happened. Space
+      already starts and stops talking, and Esc already closes a window, but nothing in the app says so. We
+      suggest a few more that people know from other apps, and you choose which:
+  - Cmd+Enter or Ctrl+Enter saves, wherever someone types.
+  - `/` goes to the search.
+  - Space also plays and pauses a recap.
+  - Show each shortcut next to its button on a wide screen, also Space, so that people find it.
+- [ ] **T9. Check the edit window.** They thought it has a bug, but we do not know which one. We suggest
+      that you correct, add and remove a takeaway in the live app, and see if each change shows at once.
+- [ ] **T10. A place to give feedback** ([issue 93](https://github.com/vtbossss/blurt/issues/93)). We suggest a
+      quiet link in Settings to a short form, so it needs nothing from the backend before we submit. Their
+      idea goes further: a small button next to the parts of the app, so that we learn which ones people
+      like. They also said not to overdo it, so we would do that after the hackathon.
+
+**After the hackathon.** We suggest not to do these now: streaks, because both of us want no streak pressure;
+how far someone is in a book, because that needs facts from outside their journal; older versions of an
+edited entry; and another default colour, because Settings has other themes.
+
+### Everything else
+
 - [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
 - [ ] Recordings of up to 3 minutes in the app again, instead of 1. On a phone, 1 minute was too short,
       because people stop and think while they talk. The backend and the
@@ -71,7 +139,8 @@
       uninstall Blurt or clear your browser's data, you can't get it back." The journal is on our
       server, and the device has the only key to it, so please do not say that it is only on the device.
 - [ ] **For the sample book** (phase 4), a yes to these:
-  - The book is Gandhi's "My Experiments with Truth", as you built it. We say yes too.
+  - The book is Gandhi's "My Experiments with Truth", as you built it. We said yes too, but a tester
+    advised against it. See T2 above.
   - The ready recap plays our sound and shows our words, from
     [`packages/sample-recaps`](../../packages/sample-recaps/README.md), instead of the five notes.
     It talks like a real recap, so a new person hears what Blurt really does. "Whole book" can play
@@ -733,6 +802,10 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** A tester tried the live web app. What we suggest to the frontend lead is T1 to T10 under "Need
+  from the other side". For us: typed entries come first (7.1, 7.2). Book search shows some books more than once,
+  because the catalogue has the same author as "Chris Hadfield" and "HADFIELD", and it finds nothing
+  useful for a small mistake, such as "astronomer" for "astronaut".
 - **Dec 28:** Takeaways are short and clear now. In the first test with a real phone they were nearly a
   copy of the speech, with every "I think" and "basically", and the recap said all of that again. The
   prompt had asked Sarvam to stay close to the reader's words. Now it writes each thought clearly and
