@@ -107,11 +107,11 @@ edited entry; and another default colour, because Settings has other themes.
 ### Everything else
 
 - [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
-- [ ] Recordings of up to 3 minutes in the app again, instead of 1. On a phone, 1 minute was too short,
+- [x] Recordings of up to 3 minutes in the app again, instead of 1. On `main` since Dec 28. On a phone, 1 minute was too short,
       because people stop and think while they talk. The backend and the
       [API contract](../api-contract.md) already say 3, so only the app changes: `MAX_SECONDS` in
       `useRecorder.ts`, and the tour's "up to 1 minute" in every language.
-- [ ] Show every takeaway in full. On an Android phone, the last words of each were cut off, and of the
+- [x] Show every takeaway in full. On `main` since Dec 28. On an Android phone, the last words of each were cut off, and of the
       title "Kept in" too. Takeaways are shorter now, but some still need two or three lines.
 - [ ] A yes to this: a new reading session starts by itself when the last entry for that book
       is more than 3 hours old. No button. The app and the recap group entries the same way.
@@ -663,7 +663,8 @@ is slow.
       running low. The Discord address is a secret, so it stays on the server
 - [x] 5.14 One person cannot use up the day for everyone. Each internet address gets 20 of the 50 new recaps
       and 25 of the 60 minutes. A reader can have 200 books. The live server has no page that lists every
-      endpoint. If someone still uses up a day, `make server-reset-limits` starts it again
+      endpoint. If someone still uses up a day, `make server-reset-limits` starts it again.
+      One address also gets 600 requests and 30 recordings a minute, so nobody can make Blurt slow
 
 - [x] 5.15 The web app at `https://blurt.vtbossss.com`, in its own small container, next to the backend.
       `make deploy-app` changes only the app, `make deploy-api` only the backend, and `make deploy` both.
@@ -814,6 +815,10 @@ Newest first.
   from the other side". For us: typed entries come first (7.1, 7.2). Book search shows some books more than once,
   because the catalogue has the same author as "Chris Hadfield" and "HADFIELD", and it finds nothing
   useful for a small mistake, such as "astronomer" for "astronaut".
+- **Dec 28:** A limit on how fast one internet address can go, in the backend. Normal Caddy has none, and a
+  special one would mean changing the proxy that other apps share. It answers with `server_error` and
+  `retry`, so the API stays as it is. Browsers also get rules now: no other site can show Blurt inside its
+  own page. Cloudflare in front of the server waits until after the hackathon.
 - **Dec 28:** Takeaways are short and clear now. In the first test with a real phone they were nearly a
   copy of the speech, with every "I think" and "basically", and the recap said all of that again. The
   prompt had asked Sarvam to stay close to the reader's words. Now it writes each thought clearly and

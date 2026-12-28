@@ -193,6 +193,7 @@ Internet -> shared Caddy proxy (HTTPS) -> /api/*          -> blurt-api -> Postgr
 | `is broken, so nothing was changed` or `Blurt is back on version` | People still have the old version. Read the lines above, fix the problem, merge, and deploy again |
 | `Blurt is DOWN` | Read `make server-logs`, and fix it now. People cannot use Blurt |
 | The app says `daily_limit` | Someone reached today's limit. It starts again at midnight in India |
+| `One internet address is sending too much` in `make server-logs` | Nothing. We refuse part of what that address sends, and everyone else can go on. If it is a room full of real people, raise `REQUESTS_PER_MINUTE_PER_ADDRESS` in the server's settings file, then run `make deploy-api` |
 | The app says `sarvam_unavailable` | Look for the reason in `make server-logs`: the key, the credits, or Sarvam itself |
 
 ## Not here yet

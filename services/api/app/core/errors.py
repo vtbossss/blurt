@@ -104,6 +104,17 @@ async def _on_invalid_input(_: Request, error: RequestValidationError) -> Respon
     return _answer(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_input", f"{message}.")
 
 
+def too_fast(seconds: int) -> Response:
+    """One internet address asks too often. The app offers to try again."""
+    return _answer(
+        status.HTTP_429_TOO_MANY_REQUESTS,
+        "server_error",
+        "That was a lot at once. Wait a minute, then try again.",
+        retry=True,
+        headers={"Retry-After": str(seconds)},
+    )
+
+
 def _server_error(status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR) -> Response:
     return _answer(status_code, "server_error", "Something went wrong. Try again.", retry=True)
 
