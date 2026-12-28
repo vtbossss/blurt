@@ -74,6 +74,30 @@ export interface paths {
         patch: operations["change_settings_v1_me_patch"];
         trace?: never;
     };
+    "/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Profile
+         * @description What the reader says about themselves. Everyone starts without a name.
+         */
+        get: operations["get_profile_v1_me_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Profile
+         * @description Change any of it. Leave a field out to keep it.
+         */
+        patch: operations["change_profile_v1_me_profile_patch"];
+        trace?: never;
+    };
     "/v1/books/search": {
         parameters: {
             query?: never;
@@ -248,6 +272,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Pins
+         * @description The phrases on the reader's own page, newest first.
+         */
+        get: operations["list_pins_v1_pins_get"];
+        put?: never;
+        /**
+         * Add Pin
+         * @description Pin a phrase that they typed, or one from their journal.
+         *
+         *     `client_id` is the app's own random name for the pin. Sending the same one again gives back the
+         *     same pin with status 200, so trying again is always safe.
+         */
+        post: operations["add_pin_v1_pins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pins/{pin_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Pin
+         * @description Take a phrase away. The journal entry it came from stays.
+         */
+        delete: operations["delete_pin_v1_pins__pin_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Pin
+         * @description Change the words. The book and the entry stay.
+         */
+        patch: operations["change_pin_v1_pins__pin_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -401,6 +476,25 @@ export interface components {
             /** Catalogue Id */
             catalogue_id?: string | null;
         };
+        /**
+         * NewPin
+         * @description `entry_id` is only for a phrase from the journal, and gives the pin its book. For a typed
+         *     one, send `book_id`, only a title and an author, or no book.
+         */
+        NewPin: {
+            /** Client Id */
+            client_id: string;
+            /** Text */
+            text: string;
+            /** Entry Id */
+            entry_id?: string | null;
+            /** Book Id */
+            book_id?: string | null;
+            /** Book Title */
+            book_title?: string | null;
+            /** Book Author */
+            book_author?: string | null;
+        };
         /** NewReaderResponse */
         NewReaderResponse: {
             /**
@@ -410,6 +504,80 @@ export interface components {
             reader_id: string;
             /** Token */
             token: string;
+        };
+        /** PinChange */
+        PinChange: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * PinResponse
+         * @description A phrase on the reader's own page. `entry_id` is `null` if they typed it.
+         */
+        PinResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Client Id */
+            client_id: string;
+            /** Text */
+            text: string;
+            /** Book Id */
+            book_id: string | null;
+            /** Book Title */
+            book_title: string | null;
+            /** Book Author */
+            book_author: string | null;
+            /** Entry Id */
+            entry_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ProfileChange
+         * @description Leave one out to keep it.
+         */
+        ProfileChange: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+            /** Card Colours */
+            card_colours?: ("fever" | "monsoon" | "marigold" | "dream") | null;
+            /**
+             * Card Picture
+             * @default books
+             * @enum {string}
+             */
+            card_picture: "books" | "letter";
+        };
+        /**
+         * ProfileResponse
+         * @description What the reader says about themselves. `card_colours` is `null` for the same as the app.
+         */
+        ProfileResponse: {
+            /** Name */
+            name: string;
+            /** Line */
+            line: string;
+            /** Card Colours */
+            card_colours: ("fever" | "monsoon" | "marigold" | "dream") | null;
+            /**
+             * Card Picture
+             * @enum {string}
+             */
+            card_picture: "books" | "letter";
         };
         /** RecapFeedbackRequest */
         RecapFeedbackRequest: {
@@ -638,6 +806,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_profile_v1_me_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_profile_v1_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
                 };
             };
             /** @description Error */
@@ -988,6 +1218,141 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_pins_v1_pins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinResponse"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_pin_v1_pins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPin"];
+            };
+        };
+        responses: {
+            /** @description Already saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinResponse"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_pin_v1_pins__pin_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pin_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_pin_v1_pins__pin_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pin_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinResponse"];
+                };
             };
             /** @description Error */
             default: {

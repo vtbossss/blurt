@@ -133,8 +133,8 @@ of the others, please [tell us](https://github.com/vtbossss/blurt/issues) how it
 
 ## Your words stay yours
 
-- **No sign-up.** We never ask for your name or email. Each phone or browser has its own private
-  journal.
+- **No sign-up.** We never ask for your email, and a name is your choice. Each phone or browser has its
+  own private journal.
 - **We do not keep your voice.** A recording goes to Sarvam AI to become text, and we never save it.
 - **Delete means delete.** Our backend can remove your whole journal in one go, and it is gone from our
   backups after about 14 days.

@@ -28,8 +28,8 @@ async def update(sessions: Sessions, reader_id: UUID, changes: dict[str, str | N
 
 
 async def remove(sessions: Sessions, reader_id: UUID) -> None:
-    """Postgres deletes their books, entries and recaps with them, and takes their ID off the
-    dashboard's rows."""
+    """Postgres deletes everything of theirs with them, such as books, entries and pins, and takes
+    their ID off the dashboard's rows."""
     async with sessions.begin() as session:
         for table in (SpeechUse, RecapUse):
             await session.execute(delete(table).where(table.who == str(reader_id)))

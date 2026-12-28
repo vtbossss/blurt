@@ -87,6 +87,44 @@ class Entry(Base):
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class Profile(Base):
+    """What a reader says about themselves. Without a row, they have not said anything yet."""
+
+    __tablename__ = "profiles"
+
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True
+    )
+    name: Mapped[str] = mapped_column(server_default="")
+    line: Mapped[str] = mapped_column(server_default="")
+    # Text, so a new colour needs no migration. Empty means the same as the app
+    card_colours: Mapped[str | None]
+    card_picture: Mapped[str] = mapped_column(server_default="books")
+
+
+class Pin(Base):
+    """A phrase on the reader's own page. It is a copy, so correcting its entry does not change it.
+    Postgres deletes it together with its entry."""
+
+    __tablename__ = "pins"
+    __table_args__ = (UniqueConstraint("reader_id", "client_id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    reader_id: Mapped[UUID] = mapped_column(ForeignKey("readers.id", ondelete="CASCADE"))
+    # The app's own name for the pin, so sending it twice saves it once
+    client_id: Mapped[str]
+    text: Mapped[str]
+    # The title and author are kept too, so it can always name its book. All empty if it has none
+    book_id: Mapped[UUID | None] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"))
+    book_title: Mapped[str | None]
+    book_author: Mapped[str | None]
+    # Empty if they typed it
+    entry_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("entries.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Recap(Base):
     """The newest recap of a book, with its sound. Changing or deleting an entry deletes it."""
 
