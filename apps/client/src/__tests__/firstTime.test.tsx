@@ -80,9 +80,8 @@ test.each([
   expect(screen.queryByText('Next')).toBeNull();
 
   await tap('Try it with a sample book');
-  await screen.findByText('Talk in any language you like');
-  // Nobody has to talk, or listen, to go on
-  await tap('Later');
+  // Few people have read it, so they hear about it before they talk
+  await screen.findByText('Next time, Blurt reminds you');
   expect(mockRecap).not.toHaveBeenCalled();
   await tap('Hear an example');
   expect(mockRecap).toHaveBeenCalled();

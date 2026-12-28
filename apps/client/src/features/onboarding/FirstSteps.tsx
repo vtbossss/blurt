@@ -82,6 +82,8 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
           searching={searching}
           onOpen={setSearching}
           onChosen={() => open('talk')}
+          // Few people have read it, so they hear about it before anyone asks them to talk
+          onSample={() => open('recap')}
         />
       ),
     talk: () =>
@@ -221,10 +223,11 @@ type ChooseBookProps = {
   searching: boolean;
   onOpen: (open: boolean) => void;
   onChosen: () => void;
+  onSample: () => void;
 };
 
 /** Nobody can talk about a book before there is one */
-function ChooseBook({ searching, onOpen, onChosen }: ChooseBookProps) {
+function ChooseBook({ searching, onOpen, onChosen, onSample }: ChooseBookProps) {
   const { t } = useTranslation();
   const wide = useIsWide();
   const [height, setHeight] = useState(0);
@@ -256,7 +259,7 @@ function ChooseBook({ searching, onOpen, onChosen }: ChooseBookProps) {
         <View style={styles.sample}>
           <GlassButton
             label={t('home.trySample')}
-            onPress={() => void addSample().then(onChosen)}
+            onPress={() => void addSample().then(onSample)}
           />
         </View>
       </Expand>
