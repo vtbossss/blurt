@@ -7,6 +7,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     LargeBinary,
     MetaData,
     String,
@@ -128,6 +129,64 @@ class Pin(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Circle(Base):
+    """A few people who read one book together. The book is a copy, and on nobody's shelf."""
+
+    __tablename__ = "circles"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    # Empty for two people
+    name: Mapped[str | None]
+    title: Mapped[str]
+    author: Mapped[str]
+    cover_url: Mapped[str | None]
+    catalogue_id: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CircleMember(Base):
+    """Someone in a circle. The one with the lowest place started it, or took over."""
+
+    __tablename__ = "circle_members"
+
+    circle_id: Mapped[UUID] = mapped_column(
+        ForeignKey("circles.id", ondelete="CASCADE"), primary_key=True
+    )
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    place: Mapped[int]
+    # They see only what is shared from then on
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Thought(Base):
+    """A takeaway that someone shared. A copy, so correcting its entry does not change it. Postgres
+    deletes it together with its entry, and when its author is no longer in the circle."""
+
+    __tablename__ = "thoughts"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["circle_id", "author_id"],
+            ["circle_members.circle_id", "circle_members.reader_id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("circle_id", "entry_id", "same_text"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    circle_id: Mapped[UUID]
+    author_id: Mapped[UUID]
+    entry_id: Mapped[UUID] = mapped_column(ForeignKey("entries.id", ondelete="CASCADE"), index=True)
+    text: Mapped[str]
+    # A hash, because Postgres cannot index a very long text
+    same_text: Mapped[str] = mapped_column(String(64))
+    # It may give away the story, so the app covers it until a tap
+    hidden: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Friendship(Base):
     """One person's friend. Two friends have two rows, one for each side."""
 
@@ -150,6 +209,10 @@ class Invite(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     reader_id: Mapped[UUID] = mapped_column(
         ForeignKey("readers.id", ondelete="CASCADE"), index=True
+    )
+    # Empty for one that only makes a friend
+    circle_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("circles.id", ondelete="CASCADE"), index=True
     )
     # The code itself is never saved
     code_hash: Mapped[str] = mapped_column(String(64), unique=True)

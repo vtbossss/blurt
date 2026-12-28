@@ -356,7 +356,8 @@ export interface paths {
          * Create Invite
          * @description Make a link that works for 7 days, for up to 10 people. The code is shown only this once.
          *
-         *     First tell the reader that friends will see their name and the books they read.
+         *     With `circle_id`, it is also an invite to that circle. First tell the reader that friends will
+         *     see their name and the books they read.
          */
         post: operations["create_invite_v1_invites_post"];
         /**
@@ -451,6 +452,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/circles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Circles
+         * @description The reader's circles, the one with the newest thought first.
+         */
+        get: operations["list_circles_v1_circles_get"];
+        put?: never;
+        /**
+         * Start Circle
+         * @description Read one book with 1 to 4 friends. They are in it at once, and can leave.
+         *
+         *     The same people with the same book get the circle they have, with status 200.
+         */
+        post: operations["start_circle_v1_circles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/circles/{circle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename Circle
+         * @description Any member can. A circle of two has no name.
+         */
+        patch: operations["rename_circle_v1_circles__circle_id__patch"];
+        trace?: never;
+    };
+    "/v1/circles/{circle_id}/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Member
+         * @description Leave with `me`. Only the person who started the circle can remove others. Their thoughts go
+         *     with them.
+         */
+        delete: operations["remove_member_v1_circles__circle_id__members__member_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/circles/{circle_id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See Circle
+         * @description The reader has seen everything until now.
+         */
+        post: operations["see_circle_v1_circles__circle_id__seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/circles/{circle_id}/thoughts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share Thoughts
+         * @description Share takeaways from the reader's own journal, about the book of this circle.
+         *
+         *     Without `hidden`, Blurt hides what looks like a spoiler. Tell the reader, and let them change
+         *     it. Sending the same one again is safe.
+         */
+        post: operations["share_thoughts_v1_circles__circle_id__thoughts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/circles/{circle_id}/thoughts/{thought_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take Back Thought
+         * @description Only the one who shared it can. The journal entry stays.
+         */
+        delete: operations["take_back_thought_v1_circles__circle_id__thoughts__thought_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Hide Thought
+         * @description Cover one of the reader's own thoughts, or show it.
+         */
+        patch: operations["hide_thought_v1_circles__circle_id__thoughts__thought_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -462,6 +597,8 @@ export interface components {
              * Format: uuid
              */
             friend_id: string;
+            /** Circle Id */
+            circle_id: string | null;
         };
         /** Body_add_entry_v1_books__book_id__entries_post */
         Body_add_entry_v1_books__book_id__entries_post: {
@@ -529,6 +666,36 @@ export interface components {
             /** Hidden From Friends */
             hidden_from_friends?: boolean;
         };
+        /** CircleChange */
+        CircleChange: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * CircleResponse
+         * @description `members` leaves out the reader who asks. `name` is `null` for a circle of two.
+         */
+        CircleResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Started By Me */
+            started_by_me: boolean;
+            book: components["schemas"]["SharedBook"];
+            /** Members */
+            members: components["schemas"]["MemberResponse"][];
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+            /** Thoughts */
+            thoughts: components["schemas"]["ThoughtResponse"][];
+        };
         /**
          * EntryChange
          * @description Leave one out to keep it. `takeaways` replaces the whole list, so it can also be empty.
@@ -588,7 +755,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "sarvam_unavailable" | "server_error";
+            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "sarvam_unavailable" | "server_error";
             /** Message */
             message: string;
             /** Retry */
@@ -633,11 +800,27 @@ export interface components {
         };
         /**
          * InviteResponse
-         * @description Who the invite is from.
+         * @description Who the invite is from. The rest is `null` if it is not to a circle. `circle_name` is also
+         *     `null` for a circle of two.
          */
         InviteResponse: {
             /** From Name */
             from_name: string;
+            /** Circle Name */
+            circle_name: string | null;
+            book: components["schemas"]["SharedBook"] | null;
+            /** People */
+            people: number | null;
+        };
+        /** MemberResponse */
+        MemberResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * NewBook
@@ -652,6 +835,25 @@ export interface components {
             cover_url?: string | null;
             /** Catalogue Id */
             catalogue_id?: string | null;
+        };
+        /**
+         * NewCircle
+         * @description `member_ids` are friends. With more than one, the circle needs a name.
+         */
+        NewCircle: {
+            book: components["schemas"]["NewBook"];
+            /** Member Ids */
+            member_ids: string[];
+            /** Name */
+            name?: string | null;
+        };
+        /**
+         * NewInvite
+         * @description Leave out the circle to only become friends.
+         */
+        NewInvite: {
+            /** Circle Id */
+            circle_id?: string | null;
         };
         /**
          * NewInviteResponse
@@ -694,6 +896,29 @@ export interface components {
             reader_id: string;
             /** Token */
             token: string;
+        };
+        /**
+         * NewThoughts
+         * @description Leave out `hidden`, and Blurt hides what looks like a spoiler.
+         */
+        NewThoughts: {
+            /** Thoughts */
+            thoughts: components["schemas"]["PickedThought"][];
+            /** Hidden */
+            hidden?: boolean | null;
+        };
+        /**
+         * PickedThought
+         * @description `text` is one of the takeaways of the entry, exactly as it is there.
+         */
+        PickedThought: {
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /** Text */
+            text: string;
         };
         /** PinChange */
         PinChange: {
@@ -869,6 +1094,37 @@ export interface components {
             cover_url: string | null;
             /** Catalogue Id */
             catalogue_id: string | null;
+        };
+        /** ThoughtChange */
+        ThoughtChange: {
+            /** Hidden */
+            hidden: boolean;
+        };
+        /**
+         * ThoughtResponse
+         * @description `author_id` and `author_name` are `null` for the reader's own. Only those have `entry_id`.
+         */
+        ThoughtResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Author Id */
+            author_id: string | null;
+            /** Author Name */
+            author_name: string | null;
+            /** Text */
+            text: string;
+            /** Hidden */
+            hidden: boolean;
+            /** Entry Id */
+            entry_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
     };
     responses: never;
@@ -1623,7 +1879,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NewInvite"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -1784,6 +2044,272 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_circles_v1_circles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleResponse"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_circle_v1_circles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCircle"];
+            };
+        };
+        responses: {
+            /** @description Already there */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleResponse"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_circle_v1_circles__circle_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CircleChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_member_v1_circles__circle_id__members__member_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle_id: string;
+                member_id: string | "me";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    see_circle_v1_circles__circle_id__seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    share_thoughts_v1_circles__circle_id__thoughts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewThoughts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    take_back_thought_v1_circles__circle_id__thoughts__thought_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle_id: string;
+                thought_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    hide_thought_v1_circles__circle_id__thoughts__thought_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle_id: string;
+                thought_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThoughtChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleResponse"];
+                };
             };
             /** @description Error */
             default: {

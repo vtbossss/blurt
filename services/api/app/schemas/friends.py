@@ -17,18 +17,14 @@ class NewInviteResponse(BaseModel):
     expires_at: datetime
 
 
+class NewInvite(BaseModel):
+    """Leave out the circle to only become friends."""
+
+    circle_id: UUID | None = None
+
+
 class InviteCode(BaseModel):
     code: Code
-
-
-class InviteResponse(BaseModel):
-    """Who the invite is from."""
-
-    from_name: str
-
-
-class AcceptedResponse(BaseModel):
-    friend_id: UUID
 
 
 class SharedBook(BaseModel):
@@ -40,6 +36,25 @@ class SharedBook(BaseModel):
     author: str
     cover_url: str | None
     catalogue_id: str | None
+
+
+class InviteResponse(BaseModel):
+    """Who the invite is from. The rest is `null` if it is not to a circle. `circle_name` is also
+    `null` for a circle of two."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    from_name: str
+    circle_name: str | None
+    book: SharedBook | None
+    people: int | None
+
+
+class AcceptedResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    friend_id: UUID
+    circle_id: UUID | None
 
 
 class Reading(BaseModel):

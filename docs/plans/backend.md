@@ -13,8 +13,9 @@
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
-  work. People can save who they are, pin phrases (9.6) and add friends (10.19).
-  Next: circles, for 2 to 5 people and one book (10.3)
+  work. People can save who they are, pin phrases (9.6), add friends (10.19)
+  and read with them in circles (10.3).
+  Next: keep the chapter when someone says it (2.13)
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
@@ -293,6 +294,15 @@ the frontend lead, on the same day. Link it here.
   - Without a name, both give `name_needed` with status 409. Ask for one, and try again.
   - `PATCH /v1/books/{id}` with `hidden_from_friends` hides a book. Each book now has that field.
   - The rules are in the [API contract](../api-contract.md#friends).
+- **Circles.** `POST /v1/circles` starts one with a book and 1 to 4 friends, and `GET /v1/circles` gives all of them,
+  each with its members and newest thoughts. An invite with `circle_id` brings someone in.
+  - `POST /v1/circles/{id}/thoughts` shares takeaways. Leave out `hidden`, and Blurt hides what looks like a
+    spoiler. Then tell the reader which ones: "This looks like a spoiler, so we hid it", with a tap to show it.
+    That is `PATCH /v1/circles/{id}/thoughts/{thought_id}`.
+  - Someone who joins later sees only what is shared from then on.
+  - After others have left, `members` can be empty, and `name` can still be `null`.
+  - The fake Sarvam hides a thought with "ending", "died" or "मर", so you can try both.
+  - The rules are in the [API contract](../api-contract.md#circles).
 - `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
   body, and the token stops working at once. If the first answer is lost, the second gives
   `unauthorized`, which means it is done.
@@ -434,7 +444,10 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `profiles` | `reader_id`, `name`, `line`, `card_colours`, `card_picture`. No row until they say something |
 | `pins` | `id`, `reader_id`, `client_id`, `text`, `book_id`, `book_title`, `book_author`, `entry_id`, `created_at` |
 | `friendships` | `reader_id`, `friend_id`, `created_at`. Two rows for two friends |
-| `invites`, `invite_uses` | A hash of the code, `expires_at`, and who used it |
+| `invites`, `invite_uses` | A hash of the code, `expires_at`, `circle_id` or empty, and who used it |
+| `circles` | `id`, `name`, and a copy of the book |
+| `circle_members` | `circle_id`, `reader_id`, `place`, `joined_at`, `seen_at` |
+| `thoughts` | `id`, `circle_id`, `author_id`, `entry_id`, `text`, `hidden`, `created_at`. Deleted together with the entry, and when the author leaves |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio` (the MP3), `seconds`, `voice`, `mood`, `newest_entry_id` (to know if it is out of date), `created_at`. One for each book and scope |
 | `recap_feedback` | `id`, `day`, `reason`, `scope`, `language`, `voice`, `mood`. No reader and no time, so nobody can tell who answered |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
@@ -580,6 +593,8 @@ under the right book.
       their own: each recording counts as at least 10 seconds, so 360 a day at most, or about ₹5.
       Recaps get theirs in 3.7
 - [x] 2.11 Remove `POST /v1/transcripts`
+- [ ] 2.13 When someone says where they are, such as "I finished chapter 4", save it as the chapter of the entry.
+      Only what they say themselves, and never a guess. The app does not ask for it
 - [ ] 2.12 Search shows each book once, also when the catalogue writes the author in several ways, and forgives
       a small typing mistake. A tester noticed both
 
@@ -809,10 +824,11 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 **Reading circle**, 2 to 5 friends reading the same book
 
 - [x] 10.19 Friends: invite by a link, accept, see what they read, hide a book, and stop being friends
-- [ ] 10.3 Create a circle, invite by link, join, leave and remove someone
-- [ ] 10.4 Share a takeaway with the circle. Nothing is shared unless the reader chooses
-- [ ] 10.5 No spoilers: show a friend's takeaway only after the reader has finished that
-      chapter. If the chapter is unknown, hide it until they tap
+- [x] 10.3 Create a circle, invite by link, join, leave and remove someone
+- [x] 10.4 Share a takeaway with the circle. Nothing is shared unless the reader chooses
+- [x] 10.5 No spoilers, without chapters ([issue 92](https://github.com/vtbossss/blurt/issues/92)): Sarvam Prism
+      looks at each shared thought, and hides what tells the story. The one who shares it can change that, and
+      the others see it after a tap
 - [ ] 10.6 Add one friend's thought to the recap, with their name
 
 **1-day status**
@@ -858,6 +874,15 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** Circles work: one book, 2 to 5 people, and only the thoughts that someone chooses to share. Who joins
+  later does not see older thoughts, because the others shared them with fewer people.
+- **Dec 28:** Spoilers without chapters. We tried three ways with the real Sarvam. It could not say how far into a
+  book something happens, and even claimed to know a book we made up. But it saw every one of 12 spoilers in
+  a thought alone, and hid only 1 of 12 harmless ones. So Blurt hides a likely spoiler by itself, and the
+  one who shares it can change that. If it cannot look, the thought stays hidden.
+- **Dec 28:** A test with many people at the same moment found a mistake in friends, before it was live. Two people who
+  had used each other's invites, and both deleted everything at once, waited for each other, and one failed.
+  Now deleting first holds everyone who shares a row with the reader.
 - **Dec 28:** Friends work, with an invite link and without accounts. It is the first place where one reader sees
   something about another, so a test compares the whole answer: a name, books that are not hidden, and the day.
   Books show unless someone hides them, because an empty page says nothing, and the app has to say so before

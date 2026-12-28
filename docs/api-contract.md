@@ -1,8 +1,8 @@
 # API contract
 
 **Agreed on Dec 26, 2026.** Both sides build on this. To change it, agree first, then update
-this page before the code. The You page and
-friends were added on Dec 28.
+this page before the code. The You page,
+friends and circles were added on Dec 28.
 
 This is what we will build, not what works today. What works on `main` is listed in the
 [backend plan](plans/backend.md#ready-for-the-other-side). Until an endpoint is there, the app
@@ -14,7 +14,7 @@ uses fake responses in the shapes below.
   token. It sends `Authorization: Bearer <token>` with every other `/v1` call.
 - **Privacy:** a reader can only reach their own data. Asking for someone else's gives
   the same `404` as something that does not exist. The one exception is
-  [what friends see](#what-friends-see).
+  [what friends see](#what-friends-see), and what people share in [a circle](#circles).
 - **Errors** always look like this. The app decides what to do from `code`, and may show
   `message`:
 
@@ -55,12 +55,20 @@ we agree on them.
 | 9 | `PATCH /v1/pins/{id}` | `text` | Pin |
 | 9 | `DELETE /v1/pins/{id}` | Nothing | Nothing |
 | 10 | `PATCH /v1/books/{id}` | `hidden_from_friends` | Book |
-| 10 | `POST /v1/invites` | Nothing | `code` (shown once), `expires_at` |
-| 10 | `POST /v1/invites/open` | `code` | `from_name` |
-| 10 | `POST /v1/invites/accept` | `code` | `friend_id` |
+| 10 | `POST /v1/invites` | Optional `circle_id` | `code` (shown once), `expires_at` |
+| 10 | `POST /v1/invites/open` | `code` | `from_name`, `circle_name`, `book`, `people` |
+| 10 | `POST /v1/invites/accept` | `code` | `friend_id`, and `circle_id` or `null` |
 | 10 | `DELETE /v1/invites` | Nothing | Nothing. All open invites of this reader stop working |
 | 10 | `GET /v1/friends` | Nothing | Friends, newest first |
 | 10 | `DELETE /v1/friends/{id}` | Nothing | Nothing |
+| 10 | `GET /v1/circles` | Nothing | Circles, the one with the newest thought first |
+| 10 | `POST /v1/circles` | `book`, `member_ids`, optional `name` | Circle |
+| 10 | `PATCH /v1/circles/{id}` | `name` | Circle |
+| 10 | `DELETE /v1/circles/{id}/members/{reader_id}` | Nothing. `me` means leave | Nothing |
+| 10 | `POST /v1/circles/{id}/seen` | Nothing | Nothing |
+| 10 | `POST /v1/circles/{id}/thoughts` | `thoughts` (each with `entry_id` and `text`), optional `hidden` | Circle |
+| 10 | `PATCH /v1/circles/{id}/thoughts/{thought_id}` | `hidden` | Circle |
+| 10 | `DELETE /v1/circles/{id}/thoughts/{thought_id}` | Nothing | Nothing |
 
 ## Shapes
 
@@ -113,10 +121,25 @@ we agree on them.
                  "last_read_at": "2026-12-28T00:00:00Z" } ] }
 ```
 
+### Circle
+
+```json
+{ "id": "c1", "name": null, "started_by_me": true,
+  "book": { "title": "Godan", "author": "Premchand", "cover_url": null,
+            "catalogue_id": "/works/OL26112603W" },
+  "members": [ { "id": "f1", "name": "Asha" } ],
+  "seen_at": "2026-12-28T04:00:00Z",
+  "thoughts": [
+    { "id": "t2", "author_id": null, "author_name": null, "text": "The cow is his whole dream.",
+      "hidden": false, "entry_id": "e1", "created_at": "2026-12-28T04:10:00Z" },
+    { "id": "t1", "author_id": "f1", "author_name": "Asha", "text": "I think I know how this ends.",
+      "hidden": true, "entry_id": null, "created_at": "2026-12-28T03:10:00Z" } ] }
+```
+
 ### What the fields mean
 
-- `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, but the
-  app should always ask: reading circles need it later to hide spoilers.
+- `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, and the app does not ask
+  for it. Circles hide spoilers in another way: see `hidden` in [shared thoughts](#shared-thoughts).
 - `client_id` is a random ID the app makes for each recording or typed entry. If a weak connection
   makes the app send it twice, the backend saves it once.
 - `text` is for people who type instead of speaking: 1 to 3,000 letters, with line breaks if they like.
@@ -143,6 +166,7 @@ we agree on them.
 | `nothing_to_recap` | The book has no entries | Hide the recap |
 | `daily_limit` | Too many AI calls or new invites today | Show the message |
 | `name_needed` | Making or accepting an invite, without a name in the profile | Ask for a name |
+| `circle_full` | The circle has 5 people | Show the message |
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
 | `server_error` | The backend itself broke | Offer to try again |
 
@@ -204,10 +228,54 @@ you read. A name that was typed earlier was only for the reader, so having one i
 - 50 friends for each reader, and 10 new invites a day. Over the invites, the answer is `daily_limit`, and over
   the friends `invalid_input`, with a message to show.
 
+## Circles
+
+2 to 5 people who read one book together. `id` in `members` is the same person as in Friend.
+
+- `member_ids` are 1 to 4 friends of the reader, and they are in at once. Someone who is not a friend gives
+  `not_found`. `book` is the same as in `POST /v1/books`. It need not be on the reader's shelf, and is not
+  added to it.
+- With one friend, `name` is `null`, and the app shows both names. With more, a name of 1 to 40 characters is
+  needed. If a circle of two grows, it gets the name of its book, and members can change that.
+- The same people with the same book get the circle they already have, with status 200.
+- `members` leaves out the reader who asks. It is empty if everyone else has left, and they can invite someone.
+- Any member can invite with `circle_id`, up to 5 people. Accepting also makes the two friends of each
+  other, but not of everyone in the circle. For a friend invite, `circle_name`, `book` and `people`
+  are `null`.
+- Any member can rename a circle that has a name. Only the person who started it can remove others. If that
+  person leaves, the member who joined first takes over.
+- Leaving or being removed deletes that person's thoughts there, and stops their invites to it. When someone is
+  removed, all open invites to that circle stop, so they cannot come back with an old link. When nobody is
+  left, the circle is deleted.
+- Removing a friend deletes a circle of only those two. Bigger circles stay, and each person can leave.
+- `seen` saves the time for this reader only. A new member starts with the time they joined.
+- Someone who is not in a circle gets `not_found` for all of it.
+- Up to 20 circles for each reader. One more gives `invalid_input`, with a message to show.
+
+### Shared thoughts
+
+- Nothing goes to a circle by itself. One call shares 1 to 20 thoughts, all of them or none.
+- The entry must be the reader's own, and about the same book: the same catalogue ID or, if one of the two has
+  none, the same title and author in any mix of capitals.
+- `text` must be exactly one of the takeaways of that entry or, if it has none, its `transcript_shown`.
+  Otherwise it is `invalid_input`. People can correct their takeaways, so this does not
+  promise that Sarvam wrote it.
+- The same `entry_id` and `text` in the same circle is saved once.
+- **`hidden` is for spoilers.** Leave it out, and Blurt decides for each thought: does it tell what
+  happens, a secret or an ending? Then tell the reader which ones it hid. If Blurt cannot look, they are hidden.
+  Send `true` or `false` if the reader chose, and use `PATCH` to change it later.
+- It is not a lock. The text is sent anyway, and the app covers it until a tap.
+- A thought is a copy. Correcting its entry does not change it, but deleting the entry deletes it everywhere.
+- **Someone who joins later sees only what is shared from then on.** The others never agreed to show them more.
+- `thoughts` has the newest 100, newest first. For the reader's own, `author_id` and `author_name` are `null`
+  and `entry_id` is set. For everyone else's, `entry_id` is always `null`.
+- Only the author can take a thought back, or change `hidden`.
+
 ## Deleting everything
 
 `DELETE /v1/me` deletes the reader and everything of theirs, for good: settings, books, entries, recaps
-with their sound, profile, pins, friends and invites. It gives status 204.
+with their sound, profile, pins, friends, invites, and their place and thoughts in circles. It gives
+status 204.
 
 - The token stops working at once, and every call with it gives `unauthorized`. The app then starts
   as a new guest.

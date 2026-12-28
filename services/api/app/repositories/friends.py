@@ -11,17 +11,19 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.repositories import circles
+from app.repositories.books import SharedBook
 from app.repositories.database import Sessions
-from app.repositories.readers import hold
-from app.repositories.tables import Book, Entry, Friendship, Invite, InviteUse, Profile
-
-
-@dataclass(frozen=True)
-class SharedBook:
-    title: str
-    author: str
-    cover_url: str | None
-    catalogue_id: str | None
+from app.repositories.hold import hold
+from app.repositories.tables import (
+    Book,
+    Circle,
+    Entry,
+    Friendship,
+    Invite,
+    InviteUse,
+    Profile,
+)
 
 
 @dataclass(frozen=True)
@@ -39,21 +41,44 @@ class Friend:
     reading: list[Reading]
 
 
-type Refused = Literal["not_found", "own", "no_name", "too_many"]
+@dataclass(frozen=True)
+class OpenedInvite:
+    """What an invite says before anyone accepts it. Without a circle, only who it is from."""
+
+    from_name: str
+    circle_name: str | None = None
+    book: SharedBook | None = None
+    people: int | None = None
+
+
+@dataclass(frozen=True)
+class Accepted:
+    friend_id: UUID
+    circle_id: UUID | None
+
+
+type Refused = Literal["not_found", "own", "no_name", "too_many", "full", "too_many_circles"]
 
 
 async def add_invite(
     sessions: Sessions,
     reader_id: UUID,
     code_hash: str,
+    circle_id: UUID | None,
     *,
     expires_at: datetime,
     day_began: datetime,
     at_most: int,
-) -> bool:
-    """False if they have made too many today."""
+    most_people: int,
+) -> Literal["done", "not_found", "full", "too_many"]:
     async with sessions.begin() as session:
         await hold(session, reader_id)
+        if circle_id:
+            await circles.lock(session, [circle_id])
+            if not await circles.is_member(session, reader_id, circle_id):
+                return "not_found"
+            if await circles.count_people(session, circle_id) >= most_people:
+                return "full"
         mine = Invite.reader_id == reader_id
         # Old ones are only in the way. Those from today still count, also the cancelled ones
         await session.execute(
@@ -63,9 +88,16 @@ async def add_invite(
         )
         today = select(func.count()).where(mine, Invite.created_at >= day_began)
         if (await session.scalar(today) or 0) >= at_most:
-            return False
-        session.add(Invite(reader_id=reader_id, code_hash=code_hash, expires_at=expires_at))
-        return True
+            return "too_many"
+        session.add(
+            Invite(
+                reader_id=reader_id,
+                circle_id=circle_id,
+                code_hash=code_hash,
+                expires_at=expires_at,
+            )
+        )
+        return "done"
 
 
 async def cancel_invites(sessions: Sessions, reader_id: UUID) -> None:
@@ -74,29 +106,47 @@ async def cancel_invites(sessions: Sessions, reader_id: UUID) -> None:
         await _cancel_invites(session, reader_id)
 
 
-async def find_inviter(
+async def open_invite(
     sessions: Sessions, code_hash: str, reader_id: UUID, *, most_uses: int
-) -> str | None:
-    """The name of who made it, or nothing if it does not work for this reader."""
+) -> OpenedInvite | None:
+    """Nothing if it does not work for this reader."""
     async with sessions() as session:
         invite = await _find_open(session, code_hash)
         if invite is None or not await _has_room(session, invite.id, reader_id, most_uses):
             return None
-        return await _name(session, invite.reader_id)
+        name = await _name(session, invite.reader_id)
+        circle = await session.get(Circle, invite.circle_id) if invite.circle_id else None
+        if circle is None:
+            return OpenedInvite(name)
+        book = SharedBook(circle.title, circle.author, circle.cover_url, circle.catalogue_id)
+        people = await circles.count_people(session, circle.id)
+        return OpenedInvite(name, circle.name, book, people)
 
 
 async def accept(
-    sessions: Sessions, code_hash: str, reader_id: UUID, *, most_uses: int, most_friends: int
-) -> UUID | Refused:
-    """Make two people friends of each other. Gives back the new friend, or why not."""
-    async with sessions.begin() as session:
+    sessions: Sessions,
+    code_hash: str,
+    reader_id: UUID,
+    *,
+    most_uses: int,
+    most_friends: int,
+    most_people: int,
+    most_circles: int,
+) -> Accepted | Refused:
+    """Make two people friends of each other, and put the new one in the circle if there is one. All
+    of it happens, or nothing."""
+    # Leaving without a commit takes everything back
+    async with sessions() as session:
         invite = await _find_open(session, code_hash)
         if invite is None:
             return "not_found"
         friend_id = invite.reader_id
         if friend_id == reader_id:
             return "own"
+        circle_id = invite.circle_id
         here = await hold(session, reader_id, friend_id)
+        if circle_id:
+            await circles.lock(session, [circle_id])
         # They may have cancelled it, or left, while we waited
         if len(here) < 2 or await _find_open(session, code_hash) is None:
             return "not_found"
@@ -104,28 +154,44 @@ async def accept(
             return "not_found"
         if not await _name(session, reader_id):
             return "no_name"
-        both = (reader_id, friend_id)
-        known = select(Friendship).where(
-            Friendship.reader_id == reader_id, Friendship.friend_id == friend_id
-        )
-        if await session.scalar(known):
-            return friend_id
-        count = (
-            select(func.count())
-            .where(Friendship.reader_id.in_(both))
-            .group_by(Friendship.reader_id)
-        )
-        if any(friends >= most_friends for friends in await session.scalars(count)):
+        if circle_id:
+            joined = await circles.join(
+                session,
+                reader_id,
+                circle_id,
+                most_people=most_people,
+                most_circles=most_circles,
+            )
+            if joined != "done":
+                return "full" if joined == "full" else "too_many_circles"
+        if not await _befriend(session, reader_id, friend_id, most_friends):
             return "too_many"
-        session.add_all(
-            Friendship(reader_id=one, friend_id=other) for one, other in (both, both[::-1])
-        )
         await session.execute(
             insert(InviteUse)
             .values(invite_id=invite.id, reader_id=reader_id)
             .on_conflict_do_nothing()
         )
-        return friend_id
+        await session.commit()
+        return Accepted(friend_id, circle_id)
+
+
+async def _befriend(
+    session: AsyncSession, reader_id: UUID, friend_id: UUID, most_friends: int
+) -> bool:
+    """False if one of them has too many friends."""
+    both = (reader_id, friend_id)
+    known = select(Friendship).where(
+        Friendship.reader_id == reader_id, Friendship.friend_id == friend_id
+    )
+    if await session.scalar(known):
+        return True
+    count = (
+        select(func.count()).where(Friendship.reader_id.in_(both)).group_by(Friendship.reader_id)
+    )
+    if any(friends >= most_friends for friends in await session.scalars(count)):
+        return False
+    session.add_all(Friendship(reader_id=one, friend_id=other) for one, other in (both, both[::-1]))
+    return True
 
 
 async def find_all(sessions: Sessions, reader_id: UUID, *, most_books: int) -> Sequence[Friend]:
@@ -178,6 +244,7 @@ async def remove(sessions: Sessions, reader_id: UUID, friend_id: UUID) -> bool:
         )
         if not (await session.scalars(query)).all():
             return False
+        await circles.delete_pairs(session, reader_id, friend_id)
         # So they cannot come back with an old link
         await _cancel_invites(session, reader_id)
         return True

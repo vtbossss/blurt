@@ -6,7 +6,7 @@ from datetime import timedelta
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import books, entries, friends, health, pins, profile, readers, recaps
+from app.api.routes import books, circles, entries, friends, health, pins, profile, readers, recaps
 from app.api.speed import LimitSpeed, Speed
 from app.api.usage import RecordUsage
 from app.clients.fake_sarvam import create_fake_sarvam
@@ -19,7 +19,7 @@ from app.repositories.database import create_engine, create_sessions
 from app.schemas.errors import ErrorResponse
 from app.services import usage
 from app.services.book_search import BookSearch
-from app.services.limits import NewGuests, RecapLimits, SpeechLimits
+from app.services.limits import NewGuests, RecapLimits, SpeechLimits, SpoilerChecks
 from app.services.recap_feedback import FeedbackBox
 from app.services.recordings import Recordings
 from app.services.saved_recaps import RecapMaker
@@ -40,6 +40,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         at_least=settings.min_counted_speech_seconds,
     )
     app.state.new_guests = NewGuests(settings.daily_guests_per_address)
+    app.state.spoiler_checks = SpoilerChecks()
     app.state.speed = Speed(
         requests=settings.requests_per_minute_per_address,
         recordings=settings.recordings_per_minute_per_address,
@@ -104,3 +105,4 @@ app.include_router(entries.router)
 app.include_router(recaps.router)
 app.include_router(pins.router)
 app.include_router(friends.router)
+app.include_router(circles.router)
