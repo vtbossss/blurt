@@ -60,6 +60,8 @@ class SarvamCall:
 class Usage:
     reader_id: UUID | None = None
     error_code: str | None = None
+    # An open app asks this again and again. A row for each would hide what people really do
+    routine: bool = False
     calls: list[SarvamCall] = field(default_factory=list)
 
     def may_have_paid_for(self, job: Job) -> bool:

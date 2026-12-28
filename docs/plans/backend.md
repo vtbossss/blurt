@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: a test of Blurts with many people at once (10.25). After that, the sound of the new sample books, in the new voices
+  Next: open Blurts for everyone, when both leads agree on who looks at reports. After that, the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
   10.21, 10.22, 10.23, 10.24, 10.25
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
@@ -939,8 +939,9 @@ real people until the safety part (10.23) works and both leads agree who looks a
       people talk about, each with at least 3 people. Only from the 200 in the window, and only when 10 different people are there, or a few
       friends could decide it. Covered spoilers are never trending. The books also come first in `GET /v1/books/popular`, if they are in our own
       list and have a cover
-- [ ] 10.25 A test with many people posting and reading at once. Everyone who has the window open asks us again and again, so
-      the answer comes from memory and not from the database
+- [x] 10.25 A test with many people posting and reading at once: `make api-many-people`. On a laptop, 4,000 people with the window open get
+      their answers within a few milliseconds, with a third of one processor. The answer comes from memory and not from the database. When more
+      people read, the backend tells the apps to ask less often
 
 Decided for Blurts:
 
@@ -991,6 +992,10 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** We pretended that thousands have Blurts open (10.25). With 4,000 people, half of the answers took 149 ms and the processor was full. Now they
+  take 1 ms, with a third of it. The work was in two places: looking up the person each time, and writing a row for our dashboard. We now
+  remember a person for 5 minutes, and count only when someone opens the window. That was on a laptop, and our server can be slower.
+  Still open: about 100 people with the window open behind one shared internet address would reach our limit of 600 requests a minute.
 - **Dec 29:** "Felt this too", trending, and popular books that follow what people talk about (10.24). Only books from our own list can get into those rows. A
   title that someone typed by hand must not end up where everyone looks. The numbers, 3 and 10 people, are a first guess for a small community. One
   person with several guests could still reach 3, so we raise it when more people use Blurts.

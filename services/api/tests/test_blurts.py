@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.core.settings import load_settings
 from app.main import app
-from app.services import blurts
+from app.services import blurts, readers
 from app.services.blurt_names import ANIMALS, HOW_MANY, WORDS, name_and_picture
 from tests.people import GODAN, Person, run
 
@@ -316,3 +316,60 @@ def test_it_is_off_until_someone_switches_it_on(
 
     monkeypatch.delenv("BLURTS_OPEN")
     assert load_settings().blurts_open is False
+
+
+def test_only_opening_the_window_counts_on_the_dashboard(hana: Person) -> None:
+    newest = look(hana)["newest"]
+    run("DELETE FROM requests")
+
+    look(hana, after=newest)
+    look(hana, after=newest)
+    look(hana)
+    hana.client.get("/v1/blurts", params={"after": newest}, headers={"Authorization": "Bearer x"})
+
+    rows = run("SELECT endpoint, status, reader_id FROM requests ORDER BY status")
+    assert [(row.endpoint, row.status) for row in rows] == [
+        ("GET /v1/blurts", 200),
+        ("GET /v1/blurts", 401),
+    ]
+    assert str(rows[0].reader_id) == hana.id
+
+
+def test_we_know_who_asks_until_they_delete_everything(hana: Person) -> None:
+    newest = look(hana)["newest"]
+
+    hana.ask("DELETE", "/me")
+
+    for after in (newest, None):
+        path = f"/blurts?after={after}" if after else "/blurts"
+        response = hana.ask("GET", path)
+        assert response.status_code == 401
+        assert response.json()["error"]["code"] == "unauthorized"
+
+
+def test_we_ask_the_database_again_after_a_while(
+    hana: Person, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(readers, "REMEMBER_SECONDS", 0)
+    look(hana)
+    # As if another backend deleted them
+    run("DELETE FROM readers WHERE id = CAST(:id AS uuid)", id=hana.id)
+
+    assert hana.ask("GET", "/blurts").status_code == 401
+
+
+def test_apps_ask_less_often_when_many_people_look(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 100.0
+    monkeypatch.setattr(blurts, "monotonic", lambda: now)
+    window = blurts.Window(app.state.sessions)
+
+    waits = []
+    # How many have it open in each 30 seconds. They do as we say
+    for people in (100, 3000, 9000, 9000, 9000, 50_000, 50_000, 100):
+        for _ in range(people * 30 // window._ask_again_in):
+            window._looks += 1
+        now += 30
+        window._choose_wait()
+        waits.append(window._ask_again_in)
+
+    assert waits == [10, 10, 30, 30, 30, 60, 60, 10]

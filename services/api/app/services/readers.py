@@ -3,7 +3,9 @@ change their settings, and delete everything."""
 
 import hashlib
 import secrets
+from collections import OrderedDict
 from dataclasses import dataclass, field
+from time import monotonic
 from uuid import UUID
 
 from app.core import usage
@@ -15,6 +17,9 @@ from app.services.limits import NewGuests
 from app.services.recordings import Recordings
 
 TOKEN_BYTES = 32
+# How long we remember who a token belongs to
+REMEMBER_SECONDS = 5 * 60
+REMEMBER_AT_MOST = 20_000
 
 
 @dataclass(frozen=True)
@@ -39,6 +44,33 @@ async def find(sessions: Sessions, token: str) -> Reader | None:
     return reader
 
 
+class KnownReaders:
+    """Who a token belongs to, for what open apps ask every few seconds. Without this, each of those
+    would need the database. Only in memory, and only the hash of the token."""
+
+    def __init__(self) -> None:
+        self._known: OrderedDict[str, tuple[UUID, float]] = OrderedDict()
+
+    async def find(self, sessions: Sessions, token: str) -> UUID | None:
+        token_hash = hash_secret(token)
+        reader_id, until = self._known.get(token_hash, (None, 0.0))
+        if reader_id and monotonic() < until:
+            usage.current().reader_id = reader_id
+            return reader_id
+        reader = await find(sessions, token)
+        if reader is None:
+            return None
+        self._known.pop(token_hash, None)
+        self._known[token_hash] = (reader.id, monotonic() + REMEMBER_SECONDS)
+        if len(self._known) > REMEMBER_AT_MOST:
+            self._known.popitem(last=False)
+        return reader.id
+
+    def forget(self, reader_id: UUID) -> None:
+        for token_hash in [one for one, (who, _) in self._known.items() if who == reader_id]:
+            del self._known[token_hash]
+
+
 async def change_settings(
     sessions: Sessions, reader: Reader, changes: dict[str, str | None]
 ) -> Reader:
@@ -49,10 +81,15 @@ async def change_settings(
 
 
 async def remove(
-    sessions: Sessions, recordings: Recordings, window: Window, reader_id: UUID
+    sessions: Sessions,
+    known: KnownReaders,
+    recordings: Recordings,
+    window: Window,
+    reader_id: UUID,
 ) -> None:
     """Delete a reader and everything of theirs, for good."""
     await readers.remove(sessions, reader_id)
+    known.forget(reader_id)
     recordings.forget_reader(reader_id)
     await window.forget_reader(reader_id)
     # So this request's own row does not name them again

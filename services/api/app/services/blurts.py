@@ -7,6 +7,7 @@ from collections import OrderedDict, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from math import ceil
 from time import monotonic
 from uuid import UUID
 
@@ -27,7 +28,11 @@ from app.services.limits import BlurtLimits
 KEEP = 200
 # In one answer
 PAGE = 50
+# How long an open app waits before it asks again. Longer when many people have it open, so that
+# together they never ask much more often than this
 ASK_AGAIN_SECONDS = 10
+LONGEST_WAIT = 60
+LOOKS_A_SECOND = 300
 # How many we remember that are gone, to tell the apps. Someone who missed more starts again
 REMEMBER_GONE = 1000
 # How often we look if one of us removed or kept a reported one. It is a command of its own, and
@@ -79,8 +84,8 @@ class View:
     gone: list[UUID]
     newest: str
     trending: Trending | None
+    ask_again_in: int
     start_again: bool = False
-    ask_again_in: int = ASK_AGAIN_SECONDS
 
 
 @dataclass(frozen=True)
@@ -109,12 +114,17 @@ class Window:
         self._forgot_until = 0
         # Who felt each one too
         self._felt: defaultdict[UUID, set[UUID]] = defaultdict(set)
-        # The books that people talk about, most people first. Counted again only after a change
-        self._books: list[TrendingBook] = []
-        self._books_at = -1
+        # What most people felt and talk about, the most first. Counted again only after a change
+        self._most_felt: list[SavedBlurt] = []
+        self._most_talked_about: list[TrendingBook] = []
+        self._enough_people = False
+        self._counted_at = -1
         # What each reader does not want to see again
         self._reported: defaultdict[UUID, set[UUID]] = defaultdict(set)
         self._hidden_people: defaultdict[UUID, set[UUID]] = defaultdict(set)
+        self._ask_again_in = ASK_AGAIN_SECONDS
+        self._looks = 0
+        self._looks_since = monotonic()
         self._loaded = False
         self._refresh_at = 0.0
         # One change at a time, so that this and Postgres always say the same
@@ -131,6 +141,7 @@ class Window:
                 return
             # Before we wait, so that everyone who asks meanwhile goes on
             self._refresh_at = monotonic() + REFRESH_SECONDS
+            self._choose_wait()
         async with self._lock:
             try:
                 newest = await blurts.find_newest(self._sessions, at_most=KEEP)
@@ -151,6 +162,16 @@ class Window:
             self._bring_up_to_date(saved)
             for blurt_id, who in felt:
                 self._felt[blurt_id].add(who)
+
+    def _choose_wait(self) -> None:
+        seconds = monotonic() - self._looks_since
+        if seconds < 1:
+            return
+        # Everyone asks once in each wait
+        people = self._looks / seconds * self._ask_again_in
+        wait = ceil(people / LOOKS_A_SECOND)
+        self._ask_again_in = min(max(wait, ASK_AGAIN_SECONDS), LONGEST_WAIT)
+        self._looks, self._looks_since = 0, monotonic()
 
     def _bring_up_to_date(self, saved: dict[UUID, SavedBlurt]) -> None:
         gone = self._blurts.keys() - saved.keys()
@@ -180,9 +201,12 @@ class Window:
         run, _, number = after.partition(".")
         change = int(number) if number.isdecimal() else -1
         if run == self._run and self._forgot_until <= change <= self._change:
-            changed = [
-                blurt for blurt in self._seen_by(reader_id) if self._changed[blurt.id] > change
-            ]
+            changed = []
+            # Nearly always, nothing is new
+            if change < self._change:
+                changed = [
+                    blurt for blurt in self._seen_by(reader_id) if self._changed[blurt.id] > change
+                ]
             if len(changed) <= PAGE:
                 gone = [blurt_id for blurt_id, one in self._gone.items() if one.change > change]
                 return self._view(reader_id, changed, gone=gone)
@@ -306,14 +330,14 @@ class Window:
 
     def _seen_by(self, reader_id: UUID) -> list[SavedBlurt]:
         """Newest first, without what they reported or hid."""
+        newest = reversed(self._blurts.values())
+        return [blurt for blurt in newest if self._is_seen_by(reader_id, blurt)]
+
+    def _is_seen_by(self, reader_id: UUID, blurt: SavedBlurt) -> bool:
         # Not with [], which would remember everyone who ever looks
-        reported = self._reported.get(reader_id, set())
-        people = self._hidden_people.get(reader_id, set())
-        return [
-            blurt
-            for blurt in reversed(self._blurts.values())
-            if blurt.id not in reported and blurt.author_id not in people
-        ]
+        return blurt.id not in self._reported.get(
+            reader_id, ()
+        ) and blurt.author_id not in self._hidden_people.get(reader_id, ())
 
     def _take_away(self, blurt_ids: Iterable[UUID]) -> None:
         for blurt_id in blurt_ids:
@@ -326,48 +350,38 @@ class Window:
             self._forgot_until = oldest.change
 
     def talked_about(self) -> list[TrendingBook]:
-        """Books that enough different people talk about, most people first. Only those from our own
-        list: a title that someone typed must not end up where everyone looks."""
-        if self._books_at != self._change:
-            people: list[tuple[SharedBook, set[UUID]]] = []
-            by_id: dict[str, tuple[SharedBook, set[UUID]]] = {}
-            by_title: defaultdict[str, list[tuple[SharedBook, set[UUID]]]] = defaultdict(list)
-            for blurt in reversed(self._blurts.values()):
-                book = blurt.book
-                if book.catalogue_id is None:
-                    continue
-                # The catalogue has some books more than once
-                alike = by_title[title_key(book.title)]
-                found = by_id.get(book.catalogue_id) or next(
-                    (one for one in alike if same_author(one[0].author, book.author)), None
-                )
-                if found is None:
-                    found = (book, set())
-                    people.append(found)
-                    alike.append(found)
-                by_id[book.catalogue_id] = found
-                found[1].add(blurt.author_id)
-            books = [TrendingBook(book, len(authors)) for book, authors in people]
-            # The newest one first if two have the same number
-            books.sort(key=lambda one: one.people, reverse=True)
-            self._books = [one for one in books if one.people >= ENOUGH_PEOPLE]
-            self._books_at = self._change
-        return self._books
+        """Books that enough different people talk about, most people first."""
+        self._count()
+        return self._most_talked_about
 
-    def _trending(self, reader_id: UUID, seen: list[SavedBlurt]) -> Trending | None:
-        if len({blurt.author_id for blurt in self._blurts.values()}) < PEOPLE_TO_TREND:
+    def _trending(self, reader_id: UUID) -> Trending | None:
+        self._count()
+        if not self._enough_people:
             return None
-        # Not the covered ones, or the most people would tap what spoils a story
-        felt = [
-            blurt
-            for blurt in seen
-            if not blurt.spoiler and len(self._felt.get(blurt.id, ())) >= ENOUGH_PEOPLE
-        ]
-        felt.sort(key=lambda blurt: len(self._felt[blurt.id]), reverse=True)
-        books = self.talked_about()[:MOST_TRENDING]
+        felt = [blurt for blurt in self._most_felt if self._is_seen_by(reader_id, blurt)]
+        books = self._most_talked_about[:MOST_TRENDING]
         if not felt and not books:
             return None
         return Trending([self._seen(blurt, reader_id) for blurt in felt[:MOST_TRENDING]], books)
+
+    def _count(self) -> None:
+        if self._counted_at == self._change:
+            return
+        self._counted_at = self._change
+        newest = list(reversed(self._blurts.values()))
+        self._enough_people = len({blurt.author_id for blurt in newest}) >= PEOPLE_TO_TREND
+        # Not the covered ones, or the most people would tap what spoils a story. The newest one
+        # is first if two have the same number
+        self._most_felt = sorted(
+            (
+                blurt
+                for blurt in newest
+                if not blurt.spoiler and len(self._felt.get(blurt.id, ())) >= ENOUGH_PEOPLE
+            ),
+            key=lambda blurt: len(self._felt[blurt.id]),
+            reverse=True,
+        )
+        self._most_talked_about = _most_talked_about(newest)
 
     def _seen(self, blurt: SavedBlurt, reader_id: UUID) -> SeenBlurt:
         name, picture = name_and_picture(blurt.author_name)
@@ -394,11 +408,13 @@ class Window:
         gone: list[UUID] | None = None,
         start_again: bool = False,
     ) -> View:
+        self._looks += 1
         return View(
             blurts=[self._seen(blurt, reader_id) for blurt in shown],
             gone=gone or [],
             newest=f"{self._run}.{self._change}",
-            trending=self._trending(reader_id, self._seen_by(reader_id)),
+            trending=self._trending(reader_id),
+            ask_again_in=self._ask_again_in,
             start_again=start_again,
         )
 
@@ -434,3 +450,29 @@ async def post(
     finally:
         if not is_new:
             limits.give_back(reader_id, address, check=not usage.current().may_have_paid())
+
+
+def _most_talked_about(newest: Iterable[SavedBlurt]) -> list[TrendingBook]:
+    """Only books from our own list: a title that someone typed must not end up where everyone
+    looks."""
+    people: list[tuple[SharedBook, set[UUID]]] = []
+    by_id: dict[str, tuple[SharedBook, set[UUID]]] = {}
+    by_title: defaultdict[str, list[tuple[SharedBook, set[UUID]]]] = defaultdict(list)
+    for blurt in newest:
+        book = blurt.book
+        if book.catalogue_id is None:
+            continue
+        # The catalogue has some books more than once
+        alike = by_title[title_key(book.title)]
+        found = by_id.get(book.catalogue_id) or next(
+            (one for one in alike if same_author(one[0].author, book.author)), None
+        )
+        if found is None:
+            found = (book, set())
+            people.append(found)
+            alike.append(found)
+        by_id[book.catalogue_id] = found
+        found[1].add(blurt.author_id)
+    books = [TrendingBook(book, len(authors)) for book, authors in people]
+    enough = [one for one in books if one.people >= ENOUGH_PEOPLE]
+    return sorted(enough, key=lambda one: one.people, reverse=True)

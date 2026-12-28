@@ -4,7 +4,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.api.address import Address
-from app.api.reader import CurrentReader
+from app.api.reader import CurrentReader, KnownReaderId
+from app.core import usage
 from app.core.errors import ApiError, not_found
 from app.repositories.books import SharedBook
 from app.schemas.blurts import BlurtResponse, GoneResponse, NewBlurt, NewReport, WindowResponse
@@ -31,7 +32,7 @@ router = APIRouter(prefix="/v1/blurts")
 @router.get("")
 async def list_blurts(
     window: OpenWindow,
-    reader: CurrentReader,
+    reader_id: KnownReaderId,
     after: Annotated[str | None, Query(max_length=50)] = None,
     before: UUID | None = None,
 ) -> WindowResponse:
@@ -43,11 +44,13 @@ async def list_blurts(
     if after is not None and before is not None:
         raise ApiError(422, "invalid_input", "Send after or before, not both.")
     if after is not None:
-        view = window.since(reader.id, after)
+        # Opening the window counts on the dashboard, and staying there does not
+        usage.current().routine = True
+        view = window.since(reader_id, after)
     elif before is not None:
-        view = window.older(reader.id, before)
+        view = window.older(reader_id, before)
     else:
-        view = window.newest(reader.id)
+        view = window.newest(reader_id)
     return WindowResponse.model_validate(view)
 
 

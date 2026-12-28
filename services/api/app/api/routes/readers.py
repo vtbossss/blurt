@@ -43,4 +43,6 @@ async def delete_reader(request: Request, reader: CurrentReader) -> None:
     The token stops working at once. To go on, the app starts as a new guest.
     """
     state = request.app.state
-    await readers.remove(state.sessions, state.recordings, state.window, reader.id)
+    await readers.remove(
+        state.sessions, state.known_readers, state.recordings, state.window, reader.id
+    )

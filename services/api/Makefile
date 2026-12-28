@@ -14,7 +14,7 @@ TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 
-.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-blurt-samples \
+.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-blurt-samples api-many-people \
 	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
 	api-build api-client \
 	look-at-reports server-reports dashboard dashboard-here deploy deploy-api deploy-app undo-app server-let-in server-keep-out server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
@@ -92,6 +92,11 @@ api-blurt-samples: ## Try the check of blurts on made-up ones. Uses credits, so 
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real --env SKIP="$(skip)" api python -m scripts.blurt_samples
+
+api-many-people: ## Pretend that thousands have the window of blurts open. Free, about 1 minute
+	@$(QUIET) build --quiet check
+	@$(QUIET) run --rm check sh -c 'alembic upgrade head > /dev/null 2>&1 && python -m scripts.many_people'; \
+		result=$$?; $(QUIET) rm --stop --force postgres-test > /dev/null 2>&1; exit $$result
 
 api-sample-words: ## Write the sample book's recaps. Uses credits, so it asks first. [language=hi-IN]
 	@read -r -p "This writes $(or $(language),every missing) sample recap with the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
