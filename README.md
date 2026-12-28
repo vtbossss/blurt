@@ -138,7 +138,7 @@ devices.
   sometimes talk in English. You can go back to Automatic at any time.
 - **Your letters.** Read Indian languages in their own script, or in English letters.
 
-We chose the Hindi and English voices by ear, from 16, without knowing which ones we used before. If you speak one
+We chose the Hindi and English voices by ear. If you speak one
 of the other languages, please [tell us](https://github.com/vtbossss/blurt/issues) how it sounds.
 
 ## Your words stay yours

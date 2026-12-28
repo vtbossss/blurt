@@ -710,9 +710,9 @@ says nothing the reader did not say.
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
 - [ ] 3.12 Before a recap is spoken, Sarvam Prism checks that it never says "you" for what someone in the book
       did. In a first try it was right in 10 of 11 languages
-- [x] 3.13 Calmer voices, chosen by ear, and a choice between a woman's and a man's. English has a new woman's voice, and
-      Hindi a new man's. Recaps that are already saved keep their voice. The sample book's English recap has the
-      new voice too
+- [x] 3.13 Calmer voices, chosen by ear, and a choice between a woman's and a man's. Hindi has a new man's
+      voice. English had a new woman's for a day, Aditi, and then both leads went back to Aparna for now, also in the
+      sample book. Recaps that are already saved keep their voice
 - [x] 3.11 `POST /v1/recaps/{id}/feedback`: a reader says if a recap was too formal, had an odd voice, or
       said something they did not. The dashboard shows it for each language. We save the choice, the
       language, the voice, the mood and the day, but never who or which words
@@ -990,6 +990,8 @@ Newest first.
 
 - **Dec 29:** We keep copies of covers, but only of those that someone looked at. We wanted to collect the 24,000 covers of our books in
   advance, but Open Library asks nobody to do that, and can block us. The copies are not in our backups, because we can get them again.
+- **Dec 29:** Aparna speaks English again for now, in recaps and in the sample book. The frontend lead likes her better than Aditi, who
+  took over yesterday after one tester found Aparna too seductive. Changing it again is one line, and one sound for the sample.
 - **Dec 29:** We start with the backend of Blurts now, and not after we submit. Until reports, hiding people and the checks work, it
   is switched off for real people. So it cannot hurt what the judges see, if it is not ready in time.
 - **Dec 29:** Twice as many recaps and minutes a day for everyone together: 100 and 120. Real use shows that a recap costs about
