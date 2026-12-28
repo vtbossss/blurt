@@ -394,7 +394,8 @@ def test_other_readers_cannot_add_to_my_book(client: TestClient, book: str) -> N
 
 
 def test_the_daily_limit_comes_before_sarvam(client: TestClient, book: str) -> None:
-    run("INSERT INTO speech_use VALUES (:day, 'everyone', 3595)", day=limits.today())
+    almost = load_settings().daily_speech_seconds - 5
+    run("INSERT INTO speech_use VALUES (:day, 'everyone', :used)", day=limits.today(), used=almost)
     fake = FakeSarvam()
 
     # It is 1 second long, but counts as 10

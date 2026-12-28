@@ -42,8 +42,10 @@ api/
   [API contract](../../docs/api-contract.md) and the app.
 - A typed entry counts as the shortest recording in the daily limits, because its language and takeaways
   cost a little too. We never change what someone typed.
+- `SARVAM_BACKUP_KEY` is another account's key. We use it only when the first one has no credits left or its key stops
+  working. Never use it to send more at once, because Sarvam's limits are for each account.
 - Daily limits protect our Sarvam credits. `DAILY_SPEECH_SECONDS_PER_READER` is 600,
-  `DAILY_SPEECH_SECONDS` for everyone together is 3600, and `DAILY_GUESTS_PER_ADDRESS` is 100.
+  `DAILY_SPEECH_SECONDS` for everyone together is 7200, and `DAILY_GUESTS_PER_ADDRESS` is 100.
   A recording counts as at least `MIN_COUNTED_SPEECH_SECONDS`, which is 10, because every entry also
   pays for takeaways.
   One internet address gets `DAILY_SPEECH_SECONDS_PER_ADDRESS`, which is 1500, and

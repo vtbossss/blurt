@@ -75,41 +75,41 @@
       {
         "type": "constant",
         "name": "recaps_a_day",
-        "query": "50",
+        "query": "100",
         "hide": 2,
         "current": {
-          "text": "50",
-          "value": "50"
+          "text": "100",
+          "value": "100"
         }
       },
       {
         "type": "constant",
         "name": "minutes_a_day",
-        "query": "60",
+        "query": "120",
         "hide": 2,
         "current": {
-          "text": "60",
-          "value": "60"
+          "text": "120",
+          "value": "120"
         }
       },
       {
         "type": "constant",
         "name": "credits_were",
-        "query": "1063",
+        "query": "1026",
         "hide": 2,
         "current": {
-          "text": "1063",
-          "value": "1063"
+          "text": "1026",
+          "value": "1026"
         }
       },
       {
         "type": "constant",
         "name": "credits_on",
-        "query": "2026-12-27 19:30+05:30",
+        "query": "2026-12-29 00:15+05:30",
         "hide": 2,
         "current": {
-          "text": "2026-12-27 19:30+05:30",
-          "value": "2026-12-27 19:30+05:30"
+          "text": "2026-12-29 00:15+05:30",
+          "value": "2026-12-29 00:15+05:30"
         }
       }
     ]
@@ -995,10 +995,10 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT $credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at > timestamptz '$credits_on') AS credits"
+          "rawSql": "SELECT $credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND NOT backup AND created_at > timestamptz '$credits_on') AS credits"
         }
       ],
-      "description": "Someone read $credits_were on Sarvam's dashboard, and we take off what the live server used since then. Tests on a laptop are not in it, so look at the real balance too. To correct it, change credits_were and credits_on at the end of this file.",
+      "description": "Someone read $credits_were on Sarvam's dashboard, and we take off what the live server used since then. What the backup key paid and tests on a laptop are not in it, so look at the real balance too. To correct it, change credits_were and credits_on at the end of this file.",
       "fieldConfig": {
         "defaults": {
           "noValue": "0",
@@ -1114,7 +1114,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT CASE WHEN spent > 0 THEN least(($credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at > timestamptz '$credits_on')) / (spent / 3), 99) END AS days\nFROM (SELECT sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) AS spent FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at > now() - interval '3 days') AS lately"
+          "rawSql": "SELECT CASE WHEN spent > 0 THEN least(($credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND NOT backup AND created_at > timestamptz '$credits_on')) / (spent / 3), 99) END AS days\nFROM (SELECT sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) AS spent FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at > now() - interval '3 days') AS lately"
         }
       ],
       "description": "The credits left, divided by what a day cost in the last 3 days. 99 means 99 or more.",
@@ -1144,13 +1144,134 @@
       }
     },
     {
+      "id": 58,
+      "type": "stat",
+      "title": "Sarvam key in use",
+      "gridPos": {
+        "x": 8,
+        "y": 19,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT COALESCE((SELECT CASE WHEN backup THEN 'Backup' ELSE 'First' END FROM sarvam_calls WHERE NOT fake AND result = 'ok' ORDER BY created_at DESC LIMIT 1), 'None yet')"
+        }
+      ],
+      "description": "The one that worked last. Backup means that the first account has no credits left, or its key stopped working. Blurt tries the first one again every hour.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "First": {
+                  "color": "#338ced",
+                  "index": 0
+                },
+                "Backup": {
+                  "color": "#dc3c3d",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 59,
+      "type": "stat",
+      "title": "Paid by the backup",
+      "gridPos": {
+        "x": 8,
+        "y": 23,
+        "w": 4,
+        "h": 4
+      },
+      "description": "In the last 30 days. Our own estimate from Sarvam's public prices, without GST. Sarvam's dashboard has the real balance. Calls to the fake Sarvam cost nothing, so they are left out. Always the last 30 days, because older rows are deleted.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0) AS rupees\nFROM sarvam_calls\nWHERE backup AND NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND created_at > now() - interval '30 days'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "unit": "currencyINR",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      }
+    },
+    {
       "id": 4,
       "type": "timeseries",
       "title": "Rupees each day, our estimate",
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 19,
-        "w": 16,
+        "w": 12,
         "h": 8
       },
       "description": "Our own estimate from Sarvam's public prices, without GST. Sarvam's dashboard has the real balance. Calls to the fake Sarvam cost nothing, so they are left out.",

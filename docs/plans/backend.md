@@ -226,7 +226,7 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
   new entries. Language is the one the recap is in. On Automatic, it is the one they spoke last.
   - It has `voice` too: `woman`, `man` or `null`, which plays a woman. After a change, `POST /v1/books/{id}/recaps` gives
     a new recap with the same words, so show that it is getting ready, as for any new one.
-- Daily limits: 10 minutes of speech for each reader, and 60 minutes for everyone together. Each
+- Daily limits: 10 minutes of speech for each reader, and 120 minutes for everyone together. Each
   recording counts as at least 10 seconds. Over that, sending a recording gives `daily_limit` with
   status 429, and `retry` is false. Show the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
   not counted. `POST /v1/readers` gives the same code after 100 new guests from one internet
@@ -291,7 +291,7 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
   - Get the sound from `audio_url`, on the same address as the API, with the token. It is an MP3 of up
     to about 500 KB, or 750 KB for a whole book. A recap's sound never changes, so you can keep it by the recap's `id`.
   - No entries, or nothing about the book, gives `nothing_to_recap`. A language Bulbul cannot speak
-    gives `language_not_supported`. After 10 new recaps in a day, or 50 for everyone, the last one
+    gives `language_not_supported`. After 10 new recaps in a day, or 100 for everyone, the last one
     plays. Only if there is none, you get `daily_limit`.
   - Correcting or deleting an entry deletes the recap. Ask again, and you get a new one.
   - The fake plays 8 seconds of soft notes, for free.
@@ -397,7 +397,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-sample-words`, `make api-sample-sound` | Write and speak the ready recaps of the sample book. `language=ta-IN` makes one again. Uses credits, so they ask first | 4 |
 | `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with the rest of 1.13 | 1 |
 | `make deploy` | Put the current `main` on the server. Shows what changes and asks first | 1 |
-| `make server-setup` | Prepare the server, or change its Sarvam key | 1 |
+| `make server-setup` | Prepare the server, or change its Sarvam key and the backup key | 1 |
 | `make server-db` | Look inside the live database, read-only | 1 |
 | `make server-reset-limits` | Start today's limits again for everyone, or with `reader=ID` for one reader. Shows the cost and asks first. `make reset-limits` does it on a laptop | 3 |
 | `make rollback` | Go back to the last version | 5 |
@@ -432,7 +432,7 @@ Our credits are limited, so every call has to earn its place. Prices are on
   is billed as output.
 - **Know where credits go.** Record how much each call used, never what was in it.
 - **Limits before links.** No public link calls Sarvam until the daily limits work. Today they
-  allow 60 minutes of speech a day in all, which is about ₹30.
+  allow 120 minutes of speech a day in all, which is about ₹60.
 
 The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 
@@ -497,7 +497,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `recap_use` | The same for new recaps: `day`, `who`, `recaps` |
 | `requests` | `id`, `reader_id`, `endpoint`, `status`, `error_code`, `milliseconds`, `created_at` |
 | `server_checks` | `id`, `backend_up`, `app_up`, `memory_used`, `disk_used`, `backup_hours`, `copy_hours`, `backend_version`, `app_version`, `created_at`. The live server adds one every 5 minutes. Deleted after 30 days |
-| `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways, script, recap or voice), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `milliseconds`, `created_at` |
+| `sarvam_calls` | `id`, `reader_id`, `job` (speech, takeaways, script, recap or voice), `model`, `fake`, `language`, `unit` (seconds, characters or tokens), `amount_in`, `amount_out` (tokens only, because they cost more), `result`, `backup` (the backup account paid), `milliseconds`, `created_at` |
 
 - One book per `catalogue_id` for each reader. For books added by hand, one per title and author,
   whatever the capitals and spaces. And one entry per `client_id` for each book.
@@ -635,7 +635,7 @@ under the right book.
 - [x] 2.10 Daily limit for each reader and for the whole app, so a public link cannot use
       up our credits. Also limit how many readers one address can create. This must work before
       any public link calls Sarvam, even if that link comes earlier. Takeaways need no limit of
-      their own: each recording counts as at least 10 seconds, so 360 a day at most, or about ₹5.
+      their own: each recording counts as at least 10 seconds, so 720 a day at most, or about ₹10.
       Recaps get theirs in 3.7
 - [x] 2.11 Remove `POST /v1/transcripts`
 - [x] 2.13 When someone says where they are, such as "I finished chapter 4", save it as the chapter of the entry.
@@ -696,8 +696,8 @@ says nothing the reader did not say.
       entry deletes the recap at once, because its words are in the sound
 - [x] 3.7 Make the recap once, when the reader next opens the book, from what they said last time.
       Not after each entry, because that pays for recaps nobody plays. The first play takes a
-      few seconds to get ready. Daily limits: 10 new recaps for each reader and 50 for everyone
-      together, so about ₹50 to ₹75 a day at most. At the limit, or if Sarvam is down, the last recap plays.
+      few seconds to get ready. Daily limits: 10 new recaps for each reader and 100 for everyone
+      together, so ₹150 a day at the very most. A real one cost about ₹0.33 so far. At the limit, or if Sarvam is down, the last recap plays.
       `make server-reset-limits` starts today's counts again
 - [x] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
 - [x] 3.9 `whole_book` recap: the reader's journey from the start to now, up to about 45 seconds. Each
@@ -761,7 +761,7 @@ is slow.
       memory after a failed try, and today's counts. Their ID comes off the `requests` and
       `sarvam_calls` rows. A test looks for them in every table, so it covers new ones too
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
-      person who hears their own recap of the sample book uses one of the 50 for everyone. Done: on
+      person who hears their own recap of the sample book uses one of the 100 for everyone. Done: on
       Dec 27 we had 1,063 credits, enough for about 10 days with every limit used up, so only the
       recaps for each reader changed, from 5 to 10. Left: look at the balance every evening, and halve
       the limits for everyone if it falls below 400 before judging ends. Look at Sarvam 105B's price on
@@ -773,8 +773,8 @@ is slow.
       what we can
 - [ ] 5.13 Dashboard alerts to our private Discord: too many errors, Sarvam failing, or credits
       running low. The Discord address is a secret, so it stays on the server
-- [x] 5.14 One person cannot use up the day for everyone. Each internet address gets 20 of the 50 new recaps
-      and 25 of the 60 minutes. A reader can have 200 books. The live server has no page that lists every
+- [x] 5.14 One person cannot use up the day for everyone. Each internet address gets 20 of the 100 new recaps
+      and 25 of the 120 minutes. A reader can have 200 books. The live server has no page that lists every
       endpoint. If someone still uses up a day, `make server-reset-limits` starts it again.
       One address also gets 600 requests and 30 recordings a minute, so nobody can make Blurt slow
 
@@ -783,6 +783,10 @@ is slow.
       The frontend lead wrote it. Online since Dec 28
 - [x] 5.17 `POST /v1/feedback`: a tap, some words, or both. We read it on the dashboard. We save only the day, never who,
       so people can be honest. It is deleted after 90 days, and uses no Sarvam credits
+- [x] 5.18 A backup Sarvam key, from the frontend lead's account. Only when ours has no credits left or its key stops working,
+      calls go to the backup, and nobody notices. After an hour we try ours again. It never helps when Sarvam is busy,
+      because its limits are for each account, and two accounts must not get us around them. The dashboard shows which key
+      is in use. Left: a person types it with `make server-setup`
 - [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that,
       undo it, and see the status, logs and dashboard. If `main` changes the deploy scripts, the backend lead has
       to deploy it once first. We let them in on Dec 28.
@@ -977,6 +981,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** Twice as many recaps and minutes a day for everyone together: 100 and 120. Real use shows that a recap costs about
+  ₹0.33 and a person about ₹0.70 a day, so with 1,026 credits our own limits would stop a judge long before the credits run out.
+  A completely full day costs about ₹90, and ₹210 at the very worst.
 - **Dec 28:** Next to circles of friends, we want one place where strangers can talk about books: Blurts. It keeps only the newest
   200, so it is a moving window and not an archive of people. It waits until after we submit, because strangers who write to
   strangers need reports and blocking from the first day.

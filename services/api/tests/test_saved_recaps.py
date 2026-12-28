@@ -516,7 +516,7 @@ def test_everyones_limits_can_start_again(
     assert run("SELECT * FROM recap_use") == run("SELECT * FROM speech_use") == []
     printed = capsys.readouterr().out
     assert "New recaps: 3 of 3" in printed
-    assert "1.0 of 60 minutes" in printed
+    assert "1.0 of 120 minutes" in printed
     assert "about ₹5 more" in printed
 
 

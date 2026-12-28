@@ -23,7 +23,7 @@ Run these on your laptop, from the top folder.
 | `make server-backup` | Save a backup now, with a copy in Oracle |
 | `make server-test-restore` | Check that the newest backup works. It fills an empty database of its own, compares how many rows there are, and never touches the live one |
 | `make server-reset-limits` | Start today's limits again for everyone, or with `reader=ID` for one reader. It shows what that can cost, and asks first |
-| `make server-setup` | Prepare the server, or change the Sarvam key or the backup link. Safe to run again |
+| `make server-setup` | Prepare the server, or change the Sarvam key, the backup key or the backup link. Safe to run again. Run `make deploy-api` afterwards, so that the backend sees a new key |
 
 `make deploy-api` builds the new version, saves a backup, updates the database, then swaps the
 backend. People keep getting answers while it does, only a little slower. If the new version is
@@ -154,8 +154,8 @@ You need a login to the server, and permission from whoever looks after it.
    make server-setup
    ```
 
-   It copies Blurt to `/srv/blurt`, makes up the database passwords, and asks for the Sarvam key
-   and the link for backups. Both stay hidden while you paste them.
+   It copies Blurt to `/srv/blurt`, makes up the database passwords, and asks for the Sarvam key,
+   a backup key from another account, and the link for backups. They stay hidden while you paste them, and you can skip the last two.
 
 3. **Put it online:**
 
