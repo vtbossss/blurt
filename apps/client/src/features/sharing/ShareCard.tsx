@@ -2,8 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { Ref } from 'react';
 import { StyleSheet, View, type HostInstance } from 'react-native';
 
+import { LogoMark } from '@/components/Logo';
 import { Text } from '@/components/Text';
 import type { Book } from '@/lib/api/types';
+import { APP_NAME } from '@/lib/appName';
 import { radius, space } from '@/lib/theme';
 
 import type { Look } from './looks';
@@ -69,9 +71,12 @@ export function ShareCard({ ref, book, line, thought, look, shape }: Props) {
             </Text>
           )}
         </View>
-        <Text weight="semibold" color={look.words}>
-          Blurt
-        </Text>
+        <View style={styles.logo}>
+          <LogoMark height={18} color={look.words} />
+          <Text weight="semibold" color={look.words}>
+            {APP_NAME.toLowerCase()}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -100,6 +105,7 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   book: { flex: 1 },
+  logo: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
 });
 
 /** Round only on the screen. The picture itself has square corners, as apps expect */

@@ -50,7 +50,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/adaptive-icon-one-colour.png",
-        "backgroundColor": "#8E1C50"
+        "backgroundColor": "#AC2161"
       },
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",

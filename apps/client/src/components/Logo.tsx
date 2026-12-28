@@ -7,44 +7,60 @@ import { space, useTheme } from '@/lib/theme';
 import { Text } from './Text';
 
 /**
- * Three books on a shelf, the same as assets/logo/mark.svg. To change the logo, change these.
- * Each book is cut in three pieces, so that whatever is behind the logo shows between them.
+ * Six books that stand like a sound wave, the same as assets/logo/mark.svg. To change the logo,
+ * change these. The bands are gaps, so that whatever is behind the logo shows through them.
  */
 const books = [
-  { left: 100, top: 166, bottom: 346 },
-  { left: 212, top: 98, bottom: 414 },
-  { left: 324, top: 140, bottom: 372 },
+  { left: 78, height: 130 },
+  { left: 138, height: 236 },
+  { left: 198, height: 316 },
+  { left: 258, height: 188 },
+  { left: 318, height: 268 },
+  { left: 378, height: 110 },
 ] as const;
 
-const WIDTH = 88;
-const CORNER = 22;
+const MIDDLE = 256;
+const WIDTH = 48;
+const CORNER = 15;
+const SIDE = WIDTH - 2 * CORNER;
+const BAND = { from: 34, to: 42 };
+/** Shorter books have no bands */
+const SHORT = 150;
 
-function book({ left, top, bottom }: (typeof books)[number]): string {
-  const right = left + WIDTH;
+function book({ left, height }: (typeof books)[number]): string {
+  const top = MIDDLE - height / 2;
+  const bottom = MIDDLE + height / 2;
   const round = `a${CORNER} ${CORNER} 0 0 1`;
+  const head = `V${top + CORNER}${round} ${CORNER} ${-CORNER}h${SIDE}${round} ${CORNER} ${CORNER}`;
+  const foot = `V${bottom - CORNER}${round} ${-CORNER} ${CORNER}h${-SIDE}${round} ${-CORNER} ${-CORNER}z`;
+  if (height < SHORT) return `M${left} ${MIDDLE}${head}${foot}`;
   return [
-    `M${left} ${top + 41}V${top + CORNER}${round} ${CORNER} ${-CORNER}`,
-    `H${right - CORNER}${round} ${CORNER} ${CORNER}V${top + 41}z`,
-    `M${left} ${top + 51}H${right}V${top + 65}H${left}z`,
-    `M${left} ${top + 75}H${right}V${bottom - CORNER}${round} ${-CORNER} ${CORNER}`,
-    `H${left + CORNER}${round} ${-CORNER} ${-CORNER}z`,
+    `M${left} ${top + BAND.from}${head}V${top + BAND.from}z`,
+    `M${left} ${top + BAND.to}h${WIDTH}V${bottom - BAND.to}h${-WIDTH}z`,
+    `M${left} ${bottom - BAND.from}h${WIDTH}${foot}`,
   ].join('');
+}
+
+const drawing = books.map(book).join('');
+
+/** Only the books. The name beside them says what they are, so screen readers skip them */
+export function LogoMark({ height, color }: { height: number; color: string }) {
+  return (
+    <Svg width={(height * 348) / 316} height={height} viewBox="78 98 348 316" aria-hidden>
+      <Path d={drawing} fill={color} />
+    </Svg>
+  );
 }
 
 /** The logo with the name beside it. White on silk, where the theme's colours would get lost */
 export function Logo({ onSilk = false }: { onSilk?: boolean }) {
   const { theme } = useTheme();
-  const side = onSilk ? '#FFFFFF' : theme.silk[1];
-  const colors = [side, onSilk ? '#FFFFFF' : theme.accent, side];
+  const color = onSilk ? '#FFFFFF' : theme.accent;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <Svg width={30} height={30} viewBox="98 98 316 316" aria-hidden>
-        {books.map((one, index) => (
-          <Path key={one.left} d={book(one)} fill={colors[index]} />
-        ))}
-      </Svg>
-      <Text size="title" weight="medium" color={onSilk ? '#FFFFFF' : theme.accent}>
-        {APP_NAME}
+      <LogoMark height={30} color={color} />
+      <Text size="title" weight="semibold" color={color} aria-label={APP_NAME}>
+        {APP_NAME.toLowerCase()}
       </Text>
     </View>
   );
