@@ -7,7 +7,6 @@ import { BookCover } from '@/components/BookCover';
 import { Button } from '@/components/Button';
 import { Expand } from '@/components/Expand';
 import { GlassButton } from '@/components/GlassButton';
-import { Icon, type IconName } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
@@ -19,7 +18,7 @@ import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { addSample } from '@/lib/journal';
 import { closeRecap, useStage } from '@/lib/stage';
-import { radius, space, squareCorner, tapTarget, useTheme } from '@/lib/theme';
+import { radius, space, tapTarget, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { AnyLanguage } from './AnyLanguage';
@@ -152,14 +151,6 @@ function Bars({ step, furthest, onOpen }: BarsProps) {
           onPress={() => onOpen(one)}
           style={styles.bar}
         >
-          <Text
-            size="small"
-            weight="semibold"
-            color="#FFFFFF"
-            style={index !== at && styles.quiet}
-          >
-            {`${index + 1}`}
-          </Text>
           <View style={[styles.line, index > at && styles.ahead]} />
         </Pressable>
       ))}
@@ -170,7 +161,7 @@ function Bars({ step, furthest, onOpen }: BarsProps) {
 type PageProps = {
   title: string;
   text?: string;
-  above: ReactNode;
+  above?: ReactNode;
   children?: ReactNode;
   /** The way on. It stays in view, also when the words are taller than the screen */
   next: ReactNode;
@@ -203,35 +194,9 @@ function Page({ title, text, above, children, next }: PageProps) {
   );
 }
 
-const TILE = 76;
-
-/** A white square, like the big mic, but only to look at */
-function Tile({ icon }: { icon: IconName }) {
-  const { theme } = useTheme();
-  return (
-    <View aria-hidden style={styles.tile}>
-      <Icon name={icon} size={40} strokeWidth={1.9} color={theme.silk[3]} />
-    </View>
-  );
-}
-
-/** Read, talk, and it is in the journal */
 function Remember({ next }: { next: ReactNode }) {
   const { t } = useTranslation();
-  return (
-    <Page
-      above={
-        <View style={styles.tiles}>
-          <Tile icon="journal" />
-          <Tile icon="mic" />
-          <Tile icon="page" />
-        </View>
-      }
-      title={t('steps.remember')}
-      text={t('steps.what')}
-      next={next}
-    />
-  );
+  return <Page title={t('steps.remember')} text={t('steps.what')} next={next} />;
 }
 
 /** They have chosen already, and came back */
@@ -290,7 +255,6 @@ function ChooseBook({ searching, onOpen, onChosen }: ChooseBookProps) {
       <Expand open={!searching}>
         <View style={styles.sample}>
           <GlassButton
-            icon="journal"
             label={t('home.trySample')}
             onPress={() => void addSample().then(onChosen)}
           />
@@ -300,7 +264,7 @@ function ChooseBook({ searching, onOpen, onChosen }: ChooseBookProps) {
   );
 }
 
-/** The recap comes on another day, so show both days, and let them hear one now */
+/** The recap comes on another day, so let them hear one now */
 function NextTime({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
   const [recap, setRecap] = useState<ReturnType<typeof sampleRecap> | null>(null);
@@ -314,18 +278,7 @@ function NextTime({ onDone }: { onDone: () => void }) {
     );
   }
   return (
-    <Page
-      above={
-        <View style={styles.tiles}>
-          <Day icon="mic" name={t('time.today')} />
-          <View aria-hidden style={styles.between} />
-          <Day icon="play" name={t('steps.nextTime')} />
-        </View>
-      }
-      title={t('steps.reminds')}
-      text={t('steps.hear')}
-      next={done}
-    >
+    <Page title={t('steps.reminds')} text={t('steps.hear')} next={done}>
       <GlassButton
         icon="play"
         label={t('steps.play')}
@@ -334,15 +287,6 @@ function NextTime({ onDone }: { onDone: () => void }) {
     </Page>
   );
 }
-
-const Day = ({ icon, name }: { icon: IconName; name: string }) => (
-  <View style={styles.day}>
-    <Tile icon={icon} />
-    <Text weight="semibold" color="#FFFFFF" style={styles.centred}>
-      {name}
-    </Text>
-  </View>
-);
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
@@ -361,24 +305,6 @@ const styles = StyleSheet.create({
   next: { alignItems: 'center' },
   bottom: { alignItems: 'center', gap: space.md },
 
-  tiles: { flexDirection: 'row', gap: space.lg, paddingBottom: space.md },
-  tile: {
-    width: TILE,
-    height: TILE,
-    borderRadius: squareCorner(TILE),
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  day: { width: 104, alignItems: 'center', gap: space.sm },
-  between: {
-    width: 32,
-    height: 4,
-    marginTop: TILE / 2 - 2,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
-  },
-
   choose: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   question: { alignSelf: 'center', paddingBottom: space.xl },
   sample: { alignItems: 'center', paddingTop: space.xl },
@@ -396,7 +322,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quiet: { opacity: 0.8 },
   line: { width: '100%', height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' },
   ahead: { opacity: 0.35 },
 });
