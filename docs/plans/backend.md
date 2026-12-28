@@ -248,6 +248,8 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
     down, the answer is `search_unavailable` with status 503 and `retry`. The app already shows "The search is not
     working just now" for any error. In both cases, offer "Add it myself".
   - The list is only filled on a laptop after `make db-fill-books`. Without it, every search asks Open Library.
+- `GET /v1/books/popular` gives 20 well-known books, with the token, in the same shape as a search. Each has a cover and
+  can go to `POST /v1/books` as it is. Ask for it each time the screen opens, because the books will change later.
 - `POST /v1/books` adds a book, with the token. Send a search match as it is. For a book added
   by hand, send the `title`, and the `author` if they know it. Without one, it is `""`. A new book gives status 201. If the reader already has it, they
   get that one back with status 200, so sending it twice is safe. Any other cover address or
@@ -918,8 +920,9 @@ thought about a book, without a sign-up. It moves like a global chat. We build t
 real people until the safety part (10.23) works and both leads agree who looks at reports. Sarvam Prism checks each one, for about ₹1 to
 ₹2 for 1,000 blurts by our estimate.
 
-- [ ] 10.21 `GET /v1/books/popular`: about 20 books with a cover, for the empty space in Circle ([issue 145](https://github.com/vtbossss/blurt/issues/145)). We pick them by hand
-      from our own list, with Indian ones too. Small, so it can come before we submit if there is time
+- [x] 10.21 `GET /v1/books/popular`: 20 books with a cover, for the empty space in Circle ([issue 145](https://github.com/vtbossss/blurt/issues/145)). We picked them by
+      hand, half of them Indian, and looked at each cover. They are only a start: later, the books that people talk about in
+      Blurts take their place (10.24)
 - [ ] 10.22 Post, read and delete a blurt: a book, up to 200 letters, and if it gives something away. Each reader gets a made-up
       name and picture that stays the same, and is not their profile name. We keep only the newest 200, and give the app
       only what is new since it last asked
@@ -931,7 +934,7 @@ real people until the safety part (10.23) works and both leads agree who looks a
       can look at it and take it away with one command. `DELETE /v1/me` deletes their blurts too
 - [ ] 10.24 "Felt this too", once for each reader, and what is trending: the blurts most people felt, and the books that most different
       people talk about. Only from the 200 in the window. Nothing is trending until enough different people are there, or one person could
-      make a book popular alone
+      make a book popular alone. The books also go into `GET /v1/books/popular`, before our own picks
 - [ ] 10.25 A test with many people posting and reading at once. Everyone who has the window open asks us again and again, so
       the answer comes from memory and not from the database
 
@@ -984,6 +987,10 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** 20 popular books for people who do not know where to start (10.21). They are in our code and not in the
+  database, so they always work and cost nothing. Open Library's own titles and covers were not good enough: "The Psychology of
+  Money" has the title "No, original English-language work" there, and the first cover of "Pride and Prejudice" is blank. So the titles are ours, and
+  we chose each cover.
 - **Dec 29:** We start with the backend of Blurts now, and not after we submit. Until reports, hiding people and the checks work, it
   is switched off for real people. So it cannot hurt what the judges see, if it is not ready in time.
 - **Dec 29:** Twice as many recaps and minutes a day for everyone together: 100 and 120. Real use shows that a recap costs about

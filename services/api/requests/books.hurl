@@ -36,6 +36,15 @@ HTTP 422
 jsonpath "$.error.code" == "invalid_input"
 
 
+# Some to start with
+GET {{address}}/v1/books/popular
+Authorization: Bearer {{token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 20
+jsonpath "$[0].cover_url" isString
+
+
 # Nothing saved yet
 GET {{address}}/v1/books
 Authorization: Bearer {{token}}
