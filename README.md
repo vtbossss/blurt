@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <a href="https://blurt.vtbossss.com"><b>Try Blurt in your browser</b></a><br>
+  Free, with no sign-up. It starts with a sample book, so you hear a recap in the first minute.
+</p>
+
+<p align="center">
   <a href="https://github.com/vtbossss/blurt/actions/workflows/checks.yml"><img src="https://github.com/vtbossss/blurt/actions/workflows/checks.yml/badge.svg?branch=main" alt="Checks on main"></a>
 </p>
 
@@ -54,7 +59,7 @@ own recap is written by Sarvam 105B, only from what you said.
 <table>
   <tr>
     <td width="88"><img src="docs/images/step-hear.svg" width="64" alt=""></td>
-    <td><b>Hear your recap.</b><br>Open your book in Blurt, and it plays "Previously in your book", made from what you said last time.</td>
+    <td><b>Hear your recap.</b><br>Open Blurt and tap "Where you left off". It plays a short recap, made from what you said last time.</td>
   </tr>
   <tr>
     <td><img src="docs/images/step-read.svg" width="64" alt=""></td>
@@ -62,7 +67,7 @@ own recap is written by Sarvam 105B, only from what you said.
   </tr>
   <tr>
     <td><img src="docs/images/step-talk.svg" width="64" alt=""></td>
-    <td><b>Say what stuck.</b><br>Just talk, in the language you think in. One takeaway or many.</td>
+    <td><b>Say what stuck.</b><br>Tap the mic and talk for up to 3 minutes, in the language you think in. One takeaway or many.</td>
   </tr>
   <tr>
     <td><img src="docs/images/step-keep.svg" width="64" alt=""></td>
@@ -81,7 +86,8 @@ You are reading an English thriller, and you talk about it in Hinglish.
 
 ### Three things we decided early
 
-- **Any book, anywhere.** Paper, Kindle, audiobook or borrowed. There is nothing to upload.
+- **Any book, anywhere.** Paper, Kindle, audiobook or borrowed. There is nothing to upload. Search for it by title
+  or author, or add it yourself.
 - **No quiz, no score, no streak.** There is no wrong answer about what a book meant to you.
 - **Only what you said.** The recap is made from your journal, not from the book, so it has nothing to
   spoil. You can correct or delete every note.
@@ -111,7 +117,11 @@ Some details that took the most work:
   English letters. So we write both: one to hear, one to see.
 - **Long thoughts.** Longer recordings are cut at pauses, so words stay whole, and the parts are sent
   together.
-- **It is quick.** A recap takes about 3 to 6 seconds the first time. After that, it is saved.
+- **It is quick.** A new recap takes about 1 to 3 seconds. After that, it is saved, and plays at once.
+- **The takeaways that matter.** If you say a lot, Sarvam Prism helps to choose which ones to keep. Your own words stay in
+  your journal too.
+- **Finding your book.** The search starts from 3 letters, and forgives small mistakes. "the alkemist" still finds
+  The Alchemist. The books come from [Open Library](https://openlibrary.org).
 
 The app never calls Sarvam directly. It talks to our backend, which keeps the API key off people's
 devices.
@@ -128,15 +138,15 @@ devices.
   sometimes talk in English. You can go back to Automatic at any time.
 - **Your letters.** Read Indian languages in their own script, or in English letters.
 
-We chose the Hindi and English voices by ear. If you speak one
-of the others, please [tell us](https://github.com/vtbossss/blurt/issues) how it sounds.
+We chose the Hindi and English voices by ear, from 16, without knowing which ones we used before. If you speak one
+of the other languages, please [tell us](https://github.com/vtbossss/blurt/issues) how it sounds.
 
 ## Your words stay yours
 
 - **No sign-up.** We never ask for your email, and a name is your choice. Each phone or browser has its
   own private journal.
 - **We do not keep your voice.** A recording goes to Sarvam AI to become text, and we never save it.
-- **Delete means delete.** Our backend can remove your whole journal in one go, and it is gone from our
+- **You can delete it.** Remove one entry, or all of them with "Delete my data" in Settings. What you delete is gone from our
   backups after about 14 days.
 
 As a guest, only your device can open your journal. If you uninstall Blurt or clear your browser's
@@ -147,12 +157,25 @@ data, you cannot get it back.
 We are building Blurt for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026, on the
 **Read More Books** track: help people read more, and remember it.
 
-| | |
-|---|---|
-| **Backend** | Live. Speaking, books, journal, takeaways, recaps with sound, and deleting everything |
-| **App** | Works on Android with the live backend, from your voice to your recap. It speaks all 11 languages, and shows new people around |
-| **Coming next** | The web app at a public link, and a demo video |
-| **Later** | Keeping your journal on a new phone, reading circles with friends, and iPhone |
+**What works today,** at [blurt.vtbossss.com](https://blurt.vtbossss.com) and in our Android app:
+
+- Four short steps to start, and a sample book to try it with
+- Talk in any of 11 languages, and get your words and takeaways in your journal. You can correct them
+- A recap of last time, and one of the whole book so far
+- The app itself in 11 languages, with several colour themes
+- **You:** your name, the phrases you never want to lose, and how your books felt
+- **Circle:** see how reading with friends will work. The friends in it are examples for now
+
+**Coming next.** The backend is ready for all of these, and the app gets them one by one:
+
+- Real friends and circles of up to five people, by an invite link. You see each other's books, and only the thoughts someone
+  chooses to share. A thought that gives away the story stays hidden until you tap it
+- Type instead of talking, for the bus or a quiet room
+- Choose if a woman or a man speaks your recap
+- Tell us what you think, in one tap
+- "Delete my data" also deletes your books and settings, in one go
+
+**Later:** more sample books, keeping your journal on a new phone, and iPhone.
 
 The full order is in [the plans](docs/plans/README.md).
 
