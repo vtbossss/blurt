@@ -62,6 +62,9 @@ def is_same(one: SharedBook, other: SharedBook) -> bool:
     then the title and the author must match."""
     if one.catalogue_id and other.catalogue_id:
         return one.catalogue_id == other.catalogue_id
+    if not one.author or not other.author:
+        # One of them did not know who wrote it
+        return _plain(one.title) == _plain(other.title)
     return (_plain(one.title), _plain(one.author)) == (_plain(other.title), _plain(other.author))
 
 

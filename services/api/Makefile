@@ -18,7 +18,7 @@ SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
 	api-build api-client \
 	dashboard dashboard-here deploy deploy-api deploy-app undo-app server-let-in server-keep-out server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
-	db-up db-down db-migrate db-migration db-shell
+	db-up db-down db-migrate db-migration db-shell db-fill-books
 
 ##@ Backend
 api-setup: ## Build the backend image and prepare the database
@@ -196,3 +196,7 @@ db-migration: ## Create a database change: make db-migration name=add_books
 
 db-shell: ## Look inside your local database
 	@$(COMPOSE) exec postgres psql -U blurt blurt
+
+db-fill-books: ## Get about 39,000 books for the search on your laptop. Free, takes about 20 minutes
+	@$(QUIET) build --quiet api
+	@$(QUIET) run --rm api python -m app.fill_books

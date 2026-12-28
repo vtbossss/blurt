@@ -41,6 +41,8 @@ services:
       FAKE_SARVAM: ${FAKE_SARVAM:-speech}
       # Where the web app runs while we build it
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:8081}
+      # On a laptop, `make db-fill-books` does this when you want it
+      BOOK_LIST_REFRESH_DAYS: ${BOOK_LIST_REFRESH_DAYS:-0}
       # The page at /docs. The live server does not have it
       SHOW_DOCS: "true"
     ports:
@@ -97,6 +99,7 @@ services:
       DATABASE_URL: postgresql://blurt:test@postgres-test:5432/blurt
       WEB_ORIGINS: http://localhost:8081
       SARVAM_MODE: fake
+      BOOK_LIST_REFRESH_DAYS: 0
     depends_on:
       postgres-test:
         condition: service_healthy

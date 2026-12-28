@@ -92,10 +92,19 @@ jsonpath "$[0].title" == "ചെമ്മീൻ"
 jsonpath "$[1].id" == "{{godan}}"
 
 
-# A book needs an author
+# Someone may not know the author
 POST {{address}}/v1/books
 Authorization: Bearer {{token}}
-{ "title": "Godan" }
+{ "title": "A book without an author" }
+HTTP 201
+[Asserts]
+jsonpath "$.author" == ""
+
+
+# But a book needs a title
+POST {{address}}/v1/books
+Authorization: Bearer {{token}}
+{ "author": "Premchand" }
 HTTP 422
 [Asserts]
 jsonpath "$.error.code" == "invalid_input"

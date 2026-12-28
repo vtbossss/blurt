@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     recordings_per_minute_per_address: int = Field(default=30, gt=0)
     recordings_at_once_per_address: int = Field(default=10, gt=0)
 
+    # How often we get the popular books from Open Library again, for our own list. 0 never does
+    book_list_refresh_days: int = Field(default=7, ge=0)
+
     @property
     def sqlalchemy_url(self) -> str:
         """Same address, with the driver we use added to it."""

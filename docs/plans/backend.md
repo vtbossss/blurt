@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: our own list of books for the search (2.12)
+  Next: a calmer voice, chosen by ear (3.13)
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
@@ -215,14 +215,18 @@ the frontend lead, on the same day. Link it here.
 - `GET /v1/books/search?q=` finds up to 10 books by title, author or both, with the token. It gives
   a plain list, best match first. Each match has `title`, `author`, `cover_url` (or `null`) and
   `catalogue_id`. `author` is the first one only.
-  - The list is empty if nothing matches, and also if Open Library is slow or down. So always show
-    "Add it myself". An answer can take up to 5 seconds, and most take 1 to 3.
-  - Half-typed words work, and fewer than 3 letters always gives an empty list. All readers share one
-    search a second, so wait for a pause of about half a second before you search.
-  - Indian books are found best in English letters. Hindi and Tamil script work for some, and the
-    Malayalam and Bengali titles we tried gave nothing.
-- `POST /v1/books` adds a book, with the token. Send a search match as it is, or only `title` and
-  `author` for a book added by hand. A new book gives status 201. If the reader already has it, they
+  - Most searches take a few milliseconds now, because we look in our own list first. Only for a book that we do not have,
+    we ask Open Library, which takes 1 to 5 seconds. So you can search from the third letter on, and while people
+    type, without waiting for a long pause.
+  - The title is the one that fits what they typed, so the same book can come as "The Alchemist" or "O Alquimista".
+    Its `catalogue_id` is always the same.
+  - Half words, small mistakes and missing spaces are fine: `har`, "hary poter" and "harrypotter" all work.
+  - An empty list means that nobody knows the book. If we have nothing to show because Open Library is slow or
+    down, the answer is `search_unavailable` with status 503 and `retry`. The app already shows "The search is not
+    working just now" for any error. In both cases, offer "Add it myself".
+  - The list is only filled on a laptop after `make db-fill-books`. Without it, every search asks Open Library.
+- `POST /v1/books` adds a book, with the token. Send a search match as it is. For a book added
+  by hand, send the `title`, and the `author` if they know it. Without one, it is `""`. A new book gives status 201. If the reader already has it, they
   get that one back with status 200, so sending it twice is safe. Any other cover address or
   catalogue ID than the ones from a search gives `invalid_input`.
   A reader can have up to 200 books. One more gives `invalid_input`, with a message to show.
@@ -447,6 +451,8 @@ rest: numbers we do not record now are lost, but charts can come any time.
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `last_read_at`, `created_at` |
+| `catalogue` | `catalogue_id`, `title`, `other_titles`, `author`, `cover_url`, `readers`, `editions`, and the words we search in. Nothing about our readers |
+| `refreshes` | When we last got the popular books |
 | `entries` | `id`, `book_id`, `client_id`, `chapter`, `typed`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
 | `profiles` | `reader_id`, `name`, `line`, `card_colours`, `card_picture`. No row until they say something |
 | `pins` | `id`, `reader_id`, `client_id`, `text`, `book_id`, `book_title`, `book_author`, `entry_id`, `created_at` |
@@ -602,25 +608,18 @@ under the right book.
 - [x] 2.11 Remove `POST /v1/transcripts`
 - [x] 2.13 When someone says where they are, such as "I finished chapter 4", save it as the chapter of the entry.
       Only what they say themselves, and never a guess. The app does not ask for it
-- [ ] 2.12 **Our own list of books, which grows with each search.** It answers in a few milliseconds, forgives small
-      typing mistakes, and has no shared limit of one search a second. Decided on Dec 28, and built after the frontend
-      lead's new issues. It is also our half of [issue 123](https://github.com/vtbossss/blurt/issues/123)
-  - **Start with about 30,000 books:** the popular ones (`readinglog_count:[50 TO *]`, 22,146 of them) and books in our
-    Indian languages. The normal search gives 1,000 at a time in about 8 seconds, with `sort=readinglog`,
-    so nothing big has to be downloaded. A `make` command does it, on a laptop and on the server
-  - **Each search** looks in our list first. Only if it has no good match, ask Open Library as today, show that, and save
-    those books for everyone. Save only books, and never what someone typed or who searched
-  - **Spelling:** Postgres with `pg_trgm` and `unaccent`. In a try with 4,874 books it took 3 to 40 ms, and found "atomik
-    habits", "hary poter", "premchnd" and "गोदान". A likely match and a popular book come first. `har` alone must
-    show Harry Potter, so also look for words that start with what was typed
-  - **Each book once,** also when the author is "Premchand" in one place and "Munshi Premchand" in another. Keep the copy
-    with a cover and the most readers. A tester noticed this
-  - **A sync,** with a setting for how often. Once a week refreshes the popular books. Open Library also lists
-    each new book as it comes in (`/recentchanges.json`), if we ever want that every day
-  - **A book without an author,** for one added by hand. The frontend lead asked for it
-  - Tell the app when Open Library is slow, so that it does not look as if the book does not exist
-  - Not the whole library: that is about 18 GB packed, and our daily backup of everything must stay under 500 MB.
-    About 700,000 useful books would be roughly 300 MB, if we ever need more
+- [x] 2.12 Our own list of books, which grows with each search. We look there first, and it answers in a few
+      milliseconds, also from 3 letters. It is our half of [issue 123](https://github.com/vtbossss/blurt/issues/123)
+  - It starts with about 39,000 books: the popular ones, and those in our Indian languages. The live backend gets them
+    by itself after a deploy, in about 20 minutes, and again every `BOOK_LIST_REFRESH_DAYS`, which is 7. On a
+    laptop that is off, and `make db-fill-books` does it
+  - Open Library is the backup. We ask it only without a good match of our own, and keep what it finds for everyone.
+    We never save what someone typed, or who searched
+  - Each book has all the titles we know. Open Library lists The Alchemist only as "O Alquimista", and Harry Potter also
+    as "हैरी पॉटर". We search in all of them, and show the one that fits what they typed
+  - Small mistakes are forgiven, each book shows once, also by "Premchand" and "Munshi Premchand", and popular ones come
+    first. The rules are in `services/book_search.py` and `services/words.py`
+  - At most 200,000 books, because each daily backup has all of them. The whole library is about 18 GB packed
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every
@@ -906,6 +905,13 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** The search has its own list of books, and Open Library is the backup. A tester saw one book three times, and
+  found nothing for a small mistake. And Open Library allows one search a second for all our readers, and is
+  sometimes slow. We looked at copying all of it, but that is 18 GB packed, and would make our daily backups too big. So
+  the list starts with the popular books, and each search adds what it finds. A first try with real searches
+  showed that Open Library lists translated books only under their first title, so we also get their English and
+  Indian ones. An error now says when we
+  could not look, so an empty list means that nobody knows the book.
 - **Dec 28:** What to share depends on how someone said it. Typed words are already clean, so people share those as they
   are. Spoken ones have gaps, "umm" and second tries, so there the takeaway is nicer to read, with the
   exact words as a second choice. The backend takes both, and says which entries were typed.

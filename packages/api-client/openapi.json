@@ -2072,6 +2072,7 @@
               "name_needed",
               "circle_full",
               "sarvam_unavailable",
+              "search_unavailable",
               "server_error"
             ],
             "title": "Code"
@@ -2252,8 +2253,8 @@
           "author": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
-            "title": "Author"
+            "title": "Author",
+            "default": ""
           },
           "cover_url": {
             "anyOf": [
@@ -2282,11 +2283,10 @@
         },
         "type": "object",
         "required": [
-          "title",
-          "author"
+          "title"
         ],
         "title": "NewBook",
-        "description": "Send a match as it is. For a book added by hand, send only the title and the author."
+        "description": "Send a match as it is. For a book added by hand, send only the title, and the author if they\nknow it."
       },
       "NewCircle": {
         "properties": {
