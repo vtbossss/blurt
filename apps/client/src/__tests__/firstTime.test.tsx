@@ -115,7 +115,7 @@ test.each([
   await fireEvent.press(bar(4));
   await tap('Got it');
 
-  await screen.findByText('Last time, in 30 seconds');
+  await screen.findByText('Where you left off');
   expect(screen.getByText(/^For example/)).toBeTruthy();
   expect(firstSteps.get()).toBe('done');
   // The tour of the real buttons starts by itself, once Home stands still
