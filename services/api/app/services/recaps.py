@@ -1,7 +1,7 @@
 """Writing "Previously in your book", from what the reader said before."""
 
 import re
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Container, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -13,7 +13,7 @@ from pydantic_core import from_json
 from app.clients.sarvam import Sarvam, unavailable
 from app.repositories.tables import Entry
 from app.schemas.text import on_one_line
-from app.services.first_person import still_says_i, to_you
+from app.services.first_person import puts_the_reader_in, still_says_i, to_you
 from app.services.script import show
 from app.services.takeaways import LANGUAGES
 from app.services.takeaways import write as write_takeaways
@@ -36,10 +36,21 @@ INSTRUCTIONS = read_instructions("recap_parts_recent.md")
 MAX_TOKENS = 1024
 LONGEST_SECONDS = 30
 MOST_NOTES = 6
+# How much of their full words to send, so a long session does not cost more and more
+MOST_WORDS = 3000
 # A few seconds more do no harm, and are cheaper than writing it again
 A_LITTLE_OVER = 1.1
 # A dot after these does not end a sentence
 SHORT_FORM = re.compile(r"(?:^|\s)(?:Dr|Mr|Mrs|Ms|St|[A-Z]|डॉ)\.$")
+# These start with a small letter after "Last time,". A name does not
+NO_CAPITAL = (
+    *("You ", "Your ", "The ", "A ", "An ", "It ", "He ", "She ", "They ", "His ", "Her "),
+    *("Their ", "There ", "This ", "These ", "In ", "At ", "Everyone "),
+)
+# "I wonder if she comes back" can well become a question
+WONDERS = re.compile(r"\b(?:if|whether|wonder\w*|why|what|how|who|when|where)\b", re.IGNORECASE)
+# A letter of any Indian script
+OWN_SCRIPT = re.compile(r"[\u0900-\u0963\u0966-\u0d7f]")
 # About how long one sentence about an earlier session is, in letters
 EARLIER_LETTERS = 80
 SHORTER = "\nThe recap must be short. Use at most 12 words in each sentence."
@@ -47,6 +58,10 @@ NOT_I = (
     "\nYour last try had {wrong} in it. That is wrong. It was the reader who said these notes, so "
     'write the {spoken} for "you" there, and change the verb to match. What someone else did stays '
     'theirs: "he" is still "he".'
+)
+ONE_LANGUAGE = (
+    "\nYour last try had a sentence in another language. That is wrong. Write every sentence in "
+    "{spoken}, also when its note is in another language."
 )
 PARTS = TypeAdapter(dict[str, str])
 
@@ -177,6 +192,8 @@ class Notes:
     # Empty if they talked about more than one
     chapter: str
     mood: str
+    # Everything they said, so we know who "he" is
+    words: str = ""
 
 
 @dataclass(frozen=True)
@@ -244,12 +261,16 @@ async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
         text = f"Write in {spoken}. Tone: {TONES.get(last.mood, 'plain and friendly')}.\n"
         if earlier:
             text += f"\nNotes for earlier:\n{lines(earlier)}\n"
-        text += f"\nNotes from last time:\n{lines(told)}\n"
+        text += f"\nNotes from last time:\n{lines(in_one_language(told, language))}\n"
         if question:
-            text += f"\nNote for question:\n{lines([question])}\n"
+            text += f"\nNote for question:\n{lines(in_one_language([question], language))}\n"
         # Without them, "he stole it" once became "you stole it"
         if left_out := said[: len(said) - len(notes)][-MOST_NOTES:]:
             text += f"\nSaid just before that, so you know who is who:\n{lines(left_out)}\n"
+        # We keep only what mattered most, so the note with the name may be gone. Then "he wrote it
+        # to his father" became "you wrote it to your father"
+        if last.words:
+            text += f"\nEverything they said, so you know who is who:\n{last.words}\n"
         text += '\nTalk to the reader as "you". Never say "I" or "my".'
         text += "\n\nOpening words:\n"
         text += "\n".join(f"{name}: {words}," for name, words in openings.items())
@@ -258,12 +279,28 @@ async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
         room |= {f"note_{number}": 1 for number in range(1, len(told) + 1)}
         if question:
             room["question"] = sentences(question)
-        written = await ask_for_parts(sarvam, INSTRUCTIONS, text + more, room, spoken)
+        others = {
+            f"note_{number}"
+            for number, note in enumerate(told, 1)
+            if mixes_languages(note, language)
+        }
+        if question and mixes_languages(question, language):
+            others.add("question")
+        written = await ask_for_parts(sarvam, INSTRUCTIONS, text + more, room, spoken, others)
         if written is None:
             return None
+        parts = dict(zip(room, written, strict=True))
+        for number, note in enumerate(told, 1):
+            name = f"note_{number}"
+            # The reader's own note is always true, and needs no change if it is not about them
+            if name not in others and puts_the_reader_in(note, parts[name], language):
+                parts[name] = note
+            # Never the only sentence, because then there would be no recap
+            if name != "note_1" and name in others and asks_something_new(note, parts[name]):
+                del parts[name]
         return " ".join(
-            after(openings[name], words) if name in openings else words
-            for name, words in zip(room, written, strict=True)
+            after(openings[name], words) if name in openings else once(opening.last_time, words)
+            for name, words in parts.items()
         )
 
     return await best_of_two(
@@ -293,23 +330,69 @@ async def best_of_two(
     ask: Callable[[str], Awaitable[str | None]],
     ask_shorter: Callable[[str], Awaitable[str | None]],
 ) -> str:
-    """Ask once more if the first recap is broken, is too long, or says "I"."""
+    """Ask once more if the first recap is broken, is too long, says "I", repeats itself, or mixes
+    whole sentences of two languages.
+    """
+
+    def problems(recap: str) -> tuple[bool, bool, bool]:
+        """The worst one first."""
+        return mixes_languages(recap, language), bool(still_says_i(recap, language)), repeats(recap)
 
     recap = _to_you(await ask(""), language)
     wrong = still_says_i(recap or "", language)
     too_long = recap is not None and len(recap) > longest * A_LITTLE_OVER
-    if recap is None or too_long or wrong:
+    if recap is None or too_long or any(problems(recap)):
         # Without naming the words, it makes the same mistake again
         named = ", ".join(sorted(wrong))
         more = NOT_I.format(wrong=named, spoken=LANGUAGES[language]) if wrong else ""
+        if recap and mixes_languages(recap, language):
+            more += ONE_LANGUAGE.format(spoken=LANGUAGES[language])
         again = _to_you(await (ask_shorter if too_long else ask)(more), language)
         both = filter(None, (recap, again))
-        recap = min(
-            both, key=lambda recap: (bool(still_says_i(recap, language)), len(recap)), default=None
-        )
+        recap = min(both, key=lambda recap: (*problems(recap), len(recap)), default=None)
     if recap is None:
         raise unavailable()
     return recap
+
+
+def in_one_language(notes: list[str], language: str) -> list[str]:
+    """Say it right at the note. Told only once for all of them, Sarvam left some as they were."""
+    return [
+        f"{note} (say this in {LANGUAGES[language]})" if mixes_languages(note, language) else note
+        for note in notes
+    ]
+
+
+def mixes_languages(recap: str, language: str) -> bool:
+    """After notes in Hindi and then in English, Sarvam sometimes left some of them as they were.
+
+    English words inside a sentence are fine, because people talk like that.
+    """
+    if language == "en-IN":
+        return bool(OWN_SCRIPT.search(recap))
+    return any(
+        len(sentence.split()) > 3 and not OWN_SCRIPT.search(sentence) for sentence in split(recap)
+    )
+
+
+def asks_something_new(note: str, told: str) -> bool:
+    """If an English note asks nothing, but its sentence in another language does.
+
+    Made to change the language, Sarvam once asked if the next chapter would say more.
+    """
+    return "?" in told and "?" not in note and not WONDERS.search(note)
+
+
+def repeats(recap: str) -> bool:
+    """Now and then Sarvam puts everything in the first parts, and then says it again."""
+    told = [sentence.rstrip(".?!।").casefold() for sentence in split(recap)]
+    # Someone may well say "She left" twice in other words, so only look at whole sentences
+    return any(
+        sentence in other
+        for number, sentence in enumerate(told)
+        for place, other in enumerate(told)
+        if number != place
+    )
 
 
 def _to_you(recap: str | None, language: str) -> str | None:
@@ -331,20 +414,36 @@ def after(opening: str, words: str) -> str:
         again = rf"(^|[\s,]+){re.escape(pieces[-1])},?(?=\s|[.?!।]|$)"
         words = on_one_line(re.sub(again, " ", words))
     # In English, a sentence that goes on has no capital letter
-    if words.startswith(("You ", "Your ")):
+    if words.startswith(NO_CAPITAL):
         words = words[0].lower() + words[1:]
     return f"{opening}, {words}"
 
 
+def once(opening: str, words: str) -> str:
+    """Without "Last time" in a later sentence, because the recap has already said it."""
+    if not words.startswith(opening):
+        return words
+    words = words.removeprefix(opening).lstrip(" ,:")
+    return words[:1].upper() + words[1:]
+
+
 async def ask_for_parts(
-    sarvam: Sarvam, instructions: str, text: str, room: dict[str, int], spoken: str
+    sarvam: Sarvam,
+    instructions: str,
+    text: str,
+    room: dict[str, int],
+    spoken: str,
+    others: Container[str] = (),
 ) -> list[str] | None:
-    """The parts, with at most this many sentences in each. Nothing if one is missing."""
+    """The parts, with at most this many sentences in each. Nothing if one is missing.
+
+    `others` are the parts whose notes are in another language.
+    """
     answer = await sarvam.ask(
         "recap",
         instructions=instructions,
         text=text,
-        answer_shape=_shape(room, spoken),
+        answer_shape=_shape(room, spoken, others),
         max_tokens=MAX_TOKENS,
     )
     try:
@@ -369,7 +468,7 @@ def lines(notes: list[str]) -> str:
     return "\n".join(f"- {note}" for note in notes)
 
 
-def _shape(room: dict[str, int], spoken: str) -> dict[str, Any]:
+def _shape(room: dict[str, int], spoken: str, others: Container[str] = ()) -> dict[str, Any]:
     """The shape Sarvam 105B must answer in.
 
     Its names say the language, so it keeps to it. With room for more sentences, it made things
@@ -377,8 +476,15 @@ def _shape(room: dict[str, int], spoken: str) -> dict[str, Any]:
     """
     # A quotation mark would end the text too early
     one = '[^".?!।\\\\]+[.?!।]'
+    # Asked to translate a note in another language, Sarvam often left it as it was. Now it cannot
+    first = "[\u0900-\u0d7f]"
+    if spoken == "English":
+        first, one = "", '[^".?!।\\\\\u0900-\u0d7f]+[.?!]'
     parts = {
-        f"{name}_in_{spoken}": {"type": "string", "pattern": f"^({one}){{1,{most}}}$"}
+        f"{name}_in_{spoken}": {
+            "type": "string",
+            "pattern": f"^{first if name in others else ''}({one}){{1,{most}}}$",
+        }
         for name, most in room.items()
     }
     return {
@@ -407,6 +513,7 @@ def sentences(note: str) -> int:
 async def notes_from(sarvam: Sarvam, session: Sequence[Entry]) -> Notes:
     """What one session's entries say, oldest first."""
     said, noted, mood = [], [], "neutral"
+    words: list[str] = []
     for entry in reversed(session):
         takeaways, felt = entry.takeaways, entry.mood
         # If the reader removed them all, they stay out
@@ -418,7 +525,10 @@ async def notes_from(sarvam: Sarvam, session: Sequence[Entry]) -> Notes:
             said += takeaways
             noted.append(entry)
             mood = felt
-    return Notes(said, only_chapter(noted), mood)
+            # What the reader changed or removed must not come back
+            if not entry.edited_at:
+                words.append(on_one_line(entry.transcript))
+    return Notes(said, only_chapter(noted), mood, " ".join(words)[-MOST_WORDS:])
 
 
 def only_chapter(entries: Sequence[Entry]) -> str:
