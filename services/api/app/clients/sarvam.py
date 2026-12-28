@@ -171,10 +171,21 @@ class Sarvam:
         self, job: Job, *, about: str, questions: Sequence[str], levels: Sequence[str]
     ) -> list[float]:
         """One number for each question about a text, from 0 for the first level to the last."""
-        asked = {
-            str(number): {"type": "score", "instructions": question, "criteria": levels}
-            for number, question in enumerate(questions)
-        }
+        asked = [{"type": "score", "instructions": ask, "criteria": levels} for ask in questions]
+        return await self._decide(job, about, asked, "score")
+
+    async def judge(
+        self, job: Job, *, about: str, questions: Sequence[str], yes: str, no: str
+    ) -> list[float]:
+        """For each question, how likely the answer is yes, from 0 to 1. `yes` and `no` say when."""
+        criteria = {"true": yes, "false": no}
+        asked = [{"type": "noul", "instructions": ask, "criteria": criteria} for ask in questions]
+        return await self._decide(job, about, asked, "noul")
+
+    async def _decide(
+        self, job: Job, about: str, questions: Sequence[dict[str, Any]], answer: str
+    ) -> list[float]:
+        asked = {str(number): question for number, question in enumerate(questions)}
         response, call = await self._post(
             "/v2/systemone",
             job=job,
@@ -188,7 +199,7 @@ class Sarvam:
         try:
             body = response.json()
             call.amount_in = body["usage"]["input_tokens"]
-            return [float(body["answers"][number]["score"]) for number in asked]
+            return [float(body["answers"][number][answer]) for number in asked]
         except (ValueError, LookupError, TypeError):
             logger.warning("Sarvam answered in another shape")
             raise unavailable() from None

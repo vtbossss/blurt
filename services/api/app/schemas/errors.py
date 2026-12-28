@@ -14,6 +14,7 @@ ErrorCode = Literal[
     "nothing_to_recap",
     "daily_limit",
     "name_needed",
+    "circle_full",
     "sarvam_unavailable",
     "server_error",
 ]

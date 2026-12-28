@@ -8,6 +8,7 @@ from app.schemas.friends import (
     FriendResponse,
     InviteCode,
     InviteResponse,
+    NewInvite,
     NewInviteResponse,
 )
 from app.services import friends
@@ -16,12 +17,16 @@ router = APIRouter(prefix="/v1")
 
 
 @router.post("/invites", status_code=status.HTTP_201_CREATED)
-async def create_invite(request: Request, reader: CurrentReader) -> NewInviteResponse:
+async def create_invite(
+    request: Request, reader: CurrentReader, invite: NewInvite | None = None
+) -> NewInviteResponse:
     """Make a link that works for 7 days, for up to 10 people. The code is shown only this once.
 
-    First tell the reader that friends will see their name and the books they read.
+    With `circle_id`, it is also an invite to that circle. First tell the reader that friends will
+    see their name and the books they read.
     """
-    new = await friends.invite(request.app.state.sessions, reader.id)
+    circle_id = invite.circle_id if invite else None
+    new = await friends.invite(request.app.state.sessions, reader.id, circle_id)
     return NewInviteResponse.model_validate(new)
 
 
@@ -36,8 +41,8 @@ async def open_invite(
     request: Request, reader: CurrentReader, invite: InviteCode
 ) -> InviteResponse:
     """See who an invite is from. This changes nothing."""
-    name = await friends.open_invite(request.app.state.sessions, reader.id, invite.code)
-    return InviteResponse(from_name=name)
+    opened = await friends.open_invite(request.app.state.sessions, reader.id, invite.code)
+    return InviteResponse.model_validate(opened)
 
 
 @router.post("/invites/accept")
@@ -48,8 +53,8 @@ async def accept_invite(
 
     First tell the reader that friends will see their name and the books they read.
     """
-    friend_id = await friends.accept(request.app.state.sessions, reader.id, invite.code)
-    return AcceptedResponse(friend_id=friend_id)
+    accepted = await friends.accept(request.app.state.sessions, reader.id, invite.code)
+    return AcceptedResponse.model_validate(accepted)
 
 
 @router.get("/friends")

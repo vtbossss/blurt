@@ -166,6 +166,29 @@ class NewGuests:
         self._counts[who] += 1
 
 
+class SpoilerChecks:
+    """Counts how often we looked for spoilers today. Over the limit, thoughts are hidden without
+    looking, so nobody can use up our credits with it. Only in memory, like the guests."""
+
+    def __init__(self, each_reader: int = 200, everyone: int = 5000) -> None:
+        self._each_reader = each_reader
+        self._everyone = everyone
+        self._day = today()
+        self._counts: Counter[UUID] = Counter()
+
+    def take(self, reader_id: UUID, thoughts: int) -> bool:
+        if self._day != today():
+            self._day = today()
+            self._counts.clear()
+        if (
+            self._counts[reader_id] + thoughts > self._each_reader
+            or self._counts.total() + thoughts > self._everyone
+        ):
+            return False
+        self._counts[reader_id] += thoughts
+        return True
+
+
 def day_began() -> datetime:
     return datetime.combine(today(), time(), INDIA)
 

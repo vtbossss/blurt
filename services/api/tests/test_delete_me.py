@@ -23,7 +23,7 @@ from tests.speaking import create_sarvam, speak
 pytestmark = pytest.mark.usefixtures("tables")
 
 # These never say who
-NOBODYS = {"recap_feedback", "server_checks"}
+NOBODYS = {"recap_feedback", "server_checks", "circles"}
 
 
 @dataclass
@@ -77,6 +77,18 @@ def fill_a_journal(client: TestClient, guest: Guest) -> list[str]:
         # Not friends for a moment, so that the second invite is used too
         if one is guest:
             client.delete(f"/v1/friends/{other.id}", headers=guest.headers)
+    circle = client.post(
+        "/v1/circles",
+        headers=guest.headers,
+        json={"book": {"title": "A book", "author": "Someone"}, "member_ids": [other.id]},
+    ).json()
+    thought = (entry["takeaways"] or [entry["transcript_shown"]])[0]
+    shared = client.post(
+        f"/v1/circles/{circle['id']}/thoughts",
+        headers=guest.headers,
+        json={"thoughts": [{"entry_id": entry["id"], "text": thought}]},
+    )
+    assert shared.status_code == 200
     for table, amount in (("speech_use", "seconds"), ("recap_use", "recaps")):
         # The fake is not counted, so add what the real Sarvam would
         run(f"INSERT INTO {table} (day, who, {amount}) VALUES (now(), :who, 1)", who=guest.id)

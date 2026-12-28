@@ -28,6 +28,16 @@ class SavedBook:
     hidden_from_friends: bool
 
 
+@dataclass(frozen=True)
+class SharedBook:
+    """A book, as others see it."""
+
+    title: str
+    author: str
+    cover_url: str | None
+    catalogue_id: str | None
+
+
 async def add(
     sessions: Sessions,
     reader_id: UUID,

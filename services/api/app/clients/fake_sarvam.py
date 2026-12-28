@@ -40,6 +40,8 @@ IN_ENGLISH_LETTERS = {
 
 NAMES = {"hi-IN": "Hindi", "ta-IN": "Tamil", "ml-IN": "Malayalam", "bn-IN": "Bengali"}
 
+ENDING = re.compile(r"ending|the end|died|dies|मर|अंत")
+
 # A few soft notes instead of a voice, so nobody takes it for a real recap
 VOICE = b64encode((Path(__file__).parent / "fake_voice.mp3").read_bytes()).decode()
 
@@ -66,9 +68,12 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
     if request.url.path == "/v2/chat/completions":
         return _chat(answer, json.loads(request.content))
     if request.url.path == "/v2/systemone":
-        # Everything matters the same
+        # Everything matters the same, and only an ending is a spoiler
         asked = json.loads(request.content)["questions"]
-        answers = {number: {"type": "score", "score": 1.0} for number in asked}
+        answers = {
+            number: {"score": 1.0, "noul": float(bool(ENDING.search(question["instructions"])))}
+            for number, question in asked.items()
+        }
         usage = {"input_tokens": len(request.content) // 3, "output_tokens": 0}
         return httpx2.Response(200, json={"answers": answers, "usage": usage})
     if request.url.path == "/text-to-speech":

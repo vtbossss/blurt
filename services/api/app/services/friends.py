@@ -1,4 +1,6 @@
-"""Friends: other guests, who accepted an invite. They see a name, and which books someone reads."""
+"""Friends: other guests, who accepted an invite. They see a name, and which books someone reads.
+
+An invite can also be to a circle."""
 
 import secrets
 from collections.abc import Sequence
@@ -9,7 +11,8 @@ from uuid import UUID
 from app.core.errors import ApiError, not_found
 from app.repositories import friends, profiles
 from app.repositories.database import Sessions
-from app.repositories.friends import Friend
+from app.repositories.friends import Accepted, Friend, OpenedInvite
+from app.services.circles import MOST_CIRCLES, MOST_PEOPLE, circle_full, too_many_circles
 from app.services.limits import day_began
 from app.services.readers import hash_secret
 
@@ -28,7 +31,7 @@ class NewInvite:
     expires_at: datetime
 
 
-async def invite(sessions: Sessions, reader_id: UUID) -> NewInvite:
+async def invite(sessions: Sessions, reader_id: UUID, circle_id: UUID | None = None) -> NewInvite:
     profile = await profiles.find(sessions, reader_id)
     if profile is None or not profile.name:
         raise _name_needed()
@@ -37,14 +40,20 @@ async def invite(sessions: Sessions, reader_id: UUID) -> NewInvite:
         sessions,
         reader_id,
         hash_secret(new.code),
+        circle_id,
         expires_at=new.expires_at,
         day_began=day_began(),
         at_most=MOST_INVITES_A_DAY,
+        most_people=MOST_PEOPLE,
     )
-    if not made:
-        raise ApiError(
-            429, "daily_limit", "That is a lot of invites for one day. You can make more tomorrow."
-        )
+    match made:
+        case "not_found":
+            raise not_found()
+        case "full":
+            raise circle_full()
+        case "too_many":
+            message = "That is a lot of invites for one day. You can make more tomorrow."
+            raise ApiError(429, "daily_limit", message)
     return new
 
 
@@ -52,26 +61,31 @@ async def cancel_invites(sessions: Sessions, reader_id: UUID) -> None:
     await friends.cancel_invites(sessions, reader_id)
 
 
-async def open_invite(sessions: Sessions, reader_id: UUID, code: str) -> str:
-    """The name of who it is from. This changes nothing."""
-    name = await friends.find_inviter(sessions, hash_secret(code), reader_id, most_uses=MOST_USES)
-    if name is None:
+async def open_invite(sessions: Sessions, reader_id: UUID, code: str) -> OpenedInvite:
+    """Who and what it is from. This changes nothing."""
+    opened = await friends.open_invite(sessions, hash_secret(code), reader_id, most_uses=MOST_USES)
+    if opened is None:
         raise not_found()
-    return name
+    return opened
 
 
-async def accept(sessions: Sessions, reader_id: UUID, code: str) -> UUID:
-    """Gives back the new friend."""
+async def accept(sessions: Sessions, reader_id: UUID, code: str) -> Accepted:
     answer = await friends.accept(
         sessions,
         hash_secret(code),
         reader_id,
         most_uses=MOST_USES,
         most_friends=MAX_FRIENDS,
+        most_people=MOST_PEOPLE,
+        most_circles=MOST_CIRCLES,
     )
     match answer:
-        case UUID():
+        case Accepted():
             return answer
+        case "full":
+            raise circle_full()
+        case "too_many_circles":
+            raise too_many_circles()
         case "own":
             raise ApiError(422, "invalid_input", "This is your own invite. Send it to a friend.")
         case "no_name":

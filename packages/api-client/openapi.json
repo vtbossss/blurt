@@ -1002,8 +1002,25 @@
     "/v1/invites": {
       "post": {
         "summary": "Create Invite",
-        "description": "Make a link that works for 7 days, for up to 10 people. The code is shown only this once.\n\nFirst tell the reader that friends will see their name and the books they read.",
+        "description": "Make a link that works for 7 days, for up to 10 people. The code is shown only this once.\n\nWith `circle_id`, it is also an invite to that circle. First tell the reader that friends will\nsee their name and the books they read.",
         "operationId": "create_invite_v1_invites_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/NewInvite"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Invite"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -1222,6 +1239,417 @@
           }
         }
       }
+    },
+    "/v1/circles": {
+      "get": {
+        "summary": "List Circles",
+        "description": "The reader's circles, the one with the newest thought first.",
+        "operationId": "list_circles_v1_circles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CircleResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Circles V1 Circles Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Start Circle",
+        "description": "Read one book with 1 to 4 friends. They are in it at once, and can leave.\n\nThe same people with the same book get the circle they have, with status 200.",
+        "operationId": "start_circle_v1_circles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCircle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already there",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/circles/{circle_id}": {
+      "patch": {
+        "summary": "Rename Circle",
+        "description": "Any member can. A circle of two has no name.",
+        "operationId": "rename_circle_v1_circles__circle_id__patch",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Circle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CircleChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/circles/{circle_id}/members/{member_id}": {
+      "delete": {
+        "summary": "Remove Member",
+        "description": "Leave with `me`. Only the person who started the circle can remove others. Their thoughts go\nwith them.",
+        "operationId": "remove_member_v1_circles__circle_id__members__member_id__delete",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Circle Id"
+            }
+          },
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "const": "me",
+                  "type": "string"
+                }
+              ],
+              "title": "Member Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/circles/{circle_id}/seen": {
+      "post": {
+        "summary": "See Circle",
+        "description": "The reader has seen everything until now.",
+        "operationId": "see_circle_v1_circles__circle_id__seen_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Circle Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/circles/{circle_id}/thoughts": {
+      "post": {
+        "summary": "Share Thoughts",
+        "description": "Share takeaways from the reader's own journal, about the book of this circle.\n\nWithout `hidden`, Blurt hides what looks like a spoiler. Tell the reader, and let them change\nit. Sending the same one again is safe.",
+        "operationId": "share_thoughts_v1_circles__circle_id__thoughts_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Circle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewThoughts"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/circles/{circle_id}/thoughts/{thought_id}": {
+      "patch": {
+        "summary": "Hide Thought",
+        "description": "Cover one of the reader's own thoughts, or show it.",
+        "operationId": "hide_thought_v1_circles__circle_id__thoughts__thought_id__patch",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Circle Id"
+            }
+          },
+          {
+            "name": "thought_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thought Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThoughtChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Take Back Thought",
+        "description": "Only the one who shared it can. The journal entry stays.",
+        "operationId": "take_back_thought_v1_circles__circle_id__thoughts__thought_id__delete",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "circle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Circle Id"
+            }
+          },
+          {
+            "name": "thought_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thought Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1232,11 +1660,24 @@
             "type": "string",
             "format": "uuid",
             "title": "Friend Id"
+          },
+          "circle_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Id"
           }
         },
         "type": "object",
         "required": [
-          "friend_id"
+          "friend_id",
+          "circle_id"
         ],
         "title": "AcceptedResponse"
       },
@@ -1415,6 +1856,77 @@
         "title": "BookResponse",
         "description": "A book in the reader's journal."
       },
+      "CircleChange": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CircleChange"
+      },
+      "CircleResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "started_by_me": {
+            "type": "boolean",
+            "title": "Started By Me"
+          },
+          "book": {
+            "$ref": "#/components/schemas/SharedBook"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberResponse"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Seen At"
+          },
+          "thoughts": {
+            "items": {
+              "$ref": "#/components/schemas/ThoughtResponse"
+            },
+            "type": "array",
+            "title": "Thoughts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "started_by_me",
+          "book",
+          "members",
+          "seen_at",
+          "thoughts"
+        ],
+        "title": "CircleResponse",
+        "description": "`members` leaves out the reader who asks. `name` is `null` for a circle of two."
+      },
       "EntryChange": {
         "properties": {
           "takeaways": {
@@ -1554,6 +2066,7 @@
               "nothing_to_recap",
               "daily_limit",
               "name_needed",
+              "circle_full",
               "sarvam_unavailable",
               "server_error"
             ],
@@ -1661,14 +2174,68 @@
           "from_name": {
             "type": "string",
             "title": "From Name"
+          },
+          "circle_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Name"
+          },
+          "book": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedBook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "people": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People"
           }
         },
         "type": "object",
         "required": [
-          "from_name"
+          "from_name",
+          "circle_name",
+          "book",
+          "people"
         ],
         "title": "InviteResponse",
-        "description": "Who the invite is from."
+        "description": "Who the invite is from. The rest is `null` if it is not to a circle. `circle_name` is also\n`null` for a circle of two."
+      },
+      "MemberResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "MemberResponse"
       },
       "NewBook": {
         "properties": {
@@ -1716,6 +2283,60 @@
         ],
         "title": "NewBook",
         "description": "Send a match as it is. For a book added by hand, send only the title and the author."
+      },
+      "NewCircle": {
+        "properties": {
+          "book": {
+            "$ref": "#/components/schemas/NewBook"
+          },
+          "member_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Member Ids"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book",
+          "member_ids"
+        ],
+        "title": "NewCircle",
+        "description": "`member_ids` are friends. With more than one, the circle needs a name."
+      },
+      "NewInvite": {
+        "properties": {
+          "circle_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circle Id"
+          }
+        },
+        "type": "object",
+        "title": "NewInvite",
+        "description": "Leave out the circle to only become friends."
       },
       "NewInviteResponse": {
         "properties": {
@@ -1825,6 +2446,58 @@
           "token"
         ],
         "title": "NewReaderResponse"
+      },
+      "NewThoughts": {
+        "properties": {
+          "thoughts": {
+            "items": {
+              "$ref": "#/components/schemas/PickedThought"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Thoughts"
+          },
+          "hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thoughts"
+        ],
+        "title": "NewThoughts",
+        "description": "Leave out `hidden`, and Blurt hides what looks like a spoiler."
+      },
+      "PickedThought": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entry Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "text"
+        ],
+        "title": "PickedThought",
+        "description": "`text` is one of the takeaways of the entry, exactly as it is there."
       },
       "PinChange": {
         "properties": {
@@ -2265,6 +2938,88 @@
         ],
         "title": "SharedBook",
         "description": "A book as others see it. Never its ID, or anything about its entries."
+      },
+      "ThoughtChange": {
+        "properties": {
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hidden"
+        ],
+        "title": "ThoughtChange"
+      },
+      "ThoughtResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "author_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Id"
+          },
+          "author_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "author_id",
+          "author_name",
+          "text",
+          "hidden",
+          "entry_id",
+          "created_at"
+        ],
+        "title": "ThoughtResponse",
+        "description": "`author_id` and `author_name` are `null` for the reader's own. Only those have `entry_id`."
       }
     },
     "securitySchemes": {

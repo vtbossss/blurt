@@ -8,7 +8,7 @@ from uuid import UUID
 
 from app.core.errors import ApiError, not_found
 from app.repositories import books
-from app.repositories.books import SavedBook
+from app.repositories.books import SavedBook, SharedBook
 from app.repositories.database import Sessions
 
 # Far more than anyone reads. It only stops strangers from filling our database
@@ -55,6 +55,14 @@ async def change(
 
 async def find_all(sessions: Sessions, reader_id: UUID) -> Sequence[SavedBook]:
     return await books.find_all(sessions, reader_id)
+
+
+def is_same(one: SharedBook, other: SharedBook) -> bool:
+    """Whether two people mean the same book. Someone who added it by hand has no catalogue ID, so
+    then the title and the author must match."""
+    if one.catalogue_id and other.catalogue_id:
+        return one.catalogue_id == other.catalogue_id
+    return (_plain(one.title), _plain(one.author)) == (_plain(other.title), _plain(other.author))
 
 
 def _same_book(title: str, author: str, catalogue_id: str | None) -> str:
