@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: Blurts, everyone's short thoughts about books (10.22). After that, the sound of the new sample books, in the new voices
+  Next: the safety part of Blurts, everyone's short thoughts about books (10.23). After that, the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
   10.21, 10.22, 10.23, 10.24, 10.25
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
@@ -927,27 +927,28 @@ real people until the safety part (10.23) works and both leads agree who looks a
 - [x] 10.21 `GET /v1/books/popular`: 20 books with a cover, for the empty space in Circle ([issue 145](https://github.com/vtbossss/blurt/issues/145)). We picked them by
       hand, half of them Indian, and looked at each cover. They are only a start: later, the books that people talk about in
       Blurts take their place (10.24)
-- [ ] 10.22 Post, read and delete a blurt: a book, up to 200 letters, and if it gives something away. Each reader gets a made-up
-      name and picture that stays the same, and is not their profile name. We keep only the newest 200, and give the app
-      only what is new since it last asked
+- [x] 10.22 Post, read and delete a blurt: a book and up to 200 letters, typed or from a takeaway. Each reader gets a made-up
+      name and an emoji that stay the same, and are not their profile name. We keep only the newest 200, in memory too, and give
+      the app only what is new since it last asked. Switched off for real people: `BLURTS_OPEN`
 - [ ] 10.23 Safety, before 10.22 is public. Sarvam Prism looks at each blurt before anyone sees it, in one request: does it give the
-      story away, is it rude, does it have private details, and is it about the book? A likely spoiler is hidden until a tap, and the
-      author can change that, as in circles (10.5). First try the three new questions on made-up blurts in several languages.
-      At most 1,000 checks a day. Over that, or if Prism is down, a blurt starts hidden. Also a daily limit for each reader and
-      each internet address, no links or phone numbers, report, and "hide this person". After three reports from different readers a blurt hides by itself, and we
-      can look at it and take it away with one command. `DELETE /v1/me` deletes their blurts too
+      story away, is it rude, does it have private details, and is it about a book? A likely spoiler is covered until a tap, and
+      nobody can change that. A rude or private one, or one that is clearly not about a book, is refused with a kind reason. First try the three new
+      questions on made-up blurts in several languages. If we cannot check one, it is not posted.
+      At most 2,000 checks a day, and 5 blurts a day for each reader. Also a limit for each internet address, no links or phone numbers,
+      report, and "hide this person". After three reports from different readers a blurt hides by itself, and we
+      can look at it and take it away, or bring it back, with one command
 - [ ] 10.24 "Felt this too", once for each reader, and what is trending: the blurts most people felt, and the books that most different
       people talk about. Only from the 200 in the window. Nothing is trending until enough different people are there, or one person could
       make a book popular alone. The books also go into `GET /v1/books/popular`, before our own picks
 - [ ] 10.25 A test with many people posting and reading at once. Everyone who has the window open asks us again and again, so
       the answer comes from memory and not from the database
 
-Our open questions for Blurts:
+Decided for Blurts:
 
-- **Languages.** Everyone sees every language, or only the ones they read? We suggest everything at first, because the window
-  would look empty otherwise.
-- **Who looks at reports?** One of us has to, every day. We do not open it to everyone before we agree on who.
-
+- **Languages.** Everyone sees every language at first, because the window would look empty otherwise. If 200 blurts pass too quickly one
+  day, we split the window by language.
+- **Who looks at reports?** The backend lead, once a day. The frontend lead still has to agree before we open it.
+- **The name.** "Blurts" is only our working name. The frontend lead chooses the one that people see.
 
 **Fives**, the frontend lead's idea of book recommendations in Circle ([issue 148](https://github.com/vtbossss/blurt/issues/148)). One theme, five books, and a line on why
 for each. After we submit, and it uses no Sarvam credits.
@@ -991,6 +992,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** People can post, read and delete blurts (10.22), but only on a laptop. The app asks every 10 seconds what is new, and we do not
+  send a stream: lines that stay open break often on mobile data. The names are made up and not from the profile, because the app promises that the name there
+  stays on the device. Nothing goes public before Sarvam has checked it, so "over the limit, it starts hidden" is gone from the plan.
 - **Dec 29:** 20 popular books for people who do not know where to start (10.21). They are in our code and not in the
   database, so they always work and cost nothing. Open Library's own titles and covers were not good enough: "The Psychology of
   Money" has the title "No, original English-language work" there, and the first cover of "Pride and Prejudice" is blank. So the titles are ours, and

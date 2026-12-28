@@ -1689,6 +1689,167 @@
         }
       }
     },
+    "/v1/blurts": {
+      "get": {
+        "summary": "List Blurts",
+        "description": "What people say about books, newest first.\n\nWith `after`, only what is new or changed since the answer with that `newest`. With `before`,\nthe ones that are older than that blurt, for scrolling down. With neither, the newest.",
+        "operationId": "list_blurts_v1_blurts_get",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WindowResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Post Blurt",
+        "description": "Say one short thought about a book. Everyone can read it, with a made-up name.\n\n`client_id` is the app's own random name for it. Sending the same one again gives back the same\nblurt with status 200, so trying again is always safe.",
+        "operationId": "post_blurt_v1_blurts_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBlurt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlurtResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlurtResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/blurts/{blurt_id}": {
+      "delete": {
+        "summary": "Delete Blurt",
+        "description": "Delete one of their own. For everyone else, it is gone the next time their app asks.",
+        "operationId": "delete_blurt_v1_blurts__blurt_id__delete",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "blurt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Blurt Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/feedback": {
       "post": {
         "summary": "Tell Us About Blurt",
@@ -1801,6 +1962,78 @@
           "circle_id"
         ],
         "title": "AcceptedResponse"
+      },
+      "BlurtResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "picture": {
+            "type": "string",
+            "title": "Picture"
+          },
+          "book": {
+            "$ref": "#/components/schemas/SharedBook"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "spoiler": {
+            "type": "boolean",
+            "title": "Spoiler"
+          },
+          "felt": {
+            "type": "integer",
+            "title": "Felt"
+          },
+          "felt_by_me": {
+            "type": "boolean",
+            "title": "Felt By Me"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "picture",
+          "book",
+          "text",
+          "language",
+          "spoiler",
+          "felt",
+          "felt_by_me",
+          "mine",
+          "created_at"
+        ],
+        "title": "BlurtResponse",
+        "description": "One thought about a book. `name` and `picture` are made up, and `mine` is all it says about\nwho wrote it. The app covers a `spoiler` until a tap."
       },
       "Body_add_entry_v1_books__book_id__entries_post": {
         "properties": {
@@ -2192,6 +2425,9 @@
               "daily_limit",
               "name_needed",
               "circle_full",
+              "blurt_rude",
+              "blurt_private",
+              "blurt_off_topic",
               "sarvam_unavailable",
               "search_unavailable",
               "server_error"
@@ -2396,6 +2632,30 @@
           "name"
         ],
         "title": "MemberResponse"
+      },
+      "NewBlurt": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Client Id"
+          },
+          "book": {
+            "$ref": "#/components/schemas/NewBook"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "book",
+          "text"
+        ],
+        "title": "NewBlurt",
+        "description": "`book` is the same as for `POST /v1/books`, and need not be on the reader's shelf."
       },
       "NewBook": {
         "properties": {
@@ -3208,6 +3468,100 @@
         ],
         "title": "ThoughtResponse",
         "description": "`author_id` and `author_name` are `null` for the reader's own. Only those have `entry_id`."
+      },
+      "Trending": {
+        "properties": {
+          "blurts": {
+            "items": {
+              "$ref": "#/components/schemas/BlurtResponse"
+            },
+            "type": "array",
+            "title": "Blurts"
+          },
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/TrendingBook"
+            },
+            "type": "array",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blurts",
+          "books"
+        ],
+        "title": "Trending"
+      },
+      "TrendingBook": {
+        "properties": {
+          "book": {
+            "$ref": "#/components/schemas/SharedBook"
+          },
+          "people": {
+            "type": "integer",
+            "title": "People"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book",
+          "people"
+        ],
+        "title": "TrendingBook",
+        "description": "`people` is how many different ones talk about it."
+      },
+      "WindowResponse": {
+        "properties": {
+          "blurts": {
+            "items": {
+              "$ref": "#/components/schemas/BlurtResponse"
+            },
+            "type": "array",
+            "title": "Blurts"
+          },
+          "gone": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Gone"
+          },
+          "newest": {
+            "type": "string",
+            "title": "Newest"
+          },
+          "start_again": {
+            "type": "boolean",
+            "title": "Start Again"
+          },
+          "trending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trending"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ask_again_in": {
+            "type": "integer",
+            "title": "Ask Again In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blurts",
+          "gone",
+          "newest",
+          "start_again",
+          "trending",
+          "ask_again_in"
+        ],
+        "title": "WindowResponse",
+        "description": "What to show, and what to take off the screen. Ask again after `ask_again_in` seconds, with\n`newest` as `after`."
       }
     },
     "securitySchemes": {

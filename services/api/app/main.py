@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
+    blurts,
     books,
     circles,
     covers,
@@ -32,6 +33,7 @@ from app.repositories.database import create_engine, create_sessions
 from app.schemas.errors import ErrorResponse
 from app.services import book_list, usage
 from app.services.app_feedback import SuggestionBox
+from app.services.blurts import Window
 from app.services.book_search import BookSearch
 from app.services.covers import Covers
 from app.services.limits import NewGuests, RecapLimits, SpeechLimits, SpoilerChecks
@@ -82,6 +84,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.feedback_box = FeedbackBox(app.state.sessions)
     app.state.suggestion_box = SuggestionBox(app.state.sessions)
     app.state.covers = Covers(settings.covers_folder, CoverClient(), app.state.sessions)
+    app.state.blurts_open = settings.blurts_open
+    app.state.window = Window(app.state.sessions)
     open_library = OpenLibrary()
     app.state.book_search = BookSearch(open_library, app.state.sessions)
     await usage.delete_old(app.state.sessions)
@@ -136,5 +140,6 @@ app.include_router(recaps.router)
 app.include_router(pins.router)
 app.include_router(friends.router)
 app.include_router(circles.router)
+app.include_router(blurts.router)
 app.include_router(feedback.router)
 app.include_router(covers.router)

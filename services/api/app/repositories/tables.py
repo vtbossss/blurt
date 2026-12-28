@@ -4,10 +4,12 @@ from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    BigInteger,
     Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Identity,
     Index,
     LargeBinary,
     MetaData,
@@ -229,6 +231,41 @@ class Thought(Base):
     # It may give away the story, so the app covers it until a tap
     hidden: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class BlurtName(Base):
+    """Someone who has posted a blurt. The number stands for a made-up name, such as "Sleepy
+    Peacock"."""
+
+    __tablename__ = "blurt_names"
+
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True
+    )
+    number: Mapped[int] = mapped_column(unique=True)
+
+
+class Blurt(Base):
+    """A short thought about a book that everyone can read. Only the newest ones are kept."""
+
+    __tablename__ = "blurts"
+    __table_args__ = (UniqueConstraint("author_id", "client_id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    # The order they came in. Two can have the same time
+    number: Mapped[int] = mapped_column(BigInteger, Identity(always=True), unique=True)
+    author_id: Mapped[UUID] = mapped_column(ForeignKey("blurt_names.reader_id", ondelete="CASCADE"))
+    client_id: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str]
+    author: Mapped[str]
+    cover_url: Mapped[str | None]
+    catalogue_id: Mapped[str | None]
+    text: Mapped[str]
+    # Empty if we do not know it
+    language: Mapped[str | None]
+    # The app covers it until a tap
+    spoiler: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Friendship(Base):

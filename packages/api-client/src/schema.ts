@@ -610,6 +610,56 @@ export interface paths {
         patch: operations["hide_thought_v1_circles__circle_id__thoughts__thought_id__patch"];
         trace?: never;
     };
+    "/v1/blurts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Blurts
+         * @description What people say about books, newest first.
+         *
+         *     With `after`, only what is new or changed since the answer with that `newest`. With `before`,
+         *     the ones that are older than that blurt, for scrolling down. With neither, the newest.
+         */
+        get: operations["list_blurts_v1_blurts_get"];
+        put?: never;
+        /**
+         * Post Blurt
+         * @description Say one short thought about a book. Everyone can read it, with a made-up name.
+         *
+         *     `client_id` is the app's own random name for it. Sending the same one again gives back the same
+         *     blurt with status 200, so trying again is always safe.
+         */
+        post: operations["post_blurt_v1_blurts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/blurts/{blurt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Blurt
+         * @description Delete one of their own. For everyone else, it is gone the next time their app asks.
+         */
+        delete: operations["delete_blurt_v1_blurts__blurt_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/feedback": {
         parameters: {
             query?: never;
@@ -668,6 +718,40 @@ export interface components {
             friend_id: string;
             /** Circle Id */
             circle_id: string | null;
+        };
+        /**
+         * BlurtResponse
+         * @description One thought about a book. `name` and `picture` are made up, and `mine` is all it says about
+         *     who wrote it. The app covers a `spoiler` until a tap.
+         */
+        BlurtResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Picture */
+            picture: string;
+            book: components["schemas"]["SharedBook"];
+            /** Text */
+            text: string;
+            /** Language */
+            language: string | null;
+            /** Spoiler */
+            spoiler: boolean;
+            /** Felt */
+            felt: number;
+            /** Felt By Me */
+            felt_by_me: boolean;
+            /** Mine */
+            mine: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Body_add_entry_v1_books__book_id__entries_post */
         Body_add_entry_v1_books__book_id__entries_post: {
@@ -826,7 +910,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "sarvam_unavailable" | "search_unavailable" | "server_error";
+            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "blurt_rude" | "blurt_private" | "blurt_off_topic" | "sarvam_unavailable" | "search_unavailable" | "server_error";
             /** Message */
             message: string;
             /** Retry */
@@ -902,6 +986,17 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * NewBlurt
+         * @description `book` is the same as for `POST /v1/books`, and need not be on the reader's shelf.
+         */
+        NewBlurt: {
+            /** Client Id */
+            client_id: string;
+            book: components["schemas"]["NewBook"];
+            /** Text */
+            text: string;
         };
         /**
          * NewBook
@@ -1216,6 +1311,40 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Trending */
+        Trending: {
+            /** Blurts */
+            blurts: components["schemas"]["BlurtResponse"][];
+            /** Books */
+            books: components["schemas"]["TrendingBook"][];
+        };
+        /**
+         * TrendingBook
+         * @description `people` is how many different ones talk about it.
+         */
+        TrendingBook: {
+            book: components["schemas"]["SharedBook"];
+            /** People */
+            people: number;
+        };
+        /**
+         * WindowResponse
+         * @description What to show, and what to take off the screen. Ask again after `ask_again_in` seconds, with
+         *     `newest` as `after`.
+         */
+        WindowResponse: {
+            /** Blurts */
+            blurts: components["schemas"]["BlurtResponse"][];
+            /** Gone */
+            gone: string[];
+            /** Newest */
+            newest: string;
+            /** Start Again */
+            start_again: boolean;
+            trending: components["schemas"]["Trending"] | null;
+            /** Ask Again In */
+            ask_again_in: number;
         };
     };
     responses: never;
@@ -2430,6 +2559,109 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CircleResponse"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_blurts_v1_blurts_get: {
+        parameters: {
+            query?: {
+                after?: string | null;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WindowResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    post_blurt_v1_blurts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBlurt"];
+            };
+        };
+        responses: {
+            /** @description Already posted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlurtResponse"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlurtResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_blurt_v1_blurts__blurt_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                blurt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

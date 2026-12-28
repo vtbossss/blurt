@@ -14,7 +14,8 @@ uses fake responses in the shapes below.
   token. It sends `Authorization: Bearer <token>` with every other `/v1` call.
 - **Privacy:** a reader can only reach their own data. Asking for someone else's gives
   the same `404` as something that does not exist. The one exception is
-  [what friends see](#what-friends-see), and what people share in [a circle](#circles).
+  [what friends see](#what-friends-see), and what people share in [a circle](#circles) or as
+  [a blurt](#blurts).
 - **Errors** always look like this. The app decides what to do from `code`, and may show
   `message`:
 
@@ -72,6 +73,13 @@ we agree on them.
 | 10 | `POST /v1/circles/{id}/thoughts` | `thoughts` (each with `entry_id` and `text`), optional `hidden` | Circle |
 | 10 | `PATCH /v1/circles/{id}/thoughts/{thought_id}` | `hidden` | Circle |
 | 10 | `DELETE /v1/circles/{id}/thoughts/{thought_id}` | Nothing | Nothing |
+| 10 | `GET /v1/blurts` | Nothing, `after` or `before` | [The window](#the-window) |
+| 10 | `POST /v1/blurts` | `client_id`, `book`, `text` | Blurt |
+| 10 | `DELETE /v1/blurts/{id}` | Nothing | Nothing |
+| 10 | `POST /v1/blurts/{id}/felt` | Nothing | Nothing |
+| 10 | `DELETE /v1/blurts/{id}/felt` | Nothing | Nothing |
+| 10 | `POST /v1/blurts/{id}/reports` | `reason`: `rude`, `spoiler`, `private` or `other` | Nothing |
+| 10 | `POST /v1/blurts/{id}/hide-person` | Nothing | `gone`: the IDs to take off the screen |
 
 ## Shapes
 
@@ -139,6 +147,16 @@ we agree on them.
       "hidden": true, "entry_id": null, "created_at": "2026-12-28T03:10:00Z" } ] }
 ```
 
+### Blurt
+
+```json
+{ "id": "u1", "name": "Sleepy Peacock", "picture": "🦚",
+  "book": { "title": "Godan", "author": "Premchand", "cover_url": null,
+            "catalogue_id": "/works/OL26112603W" },
+  "text": "The cow is his whole dream.", "language": "en-IN", "spoiler": false,
+  "felt": 4, "felt_by_me": false, "mine": false, "created_at": "2026-12-29T10:05:00Z" }
+```
+
 ### What the fields mean
 
 - `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, and the app does not ask
@@ -169,9 +187,12 @@ we agree on them.
 | `no_speech` | Nothing was said | "I couldn't hear you" |
 | `language_not_supported` | A recap was asked for in a language Bulbul cannot speak | Offer the 10 languages plus English |
 | `nothing_to_recap` | The book has no entries | Hide the recap |
-| `daily_limit` | Too many AI calls, new invites or feedback today | Show the message |
+| `daily_limit` | Too many AI calls, new invites, blurts or feedback today | Show the message |
 | `name_needed` | Making or accepting an invite, without a name in the profile | Ask for a name |
 | `circle_full` | The circle has 5 people | Show the message |
+| `blurt_rude` | The blurt may hurt someone | Say so kindly, and keep the text in the field |
+| `blurt_private` | It has a link, a phone number, an email address or other private details | Ask to take that out, and keep the text |
+| `blurt_off_topic` | It is clearly not about a book, such as an advert | Say so, and keep the text |
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
 | `search_unavailable` | We do not have this book, and Open Library is slow or down | Say so, and offer to add the book by hand |
 | `server_error` | The backend itself broke | Offer to try again |
@@ -277,10 +298,72 @@ you read. A name that was typed earlier was only for the reader, so having one i
   and `entry_id` is set. For everyone else's, `entry_id` is always `null`.
 - Only the author can take a thought back, or change `hidden`.
 
+## Blurts
+
+Short thoughts about books that everyone using Blurt can read. "Blurts" is only our working name: the app chooses
+the name that people see.
+
+**It is switched off for real people until reports, hiding and the checks work.** While it is off, every endpoint here
+gives `not_found`, and the app leaves the window out. It is on when you run the backend on a laptop.
+
+**The app must say this before someone's first one:** everyone can read this. Your name and your journal stay private.
+
+### The window
+
+```json
+{ "blurts": [], "gone": ["u7"], "newest": "9f3c.57", "start_again": false,
+  "trending": null, "ask_again_in": 10 }
+```
+
+It is not a stream. While the window is on the screen, the app asks what is new. While it is not, the app does not ask.
+
+1. **Open it:** `GET /v1/blurts` gives the newest 50, newest first.
+2. **Stay up to date:** wait `ask_again_in` seconds, then ask `GET /v1/blurts?after=` with the last `newest`. It gives
+   only what is new or changed, and usually nothing. Use `ask_again_in` from each answer, because we make it longer
+   when many people are reading.
+3. **Scroll down:** `GET /v1/blurts?before=` with the ID of the last blurt on the screen gives up to 50 older ones. If it
+   gives none, that was the end. Keep the `newest` from step 1 or 2, and not the one of this answer.
+
+- An ID in `blurts` that is on the screen already is a change, such as one more "felt this too": replace it. One that
+  is not there, and is older than the last one on the screen, comes with scrolling. Leave it out.
+- `gone` are the ones to take off the screen: deleted, hidden, or no longer among the newest 200. An ID that the app does not
+  know is fine.
+- If `start_again` is `true`, show `blurts` in place of everything. It happens after we restart the backend, or when the app has not
+  asked for a long time, or missed more than 50.
+- A blurt says nothing about who wrote it, only `mine`. `name` and `picture`, an emoji, are made up. They stay the same for each person,
+  they cannot change them, and they are never the name in the profile. They are in English for everyone.
+- Everyone sees every language. `language` can be `null` if we do not know it.
+- `trending` is `null` until enough different people are there. Then it has `blurts`, the ones that most people felt,
+  and `books`, each with its `book` and how many `people` talk about it. It only counts the newest 200.
+
+### Posting
+
+- `text` is 1 to 200 characters after tidying, as in [You](#you). `book` is the same as in `POST /v1/books`, and need not be on the
+  reader's shelf. `client_id` works as it does for entries: the same one again gives back the same blurt, with status 200.
+- There is no recording here. To say one, people talk in their journal, and post a takeaway from there. They can
+  change it first.
+- **Nobody sees a blurt before we have checked it.** A rude one, one with private details or a link, or one that is
+  clearly not about a book is refused with its own code, and not saved.
+- If we cannot check it now, it is not posted either: `sarvam_unavailable`, with `retry`. Keep the text in the field.
+- `spoiler` is for the app to cover the text until a tap. Blurt decides it alone, and nobody can change it, also not the author. The text
+  is sent anyway. Tell the author when theirs is covered.
+- 5 a day for each person. Over that, or when everyone together has used up the day, the answer is `daily_limit`.
+- Only the author can delete one. For everyone else, it is gone the next time their app asks.
+
+### Felt, reports and hiding
+
+- "Felt this too" counts once for each person, and sending it twice is fine. Not for their own: that gives `invalid_input`.
+- Someone who reports a blurt does not see it again. After three reports from different people, it is gone for
+  everyone until one of us has looked at it.
+- `hide-person` hides everything of the person who wrote that blurt, now and later, only for the reader who asks. That person never
+  knows. `gone` has the ones to take off the screen at once.
+- A blurt that is no longer there gives `not_found`. Then take it off the screen.
+
 ## Deleting everything
 
 `DELETE /v1/me` deletes the reader and everything of theirs, for good: settings, books, entries, recaps
-with their sound, profile, pins, friends, invites, and their place and thoughts in circles. It gives
+with their sound, profile, pins, friends, invites, their place and thoughts in circles, and their blurts with
+everything around them. It gives
 status 204.
 
 - The token stops working at once, and every call with it gives `unauthorized`. The app then starts

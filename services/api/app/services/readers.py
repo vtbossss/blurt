@@ -10,6 +10,7 @@ from app.core import usage
 from app.repositories import readers
 from app.repositories.database import Sessions
 from app.repositories.tables import Reader
+from app.services.blurts import Window
 from app.services.limits import NewGuests
 from app.services.recordings import Recordings
 
@@ -47,10 +48,13 @@ async def change_settings(
     return await readers.update(sessions, reader.id, changes)
 
 
-async def remove(sessions: Sessions, recordings: Recordings, reader_id: UUID) -> None:
+async def remove(
+    sessions: Sessions, recordings: Recordings, window: Window, reader_id: UUID
+) -> None:
     """Delete a reader and everything of theirs, for good."""
     await readers.remove(sessions, reader_id)
     recordings.forget_reader(reader_id)
+    await window.forget_reader(reader_id)
     # So this request's own row does not name them again
     usage.current().reader_id = None
 

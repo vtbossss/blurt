@@ -45,6 +45,8 @@ services:
       BOOK_LIST_REFRESH_DAYS: ${BOOK_LIST_REFRESH_DAYS:-0}
       # The page at /docs. The live server does not have it
       SHOW_DOCS: "true"
+      # Switched off on the live server, until its safety part works
+      BLURTS_OPEN: ${BLURTS_OPEN:-true}
     ports:
       - "${API_BIND:-127.0.0.1}:${API_PORT:?is missing. Run make config}:8000"
     depends_on:
@@ -100,6 +102,7 @@ services:
       WEB_ORIGINS: http://localhost:8081
       SARVAM_MODE: fake
       BOOK_LIST_REFRESH_DAYS: 0
+      BLURTS_OPEN: "true"
     depends_on:
       postgres-test:
         condition: service_healthy
