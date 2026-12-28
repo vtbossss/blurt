@@ -290,8 +290,8 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 - [ ] 5.1 Host the web app on HTTPS, and give the backend side its address
 - [ ] 5.2 Build an Android app file that installs on a phone without our laptops.
       GitHub builds it. Still to install on a real phone
-- [x] 5.3 App name, icon, splash screen and link preview. The icon is Three Spines from the
-      logo shortlist, until the logo is chosen
+- [x] 5.3 App name, icon, splash screen and link preview. The logo is six books
+      that stand like a sound wave
 - [x] 5.4 Go through every loading, empty, error and offline state. Also a wrong link, a
       broken screen, and the smallest phone (320 pixels). Look again when the real books,
       entries and recaps come
@@ -402,7 +402,6 @@ Build in this order, together with the backend.
 ## Still to decide
 
 - Side menu or top bar on the web? The side menu is built
-- The logo and app icon
 - Is the sample book Gandhi's "My Experiments with Truth"? It is built with that book, because
   it is in print in all 11 languages. It replaces The Monkey and the Crocodile. Both leads
   still have to say yes
@@ -412,6 +411,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** The final logo is in the app: six books that stand like a sound wave, in one colour. It
+  replaces the placeholder in the menu, the first steps, the app icon, the splash screen, the browser tab
+  and the link preview, and it is new on the sharing card. The name beside it is in small letters.
 - **Dec 28:** In a session, Play is on what Blurt kept, for the newest entry, and opens the recap. Pin and
   Share moved to the person's own words. Pins, circles and pictures now offer their own sentences, and
   no longer the takeaways, because nobody wants to share what an AI wrote as their own.
@@ -448,7 +450,7 @@ Newest first.
   top. A phrase can be typed on You, or pinned from an entry. Deleting an entry also takes its
   pinned phrase away.
 - **Dec 28:** The Talk button says "Blurt" in every language. The logo is beside the name at the
-  top. It is Three Spines, like the app icon, until the final logo is chosen.
+  top.
 - **Dec 28:** The sample button opens Home with the tour. Before, it played the recap at once.
 - **Dec 27:** The app no longer asks for the chapter or shows it. Every new entry has an empty
   `chapter`, which the API allows. The tour has 4 steps now.
