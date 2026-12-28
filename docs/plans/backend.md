@@ -699,7 +699,8 @@ says nothing the reader did not say.
 - [ ] 3.12 Before a recap is spoken, Sarvam Prism checks that it never says "you" for what someone in the book
       did. In a first try it was right in 10 of 11 languages
 - [x] 3.13 Calmer voices, chosen by ear, and a choice between a woman's and a man's. English has a new woman's voice, and
-      Hindi a new man's. Recaps that are already saved keep their voice. Left: the sample book still has the old ones
+      Hindi a new man's. Recaps that are already saved keep their voice. The sample book's English recap has the
+      new voice too
 - [x] 3.11 `POST /v1/recaps/{id}/feedback`: a reader says if a recap was too formal, had an odd voice, or
       said something they did not. The dashboard shows it for each language. We save the choice, the
       language, the voice, the mood and the day, but never who or which words
