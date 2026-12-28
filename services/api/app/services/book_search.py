@@ -1,68 +1,131 @@
-"""Finding a book to add. If it cannot be found, the reader adds it by hand."""
+"""Finding a book to add. If it cannot be found, the reader adds it by hand.
+
+We look in our own list first, which takes a few milliseconds. Only without a good match, we ask
+Open Library, and keep what it finds for the next person.
+"""
 
 import asyncio
 import logging
 import re
-import unicodedata
 from collections import OrderedDict
+from collections.abc import Iterable, Sequence
+from math import log
 from time import monotonic
 
 from app.clients.open_library import CatalogueBook, OpenLibrary, OpenLibraryFailed
+from app.core.errors import ApiError
+from app.repositories import catalogue, tables
+from app.repositories.database import Sessions
 from app.schemas.books import MAX_LETTERS
+from app.services import book_list
+from app.services.words import joined, likeness, plain_words, without_article
 
 MAX_MATCHES = 10
-# For the whole search, with its second try. Most take 1 to 3 seconds
+# With this many of our own, there is no need to ask Open Library
+ENOUGH = 3
+# For everything we ask Open Library, with its second try. Most take 1 to 3 seconds
 WAIT_SECONDS = 5.0
 # Open Library refuses anything shorter
 MIN_LETTERS = 3
 REMEMBER_SECONDS = 60 * 60
 REMEMBER_AT_MOST = 1000
+# How many of our own we look at, to choose the best ones
+LOOK_AT = 200
+# A shorter name can be a part of too many others, such as "Lee"
+SHORTEST_SAME_AUTHOR = 5
 
 # These mean something special in Open Library's searches, such as "title:" or a "-" before a
 # word to leave it out. Readers only mean the words
 SPECIAL = re.compile(r'[:"()\[\]{}^~*?\\/!&|]|(?<!\S)[+-]+')
-# Accents on English letters. Indian vowel signs are other characters, and must stay
-ACCENTS = re.compile("[\u0300-\u036f]")
 
 logger = logging.getLogger(__name__)
 
 
 class BookSearch:
-    """Searches Open Library, and remembers the answers for an hour.
+    """Searches our own list, and Open Library.
 
-    Only in memory, and never with who searched, because searches can be private. Starting the
-    backend again clears it.
+    What Open Library answered is remembered for an hour, only in memory, and never with who
+    searched, because searches can be private. Starting the backend again clears it.
     """
 
-    def __init__(self, open_library: OpenLibrary) -> None:
+    def __init__(self, open_library: OpenLibrary, sessions: Sessions) -> None:
         self._open_library = open_library
+        self._sessions = sessions
         self._remembered: OrderedDict[str, tuple[float, list[CatalogueBook]]] = OrderedDict()
 
     async def close(self) -> None:
         await self._open_library.close()
 
     async def search(self, typed: str) -> list[CatalogueBook]:
-        """The best matches, or none if Open Library is slow, down or answers with nonsense."""
+        """The best matches, or none if nobody knows the book."""
         words = " ".join(SPECIAL.sub(" ", typed).lower().split())
         if len(words) < MIN_LETTERS:
             return []
+        plain = plain_words(typed)
+        ours = (
+            await catalogue.find_starting(self._sessions, plain, at_most=LOOK_AT) if plain else []
+        )
+        starting = _once(_show(book, plain) for book in _best_first(ours, plain))
+        if len(starting) >= ENOUGH or any(_is_exact(book.title, plain) for book in starting):
+            return starting[:MAX_MATCHES]
+        theirs = await self._ask(words)
+        found = _once([*starting, *await self._with_alike(plain, theirs or [])])
+        if not found and theirs is None:
+            raise ApiError(
+                503,
+                "search_unavailable",
+                "The search is slow just now. Try again, or add the book yourself.",
+                retry=True,
+            )
+        return found[:MAX_MATCHES]
+
+    async def _with_alike(self, plain: str, theirs: list[CatalogueBook]) -> list[CatalogueBook]:
+        """What Open Library found, together with our own books that look like it.
+
+        Those that fit the typed words come first. Open Library also finds words inside a book, and
+        those come last.
+        """
+        alike = await catalogue.find_alike(self._sessions, plain, at_most=LOOK_AT) if plain else []
+        kept = await catalogue.find_by_ids(self._sessions, [book.catalogue_id for book in theirs])
+        # Open Library's own order counts if two of them fit the same
+        in_order = [kept[book.catalogue_id] for book in theirs if book.catalogue_id in kept]
+        rows = {book.catalogue_id: book for book in [*in_order, *alike]}
+        fits = {number: likeness(plain, book.words) for number, book in rows.items()}
+
+        def score(book: tables.CatalogueBook) -> float:
+            # Ten times more readers count as much as one letter in ten
+            return fits[book.catalogue_id] + log(book.readers + 1) / 25
+
+        fitting = [book for book in rows.values() if fits[book.catalogue_id]]
+        others = [
+            _show(kept[book.catalogue_id], plain) if book.catalogue_id in kept else book
+            for book in theirs
+            if not fits.get(book.catalogue_id)
+        ]
+        best = sorted(fitting, key=score, reverse=True)
+        return [*(_show(book, plain) for book in best), *others]
+
+    async def _ask(self, words: str) -> list[CatalogueBook] | None:
+        """What Open Library has, or nothing if it is slow, down or answers with nonsense."""
         remembered = self._remembered.get(words)
         if remembered and monotonic() < remembered[0]:
             return remembered[1]
         try:
             async with asyncio.timeout(WAIT_SECONDS):
-                found = _tidy(await self._open_library.search(words))
-                if not found:
+                found = await self._open_library.search(words)
+                if not _once(found):
                     # People search while they type, so the last word may be unfinished
-                    found = _tidy(await self._open_library.search(f"{words}*"))
+                    found = await self._open_library.search(f"{words}*")
         except TimeoutError:
             logger.warning("Open Library was too slow")
-            return []
+            return None
         except OpenLibraryFailed as error:
             logger.warning("Open Library did not help: %s", error)
-            return []
-        self._remember(words, found)
-        return found
+            return None
+        await book_list.save(self._sessions, found)
+        shown = _once(found)
+        self._remember(words, shown)
+        return shown
 
     def _remember(self, words: str, found: list[CatalogueBook]) -> None:
         self._remembered[words] = (monotonic() + REMEMBER_SECONDS, found)
@@ -71,24 +134,70 @@ class BookSearch:
             self._remembered.popitem(last=False)
 
 
-def _tidy(found: list[CatalogueBook]) -> list[CatalogueBook]:
+def _is_exact(title: str, plain: str) -> bool:
+    return without_article(plain_words(title)) == without_article(plain)
+
+
+def _best_first(books: Sequence[tables.CatalogueBook], plain: str) -> list[tables.CatalogueBook]:
+    def fits(book: tables.CatalogueBook) -> float:
+        # Someone who types "har" wants Harry Potter, and not a book that is called "Har"
+        return log(book.readers + 1) + 3 * max(_starts(title, plain) for title in book.title_words)
+
+    return sorted(books, key=fits, reverse=True)
+
+
+def _starts(title: str, plain: str) -> int:
+    """2 for exactly this title, and 1 if it only starts like it."""
+    title, plain = without_article(title), without_article(plain)
+    return (title == plain) + (title.startswith(plain) or title.replace(" ", "").startswith(plain))
+
+
+def _show(book: tables.CatalogueBook, plain: str) -> CatalogueBook:
+    """With the title that fits what they typed, so nobody has to know "O Alquimista"."""
+    titles = [book.title, *book.other_titles]
+    # The first one wins if two of them fit the same
+    title = max(titles, key=lambda one: _title_fits(plain_words(one), plain))
+    return CatalogueBook(
+        title=title,
+        author=book.author,
+        cover_url=book.cover_url,
+        catalogue_id=book.catalogue_id,
+        editions=book.editions,
+        readers=book.readers,
+    )
+
+
+def _title_fits(title: str, plain: str) -> float:
+    typed, there = set(plain.split()), title.split()
+    begins = sum(any(word.startswith(one) for word in there) for one in typed)
+    return _starts(title, plain) + begins / max(len(typed), 1) + likeness(plain, title)
+
+
+def _once(books: Iterable[CatalogueBook]) -> list[CatalogueBook]:
     """Leave out books that cannot be added, and show each book once, in its best copy."""
-    best: dict[tuple[str, str], CatalogueBook] = {}
-    for book in found:
+    by_title: dict[str, list[int]] = {}
+    kept: list[CatalogueBook] = []
+    for book in books:
         if book.author is None or max(len(book.title), len(book.author)) > MAX_LETTERS:
             continue
-        same = (_plain(book.title), _plain(book.author))
-        # Replacing a copy keeps its place in the list
-        if same not in best or _quality(book) > _quality(best[same]):
-            best[same] = book
-    return list(best.values())[:MAX_MATCHES]
+        places = by_title.setdefault(joined(without_article(plain_words(book.title))), [])
+        same = next((n for n in places if _same_author(book.author, kept[n].author)), None)
+        if same is None:
+            places.append(len(kept))
+            kept.append(book)
+        elif _quality(book) > _quality(kept[same]):
+            # Replacing a copy keeps its place in the list
+            kept[same] = book
+    return kept
 
 
-def _quality(book: CatalogueBook) -> tuple[bool, int]:
-    return book.cover_url is not None, book.editions
+def _same_author(one: str, other: str | None) -> bool:
+    """Also "Premchand" and "Munshi Premchand", or "HADFIELD" and "Chris Hadfield"."""
+    shorter, longer = sorted((joined(one), joined(other or "")), key=len)
+    if shorter == longer:
+        return True
+    return len(shorter) >= SHORTEST_SAME_AUTHOR and shorter in longer
 
 
-def _plain(text: str) -> str:
-    """Only what matters when comparing, so "Godāna." and "godana" are the same."""
-    letters = ACCENTS.sub("", unicodedata.normalize("NFKD", text)).casefold()
-    return "".join(letter for letter in letters if unicodedata.category(letter)[0] in "LMN")
+def _quality(book: CatalogueBook) -> tuple[bool, int, int]:
+    return book.cover_url is not None, book.readers, book.editions

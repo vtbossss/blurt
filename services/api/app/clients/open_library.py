@@ -15,9 +15,13 @@ BASE_URL = "https://openlibrary.org"
 COVER_URL = "https://covers.openlibrary.org/b/id/{}-M.jpg"
 # It asks apps to say who they are. Never put anything about a reader or about us here
 HEADERS = {"User-Agent": "Blurt"}
-FIELDS = "key,title,author_name,cover_i,edition_count"
+FIELDS = "key,title,author_name,cover_i,edition_count,readinglog_count"
 # More than we show, because many are the same book again
 HOW_MANY = 30
+# The most it gives at once. It takes about 8 seconds
+BOOKS_ON_A_PAGE = 1000
+# With their other titles. On bigger pages, it leaves most of those out
+TRANSLATED_ON_A_PAGE = 250
 # It allows one search a second from apps that send no email address
 SECONDS_BETWEEN = 1.0
 
@@ -33,6 +37,18 @@ class CatalogueBook:
     cover_url: str | None
     catalogue_id: str
     editions: int
+    # How many people there have it on a list
+    readers: int = 0
+    # What it is called in the language that we asked for, such as "The Alchemist"
+    translated: str | None = None
+
+
+class _Edition(BaseModel):
+    title: str = ""
+
+
+class _Editions(BaseModel):
+    docs: list[_Edition] = []
 
 
 class _Work(BaseModel):
@@ -43,6 +59,8 @@ class _Work(BaseModel):
     author_name: list[str] = []
     cover_i: int | None = None
     edition_count: int = 0
+    readinglog_count: int = 0
+    editions: _Editions = _Editions()
 
 
 class OpenLibrary:
@@ -56,13 +74,27 @@ class OpenLibrary:
 
     async def search(self, words: str) -> list[CatalogueBook]:
         """Find books, best match first. The caller decides how long to wait."""
+        return await self._get({"q": words, "fields": FIELDS, "limit": HOW_MANY})
+
+    async def popular(self, among: str, page: int, *, translated: bool) -> list[CatalogueBook]:
+        """Many books at once, the most read first. `among` is in Open Library's own words.
+
+        It lists a book under its first title. With `translated`, we also get the title that people
+        here know, but far fewer books at once.
+        """
+        params: dict[str, str | int] = {"q": among, "sort": "readinglog", "page": page}
+        if not translated:
+            return await self._get(params | {"fields": FIELDS, "limit": BOOKS_ON_A_PAGE})
+        fields = f"{FIELDS},editions,editions.title"
+        # English, unless `among` is one language. Then it gives the title in that one
+        return await self._get(
+            params | {"limit": TRANSLATED_ON_A_PAGE, "lang": "en", "fields": fields}
+        )
+
+    async def _get(self, params: dict[str, str | int]) -> list[CatalogueBook]:
         await self._wait_for_turn()
         try:
-            response = await self._http.get(
-                "/search.json",
-                params={"q": words, "fields": FIELDS, "limit": HOW_MANY},
-                timeout=None,
-            )
+            response = await self._http.get("/search.json", params=params, timeout=None)
         except httpx2.HTTPError as error:
             raise OpenLibraryFailed(type(error).__name__) from None
         if response.status_code != 200:
@@ -92,10 +124,13 @@ def _read(item: object) -> CatalogueBook | None:
     if not title or not work.key.startswith("/works/"):
         return None
     authors = [" ".join(name.split()) for name in work.author_name]
+    translated = next((" ".join(one.title.split()) for one in work.editions.docs), "") or None
     return CatalogueBook(
         title=title,
         author=next((name for name in authors if name), None),
         cover_url=COVER_URL.format(work.cover_i) if work.cover_i and work.cover_i > 0 else None,
         catalogue_id=work.key,
         editions=work.edition_count,
+        readers=work.readinglog_count,
+        translated=translated if translated != title else None,
     )

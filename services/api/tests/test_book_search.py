@@ -11,6 +11,7 @@ from app.clients.open_library import OpenLibrary
 from app.main import app
 from app.services import book_search
 from app.services.book_search import BookSearch
+from tests.people import run
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -21,6 +22,7 @@ type Answer = httpx2.Response | Exception
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """A guest who already has a token."""
     monkeypatch.setattr(open_library, "SECONDS_BETWEEN", 0)
+    run("DELETE FROM catalogue")
     with TestClient(app) as test_client:
         token = test_client.post("/v1/readers").json()["token"]
         test_client.headers["Authorization"] = f"Bearer {token}"
@@ -28,7 +30,9 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 
 
 def swap_in(handler: Callable[[httpx2.Request], httpx2.Response]) -> None:
-    app.state.book_search = BookSearch(OpenLibrary(httpx2.MockTransport(handler)))
+    app.state.book_search = BookSearch(
+        OpenLibrary(httpx2.MockTransport(handler)), app.state.sessions
+    )
 
 
 def answer_with(*answers: Answer) -> list[httpx2.Request]:
@@ -78,6 +82,17 @@ def search(client: TestClient, q: str = "Godan") -> list[dict[str, str | None]]:
     return matches
 
 
+def assert_unavailable(client: TestClient, q: str) -> None:
+    """Nobody should think that the book does not exist."""
+    response = client.get("/v1/books/search", params={"q": q})
+    error = response.json()["error"]
+    assert (response.status_code, error["code"], error["retry"]) == (
+        503,
+        "search_unavailable",
+        True,
+    )
+
+
 def test_a_search_gives_matches(client: TestClient) -> None:
     sent = answer_with(found(work(cover=12069261), work("गोदान", "प्रेमचन्द", 2)))
 
@@ -106,6 +121,7 @@ def test_open_library_learns_nothing_about_the_reader(client: TestClient) -> Non
     assert sent[0].headers["User-Agent"] == "Blurt"
     assert "authorization" not in sent[0].headers
     assert set(sent[0].url.params) == {"q", "fields", "limit"}
+    assert run("SELECT count(*) FROM catalogue")[0][0] == 1
 
 
 def test_the_same_book_is_shown_once_in_its_best_copy(client: TestClient) -> None:
@@ -213,12 +229,12 @@ def test_too_little_to_search_for_finds_nothing(client: TestClient, typed: str) 
         httpx2.Response(200, json={"docs": None}),
     ],
 )
-def test_no_matches_when_open_library_fails(
+def test_the_app_knows_when_open_library_fails(
     client: TestClient, caplog: pytest.LogCaptureFixture, answer: Answer
 ) -> None:
     sent = answer_with(answer, found(work()))
 
-    assert search(client, "secret diary") == []
+    assert_unavailable(client, "secret diary")
     assert len(sent) == 1
     assert "Open Library did not help" in caplog.text
 
@@ -226,7 +242,7 @@ def test_no_matches_when_open_library_fails(
     assert len(search(client, "secret diary")) == 1
 
 
-def test_no_matches_when_open_library_is_too_slow(
+def test_the_app_knows_when_open_library_is_too_slow(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(book_search, "WAIT_SECONDS", 0.05)
@@ -235,9 +251,11 @@ def test_no_matches_when_open_library_is_too_slow(
         await asyncio.sleep(30)
         return found(work())
 
-    app.state.book_search = BookSearch(OpenLibrary(httpx2.MockTransport(handler)))
+    app.state.book_search = BookSearch(
+        OpenLibrary(httpx2.MockTransport(handler)), app.state.sessions
+    )
 
-    assert search(client) == []
+    assert_unavailable(client, "Godan")
     assert "too slow" in caplog.text
 
 
@@ -274,7 +292,8 @@ def test_the_same_search_is_remembered(client: TestClient) -> None:
 def test_searches_are_forgotten_after_an_hour(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    sent = answer_with(found(work()), found(work()))
+    # Not what they typed, so our own list does not answer it
+    sent = answer_with(found(work("Other")), found(work("Other")))
     now = 1000.0
     monkeypatch.setattr(book_search, "monotonic", lambda: now)
 
@@ -326,9 +345,10 @@ def test_searches_are_never_logged(
     caplog.set_level(logging.INFO)
     answer_with(answer)
 
-    search(client, "secret diary")
+    client.get("/v1/books/search", params={"q": "secret diary"})
 
     assert "secret" not in caplog.text
+    assert "secret" not in str(run("SELECT * FROM catalogue"))
 
 
 @pytest.mark.parametrize("q", [None, "", "x" * 201])

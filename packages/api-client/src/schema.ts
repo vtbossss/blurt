@@ -757,7 +757,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "sarvam_unavailable" | "server_error";
+            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "sarvam_unavailable" | "search_unavailable" | "server_error";
             /** Message */
             message: string;
             /** Retry */
@@ -826,12 +826,16 @@ export interface components {
         };
         /**
          * NewBook
-         * @description Send a match as it is. For a book added by hand, send only the title and the author.
+         * @description Send a match as it is. For a book added by hand, send only the title, and the author if they
+         *     know it.
          */
         NewBook: {
             /** Title */
             title: string;
-            /** Author */
+            /**
+             * Author
+             * @default
+             */
             author: string;
             /** Cover Url */
             cover_url?: string | null;

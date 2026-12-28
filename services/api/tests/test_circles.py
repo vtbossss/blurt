@@ -181,7 +181,7 @@ def test_only_friends_can_be_added(person: People) -> None:
         {"member_ids": []},
         {"member_ids": [str(uuid4()) for _ in range(5)]},
         {"member_ids": ["me"]},
-        {"book": {"title": "Godan"}},
+        {"book": {"author": "Premchand"}},
         {"book": GODAN | {"cover_url": "https://elsewhere.example/1.jpg"}},
         {"name": "x" * 41},
         {"name": " "},
@@ -351,15 +351,13 @@ def test_the_same_book_can_be_added_by_hand(person: People) -> None:
     hana = person("Hana")
     [asha] = friends_of(hana, person, "Asha")
     circle = start(hana, asha)
-    entry = asha.read({"title": "godan ", "author": "PREMCHAND"}, "He lied.")
+    path = f"/circles/{circle['id']}/thoughts"
 
-    shared = asha.ask(
-        "POST",
-        f"/circles/{circle['id']}/thoughts",
-        thoughts=[{"entry_id": entry["id"], "text": "He lied."}],
-    )
-
-    assert shared.status_code == 200
+    # Some people do not know who wrote it
+    for one, author in ((asha, "PREMCHAND"), (hana, "")):
+        entry = one.read({"title": "godan ", "author": author}, "He lied.")
+        shared = one.ask("POST", path, thoughts=[{"entry_id": entry["id"], "text": "He lied."}])
+        assert shared.status_code == 200
 
 
 def test_without_takeaways_their_words_can_be_shared(person: People) -> None:
