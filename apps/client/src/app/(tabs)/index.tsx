@@ -20,6 +20,7 @@ import { Logo } from '@/components/Logo';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
+import { SpokenLanguages } from '@/components/SpokenLanguages';
 import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
 import { TalkPanel } from '@/features/journal';
@@ -124,6 +125,9 @@ function FirstBook() {
                   onPress={trySample}
                 />
               </View>
+            </Expand>
+            <Expand open={!searching}>
+              <SpokenLanguages color="#FFFFFF" />
             </Expand>
           </View>
         </ScrollView>
@@ -289,6 +293,7 @@ function PhoneHome({ book }: { book: Book }) {
         <Text color={theme.muted} style={styles.centred}>
           {t('home.tapMic')}
         </Text>
+        <SpokenLanguages color={theme.muted} />
       </View>
     </ScrollView>
   );

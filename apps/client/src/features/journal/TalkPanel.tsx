@@ -1,10 +1,11 @@
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { RoundButton } from '@/components/RoundButton';
+import { SpokenLanguages } from '@/components/SpokenLanguages';
 import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
 import type { Book } from '@/lib/api/types';
@@ -21,6 +22,10 @@ import { useSpaceKey } from './useSpaceKey';
 /** A tap by mistake is not worth sending */
 const SHORTEST_SECONDS = 1;
 
+/** On a low page the names would push the mic away, sooner if the page is narrow too */
+const roomForLanguages = (width: number, height: number) =>
+  height >= (width >= 1200 ? 640 : 760);
+
 type Props = {
   book: Book;
   /** The recording is safe and on its way */
@@ -36,6 +41,7 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
+  const { width, height } = useWindowDimensions();
   const [tooShort, setTooShort] = useState(false);
 
   const onRecorded = useCallback(
@@ -192,6 +198,9 @@ export function TalkPanel({ book, onSaid, onCancel, top }: Props) {
         <Text weight="medium" color="#FFFFFF" aria-live="polite" style={styles.message}>
           {message}
         </Text>
+        {phase === 'idle' && roomForLanguages(width, height) && (
+          <SpokenLanguages color="#FFFFFF" />
+        )}
         {phase === 'refused' && Platform.OS !== 'web' && (
           <GlassButton
             label={t('talk.openSettings')}
