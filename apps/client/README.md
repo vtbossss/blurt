@@ -15,6 +15,7 @@ client/
     │   ├── reading-session/ Pick a book, and the sessions inside it
     │   ├── journal/         Record, see and correct saved notes
     │   ├── recap/           Play "previously in your book"
+    │   ├── circle/          Friends, reading together, and shared thoughts
     │   ├── profile/         The You screen: name, pinned phrases, moods
     │   ├── settings/        Language, letters, theme and data
     │   └── sharing/         Sharing cards, only if there is time

@@ -4,8 +4,10 @@ import { ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 
 import { Notice } from '@/components/Notice';
 import { PinSheet } from '@/components/PinSheet';
+import { ShareSheet, thoughtsOf } from '@/components/ShareSheet';
 import { isSampleEntry, SAMPLE_ID } from '@/lib/api/sample';
 import type { Book, Entry } from '@/lib/api/types';
+import { circles, peopleOf } from '@/lib/circles';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { pins } from '@/lib/pins';
@@ -34,8 +36,15 @@ export function SessionView({ book, session, onTalk }: Props) {
     session.some((item) => item.kind === 'entry' && !isSampleEntry(item.id));
   const [editing, setEditing] = useState<Entry | null>(null);
   const [pinning, setPinning] = useState<Entry | null>(null);
+  const [sharing, setSharing] = useState<Entry | null>(null);
   const pinned = usePersisted(pins);
   const pinOf = (entry: Entry) => pinned.find(({ entryId }) => entryId === entry.id);
+  const { circles: all, friends } = usePersisted(circles);
+  const sharedWith = (entry: Entry) =>
+    all
+      .filter(({ thoughts }) => thoughts.some(({ entry_id }) => entry_id === entry.id))
+      .map((circle) => peopleOf(circle, friends))
+      .join(', ');
 
   return (
     <>
@@ -56,6 +65,8 @@ export function SessionView({ book, session, onTalk }: Props) {
               entry={item}
               pinned={pinOf(item) !== undefined}
               onPin={() => setPinning(item)}
+              sharedWith={sharedWith(item)}
+              onShare={() => setSharing(item)}
               onEdit={() => setEditing(item)}
             />
           ) : (
@@ -81,15 +92,21 @@ export function SessionView({ book, session, onTalk }: Props) {
           onClose={() => setEditing(null)}
         />
       )}
+      {sharing && (
+        <ShareSheet
+          key={sharing.id}
+          book={book}
+          entry={sharing}
+          onClose={() => setSharing(null)}
+        />
+      )}
       {pinning && (
         <PinSheet
           key={pinning.id}
           pin={pinOf(pinning)}
           books={[book]}
           entryId={pinning.id}
-          ideas={
-            pinning.takeaways.length > 0 ? pinning.takeaways : [pinning.transcript_shown]
-          }
+          ideas={thoughtsOf(pinning)}
           onClose={() => setPinning(null)}
         />
       )}

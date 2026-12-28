@@ -18,7 +18,8 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
   takeaways: add, list, correct and delete. Recaps with their sound, and the ready recaps of the
   sample book in all 11 languages. The device keeps a copy, so the app opens at once
   and works without internet
-- **Still a stand-in:** nothing
+- **Still a stand-in:** Circle. Its friends are examples, and it says so. All of it stays on the
+  device until the backend has circles
 - **On `main` since Dec 27:** the whole app
 - **Blocked by:** nothing. Next: a real Android phone, Safari, and a real voice
 
@@ -38,6 +39,16 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [ ] A place for the reader's name, their line about themselves, the look of their card and their
       pinned phrases. Today they are only on the device, so they are lost with it. Deleting an entry
       must also delete the pins that come from it. Not needed before the submission.
+- [ ] **Circles.** The screens are built, with example friends only. They need:
+  - A name for the reader, the same one as on You. Others see it only after a clear yes.
+  - Friends by an invite link, and a way to stop being friends.
+  - What each friend reads now, with the last day they read, and a way to hide a book.
+  - Circles of 2 to 5 people with one book: start, invite, rename, remove someone, leave.
+  - Shared thoughts: a copy of one takeaway, with a `hidden` mark, the entry it comes from, and a
+    way to take it back. `hidden` takes the place of the chapter lock.
+  - When the reader last opened a circle, so that the app can say what is new.
+  - Deleting an entry also deletes its shared thoughts.
+  The shapes that the app uses are at the top of `apps/client/src/lib/circles.ts`.
 - [ ] An author that can be left out for a book added by hand. Some people do not know it, and
       today they cannot add their book.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
@@ -128,7 +139,10 @@ does not ask for the chapter or the page. It is a journal, so people just talk.
 | You | The reader: name, pinned phrases, how their books felt, their books | 9 |
 | Settings | App language, recap language, theme, script, the tour, delete my data. Opens from You | 0 to 5 |
 | Card | Design and share a line | 6 |
-| Circle | Friends who read the same book | 10 |
+| Circle | Who you read with, what is new there, and what friends read now | 10 |
+| Inside a circle | One book, its people, their week, and the thoughts they shared | 10 |
+| Friend | What one friend reads now, and a way to read it together | 10 |
+| Read together | Choose a book and up to 4 friends | 10 |
 
 **Menu.** A bar at the bottom on a phone, and a side menu from 900 pixels wide. A top bar
 for the web is still open.
@@ -344,11 +358,15 @@ Build in this order, together with the backend.
 
 **Reading circle**, 2 to 5 friends
 
-- [ ] 10.4 Community section in the bottom bar
-- [ ] 10.5 Make a circle, invite by link, join, leave
-- [ ] 10.6 Share a takeaway: a clear choice every time, never automatic
-- [ ] 10.7 Friends' takeaways, hidden until you finish that chapter. "Tap to reveal" when
-      the chapter is unknown
+- [x] 10.4 The Circle screens: who you read with, a week with the days they shared, and what
+      friends read now. With example friends only
+- [ ] 10.5 Make a circle, invite by link, join, leave. Built on the device, but an invite and
+      joining need the backend
+- [x] 10.6 Share a takeaway: a clear choice every time, never automatic. From an entry to a circle,
+      or from a circle out of the journal. It can be taken back
+- [x] 10.7 A thought that gives away the story is hidden until a tap. The one who shares it decides,
+      because the app does not know the chapter
+- [ ] 10.18 Real friends in place of the examples, when the backend is ready
 - [ ] 10.8 A friend's thought inside your recap
 
 **1-day status**
@@ -396,6 +414,11 @@ Newest first.
   say. "Show me around" in Settings opens the steps again. The tour library is gone.
 - **Dec 28:** Recordings can be 3 minutes long. Takeaways and "Kept in your journal" show in full on
   Android: the bubble was too narrow there, which a browser does not show.
+- **Dec 28:** Circle is built, with example friends until the backend has real ones. An entry can go
+  to a circle, and a circle can pick from the journal. Sharing copies the words, so a later
+  correction does not change them, but deleting the entry takes them away. The picture card is
+  now a choice in the same Share sheet. Covers without a picture choose their drawing in a new way,
+  because too many books had the same one.
 - **Dec 28:** Settings opens from the side menu on the web, and from above the card on a phone. The
   button on the card changes the card: name, line, colours and picture.
 - **Dec 28:** You has a tall profile card with the last three books in place of a photo, and soft

@@ -1,0 +1,198 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { BookCover } from '@/components/BookCover';
+import { Button } from '@/components/Button';
+import { Faces } from '@/components/Face';
+import { IconButton } from '@/components/IconButton';
+import { Text } from '@/components/Text';
+import {
+  circles,
+  leaveCircle,
+  membersOf,
+  newIn,
+  sameBook,
+  seeCircle,
+  takeBack,
+  titleOf,
+  type Circle,
+} from '@/lib/circles';
+import { goBack } from '@/lib/goBack';
+import { useTranslation } from '@/lib/i18n';
+import { usePersisted } from '@/lib/persisted';
+import { useAddBook, useBooks } from '@/lib/queries';
+import { space, useTheme } from '@/lib/theme';
+import { dayOf } from '@/lib/time';
+import { useIsWide } from '@/lib/useIsWide';
+
+import { InviteSheet } from './InviteSheet';
+import { ManageSheet } from './ManageSheet';
+import { PickSheet } from './PickSheet';
+import { ThoughtView } from './ThoughtView';
+import { Week } from './Week';
+import { byDay } from './week';
+
+/** Two to five people with one book, and the thoughts that they chose to share */
+export function CircleView({ circle }: { circle: Circle }) {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const wide = useIsWide();
+  const { friends } = usePersisted(circles);
+  const members = membersOf(circle, friends);
+  const books = useBooks();
+  const mine = books.data?.find((book) => sameBook(book, circle.book));
+  const addBook = useAddBook();
+  const [sheet, setSheet] = useState<'pick' | 'manage' | 'invite' | null>(null);
+  const close = () => setSheet(null);
+  // They stay marked as new until this screen closes
+  const [fresh] = useState(() => new Set(newIn(circle).map(({ id }) => id)));
+  const { id } = circle;
+  useEffect(() => void seeCircle(id), [id]);
+
+  const back = () => (wide ? router.setParams({ open: '' }) : goBack());
+  const leave = () => {
+    back();
+    void leaveCircle(id);
+  };
+
+  const buttons = (
+    <View style={styles.buttons}>
+      <IconButton icon="back" label={t('common.back')} onPress={back} />
+      <IconButton
+        icon="more"
+        label={t('circle.manage')}
+        onPress={() => setSheet('manage')}
+      />
+    </View>
+  );
+  const about = (
+    <>
+      <View style={wide ? styles.aboutWide : styles.about}>
+        <BookCover
+          title={circle.book.title}
+          url={circle.book.cover_url}
+          width={wide ? 150 : 88}
+        />
+        <View style={!wide && styles.fill}>
+          <Text role="heading" size={wide ? 'display' : 'title'} weight="medium">
+            {titleOf(circle, friends)}
+          </Text>
+          <Text color={theme.muted}>{circle.book.title}</Text>
+        </View>
+      </View>
+      <View style={styles.people}>
+        <Faces names={members.map(({ name }) => name)} size={44} />
+        <Text size="small" color={theme.muted} style={styles.fill}>
+          {[t('menu.you'), ...members.map(({ name }) => name)].join(', ')}
+        </Text>
+        <IconButton
+          icon="plus"
+          label={t('circle.addFriend')}
+          onPress={() => setSheet('invite')}
+        />
+      </View>
+      {mine ? (
+        <Button
+          icon="share"
+          label={t('circle.fromJournal')}
+          onPress={() => setSheet('pick')}
+        />
+      ) : (
+        !books.isPending && (
+          <Button
+            icon="plus"
+            label={t('circle.addBook')}
+            disabled={addBook.isPending}
+            onPress={() => addBook.mutate(circle.book)}
+          />
+        )
+      )}
+      {addBook.isError && <Text role="alert">{t('common.failed')}</Text>}
+      <Week circle={circle} friends={friends} />
+    </>
+  );
+  const thoughts =
+    circle.thoughts.length === 0 ? (
+      <Text color={theme.muted}>{t('circle.beFirst')}</Text>
+    ) : (
+      byDay(circle.thoughts).map((day) => (
+        <View key={day[0].id} style={styles.day}>
+          <Text role="heading" size="heading" weight="medium">
+            {dayOf(day[0].created_at)}
+          </Text>
+          {day.map((thought) => (
+            <ThoughtView
+              key={thought.id}
+              thought={thought}
+              author={
+                thought.author_id === null
+                  ? undefined
+                  : (friends.find((friend) => friend.id === thought.author_id)?.name ??
+                    '')
+              }
+              fresh={fresh.has(thought.id)}
+              onTakeBack={() => void takeBack(id, thought.id)}
+            />
+          ))}
+        </View>
+      ))
+    );
+
+  return (
+    <View
+      role={wide ? undefined : 'main'}
+      style={[styles.screen, { backgroundColor: theme.background }]}
+    >
+      {wide ? (
+        <View style={styles.wide}>
+          <ScrollView style={styles.side} contentContainerStyle={styles.content}>
+            {buttons}
+            {about}
+          </ScrollView>
+          <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
+            <View style={styles.thoughts}>{thoughts}</View>
+          </ScrollView>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={[
+            styles.phone,
+            {
+              paddingTop: insets.top + space.lg,
+              paddingBottom: insets.bottom + space.xxl,
+            },
+          ]}
+        >
+          {buttons}
+          {about}
+          {thoughts}
+        </ScrollView>
+      )}
+      {sheet === 'pick' && mine && (
+        <PickSheet circle={circle} book={mine} onClose={close} />
+      )}
+      {sheet === 'manage' && (
+        <ManageSheet circle={circle} members={members} onLeave={leave} onClose={close} />
+      )}
+      {sheet === 'invite' && <InviteSheet onClose={close} />}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  fill: { flex: 1, minWidth: 0 },
+  phone: { paddingHorizontal: space.xl, gap: space.lg },
+  wide: { flex: 1, flexDirection: 'row' },
+  side: { flexGrow: 0, flexShrink: 0, width: 340 },
+  content: { padding: space.xl, gap: space.lg },
+  thoughts: { width: '100%', maxWidth: 640, gap: space.xl },
+  buttons: { flexDirection: 'row', justifyContent: 'space-between' },
+  about: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  aboutWide: { gap: space.lg },
+  people: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  day: { gap: space.lg },
+});
