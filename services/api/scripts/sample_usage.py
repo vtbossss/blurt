@@ -20,10 +20,13 @@ from app.dashboard_login import allow_dashboard
 from app.repositories.tables import (
     Reader,
     RecapFeedback,
+    RecapUse,
     RequestRow,
     SarvamCallRow,
     ServerCheck,
+    SpeechUse,
 )
+from app.services.limits import EVERYONE, today
 
 DATABASE = "blurt_sample"
 DAYS = 30
@@ -191,6 +194,12 @@ def fill() -> None:
         past = [row for row in rows if row.created_at < now]
         spoken = [row for row in past if isinstance(row, SarvamCallRow) and row.job == "voice"]
         session.add_all([*past, *feedback(spoken), *checks(now)])
+        session.add_all(
+            [
+                SpeechUse(day=today(), who=EVERYONE, amount=1450),
+                RecapUse(day=today(), who=EVERYONE, amount=17),
+            ]
+        )
 
 
 if __name__ == "__main__":

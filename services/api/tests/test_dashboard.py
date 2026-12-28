@@ -1,7 +1,10 @@
+import asyncio
 import json
 import re
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import Engine, NullPool, create_engine, inspect, text
@@ -11,6 +14,11 @@ from sqlalchemy.exc import OperationalError, ProgrammingError
 from app.core.settings import Settings, load_settings
 from app.dashboard_login import allow_dashboard
 from app.main import app
+from app.repositories import daily_use
+from app.repositories.database import create_engine as async_engine
+from app.repositories.database import create_sessions
+from app.repositories.tables import RecapUse, SpeechUse
+from app.services.limits import EVERYONE, today
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -56,6 +64,52 @@ def test_it_can_read_only_the_usage_rows(owner: Engine, dashboard: Engine) -> No
                 assert "permission denied" in str(error)
 
     assert readable == OPEN
+
+
+def pool(dashboard: Engine) -> tuple[float, float]:
+    with dashboard.connect() as connection:
+        [row] = connection.execute(text("SELECT speech_seconds, recaps FROM todays_pool()")).all()
+        return row.speech_seconds, row.recaps
+
+
+def test_todays_pool_is_for_everyone_together_and_starts_again_after_a_reset(
+    owner: Engine, dashboard: Engine
+) -> None:
+    """The dashboard once counted the calls since midnight, so a reset did not show."""
+
+    async def use_or_reset(*, reset: bool) -> None:
+        engine = async_engine(load_settings().sqlalchemy_url)
+        sessions = create_sessions(engine)
+        if reset:
+            await daily_use.reset(sessions, today())
+        else:
+            yesterday = today() - timedelta(days=1)
+            for day, amount in ((yesterday, 900), (today(), 90)):
+                limits = {str(uuid4()): 1000, "address made-up": 1000, EVERYONE: 1000}
+                await daily_use.add(sessions, SpeechUse, day, amount, limits)
+            await daily_use.add(sessions, RecapUse, today(), 1, {EVERYONE: 50})
+        await engine.dispose()
+
+    asyncio.run(use_or_reset(reset=True))
+    assert pool(dashboard) == (0, 0)
+
+    asyncio.run(use_or_reset(reset=False))
+    assert pool(dashboard) == (90, 1)
+
+    asyncio.run(use_or_reset(reset=True))
+    assert pool(dashboard) == (0, 0)
+
+
+def test_nobody_else_can_ask_for_todays_pool(owner: Engine, dashboard: Engine) -> None:
+    with owner.connect() as connection:
+        allowed = connection.scalars(
+            text(
+                "SELECT grantee FROM information_schema.routine_privileges"
+                " WHERE routine_name = 'todays_pool' AND grantee <> grantor"
+            )
+        ).all()
+
+    assert allowed == ["dashboard"]
 
 
 @pytest.mark.parametrize(
