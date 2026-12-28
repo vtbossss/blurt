@@ -61,6 +61,7 @@
   "talk": {
     "tapAndTalk": "চাপ দিয়ে বলুন",
     "question": "মনে কী রয়ে গেল?",
+    "languages": "{{number}}টি ভাষার যেকোনোটিতে বলুন",
     "start": "বলা শুরু করুন",
     "stop": "থামিয়ে সেভ করুন",
     "secondsLeft_one": "{{count}} সেকেন্ড বাকি",

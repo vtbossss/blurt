@@ -61,6 +61,7 @@
   "talk": {
     "tapAndTalk": "Tap and talk",
     "question": "What stuck with you?",
+    "languages": "Speak in any of {{number}} languages",
     "start": "Start talking",
     "stop": "Stop and save",
     "secondsLeft_one": "{{count}} second left",

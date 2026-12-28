@@ -379,6 +379,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** The first screen, Home and the talk screen say that people can speak in any of 11
+  languages, and show each name in its own letters. The new line still needs native speakers.
 - **Dec 28:** The Talk button says "Blurt" in every language. The logo is beside the name at the
   top. It is Three Spines, like the app icon, until the final logo is chosen.
 - **Dec 28:** The sample button opens Home with the tour. Before, it played the recap at once.
