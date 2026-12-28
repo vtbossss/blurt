@@ -908,15 +908,19 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 - [ ] 10.13 Report, block and moderation. Needed before anything is public. The first version comes with 10.23
 
 **Blurts**, an idea of both leads on Dec 28 ([issue 146](https://github.com/vtbossss/blurt/issues/146)). A window at the bottom of Circle, where anyone can say one short
-thought about a book, without a sign-up. It moves like a global chat. We build it after we submit, and it uses no Sarvam credits.
+thought about a book, without a sign-up. It moves like a global chat. We build it after we submit. Sarvam Prism checks each one, for about ₹1 to
+₹2 for 1,000 blurts by our estimate.
 
 - [ ] 10.21 `GET /v1/books/popular`: about 20 books with a cover, for the empty space in Circle ([issue 145](https://github.com/vtbossss/blurt/issues/145)). We pick them by hand
       from our own list, with Indian ones too. Small, so it can come before we submit if there is time
 - [ ] 10.22 Post, read and delete a blurt: a book, up to 200 letters, and if it gives something away. Each reader gets a made-up
       name and picture that stays the same, and is not their profile name. We keep only the newest 200, and give the app
       only what is new since it last asked
-- [ ] 10.23 Safety, before 10.22 is public: a daily limit for each reader and each internet address, no links or phone numbers, a
-      list of words we refuse, report, and "hide this person". After three reports from different readers a blurt hides by itself, and we
+- [ ] 10.23 Safety, before 10.22 is public. Sarvam Prism looks at each blurt before anyone sees it, in one request: does it give the
+      story away, is it rude, does it have private details, and is it about the book? A likely spoiler is hidden until a tap, and the
+      author can change that, as in circles (10.5). First try the three new questions on made-up blurts in several languages.
+      At most 1,000 checks a day. Over that, or if Prism is down, a blurt starts hidden. Also a daily limit for each reader and
+      each internet address, no links or phone numbers, report, and "hide this person". After three reports from different readers a blurt hides by itself, and we
       can look at it and take it away with one command. `DELETE /v1/me` deletes their blurts too
 - [ ] 10.24 "Felt this too", once for each reader, and what is trending: the blurts most people felt, and the books that most different
       people talk about. Only from the 200 in the window. Nothing is trending until enough different people are there, or one person could
@@ -926,8 +930,6 @@ thought about a book, without a sign-up. It moves like a global chat. We build i
 
 Our open questions for Blurts:
 
-- **Spoilers without credits.** In circles, Sarvam Prism finds likely spoilers. Here we suggest that the author marks them, and that
-  reports hide the ones they missed. Prism costs very little for each one, so we can still add it.
 - **Languages.** Everyone sees every language, or only the ones they read? We suggest everything at first, because the window
   would look empty otherwise.
 - **Who looks at reports?** One of us has to, every day. We do not open it to everyone before we agree on who.
