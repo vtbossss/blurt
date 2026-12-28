@@ -16,8 +16,7 @@
       "output": "single",
       "name": "Blurt",
       "themeColor": "#AC2161",
-      "backgroundColor": "#FFF5F6",
-      "favicon": "./assets/favicon.png"
+      "backgroundColor": "#FFF5F6"
     },
     "plugins": [
       ["expo-router", { "asyncRoutes": false }],

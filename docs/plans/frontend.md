@@ -411,6 +411,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** The browser tab icon is drawn for 16, 32 and 48 pixels, because the six books became a blur when a
+  big picture was made small. An iPhone home screen has an icon too.
 - **Dec 28:** The final logo is in the app: six books that stand like a sound wave, in one colour. It
   replaces the placeholder in the menu, the first steps, the app icon, the splash screen, the browser tab
   and the link preview, and it is new on the sharing card. The name beside it is in small letters.
