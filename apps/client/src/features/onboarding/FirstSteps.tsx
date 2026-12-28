@@ -16,16 +16,21 @@ import { TalkPanel } from '@/features/journal';
 import { AddBook } from '@/features/reading-session';
 import { Spoken } from '@/features/recap';
 import { sampleRecap } from '@/lib/api/sampleRecaps';
+import { isSampleEntry } from '@/lib/api/sample';
 import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { addSample, onlySample } from '@/lib/journal';
+import { useUnsent } from '@/lib/outbox';
 import { useEntries } from '@/lib/queries';
 import { closeRecap, useStage } from '@/lib/stage';
 import { radius, space, tapTarget, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { AnyLanguage } from './AnyLanguage';
+import { OwnRecap } from './OwnRecap';
+import { Page } from './Page';
 import { finishFirstSteps, openFirstSteps } from './stepsDone';
+import { WordsCard } from './WordsCard';
 
 const STEPS = ['remember', 'book', 'talk', 'recap'] as const;
 type Step = (typeof STEPS)[number];
@@ -112,7 +117,13 @@ export function FirstSteps({ book }: { book: Book | undefined }) {
           }
         />
       )),
-    recap: () => (sample ? <RecapFirst onDone={finish} /> : <NextTime onDone={finish} />),
+    recap: () =>
+      book &&
+      (sample ? (
+        <RecapFirst onDone={finish} />
+      ) : (
+        <NextTime book={book} onDone={finish} />
+      )),
   }[step];
 
   return (
@@ -164,42 +175,6 @@ function Bars({ step, furthest, onOpen }: BarsProps) {
         </Pressable>
       ))}
     </View>
-  );
-}
-
-type PageProps = {
-  title: string;
-  text?: string;
-  above?: ReactNode;
-  children?: ReactNode;
-  /** The way on. It stays in view, also when the words are taller than the screen */
-  next: ReactNode;
-};
-
-function Page({ title, text, above, children, next }: PageProps) {
-  const wide = useIsWide();
-  return (
-    <>
-      <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-        {above}
-        <Text
-          role="heading"
-          size={wide ? 'hero' : 'title'}
-          weight="medium"
-          color="#FFFFFF"
-          style={styles.centred}
-        >
-          {title}
-        </Text>
-        {text !== undefined && (
-          <Text size={wide ? 'heading' : 'body'} color="#FFFFFF" style={styles.centred}>
-            {text}
-          </Text>
-        )}
-        {children}
-      </ScrollView>
-      <View style={styles.next}>{next}</View>
-    </>
   );
 }
 
@@ -273,13 +248,33 @@ function ChooseBook({ searching, onOpen, onChosen }: ChooseBookProps) {
   );
 }
 
-/** The recap comes on another day, so let them hear one now */
-function NextTime({ onDone }: { onDone: () => void }) {
+/** The recap of what they said. Only someone who said nothing hears an example */
+function NextTime({ book, onDone }: { book: Book; onDone: () => void }) {
   const { t } = useTranslation();
+  const said = useEntries(book.id).data?.find(({ id }) => !isSampleEntry(id));
+  const last = useUnsent(book.id).at(-1);
+  // An old one that could not be sent must not hide what they said just now
+  const unsent = last && (!said || last.created_at > said.created_at) ? last : undefined;
+  if (said || unsent) {
+    return (
+      <OwnRecap
+        // Talking again needs a new recap
+        key={said?.id}
+        book={book}
+        unsent={unsent}
+        words={said?.transcript_shown}
+        done={(kind) => <Done kind={kind} onPress={onDone} />}
+      />
+    );
+  }
   return (
-    <Hear onDone={onDone}>
-      {(play, done) => (
-        <Page title={t('steps.reminds')} text={t('steps.hear')} next={done('light')}>
+    <Hear onDone={onDone} label={t('steps.sample')}>
+      {(play) => (
+        <Page
+          title={t('steps.reminds')}
+          text={t('steps.hear')}
+          next={<Done kind="light" onPress={onDone} />}
+        >
           <GlassButton icon="play" label={t('steps.play')} onPress={play} />
         </Page>
       )}
@@ -297,7 +292,7 @@ function LastEntry({ book, next }: { book: Book; next: ReactNode }) {
   const last = useEntries(book.id).data?.[0];
   return (
     <Page title={t('steps.lastEntry')} next={next}>
-      <View style={[styles.entry, { backgroundColor: theme.background }]}>
+      <WordsCard>
         <View style={styles.entryBook}>
           <BookCover title={book.title} url={book.cover_url} width={48} />
           <View style={styles.entryWords}>
@@ -308,7 +303,7 @@ function LastEntry({ book, next }: { book: Book; next: ReactNode }) {
           </View>
         </View>
         {last && <Text>{`“${last.transcript_shown}”`}</Text>}
-      </View>
+      </WordsCard>
     </Page>
   );
 }
@@ -318,8 +313,8 @@ function RecapFirst({ onDone }: { onDone: () => void }) {
   const { theme } = useTheme();
   return (
     <Hear onDone={onDone}>
-      {(play, done) => (
-        <Page title={t('steps.recapFirst')} next={done('glass')}>
+      {(play) => (
+        <Page title={t('steps.recapFirst')} next={<Done kind="glass" onPress={onDone} />}>
           <RoundButton label={t('recap.play')} size={108} onPress={play}>
             <Icon name="play" size={46} color={theme.silk[3]} />
           </RoundButton>
@@ -329,26 +324,40 @@ function RecapFirst({ onDone }: { onDone: () => void }) {
   );
 }
 
+type DoneProps = { kind: 'light' | 'glass'; onPress: () => void };
+
+/** Quiet while there is something better to do on the page */
+function Done({ kind, onPress }: DoneProps) {
+  const { t } = useTranslation();
+  return kind === 'light' ? (
+    <Button kind="light" label={t('steps.done')} onPress={onPress} />
+  ) : (
+    <GlassButton label={t('steps.done')} onPress={onPress} />
+  );
+}
+
 type HearProps = {
   onDone: () => void;
-  children: (play: () => void, done: (kind: 'light' | 'glass') => ReactNode) => ReactNode;
+  /** Says whose recap this is, if the page before did not */
+  label?: string;
+  children: (play: () => void) => ReactNode;
 };
 
 /** A page that turns into the sample recap when they ask for it */
-function Hear({ onDone, children }: HearProps) {
-  const { t } = useTranslation();
+function Hear({ onDone, label, children }: HearProps) {
   const [recap, setRecap] = useState<ReturnType<typeof sampleRecap> | null>(null);
-  const done = (kind: 'light' | 'glass') =>
-    kind === 'light' ? (
-      <Button kind="light" label={t('steps.done')} onPress={onDone} />
-    ) : (
-      <GlassButton label={t('steps.done')} onPress={onDone} />
-    );
-  if (!recap) return children(() => setRecap(sampleRecap()), done);
+  if (!recap) return children(() => setRecap(sampleRecap()));
   return (
     <View style={styles.playing}>
+      {label !== undefined && (
+        <Text weight="semibold" color="#FFFFFF" style={styles.centred}>
+          {label}
+        </Text>
+      )}
       <Spoken recap={recap} />
-      <View style={styles.next}>{done('light')}</View>
+      <View style={styles.next}>
+        <Done kind="light" onPress={onDone} />
+      </View>
     </View>
   );
 }
@@ -359,20 +368,6 @@ const styles = StyleSheet.create({
   rounded: { borderRadius: radius.stage },
   centred: { textAlign: 'center', maxWidth: 900 },
 
-  page: {
-    flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.lg,
-    paddingVertical: space.lg,
-  },
-  entry: {
-    width: '100%',
-    maxWidth: 560,
-    padding: space.xl,
-    borderRadius: radius.xl,
-    gap: space.lg,
-  },
   entryBook: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   entryWords: { flex: 1 },
   playing: { flex: 1, minHeight: 0, gap: space.lg },
