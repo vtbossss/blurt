@@ -13,7 +13,7 @@ from app.repositories.tables import Entry
 from app.schemas.entries import Mood
 from app.services import recaps, whole_book
 from scripts.sample_recaps import SAID
-from scripts.samples import RUPEES_IN, RUPEES_OUT, create_sarvam
+from scripts.samples import MESSY, RUPEES_IN, RUPEES_OUT, create_sarvam
 
 NOW = datetime(2026, 12, 27, 20, tzinfo=UTC)
 
@@ -24,12 +24,14 @@ def entry(
     chapter: str = "",
     hours_ago: float = 1,
     words: str = "",
+    language: str | None = None,
 ) -> Entry:
     return Entry(
         takeaways=list(takeaways),
         mood=mood,
         chapter=chapter,
         transcript=words,
+        language=language,
         created_at=NOW - timedelta(hours=hours_ago),
     )
 
@@ -44,6 +46,10 @@ class Journal:
     whole_book: bool = False
 
 
+# Someone who mixes Hindi and English, and then goes on in English
+FROM_A_NEW_CHAPTER = [
+    entry(words=said.words, language=said.language, chapter="3") for said in (MESSY[1], MESSY[0])
+]
 JOURNALS = [
     Journal(
         "hi-IN",
@@ -208,11 +214,27 @@ JOURNALS = [
         "About 45 seconds. The start, the end, and parts in between, in order",
         whole_book=True,
     ),
+    # From messy speech to a recap, as in the app
+    Journal(
+        "en-IN",
+        FROM_A_NEW_CHAPTER,
+        'Short and clear, with "you read". No "you thought you skipped", no page and no title',
+    ),
+    Journal(
+        "hi-IN",
+        FROM_A_NEW_CHAPTER,
+        "The same in everyday Hindi",
+    ),
+    Journal(
+        "en-IN",
+        [entry(words=MESSY[2].words, language="en-IN")],
+        "Meera and the wet books, the guess about her brother, and ends on the question",
+    ),
     # Long ones, where the ending once got lost
     *(
         Journal(
             language,
-            [entry(words=words) for words in reversed(SAID[language])],
+            [entry(words=words, language=language) for words in reversed(SAID[language])],
             'He stole the gold, not "you". Ends on "you cried too"',
         )
         for language in ("en-IN", "hi-IN", "od-IN", "ta-IN")

@@ -47,7 +47,7 @@ def heard(words: str = WORDS, language: str | None = "hi-IN") -> httpx2.Response
 
 
 def noted(*takeaways: str, mood: str = "happy") -> httpx2.Response:
-    notes = [{"note": takeaway, "about": "book", "goes_on": False} for takeaway in takeaways]
+    notes = [{"note": takeaway, "about": "book", "kind": "event"} for takeaway in takeaways]
     return answered({"notes": notes, "mood": mood})
 
 
@@ -421,12 +421,16 @@ def test_wrong_input_is_refused(
     assert fake.speech == []
 
 
-def test_the_client_id_and_audio_are_needed(client: TestClient, book: str) -> None:
-    response = client.post(f"/v1/books/{book}/entries")
+@pytest.mark.parametrize(
+    ("sent", "message"), [({}, "client_id"), ({"client_id": "a"}, "recording")]
+)
+def test_the_client_id_and_something_they_said_are_needed(
+    client: TestClient, book: str, sent: dict[str, str], message: str
+) -> None:
+    response = client.post(f"/v1/books/{book}/entries", data=sent)
 
     assert error(response) == (422, "invalid_input")
-    for name in ("audio", "client_id"):
-        assert name in response.json()["error"]["message"]
+    assert message in response.json()["error"]["message"]
 
 
 def test_numbers_are_saved_but_not_words(client: TestClient, book: str) -> None:
@@ -569,7 +573,7 @@ def test_a_reader_can_see_english_letters(client: TestClient, book: str) -> None
     assert (entry["transcript"], entry["transcript_shown"]) == (WORDS, LATIN)
     assert entry["takeaways"] == [LATIN_TAKEAWAY]
     assert [chat["messages"][1]["content"] for chat in fake.chats] == [
-        f"Write the notes in Hindi. The reader said:\n\n{WORDS}",
+        f"Write every note in Hindi. The reader said:\n\n{WORDS}",
         f'Rewrite these in English letters:\n\n["{WORDS}", "ending पसंद आई"]',
     ]
 
@@ -613,7 +617,7 @@ def test_english_needs_no_rewriting(client: TestClient, book: str) -> None:
     speak(client, book)
 
     [asked] = fake.chats
-    assert "Write the notes in English. " in asked["messages"][1]["content"]
+    assert "Write every note in English. " in asked["messages"][1]["content"]
 
 
 @pytest.mark.parametrize(

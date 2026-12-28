@@ -5,7 +5,12 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, computed_field
 
 from app.schemas.readers import Language
-from app.schemas.text import on_one_line, something_on_one_line
+from app.schemas.text import (
+    at_most,
+    on_one_line,
+    something_on_many_lines,
+    something_on_one_line,
+)
 
 # Agreed in docs/api-contract.md. Change it there first
 Mood = Literal["tense", "sad", "happy", "romantic", "funny", "calm", "curious", "neutral"]
@@ -13,6 +18,9 @@ Mood = Literal["tense", "sad", "happy", "romantic", "funny", "calm", "curious", 
 # Text, so "4", "Prologue" and "Part 2" all work
 Chapter = Annotated[str, StringConstraints(max_length=100), AfterValidator(on_one_line)]
 ClientId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
+# About 500 words. People think while they type, and this is still their own thoughts and not a
+# whole chapter that they pasted
+Typed = Annotated[str, AfterValidator(something_on_many_lines), AfterValidator(at_most(3000))]
 Takeaway = Annotated[str, StringConstraints(max_length=1000), AfterValidator(something_on_one_line)]
 
 

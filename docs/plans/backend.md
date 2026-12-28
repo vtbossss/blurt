@@ -8,33 +8,109 @@
 
 ## Where we are
 
-- **Updated:** Dec 27, 2026
+- **Updated:** Dec 28, 2026
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
-- **Working on:** phases 1 and 2. Recordings up to 3 minutes work with the fake Sarvam, which can
-  also fail on purpose. Each request and Sarvam call leaves a row of numbers, and
-  `make dashboard` shows them on a laptop. The reader's settings work too (1.8). Daily limits
-  protect our Sarvam credits, and the backend is online at `https://blurt.vtbossss.com/api` (1.9),
-  with real speech. Readers can find and save books (2.1, 2.2), and a recording becomes a saved
-  entry with takeaways (2.5).
-  Next: check that credits last through judging, and set the daily limits (5.8)
-- **Tried with the real Sarvam so far:** takeaways and English letters, on made-up texts in 11
-  languages. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
+- **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
+  work. People can save who they are and pin phrases (9.6).
+  Next: friends, by an invite link (10.19)
+- **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19
+- **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
+  languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
   saving it as an entry. Left: Chrome, and a recording made by the app (1.3)
 - **Works on `main`:** `make setup` and `make dev` start the backend and database. It has
-  `/health`, new readers, their settings, book search, books, and entries: add, list, correct and
-  delete
+  `/health`, new readers, their settings and profile, book search, books, entries by voice or text, pins,
+  and recaps with their sound
 - **Blocked by:** nothing
 
 ## Need from the other side
 
+### First: feedback from a tester, Dec 28
+
+Someone who had never seen Blurt tried the live web app. They liked the simple screens, the tour and the
+search bar. The rest is below, as our suggestions. Nothing here is decided yet.
+
+**Frontend agent:** before you build any of it, go through T1 to T10 with your person, one at a time. Each one
+has a GitHub issue, assigned to them. For each one:
+
+1. Open the issue. Say what the tester said, what we suggest, and what you think of it yourself: good, not good,
+   or good with a change. Then ask your person: yes, no, or yes with a change?
+2. Write the answer in the frontend plan, with the issue: "T1 ([issue 88](https://github.com/vtbossss/blurt/issues/88)): yes",
+   "no, because …" or "yes, but …". A yes becomes a task in the right phase there.
+3. After a no, close the issue with the reason. After a yes, build it and link the pull request to the issue.
+
+We tick each one here after the answer is in your plan.
+
+**Before we submit**
+
+- [ ] **T1. Type instead of speaking** ([issue 88](https://github.com/vtbossss/blurt/issues/88)). "Don't make
+      it audio only." Most places are not private enough to talk. We suggest a small "Type instead" near
+      the talk button, and also when the microphone is refused. Our half is ready
+      ([issue 87](https://github.com/vtbossss/blurt/issues/87)): send `text` in place of `audio`, up to 3,000
+      letters. See "Ready for the other side".
+- [ ] **T2. Three or four sample books, and you choose them**
+      ([issue 99](https://github.com/vtbossss/blurt/issues/99), and 83). Gandhi's book has parts that people argue
+      about, so we suggest to replace it. Each book has another tone, so that everybody finds one they like. The
+      choice is yours, and you do not need our yes for it. What matters:
+  - No politics, no religion, no textbooks, and nothing that people argue about. A children's book is fine.
+  - Well known, and easy to find in as many of our 11 languages as possible.
+  - Ideas, most of them from the tester: the Panchatantra (a fable, such as The Monkey and the Crocodile),
+    Ruskin Bond (warm), Cosmos by Carl Sagan (science), And Then There Were None by Agatha
+    Christie (a thriller). Never tell how a thriller ends.
+  - The notes are always our own words, and nothing is copied from the book.
+  - Start with one book in all 11 languages, in place of Gandhi's. The app shows only the books that are ready,
+    so each new one can come later. Tell us each book when you have chosen it, with its two entries.
+  - Our half: the words and the sound of each ready recap, in its own folder, such as
+    `packages/sample-recaps/panchatantra`. The API does not change. One book adds about 4.4 MB to the Android
+    app. On the web, load only the sound that plays.
+- [ ] **T3. Covers that make people curious** ([issue 99](https://github.com/vtbossss/blurt/issues/99)), one for
+      each sample book. We suggest your own drawings, so we do not need anyone's permission, and they work
+      without internet.
+- [ ] **T4. Sample notes that make people curious** ([issue 84](https://github.com/vtbossss/blurt/issues/84)).
+      We suggest that each one has a real reaction or a guess, in the tone of its book. For example: "I
+      think the crocodile will say it before they reach the other side."
+- [ ] **T5. A clear way back from the sample book** ([issue 82](https://github.com/vtbossss/blurt/issues/82)).
+      The back button was not easy to see. Home and the Blurt logo did nothing there. We suggest that both
+      always go to the first screen.
+- [ ] **T6. Say that people can speak in 11 languages** ([issue 86](https://github.com/vtbossss/blurt/issues/86)).
+      Nothing on the first screen says it. We suggest one quiet line there, and no choice to make.
+
+**Small, if there is time**
+
+- [ ] **T7. Say what happens to their words, before they first speak**
+      ([issue 100](https://github.com/vtbossss/blurt/issues/100)). They asked if it runs on the device
+      or on a server. The answer is in Settings, where they did not see it. We suggest one short line under the
+      talk button, only the first time: "Sarvam AI turns your voice into words. We never keep the
+      recording." With a tap to the longer text.
+- [ ] **T8. Keyboard shortcuts** on the web ([issue 101](https://github.com/vtbossss/blurt/issues/101)). They reached for Cmd+Enter to save, and nothing happened. Space
+      already starts and stops talking, and Esc already closes a window, but nothing in the app says so. We
+      suggest a few more that people know from other apps, and you choose which:
+  - Cmd+Enter or Ctrl+Enter saves, wherever someone types.
+  - `/` goes to the search.
+  - Space also plays and pauses a recap.
+  - Show each shortcut next to its button on a wide screen, also Space, so that people find it.
+- [ ] **T9. Check the edit window** ([issue 102](https://github.com/vtbossss/blurt/issues/102)). They thought it has a bug, but we do not know which one. We suggest
+      that you correct, add and remove a takeaway in the live app, and see if each change shows at once.
+- [ ] **T10. A place to give feedback** ([issue 93](https://github.com/vtbossss/blurt/issues/93)). We suggest a
+      quiet link in Settings to a short form, so it needs nothing from the backend before we submit. Their
+      idea goes further: a small button next to the parts of the app, so that we learn which ones people
+      like. They also said not to overdo it, so we would do that after the hackathon.
+
+**After the hackathon.** We suggest not to do these now: streaks, because both of us want no streak pressure;
+how far someone is in a book, because that needs facts from outside their journal; older versions of an
+edited entry; and another default colour, because Settings has other themes.
+
+### Everything else
+
 - [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
-- [ ] A yes to 1 minute for each recording, instead of 3. People can record as many times as
-      they like in one reading session. The [API contract](../api-contract.md) and the talk
-      screen (1.5 in the frontend plan) still say 3, and change after the yes. Switch the app
-      and the backend together, so nobody speaks for 2 minutes and is then refused.
+- [x] Recordings of up to 3 minutes in the app again, instead of 1. On `main` since Dec 28. On a phone, 1 minute was too short,
+      because people stop and think while they talk. The backend and the
+      [API contract](../api-contract.md) already say 3, so only the app changes: `MAX_SECONDS` in
+      `useRecorder.ts`, and the tour's "up to 1 minute" in every language.
+- [x] Show every takeaway in full. On `main` since Dec 28. On an Android phone, the last words of each were cut off, and of the
+      title "Kept in" too. Takeaways are shorter now, but some still need two or three lines.
 - [ ] A yes to this: a new reading session starts by itself when the last entry for that book
       is more than 3 hours old. No button. The app and the recap group entries the same way.
 - [ ] A yes to this: nobody picks a language before they speak. Language and script start on
@@ -69,7 +145,8 @@
       uninstall Blurt or clear your browser's data, you can't get it back." The journal is on our
       server, and the device has the only key to it, so please do not say that it is only on the device.
 - [ ] **For the sample book** (phase 4), a yes to these:
-  - The book is Gandhi's "My Experiments with Truth", as you built it. We say yes too.
+  - The book is Gandhi's "My Experiments with Truth", as you built it. We said yes too, but a tester
+    advised against it. See T2 above.
   - The ready recap plays our sound and shows our words, from
     [`packages/sample-recaps`](../../packages/sample-recaps/README.md), instead of the five notes.
     It talks like a real recap, so a new person hears what Blurt really does. "Whole book" can play
@@ -158,6 +235,15 @@
   - On a laptop it gives ready-made answers in five languages, so it is free. `make api-real` uses the
     real Sarvam.
   - `POST /v1/transcripts` is gone. This does the same job, and saves the words too.
+- The same endpoint takes `text` in place of `audio`, for people who type: up to 3,000 letters, in the same
+  form. Everything else works the same way: `client_id`, takeaways, recaps, correcting and deleting.
+  - `transcript` and `transcript_shown` are exactly what they typed, with their line breaks. Show them as they are.
+  - Hindi, or any of our languages, works in its own script and in English letters. On Automatic, the
+    takeaways and the recap's text come back in the letters they typed.
+  - Sending both, neither, an empty text or a longer one gives `invalid_input`, so please limit the field to
+    3,000 letters. Each typed entry counts as 10 seconds of the daily limit.
+  - If Sarvam is down, it gives `sarvam_unavailable` with `retry`, as for a recording. Keep the text on the
+    device until it is saved.
 - With `script` set to `latin`, new entries have `transcript_shown` and `takeaways` in English letters.
   On Automatic and `native`, they are the way Sarvam writes them. Changing the setting does not
   change older entries. If rewriting fails, `transcript_shown` is the same as `transcript`.
@@ -185,6 +271,16 @@
   the token. The reasons are `too_formal`, `odd_voice` and `not_what_i_said`. It gives status 204 with
   no body. Only the first answer for each recap counts, so sending it twice is safe. We never save who
   answered, or what the recap said.
+- `GET /v1/me/profile` and `PATCH /v1/me/profile` keep the reader's `name`, `line`, `card_colours` and
+  `card_picture`. Everyone starts with an empty name. Leave a field out to keep it.
+- `GET`, `POST`, `PATCH` and `DELETE` on `/v1/pins` keep their pinned phrases, newest first.
+  - `client_id` works as for entries: the same one again gives the same pin, with status 200. So, to move the
+    pins that are already on a device, send each one once, with the ID it has now as `client_id`.
+  - Send `entry_id` for a phrase from the journal. The pin then gets the book by itself. The sample book has no
+    ID here, so send `book_title` and `book_author` without IDs.
+  - Deleting an entry deletes its pins. The rules are in the [API contract](../api-contract.md#you).
+  - Two things change in the app together with this: "Delete my data" must call `DELETE /v1/me`, and the text
+    must no longer say that the name and the pins stay on the device.
 - `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
   body, and the token stops working at once. If the first answer is lost, the second gives
   `unauthorized`, which means it is done.
@@ -322,7 +418,9 @@ rest: numbers we do not record now are lost, but charts can come any time.
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `created_at` |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `last_read_at`, `created_at` |
-| `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at`. Typing (7.1) adds `source` |
+| `entries` | `id`, `book_id`, `client_id`, `chapter`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
+| `profiles` | `reader_id`, `name`, `line`, `card_colours`, `card_picture`. No row until they say something |
+| `pins` | `id`, `reader_id`, `client_id`, `text`, `book_id`, `book_title`, `book_author`, `entry_id`, `created_at` |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio` (the MP3), `seconds`, `voice`, `mood`, `newest_entry_id` (to know if it is out of date), `created_at`. One for each book and scope |
 | `recap_feedback` | `id`, `day`, `reason`, `scope`, `language`, `voice`, `mood`. No reader and no time, so nobody can tell who answered |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
@@ -409,10 +507,8 @@ This is the riskiest part, so it comes before anything that depends on it.
       Tested with made-up M4A, WebM, OGG, MP4, MP3 and WAV files
 - [x] 1.5 Split recordings over 30 seconds at pauses, send the parts together, and join
       the text in the right order. Each part is 10 to 29.5 seconds, cut at the quietest moment
-- [ ] 1.6 Refuse recordings over 1 minute, and very large files, before using credits. Measure
-      the length ourselves, before sending anything. Make the limit a setting, so it is easy
-      to change. Done: we measure the length, and `MAX_RECORDING_SECONDS` sets the limit. It is
-      180, as in the contract. Left: change it to 60 after the frontend lead agrees
+- [x] 1.6 Refuse recordings over 3 minutes, and very large files, before using credits. We measure the
+      length ourselves, before sending anything. `MAX_RECORDING_SECONDS` sets the limit
 - [x] 1.7 Find the language automatically. Handle silence with `no_speech`
 - [x] 1.8 `POST /v1/transcripts`, `GET /v1/me` and `PATCH /v1/me`
 - [x] 1.9 Put the backend online with `make deploy`: VM, Caddy, domain and HTTPS. A phone
@@ -441,10 +537,13 @@ under the right book.
       adding by hand still works
 - [x] 2.2 Add, list and reuse books. Same catalogue ID means same book
 - [x] 2.3 Takeaways prompt for Sarvam 105B: transcript in, takeaways and mood out as
-      fixed JSON. Tried with the real Sarvam on 18 made-up samples in 11 languages. A 1-minute
-      recording gives about 4 to 12 takeaways
+      fixed JSON. Tried with the real Sarvam on 26 made-up samples in 11 languages, 8 of them messy
+      like real speech. Two of the messy ones were replaced later, and not tried again. How much
+      someone says decides how many there can be: up to 2 for a few words, 3 for about a minute, 4 for
+      two, and 5 for more
   - Keep only what the reader said. Never add facts about the book
-  - One takeaway or many. Do not force a number
+  - That is the most, and never a goal. One thought is one takeaway
+  - Short and clear, and not a copy of the speech. Guesses stay guesses, and questions stay questions
   - Send only the text it needs, with reasoning off. Check the live docs for how
   - Keep their own words, tone and language, including mixed Hindi and English
 - [x] 2.4 Send Saaras the book title and author as hint words, so names come out right. With a real
@@ -467,6 +566,8 @@ under the right book.
       their own: each recording counts as at least 10 seconds, so 360 a day at most, or about ₹5.
       Recaps get theirs in 3.7
 - [x] 2.11 Remove `POST /v1/transcripts`
+- [ ] 2.12 Search shows each book once, also when the catalogue writes the author in several ways, and forgives
+      a small typing mistake. A tester noticed both
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every
@@ -491,6 +592,9 @@ says nothing the reader did not say.
     recordings count as one. Make the gap a setting
   - Matches the reader's tone and the mood: a thrilling chapter gets a thrilling recap
   - Uses only their journal. No outside facts, no spoilers
+  - Never says "you" for what someone in the book did. In English and Hindi our code checks each
+    sentence. In the other 9 it can only see "your", because "I" can be a part of the verb, so look
+    out for it there (3.10)
 - [x] 3.2 Write Indian words in native script for speaking, and a second version to show. Readers
       who chose English letters get those on screen. If that fails, they see what they hear
 - [x] 3.3 Speak it with Bulbul v4 Flash, as an MP3. The model and the voices are in one list,
@@ -517,6 +621,9 @@ says nothing the reader did not say.
       only one reading session it is the same as `recent`, and free. Tried with the real Sarvam on 6
       made-up journals in 4 languages
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
+- [ ] 3.12 Before a recap is spoken, Sarvam Prism checks that it never says "you" for what someone in the book
+      did. In a first try it was right in 10 of 11 languages
+- [ ] 3.13 A calmer woman's voice, chosen by ear. It comes before any new sound for the sample books
 - [x] 3.11 `POST /v1/recaps/{id}/feedback`: a reader says if a recap was too formal, had an odd voice, or
       said something they did not. The dashboard shows it for each language. We save the choice, the
       language, the voice, the mood and the day, but never who or which words
@@ -543,6 +650,8 @@ is slow.
       no mark, because guests have no book limit. Left: the app plays their own recap right after they
       talk
 - [ ] 4.4 People who do not speak or have no microphone hear the ready recap from 4.2
+- [ ] 4.6 Ready recaps for the new sample books, which the frontend lead chooses (T2). One book in all 11
+      languages first
 - [x] 4.5 Set `last_read_at` when an entry is saved, so the app opens on the right book
 
 # Phase 5: Ready to submit
@@ -580,14 +689,16 @@ is slow.
       running low. The Discord address is a secret, so it stays on the server
 - [x] 5.14 One person cannot use up the day for everyone. Each internet address gets 20 of the 50 new recaps
       and 25 of the 60 minutes. A reader can have 200 books. The live server has no page that lists every
-      endpoint. If someone still uses up a day, `make server-reset-limits` starts it again
+      endpoint. If someone still uses up a day, `make server-reset-limits` starts it again.
+      One address also gets 600 requests and 30 recordings a minute, so nobody can make Blurt slow
 
 - [x] 5.15 The web app at `https://blurt.vtbossss.com`, in its own small container, next to the backend.
       `make deploy-app` changes only the app, `make deploy-api` only the backend, and `make deploy` both.
       The frontend lead wrote it. Online since Dec 28
 - [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that,
       undo it, and see the status, logs and dashboard. If `main` changes the deploy scripts, the backend lead has
-      to deploy it once first. Left: let the frontend lead in with `make server-let-in`
+      to deploy it once first. We let them in on Dec 28.
+      Left: their first deploy
 
 **Signing in** is not part of this phase. Everyone is a guest with every feature until we submit, and the
 daily limits are the same for everyone. The plan for later is in phase 10.
@@ -605,9 +716,9 @@ Cards are made on the phone, so there is little to do here.
 
 **Type instead of speaking**
 
-- [ ] 7.1 Let `POST /v1/books/{id}/entries` take `text` instead of `audio`
-- [ ] 7.2 Handle Hinglish, and Tamil or other languages typed in English letters. Turn
-      them into native script before speaking
+- [x] 7.1 Let `POST /v1/books/{id}/entries` take `text` instead of `audio`, up to 3,000 letters
+- [x] 7.2 Handle Hinglish, and Tamil or other languages typed in English letters. Tried with the real Sarvam on
+      23 made-up texts in 11 languages: it found the right language for all of them
 
 **"Ask me first"**
 
@@ -636,6 +747,8 @@ The journal grows into a private picture of the reader, made from their own word
 - [ ] 9.4 Chat with an AI that knows what they have read. It answers from the journal and
       shows which entry it used
 - [ ] 9.5 Everything here is private. The reader can see it, correct it and delete it
+- [x] 9.6 The You page: a name, a line about them, the look of their card, and pinned phrases. Deleting an
+      entry deletes its pins, and `DELETE /v1/me` deletes all of it
 
 # Phase 10: Community (last phase)
 
@@ -678,6 +791,7 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 **Reading circle**, 2 to 5 friends reading the same book
 
+- [ ] 10.19 Friends: invite by a link, accept, see what they read, hide a book, and stop being friends
 - [ ] 10.3 Create a circle, invite by link, join, leave and remove someone
 - [ ] 10.4 Share a takeaway with the circle. Nothing is shared unless the reader chooses
 - [ ] 10.5 No spoilers: show a friend's takeaway only after the reader has finished that
@@ -727,6 +841,62 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** The You page can be saved: a name, a line, the card and pinned phrases. The profile has its own table,
+  so a name is not loaded with every request. A pin is a copy with its own words, and Postgres deletes it together
+  with its entry, in one step. Everything is optional, and only the reader sees it.
+- **Dec 28:** We build friends and circles before we submit, and leave signing in for later. "Before we submit"
+  at the top lists the steps that count now.
+- **Dec 28:** Each takeaway says who it is about: "I think Meera's brother sold the ring", and not "I think he
+  sold it". If the reader never said a name, "he" stays, and no name is made up. "I think" while someone tries
+  to remember goes, but a real guess keeps it. In English and Hindi our code adds it again if Sarvam calls
+  something a guess and forgets the words.
+- **Dec 28:** Our Sarvam plan allows 60 requests a minute to Sarvam 105B, and an entry or a recap needs 1 to 3.
+  Tests with the real Sarvam use the same limit as the live app, so run them slowly.
+- **Dec 28:** People can type instead of speaking. A tester said that most places are not private enough to
+  talk. We keep their words exactly as they typed them, and only find the language, because a recap needs
+  it. Nine scripts have only one language, so that is free. For Devanagari and English letters, Sarvam
+  105B looks, because Sarvam's own service for this costs many times more and takes only 1,000 letters. We do not
+  save a second copy in native script, as we first planned: recaps already write that by themselves.
+- **Dec 28:** What the real Sarvam showed about typed texts. Malayalam in English letters was taken for Tamil,
+  so the prompt now has the small words of each language. Takeaways are written straight in the letters people
+  typed, because "dadu" (grandfather) became "dada" (brother) on the way through native script. Asked
+  for shorter sentences of its own, Sarvam wrote that the character cried, and not the reader. So
+  only long texts are asked to get much shorter.
+- **Dec 28:** Sarvam Prism now chooses the takeaways if there are too many, for typed and spoken entries. It only
+  gives numbers, and costs about half a paisa for an entry. Our own rule kept the last ones, and lost "he sold
+  the shop and told nobody" for "the writing is slow". If Prism fails or takes over 3 seconds, our rule
+  chooses again. The dashboard counts Prism at the price of Sarvam 105B, so it shows a little too much.
+- **Dec 28:** A guess could lose its "I think", also in spoken entries. The prompt now asks for it in the note
+  itself, and it stayed in 6 of 6 tries, instead of 2 of 5.
+- **Dec 28:** A tester tried the live web app. What we suggest to the frontend lead is T1 to T10 under "Need
+  from the other side". For us: typed entries come first (7.1, 7.2). Book search shows some books more than once,
+  because the catalogue has the same author as "Chris Hadfield" and "HADFIELD", and it finds nothing
+  useful for a small mistake, such as "astronomer" for "astronaut".
+- **Dec 28:** A limit on how fast one internet address can go, in the backend. Normal Caddy has none, and a
+  special one would mean changing the proxy that other apps share. It answers with `server_error` and
+  `retry`, so the API stays as it is. Browsers also get rules now: no other site can show Blurt inside its
+  own page. Cloudflare in front of the server waits until after the hackathon.
+- **Dec 28:** Takeaways are short and clear now. In the first test with a real phone they were nearly a
+  copy of the speech, with every "I think" and "basically", and the recap said all of that again. The
+  prompt had asked Sarvam to stay close to the reader's words. Now it writes each thought clearly and
+  says what kind it is, and our code chooses: feelings, guesses, questions and ideas before what happened.
+  When Sarvam chose by itself, it lost questions and kept "I read two pages".
+- **Dec 28:** Real speech showed more than our made-up samples. People come back to the same thing, so our
+  code removes notes that say it twice. And for someone who mixes Hindi and English, notes sometimes
+  came in English, until the name of the answer's field said the language. A second step that tidied up
+  the notes sounded good, but made up a whole story when it had no notes. So we do not use one.
+- **Dec 28:** A quiet part of about 20 seconds could make a whole recording fail, because Sarvam leaves out
+  the language when nobody speaks, although its docs say it is always there. Fixed. It matters more with
+  longer recordings.
+- **Dec 28:** With fewer takeaways, the one with a person's name can be gone. Then a recap told the reader
+  "you wrote a letter to your father", but Gandhi did. So the recap also gets the full words, only to
+  know who is who, and never those of an entry the reader edited. Our code also puts
+  the reader's own note back when the recap says "you" and the note is not about them. That works fully
+  in English and Hindi, and for "your" in the other languages.
+- **Dec 28:** Someone can speak Hindi first and then English. The recap left whole sentences in the other
+  language. Now such a note is marked, and we ask once more if it still happens.
+- **Dec 28:** Recordings stay at up to 3 minutes. We had agreed on 1, but on a phone that was too short to
+  think while talking. The daily limits stay, so a day cannot cost more.
 - **Dec 28:** Both leads can open the live dashboard. The frontend lead's login still cannot open a tunnel. The side
   door passes the dashboard through itself, because a tunnel right in SSH also reaches other things on the
   server, such as its own sockets.

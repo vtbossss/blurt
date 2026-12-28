@@ -20,6 +20,8 @@ BASE_URL = "https://api.sarvam.ai"
 SPEECH_TO_TEXT_MODEL = "saaras:v4"
 LONGEST_HINT = 64
 CHAT_MODEL = "sarvam-105b"
+# Writes nothing. It gives a number for each answer to a question, for less than half the price
+DECISION_MODEL = "sarvam-prism"
 # Low, so it stays close to what the reader said
 TEMPERATURE = 0.2
 # Sometimes it adds blank lines to its JSON until it runs out of room. Good JSON has none, so this
@@ -103,10 +105,12 @@ class Sarvam:
         if response.status_code != 200:
             raise unavailable()
         body = response.json()
-        call.language = body["language_code"]
+        # The docs say it is always there. But for a part without any speech, Sarvam leaves it out,
+        # and then one quiet part lost the whole recording
+        call.language = body.get("language_code")
         # The database cannot save this character
         text = body["transcript"].replace("\x00", "").strip()
-        return Transcript(text=text, language=body["language_code"])
+        return Transcript(text=text, language=call.language)
 
     async def ask(
         self,
@@ -162,6 +166,32 @@ class Sarvam:
         if not isinstance(content, str):
             raise unavailable()
         return content
+
+    async def rate(
+        self, job: Job, *, about: str, questions: Sequence[str], levels: Sequence[str]
+    ) -> list[float]:
+        """One number for each question about a text, from 0 for the first level to the last."""
+        asked = {
+            str(number): {"type": "score", "instructions": question, "criteria": levels}
+            for number, question in enumerate(questions)
+        }
+        response, call = await self._post(
+            "/v2/systemone",
+            job=job,
+            model=DECISION_MODEL,
+            unit="tokens",
+            amount=0,
+            json={"model": DECISION_MODEL, "state": about, "questions": asked},
+        )
+        if response.status_code != 200:
+            raise unavailable()
+        try:
+            body = response.json()
+            call.amount_in = body["usage"]["input_tokens"]
+            return [float(body["answers"][number]["score"]) for number in asked]
+        except (ValueError, LookupError, TypeError):
+            logger.warning("Sarvam answered in another shape")
+            raise unavailable() from None
 
     async def speak(
         self,

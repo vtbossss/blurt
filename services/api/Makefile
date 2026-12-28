@@ -75,14 +75,14 @@ dashboard-here:
 api-try: ## Send real requests and check the answers. on=live file=... show=yes
 	@ON="$(on)" FILE="$(file)" SHOW="$(show)" scripts/try.sh
 
-api-samples: ## Try our prompts on made-up samples. Uses credits, so it asks first
-	@read -r -p "This sends about 30 short texts to the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
+api-samples: ## Try our prompts on made-up samples. Uses credits, so it asks first. [only=typed, long or who]
+	@read -r -p "This sends $(if $(only),up to 50,about 105) short texts to the REAL Sarvam, for less than $(if $(only),1 rupee,2 rupees). Go on? [y/N] " answer; \
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
-	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.samples
+	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.samples $(only)
 
 api-recap-samples: ## Write recaps of made-up journals. Uses credits, so it asks first
-	@read -r -p "This sends about 20 made-up journals to the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
+	@read -r -p "This sends about 25 made-up journals to the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.recap_samples

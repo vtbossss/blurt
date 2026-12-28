@@ -65,6 +65,26 @@ HTTP 200
 jsonpath "$.id" == "{{entry}}"
 
 
+# A thought that they typed. It is an entry like any other
+POST {{address}}/v1/books/{{book}}/entries
+Authorization: Bearer {{token}}
+[Multipart]
+text: mujhe uske bhai pe bharosa nahi hai
+client_id: my-first-typed-entry
+HTTP 201
+[Captures]
+typed: jsonpath "$.id"
+[Asserts]
+jsonpath "$.language" == "hi-IN"
+jsonpath "$.transcript_shown" == "mujhe uske bhai pe bharosa nahi hai"
+
+
+# Only the recording is needed for the rest
+DELETE {{address}}/v1/entries/{{typed}}
+Authorization: Bearer {{token}}
+HTTP 204
+
+
 # The book knows about it
 GET {{address}}/v1/books
 Authorization: Bearer {{token}}

@@ -30,8 +30,6 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [x] Recaps (phase 3 of the contract).
 - [ ] **The `voice` setting** in `/v1/me`. The frontend lead said yes on Dec 27: a woman's voice
       first, and a man's voice as a choice. We add it to Settings once it is on `main`.
-- [ ] The 1 minute limit on the backend and in the [API contract](../api-contract.md). The app stops
-      at 1 minute from now on, so you can change yours at any time after this is live.
 - [x] `DELETE /v1/me` (5.7). It is on `main`, and the app does not call it yet. Until then, "Delete my
       data" deletes each entry, but the titles of the books stay on the backend. The app says so.
 - [ ] **The chapter.** The frontend lead chose on Dec 27 that the app does not ask for it. The API
@@ -53,8 +51,9 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 
 The frontend lead said yes to these on Dec 27:
 
-- **1 minute for each recording.** The app stops at 1 minute. The backend can still take 3, so
-  nobody is refused while the two change.
+- **3 minutes for each recording,** and not 1. Agreed on Dec 28, after your test on a phone. With
+  10 minutes of speech a day, a reader can make 3 full ones.
+- **Every takeaway in full.** Repaired on Dec 28. Please look at it on your Android phone.
 - **A new reading session after a gap of 3 hours.** The app already does this.
 - **No language question on first use,** because Sarvam hears by itself which language it is.
   Built that way, with an Automatic choice in Settings.
@@ -179,8 +178,8 @@ This is the riskiest part, so do it before designing more screens.
 - [ ] 1.2 Record with `expo-audio`. It makes M4A on Android and WebM on web.
       Works in Chrome. Still to check on Android
 - [x] 1.3 Talk screen: big button, time, moving sound level, stop, cancel
-- [x] 1.4 The small hint: "What stuck with you?" It fades once they start talking
-- [x] 1.5 Stop at the 1 minute limit, with a warning 15 seconds before
+- [x] 1.4 The small hint: "Blurt out your thoughts". It fades once they start talking
+- [x] 1.5 Stop at the 3 minute limit, with a warning 15 seconds before
 - [x] 1.6 Send the recording and show the text
 - [x] 1.7 Keep the recording on the phone until the backend confirms it is saved.
       On the web it stays in the browser
@@ -244,9 +243,10 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 - 4.6 is dropped. Nobody picks a language before they speak
 - [x] 4.7 Hear a ready recap with one tap, in the language of the app. It needs no backend. On the
       web only that one language is loaded, about 400 KB
-- [x] 4.8 Open a sample book that already has entries. The tour starts, and no sound plays by
-      itself. It leaves the shelf once there is a
-      real book
+- [x] 4.8 Open a sample book that already has entries. No sound plays by itself. It leaves the
+      shelf once there is a real book
+- [x] 4.11 Four steps before Home, which nobody can skip: what it is for, your book, talk
+      in any language, and hear it next time. They need no sound and no microphone to go on
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words in the session, then "Play my recap" and "Add my book"
 - [x] 4.11 Skip on every step, and replay it later from Settings
@@ -387,6 +387,15 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 28:** The folds of the silk sway slowly on the web, like a curtain. They stand still for
+  someone who asked their device for less motion, and on Android, which has no folds.
+- **Dec 28:** Four steps show a new person what Blurt is, in place of the first screen and the tour.
+  They choose a book and talk inside the steps. For the sample book they see its last entry and
+  hear its recap, and nobody asks them to talk about a book they have not read. The names of the
+  11 languages take turns on the third one. Until someone talks, Home shows an example of what to
+  say. "Show me around" in Settings opens the steps again. The tour library is gone.
+- **Dec 28:** Recordings can be 3 minutes long. Takeaways and "Kept in your journal" show in full on
+  Android: the bubble was too narrow there, which a browser does not show.
 - **Dec 28:** Settings opens from the side menu on the web, and from above the card on a phone. The
   button on the card changes the card: name, line, colours and picture.
 - **Dec 28:** You has a tall profile card with the last three books in place of a photo, and soft

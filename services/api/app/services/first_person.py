@@ -1,4 +1,7 @@
-"""Turning "I" into "you". The notes are full of "I" and "my", but a recap talks to the reader."""
+"""Turning "I" into "you". The notes are full of "I" and "my", but a recap talks to the reader.
+
+And the other way around: "he" in a note must never become "you".
+"""
 
 import re
 
@@ -128,3 +131,57 @@ def to_you(text: str, language: str) -> str:
 def still_says_i(text: str, language: str) -> set[str]:
     """What is left for Sarvam to fix."""
     return NEEDS_SARVAM[language] & set(WORD.findall(text))
+
+
+# Any word that says that the note is about the reader too
+ABOUT_THE_READER = {
+    "en-IN": re.compile(
+        r"\b(?:I|I['\u2019]\w+|me|my|mine|myself|we|us|our|ours|ourselves)\b", re.IGNORECASE
+    ),
+    # Also "I am" and "I will", such as "सोता हूँ" and "पढ़ूँगा"
+    "hi-IN": re.compile(
+        r"(?:^|\s)(?:मैं|मैंने|मुझ\S*|मेर\S*|हम\S*|अपन\S*|\S*(?:ूँ|ूं|ऊँ|ऊं|ूँगा|ूँगी|ूंगा|ूंगी))(?=[\s,.?!।]|$)"
+    ),
+}
+TALKS_TO_THE_READER = {
+    "en-IN": re.compile(r"\b(?:you|your|yours|yourself)\b", re.IGNORECASE),
+    "hi-IN": re.compile(r"(?:^|\s)(?:आप|आपने|आपको|आपका|आपकी|आपके|आपसे|आपमें)(?=[\s,.?!।]|$)"),
+}
+# The one thing we ask it to add
+YOU_READ = {
+    "en-IN": re.compile(r"\byou read (?:that|about)\b", re.IGNORECASE),
+    "hi-IN": re.compile(r"आपने पढ़ा(?: था)? कि"),
+}
+
+
+# In the other languages, "I" can be a part of the verb, and then we cannot tell. But "my" is always
+# a word. How it can start, and then "your"
+MY_AND_YOUR = {
+    "bn-IN": (("আমা", "আমি", "নিজে"), {"আপনার", "আপনারও"}),
+    "gu-IN": (("માર", "અમાર", "મને", "મેં", "હું", "પોતાન"), {"તમારા", "તમારી", "તમારું", "તમારો"}),
+    "kn-IN": (("ನನ್ನ", "ನಮ್ಮ", "ನನಗ", "ನಂಗ", "ನಾನ"), {"ನಿಮ್ಮ"}),
+    "ml-IN": (("എന്റെ", "എനിക്ക", "എന്നെ", "ഞാ", "ഞങ്ങ", "നമ്മ"), {"നിങ്ങളുടെ"}),
+    "mr-IN": (
+        ("माझ", "मला", "मी", "आमच", "आपल"),
+        {"तुमचा", "तुमची", "तुमचे", "तुमचं", "तुमच्या"},
+    ),
+    "od-IN": (("ମୋ", "ମୁଁ", "ଆମ", "ନିଜ"), {"ଆପଣଙ୍କ", "ଆପଣଙ୍କର"}),
+    "pa-IN": (("ਮੇਰ", "ਮੈਂ", "ਮੈਨੂੰ", "ਸਾਡ", "ਆਪਣ"), {"ਤੁਹਾਡਾ", "ਤੁਹਾਡੀ", "ਤੁਹਾਡੇ"}),
+    "ta-IN": (("என", "எங்க", "நான", "நம்ம"), {"உங்கள்", "உங்க", "உங்களுடைய", "உங்களோட"}),
+    "te-IN": (("నా", "నే", "నన్న", "మా", "మన"), {"మీ"}),
+}
+
+
+def puts_the_reader_in(note: str, told: str, language: str) -> bool:
+    """If the note is only about others, but its sentence in the recap says "you".
+
+    "He wrote to his father" once became "you wrote to your father", and Gandhi's honesty became
+    "your honesty". In English and Hindi we see every "you", and in the others only "your".
+    """
+    if language in MY_AND_YOUR:
+        my, your = MY_AND_YOUR[language]
+        about_me = any(word.startswith(my) for word in WORD.findall(note))
+        return not about_me and bool(your & set(WORD.findall(told)))
+    if ABOUT_THE_READER[language].search(note):
+        return False
+    return bool(TALKS_TO_THE_READER[language].search(YOU_READ[language].sub("", told)))

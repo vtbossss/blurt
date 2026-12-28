@@ -1,12 +1,12 @@
-"""The internet address a request came from, for the daily limits."""
+"""The internet address a request came from, for our limits."""
 
 from typing import Annotated
 
 from fastapi import Depends, Request
 
 
-def _address(request: Request) -> str:
+def address_of(request: Request) -> str:
     return request.client.host if request.client else ""
 
 
-Address = Annotated[str, Depends(_address)]
+Address = Annotated[str, Depends(address_of)]

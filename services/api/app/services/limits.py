@@ -86,6 +86,36 @@ async def count_speech(
 
 
 @asynccontextmanager
+async def count_typing(
+    sessions: Sessions, limits: SpeechLimits, reader_id: UUID, address: str
+) -> AsyncIterator[None]:
+    """Count a typed entry as a short recording, or refuse it if it goes over a limit.
+
+    It costs far less than speech. But without a count, nobody could stop someone from sending
+    thousands. Afterwards, give it back if Sarvam cannot have charged for anything.
+    """
+    day = today()
+    counts = _counts(limits, reader_id, address)
+    full = await daily_use.add(sessions, SpeechUse, day, limits.at_least, counts)
+    if full == EVERYONE:
+        logger.warning("Everyone together reached today's speech limit")
+        raise _over("Blurt has reached its limit for today. You can add more tomorrow.")
+    if full == str(reader_id):
+        raise _over("That goes over your limit for today. You can add more tomorrow.")
+    if full:
+        logger.warning("One internet address reached today's speech limit")
+        raise _over("Your internet connection has reached its limit for today. Try again tomorrow.")
+    try:
+        yield
+    finally:
+        if not usage.current().may_have_paid():
+            try:
+                await daily_use.take_off(sessions, SpeechUse, day, limits.at_least, counts)
+            except SQLAlchemyError:
+                logger.warning("Could not give back an unused typed entry", exc_info=True)
+
+
+@asynccontextmanager
 async def count_recap(
     sessions: Sessions, limits: RecapLimits, reader_id: UUID, address: str
 ) -> AsyncIterator[None]:
@@ -130,10 +160,10 @@ class NewGuests:
         if self._day != today():
             self._day = today()
             self._counts.clear()
-        place = _place(address)
-        if self._counts[place] >= self._each_address:
+        who = place(address)
+        if self._counts[who] >= self._each_address:
             raise _over("Too many new readers started from here today. Try again tomorrow.")
-        self._counts[place] += 1
+        self._counts[who] += 1
 
 
 def today() -> date:
@@ -143,7 +173,7 @@ def today() -> date:
 def _counts(limits: SpeechLimits | RecapLimits, reader_id: UUID, address: str) -> dict[str, float]:
     """What to count, with the limit of each. Always in this order, so two requests at the same
     moment never block each other."""
-    hidden = hmac.new(KEY, _place(address).encode(), "sha256").hexdigest()
+    hidden = hmac.new(KEY, place(address).encode(), "sha256").hexdigest()
     return {
         str(reader_id): limits.each_reader,
         f"address {hidden}": limits.each_address,
@@ -151,7 +181,8 @@ def _counts(limits: SpeechLimits | RecapLimits, reader_id: UUID, address: str) -
     }
 
 
-def _place(address: str) -> str:
+def place(address: str) -> str:
+    """Who to count for this internet address."""
     try:
         parsed = ip_address(address)
     except ValueError:

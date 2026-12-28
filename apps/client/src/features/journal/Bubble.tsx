@@ -17,7 +17,14 @@ export function Bubble({ side, children }: Props) {
     question: { backgroundColor: theme.tint, borderColor: theme.tint },
   }[side];
   return (
-    <View style={[styles.bubble, side === 'mine' ? styles.right : styles.left, look]}>
+    <View
+      style={[
+        styles.bubble,
+        side === 'mine' ? styles.right : styles.left,
+        side === 'kept' && styles.fullWidth,
+        look,
+      ]}
+    >
       {children}
     </View>
   );
@@ -43,4 +50,7 @@ const styles = StyleSheet.create({
     marginRight: space.xxl,
     borderBottomLeftRadius: radius.xs,
   },
+  // A phone cannot take the width from words that fill a row. It made the bubble as narrow as
+  // it goes, and cut the words off
+  fullWidth: { alignSelf: 'stretch' },
 });

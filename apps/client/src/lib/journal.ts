@@ -84,6 +84,10 @@ export const onlySample = (bookId: string): boolean =>
   bookId === SAMPLE_ID &&
   !entriesOf(known.get(), sample.get(), bookId)?.some(({ id }) => !isSampleEntry(id));
 
+/** They may need an example of what to say */
+export const nothingSaidYet = ({ id, entry_count }: Book): boolean =>
+  entry_count === 0 || onlySample(id);
+
 /** Someone new has no books, so do not make them wait to hear that */
 export async function openJournal(): Promise<void> {
   if (!(await hasReader())) forgetBooks();

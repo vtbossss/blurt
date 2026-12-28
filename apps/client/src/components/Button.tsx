@@ -8,8 +8,8 @@ import { Text } from './Text';
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   icon?: IconName;
-  /** `solid` for the one main thing on a screen, `soft` and `plain` for the rest */
-  kind?: 'solid' | 'soft' | 'plain';
+  /** `solid` for the one main thing on a screen, `light` for the same on silk, the others for the rest */
+  kind?: 'solid' | 'soft' | 'plain' | 'light';
 };
 
 export function Button({ label, icon, kind = 'solid', disabled, ...rest }: Props) {
@@ -18,6 +18,7 @@ export function Button({ label, icon, kind = 'solid', disabled, ...rest }: Props
     solid: { background: theme.accent, text: theme.onAccent },
     soft: { background: theme.tint, text: theme.accent },
     plain: { background: 'transparent', text: theme.accent },
+    light: { background: '#FFFFFF', text: theme.silk[3] },
   }[kind];
 
   return (
