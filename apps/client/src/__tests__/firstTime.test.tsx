@@ -1,28 +1,37 @@
 import '@/testing/backend';
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import Home from '@/app/(tabs)/index';
-import { TourStage } from '@/components/Tour';
-import { tourSeen } from '@/features/onboarding/tourSeen';
-import { openJournal } from '@/lib/journal';
+import { firstSteps, openFirstSteps } from '@/features/onboarding/stepsDone';
+import { addToShelf, openJournal } from '@/lib/journal';
 import { emptyPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
+import { askToTalk, startTaken, useStage } from '@/lib/stage';
 import { ThemeProvider } from '@/lib/theme';
 
 let mockWide = false;
-const mockPush = jest.fn();
 const mockRecap = jest.fn(() => null);
 jest.mock('@/lib/useIsWide', () => ({ useIsWide: () => mockWide }));
 jest.mock('@/features/journal/useRecorder', () => ({
+  LEVELS_SHOWN: 1,
   useRecorder: () => ({ phase: 'idle', seconds: 0, start() {}, stop() {}, cancel() {} }),
 }));
-jest.mock('@/features/recap', () => ({ RecapPanel: () => mockRecap() }));
+jest.mock('@/features/recap', () => ({
+  RecapPanel: () => mockRecap(),
+  Spoken: () => mockRecap(),
+}));
 jest.mock('@/lib/useCalm', () => ({ useCalm: () => true }));
 jest.mock('expo-router', () => ({
-  router: { push: (...to: unknown[]) => mockPush(...to), navigate: jest.fn() },
+  router: { push: jest.fn(), navigate: jest.fn() },
   useIsFocused: () => true,
   useFocusEffect: () => {},
   useNavigation: () => ({ isFocused: () => true }),
@@ -37,33 +46,84 @@ beforeEach(async () => {
   await emptyPersisted();
   queryClient.clear();
   jest.clearAllMocks();
+  startTaken();
   await openJournal();
 });
 afterEach(() => queryClient.clear());
 
-test.each([
-  ['a phone', false],
-  ['a laptop', true],
-])('the sample book starts the tour on %s, and no recap plays', async (_, wide) => {
-  mockWide = wide;
-  await render(
+const openHome = () =>
+  render(
     <SafeAreaProvider initialMetrics={metrics}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider initial="fever">
-          <TourStage>
-            <Home />
-          </TourStage>
+          <Home />
         </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>,
   );
-  await fireEvent.press(await screen.findByText('Try it with a sample book'));
-  // The tour waits a moment, so that nothing moves under it
-  await act(() => new Promise((resolve) => setTimeout(resolve, 900)));
+const tap = async (words: string) => fireEvent.press(await screen.findByText(words));
+const emma = { title: 'Emma', author: 'Austen', cover_url: null, catalogue_id: null };
+const bar = (number: number) => screen.getByRole('tab', { name: `Step ${number}` });
 
-  expect(screen.getAllByText('My Experiments with Truth').length).toBeGreaterThan(0);
-  expect(screen.getByText('Last time, in 30 seconds')).toBeTruthy();
-  expect(tourSeen.get()).toBe(true);
-  expect(mockPush).not.toHaveBeenCalled();
+test.each([
+  ['a phone', false],
+  ['a laptop', true],
+])('four steps lead to Home with the sample book on %s', async (_, wide) => {
+  mockWide = wide;
+  await openHome();
+  await screen.findByText('Read anywhere');
+  // Nobody can jump ahead
+  await fireEvent.press(bar(4));
+  expect(bar(2)).toBeDisabled();
+  await tap('Next');
+  expect(screen.getByText('What are you reading?')).toBeTruthy();
+  expect(screen.queryByText('Next')).toBeNull();
+
+  await tap('Try it with a sample book');
+  await screen.findByText('Talk in any language you like');
+  // Nobody has to talk, or listen, to go on
+  await tap('Later');
   expect(mockRecap).not.toHaveBeenCalled();
+  await tap('Hear an example');
+  expect(mockRecap).toHaveBeenCalled();
+
+  // Back is fine, and so is the way they came
+  await fireEvent.press(bar(2));
+  expect(screen.getAllByText('My Experiments with Truth').length).toBeGreaterThan(0);
+  await fireEvent.press(bar(4));
+  await tap('Got it');
+
+  await screen.findByText('Last time, in 30 seconds');
+  expect(screen.getByText(/^For example/)).toBeTruthy();
+  expect(firstSteps.get()).toBe('done');
+});
+
+test('a mic that led here does not start to record by itself later', async () => {
+  askToTalk();
+  await openHome();
+  await screen.findByText('Read anywhere');
+  const { result } = await renderHook(() => useStage());
+  expect(result.current).toEqual({ mode: 'talk', start: false });
+});
+
+test('a first book of their own does not end the steps halfway', async () => {
+  await openHome();
+  await screen.findByText('Read anywhere');
+  await act(() => addToShelf(emma));
+  expect(screen.getByText('Read anywhere')).toBeTruthy();
+});
+
+test('someone with their own book sees the steps only when they ask', async () => {
+  await addToShelf(emma);
+  await openHome();
+  await screen.findAllByText('Emma');
+  expect(screen.queryByRole('tab')).toBeNull();
+
+  await act(() => openFirstSteps());
+  await tap('Next');
+  await tap('Next');
+  await tap('Later');
+  await tap('Got it');
+  await screen.findAllByText('Emma');
+  expect(firstSteps.get()).toBe('done');
 });

@@ -151,10 +151,11 @@ function Message({ children, action, other }: MessageProps): ReactNode {
   );
 }
 
-type SpokenProps = { recap: PlayableRecap; onTalk: () => void };
+/** Without `onTalk` there is no mic beside Play */
+type SpokenProps = { recap: PlayableRecap; onTalk?: () => void };
 
 /** The words are there first. Their sound can take a moment more on a weak connection */
-function Spoken({ recap, onTalk }: SpokenProps) {
+export function Spoken({ recap, onTalk }: SpokenProps) {
   const sound = useRecapSound(recap);
   if (sound.data !== undefined) {
     return <Player sound={sound.data} recap={recap} onTalk={onTalk} />;
@@ -277,7 +278,9 @@ function Words({ recap, onTalk, playback, loading = false }: WordsProps) {
             color={theme.silk[3]}
           />
         </RoundButton>
-        <GlassButton icon="mic" label={t('recap.talkNow')} iconOnly onPress={onTalk} />
+        {onTalk && (
+          <GlassButton icon="mic" label={t('recap.talkNow')} iconOnly onPress={onTalk} />
+        )}
       </View>
     </View>
   );

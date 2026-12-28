@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { menuTab, Wordmark } from '@/components/Menu';
 import { TalkButton } from '@/components/TalkButton';
+import { useFirstSteps } from '@/features/onboarding';
 import { startTalking } from '@/lib/stage';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
@@ -15,6 +16,8 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const onHome = usePathname() === '/';
+  // The first steps come before everything else, so there is no menu to leave them with
+  const hidden = useFirstSteps() && onHome && styles.hidden;
 
   return (
     <Tabs style={wide ? styles.wide : styles.phone}>
@@ -24,6 +27,7 @@ export default function TabsLayout() {
           style={[
             styles.side,
             { backgroundColor: theme.background, paddingTop: insets.top + space.xxl },
+            hidden,
           ]}
         >
           <Wordmark />
@@ -45,6 +49,7 @@ export default function TabsLayout() {
               borderColor: theme.line,
               paddingBottom: insets.bottom + space.md,
             },
+            hidden,
           ]}
         >
           {menuTab('home')}
@@ -74,6 +79,7 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     gap: space.sm,
   },
+  hidden: { display: 'none' },
   gap: { flex: 1 },
   main: { flex: 1, minWidth: 0 },
   // Without this, a wide screen pushes itself past the edge of the window

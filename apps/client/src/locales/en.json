@@ -29,7 +29,6 @@
   },
   "home": {
     "question": "What are you reading?",
-    "intro": "Read anywhere. Then tell Blurt what stuck with you.",
     "trySample": "Try it with a sample book",
     "currentlyReading": "Currently reading",
     "alsoReading": "Also reading",
@@ -74,7 +73,8 @@
     "refusedWeb": "Blurt cannot hear you. Allow the microphone in the address bar, then try again.",
     "refusedPhone": "Blurt cannot hear you. Allow the microphone in Settings, then try again.",
     "broken": "The microphone did not start. Check that it is connected, then try again.",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "example": "For example: “I did not expect that ending.”"
   },
   "entry": {
     "count_one": "{{count}} entry",
@@ -141,18 +141,18 @@
     "pause": "Pause",
     "talkNow": "Talk now"
   },
-  "tour": {
+  "steps": {
+    "step": "Step {{number}}",
     "next": "Next",
-    "skip": "Skip",
-    "done": "Got it",
-    "mic": "Say what stuck with you",
-    "micText": "Press here and talk, in your language, for up to 3 minutes.",
-    "recap": "Hear it again",
-    "recapText": "Before you read on, Blurt tells you what you said last time.",
-    "journal": "Find everything you said",
-    "journalText": "Your thoughts are here, book by book. You can correct or delete them.",
-    "you": "Make Blurt yours",
-    "youText": "Change the language and the colours here. You can also see this tour again."
+    "later": "Later",
+    "read": "Read anywhere",
+    "what": "Talk about your book. Blurt remembers it for you.",
+    "anyLanguage": "Talk in any language you like",
+    "reminds": "Next time, Blurt reminds you",
+    "hear": "Before you read on, Blurt tells you what you said last time.",
+    "nextTime": "Next time",
+    "play": "Hear an example",
+    "done": "Got it"
   },
   "share": {
     "title": "Share a line",
