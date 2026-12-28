@@ -94,10 +94,13 @@ We tick each one here after the answer is in your plan.
   - Show each shortcut next to its button on a wide screen, also Space, so that people find it.
 - [ ] **T9. Check the edit window** ([issue 102](https://github.com/vtbossss/blurt/issues/102)). They thought it has a bug, but we do not know which one. We suggest
       that you correct, add and remove a takeaway in the live app, and see if each change shows at once.
-- [ ] **T10. A place to give feedback** ([issue 93](https://github.com/vtbossss/blurt/issues/93)). We suggest a
-      quiet link in Settings to a short form, so it needs nothing from the backend before we submit. Their
-      idea goes further: a small button next to the parts of the app, so that we learn which ones people
-      like. They also said not to overdo it, so we would do that after the hackathon.
+- [ ] **T10. A place to give feedback** ([issue 93](https://github.com/vtbossss/blurt/issues/93)). Our side is ready:
+      `POST /v1/feedback`. Two places, and neither of them nags:
+  - "Tell us what you think" in Settings, always there. We suggest only this one before we submit.
+  - Later, one quiet line after the third entry they saved themselves. Never a popup, and never during a recording or a
+    recap. After they answer, close it or go on, it never comes back.
+  - Their idea goes further: a small button next to the parts of the app. They also said not to overdo it, so we
+    would leave that out.
 
 **After the hackathon.** We suggest not to do these now: streaks, because both of us want no streak pressure;
 how far someone is in a book, because that needs facts from outside their journal; older versions of an
@@ -286,6 +289,9 @@ wrong. If you want to say exactly whose limit it is, tell us, and we add a field
 - Ready recaps of the sample book: [`packages/sample-recaps`](../../packages/sample-recaps/README.md).
   `recaps.json` has the words and seconds in 11 languages, and each has an MP3 of about 400 KB, such as
   `hi-IN.mp3`. All of them together are 4.4 MB, so on the web, load only the one you play.
+- `POST /v1/feedback` with `{ "feeling": "love_it", "words": "…" }` says what someone thinks of Blurt, with the token.
+  Send one of them, or both. The feelings are `love_it`, `okay` and `not_for_me`. The rules are
+  [in the contract](../api-contract.md#feedback).
 - `POST /v1/recaps/{id}/feedback` with `{ "reason": "too_formal" }` says what did not sound right, with
   the token. The reasons are `too_formal`, `odd_voice` and `not_what_i_said`. It gives status 204 with
   no body. Only the first answer for each recap counts, so sending it twice is safe. We never save who
@@ -421,7 +427,7 @@ The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 
 ## Seeing how Blurt is doing
 
-A private dashboard, only for the two leads. It answers eight questions:
+A private dashboard, only for the two leads. It answers nine questions:
 
 | Question | What it shows |
 |---|---|
@@ -431,6 +437,7 @@ A private dashboard, only for the two leads. It answers eight questions:
 | Is it fast enough? | How long each step takes: the usual time and the slowest |
 | Do recaps sound right? | What readers did not like, in each language |
 | Is anyone using it? | New guests, how far people get, recordings and recaps each day, and which languages |
+| What do people think of Blurt? | How they feel, and what they wrote to us |
 | Is Blurt okay right now? | Up or down, the last hour, today's limits and the newest problems |
 | Is the server healthy? | Memory, disk, backups, and what was put online when |
 
@@ -440,8 +447,8 @@ A private dashboard, only for the two leads. It answers eight questions:
 - **Only for us:** it has no public address, and its port is open only inside the server.
   `make dashboard` reaches it through your own login to the server.
 - **Never what readers said:** Grafana gets its own database login, which can only read the
-  usage rows. It cannot open journals or books.
-- **Not kept for long:** rows are deleted after 30 days.
+  usage rows and the feedback that people wrote to us. It cannot open journals or books.
+- **Not kept for long:** rows are deleted after 30 days, and feedback after 90.
 - **Today's limits** come from the same counts that stop people, so `make server-reset-limits` shows there within a
   minute. The login can only ask for the total of everyone, not for one reader. The rupees do not start again,
   because they are spent.
@@ -473,6 +480,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `circle_members` | `circle_id`, `reader_id`, `place`, `joined_at`, `seen_at` |
 | `thoughts` | `id`, `circle_id`, `author_id`, `entry_id`, `text`, `hidden`, `created_at`. Deleted together with the entry, and when the author leaves |
 | `recaps` | `id`, `book_id`, `scope`, `language`, `text_spoken`, `text_shown`, `audio` (the MP3), `seconds`, `voice`, `mood`, `newest_entry_id` (to know if it is out of date), `created_at`. One for each book and scope |
+| `feedback` | `id`, `day`, `feeling`, `words`. What someone thinks of Blurt. No reader and no time |
 | `recap_feedback` | `id`, `day`, `reason`, `scope`, `language`, `voice`, `mood`. No reader and no time, so nobody can tell who answered |
 | `speech_use` | `day`, `who` (a reader's ID, or "everyone"), `seconds`. For the daily limits. Old days are deleted |
 | `recap_use` | The same for new recaps: `day`, `who`, `recaps` |
@@ -760,6 +768,8 @@ is slow.
 - [x] 5.15 The web app at `https://blurt.vtbossss.com`, in its own small container, next to the backend.
       `make deploy-app` changes only the app, `make deploy-api` only the backend, and `make deploy` both.
       The frontend lead wrote it. Online since Dec 28
+- [x] 5.17 `POST /v1/feedback`: a tap, some words, or both. We read it on the dashboard. We save only the day, never who,
+      so people can be honest. It is deleted after 90 days, and uses no Sarvam credits
 - [ ] 5.16 The frontend lead can deploy the web app without us, with a login that can only do that,
       undo it, and see the status, logs and dashboard. If `main` changes the deploy scripts, the backend lead has
       to deploy it once first. We let them in on Dec 28.
@@ -918,6 +928,9 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 
 Newest first.
 
+- **Dec 28:** People can tell us what they think of Blurt. We save the day and never who, because they are more honest
+  then, and it stays apart from their journal. So we cannot reply, or delete one answer later. The app asks only once, and
+  otherwise waits quietly in Settings.
 - **Dec 28:** The search has its own list of books, and Open Library is the backup. A tester saw one book three times, and
   found nothing for a small mistake. And Open Library allows one search a second for all our readers, and is
   sometimes slow. We looked at copying all of it, but that is 18 GB packed, and would make our daily backups too big. So

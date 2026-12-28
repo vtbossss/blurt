@@ -1,5 +1,6 @@
 """Gives our private dashboard its own database login. It can read the usage rows, today's totals
-for the daily limits, what people thought of their recaps and how the server is doing, and no more.
+for the daily limits, what people told us about Blurt and their recaps, and how the server is
+doing, and no more.
 
 `make dashboard` runs it on a laptop, and each deploy on the server. It is safe to run again.
 """
@@ -8,12 +9,19 @@ from sqlalchemy import Engine, NullPool, create_engine, text
 
 from app.core.settings import load_settings
 from app.database_login import prepare_login
-from app.repositories.tables import RecapFeedback, RequestRow, SarvamCallRow, ServerCheck
+from app.repositories.tables import (
+    Feedback,
+    RecapFeedback,
+    RequestRow,
+    SarvamCallRow,
+    ServerCheck,
+)
 
 LOGIN = "dashboard"
 MAX_CONNECTIONS = 10
 TABLES = ", ".join(
-    table.__tablename__ for table in (RequestRow, SarvamCallRow, RecapFeedback, ServerCheck)
+    table.__tablename__
+    for table in (RequestRow, SarvamCallRow, RecapFeedback, Feedback, ServerCheck)
 )
 # What everyone together used today, from the same counts as the daily limits. So it starts again
 # when someone resets them. The dashboard cannot open those tables, because they have readers' IDs

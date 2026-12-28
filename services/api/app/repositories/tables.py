@@ -316,6 +316,18 @@ class RecapFeedback(Base):
     mood: Mapped[str | None]
 
 
+class Feedback(Base):
+    """What someone thinks of Blurt, for our private dashboard. They wrote it for us to read. Never
+    who, or at what time. Deleted after 90 days."""
+
+    __tablename__ = "feedback"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    day: Mapped[date] = mapped_column(Date)
+    feeling: Mapped[str | None]
+    words: Mapped[str | None]
+
+
 class RequestRow(Base):
     """One request, for our private dashboard. Never what was in it."""
 

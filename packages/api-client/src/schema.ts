@@ -586,6 +586,29 @@ export interface paths {
         patch: operations["hide_thought_v1_circles__circle_id__thoughts__thought_id__patch"];
         trace?: never;
     };
+    "/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell Us About Blurt
+         * @description Say what you think of Blurt: a tap, some words, or both.
+         *
+         *     We save the answer and the day. Never who it was, so we cannot reply, and `DELETE /v1/me` does
+         *     not delete it. We read every answer, and delete it after 90 days.
+         */
+        post: operations["tell_us_about_blurt_v1_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -766,6 +789,16 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        /**
+         * FeedbackRequest
+         * @description What someone thinks of Blurt. A tap, some words, or both.
+         */
+        FeedbackRequest: {
+            /** Feeling */
+            feeling?: ("love_it" | "okay" | "not_for_me") | null;
+            /** Words */
+            words?: string | null;
         };
         /**
          * FriendResponse
@@ -2317,6 +2350,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CircleResponse"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tell_us_about_blurt_v1_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

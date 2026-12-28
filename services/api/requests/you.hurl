@@ -67,6 +67,16 @@ Authorization: Bearer {{token}}
 HTTP 204
 
 
+# What someone thinks of Blurt. Only an empty one here, because a real answer has no reader. So on
+# the live server, we could not delete it afterwards
+POST {{address}}/v1/feedback
+Authorization: Bearer {{token}}
+{ }
+HTTP 422
+[Asserts]
+jsonpath "$.error.code" == "invalid_input"
+
+
 # Leave nothing behind
 DELETE {{address}}/v1/me
 Authorization: Bearer {{token}}

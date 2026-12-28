@@ -1650,6 +1650,43 @@
           }
         }
       }
+    },
+    "/v1/feedback": {
+      "post": {
+        "summary": "Tell Us About Blurt",
+        "description": "Say what you think of Blurt: a tap, some words, or both.\n\nWe save the answer and the day. Never who it was, so we cannot reply, and `DELETE /v1/me` does\nnot delete it. We read every answer, and delete it after 90 days.",
+        "operationId": "tell_us_about_blurt_v1_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2105,6 +2142,40 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "FeedbackRequest": {
+        "properties": {
+          "feeling": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "love_it",
+                  "okay",
+                  "not_for_me"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeling"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "title": "FeedbackRequest",
+        "description": "What someone thinks of Blurt. A tap, some words, or both."
       },
       "FriendResponse": {
         "properties": {

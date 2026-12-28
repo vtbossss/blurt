@@ -6,7 +6,18 @@ from datetime import timedelta
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import books, circles, entries, friends, health, pins, profile, readers, recaps
+from app.api.routes import (
+    books,
+    circles,
+    entries,
+    feedback,
+    friends,
+    health,
+    pins,
+    profile,
+    readers,
+    recaps,
+)
 from app.api.speed import LimitSpeed, Speed
 from app.api.usage import RecordUsage
 from app.clients.fake_sarvam import create_fake_sarvam
@@ -18,6 +29,7 @@ from app.core.settings import load_settings
 from app.repositories.database import create_engine, create_sessions
 from app.schemas.errors import ErrorResponse
 from app.services import book_list, usage
+from app.services.app_feedback import SuggestionBox
 from app.services.book_search import BookSearch
 from app.services.limits import NewGuests, RecapLimits, SpeechLimits, SpoilerChecks
 from app.services.recap_feedback import FeedbackBox
@@ -62,6 +74,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         timedelta(hours=settings.session_gap_hours),
     )
     app.state.feedback_box = FeedbackBox(app.state.sessions)
+    app.state.suggestion_box = SuggestionBox(app.state.sessions)
     open_library = OpenLibrary()
     app.state.book_search = BookSearch(open_library, app.state.sessions)
     await usage.delete_old(app.state.sessions)
@@ -115,3 +128,4 @@ app.include_router(recaps.router)
 app.include_router(pins.router)
 app.include_router(friends.router)
 app.include_router(circles.router)
+app.include_router(feedback.router)
