@@ -153,6 +153,17 @@ def test_hindi_in_english_letters_comes_back_in_them(client: TestClient, book: s
     assert note["pattern"] == "^[ -~]+$"
 
 
+def test_only_long_ones_are_asked_to_get_much_shorter(client: TestClient, book: str) -> None:
+    """Short ones keep their own words, because rewriting them once changed who cried."""
+    asked = []
+    for words in (HINGLISH, (HINGLISH + ". ") * 10):
+        fake = FakeSarvam()
+        write(client, book, words)
+        asked.append("much shorter" in fake.asked["takeaways"])
+
+    assert asked == [False, True]
+
+
 def test_if_sarvam_uses_the_other_letters_anyway_we_rewrite_them(
     client: TestClient, book: str
 ) -> None:

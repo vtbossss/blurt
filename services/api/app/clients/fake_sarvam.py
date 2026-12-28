@@ -65,6 +65,12 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
         return httpx2.Response(status, json={"error": {"code": code, "message": "Pretending"}})
     if request.url.path == "/v2/chat/completions":
         return _chat(answer, json.loads(request.content))
+    if request.url.path == "/v2/systemone":
+        # Everything matters the same
+        asked = json.loads(request.content)["questions"]
+        answers = {number: {"type": "score", "score": 1.0} for number in asked}
+        usage = {"input_tokens": len(request.content) // 3, "output_tokens": 0}
+        return httpx2.Response(200, json={"answers": answers, "usage": usage})
     if request.url.path == "/text-to-speech":
         return httpx2.Response(200, json={"request_id": "fake", "audios": [VOICE]})
     if request.url.path != "/speech-to-text":

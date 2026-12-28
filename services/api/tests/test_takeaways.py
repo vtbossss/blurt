@@ -39,22 +39,43 @@ def note(line: str, about: str = "book", *, kind: str = "event") -> dict[str, ob
     return {"note_in_Hindi": line, "about": about, "kind": kind}
 
 
-def kept(*lines: dict[str, object], words: str = "a" * 5000) -> list[str]:
-    written, _ = write(chat(json.dumps({"notes": lines, "mood": "tense"})), words=words)
+def kept(
+    *lines: dict[str, object], words: str = "a" * 5000, rated: Answer | None = None
+) -> list[str]:
+    answer = chat(json.dumps({"notes": lines, "mood": "tense"}))
+    written, _ = write(answer, words=words, rated=rated)
     return written.takeaways
 
 
+def ratings(*scores: float) -> httpx2.Response:
+    answers = {str(number): {"type": "score", "score": s} for number, s in enumerate(scores)}
+    usage = {"input_tokens": 700, "output_tokens": 0}
+    return httpx2.Response(200, json={"answers": answers, "usage": usage})
+
+
 def write(
-    *answers: Answer, language: str | None = "hi-IN", words: str = WORDS
+    *answers: Answer,
+    language: str | None = "hi-IN",
+    words: str = WORDS,
+    rated: Answer | None = None,
 ) -> tuple[Notes, list[dict[str, Any]]]:
-    """Ask a Sarvam that gives these answers in order. Also returns what it was sent."""
+    """Ask a Sarvam that gives these answers in order. Also returns what it was sent.
+
+    If there are too many notes, all of them matter the same, unless `rated` says otherwise.
+    """
     sent: list[dict[str, Any]] = []
     left = iter(answers)
 
     def handler(request: httpx2.Request) -> httpx2.Response:
-        assert request.url == "https://api.sarvam.ai/v2/chat/completions"
-        sent.append(json.loads(request.content))
-        answer = next(left)
+        body = json.loads(request.content)
+        if request.url == "https://api.sarvam.ai/v2/systemone":
+            assert body["model"] == "sarvam-prism"
+            assert body["state"] == words
+            answer = rated or ratings(*[1.0] * len(body["questions"]))
+        else:
+            assert request.url == "https://api.sarvam.ai/v2/chat/completions"
+            sent.append(body)
+            answer = next(left)
         if isinstance(answer, Exception):
             raise answer
         return answer
@@ -157,6 +178,62 @@ def test_the_more_they_say_the_more_takeaways_there_can_be(said: int, most: int)
 
     # If all of them matter the same, how it ended is kept
     assert written.takeaways == list("abcdefgh")[-most:]
+
+
+SOLD, LOVED, WHY, SLOW = (
+    note("He sold the shop in secret."),
+    note("I loved his daughter.", kind="feeling"),
+    note("Does she know?", kind="question"),
+    note("The writing is slow.", kind="feeling"),
+)
+
+
+def test_what_matters_most_is_kept_and_not_only_what_came_last() -> None:
+    kept_two = kept(SOLD, LOVED, WHY, SLOW, words="short", rated=ratings(2.8, 2.0, 1.9, 0.9))
+
+    assert kept_two == ["He sold the shop in secret.", "I loved his daughter."]
+
+
+def test_their_own_question_wins_if_it_matters_nearly_as_much() -> None:
+    kept_two = kept(SOLD, LOVED, WHY, SLOW, words="short", rated=ratings(2.4, 1.0, 2.2, 2.3))
+
+    assert kept_two == ["Does she know?", "The writing is slow."]
+
+
+@pytest.mark.parametrize(
+    "rated",
+    [
+        httpx2.Response(500, json={"error": {"code": "internal_server_error"}}),
+        httpx2.ConnectError("down"),
+        httpx2.Response(200, json={"answers": {}, "usage": {"input_tokens": 1}}),
+        httpx2.Response(200, text="not json"),
+    ],
+)
+def test_without_a_rating_their_own_thoughts_win(rated: Answer) -> None:
+    kept_two = kept(LOVED, WHY, SOLD, words="short", rated=rated)
+
+    assert kept_two == ["I loved his daughter.", "Does she know?"]
+
+
+def test_nobody_waits_long_for_a_rating(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def slowly(*_: object, **__: object) -> list[float]:
+        await asyncio.sleep(60)
+        raise AssertionError("Nobody waits for this")
+
+    monkeypatch.setattr(takeaways, "WAIT_FOR_RATING", 0.01)
+    monkeypatch.setattr(Sarvam, "rate", slowly)
+
+    kept_two = kept(LOVED, WHY, SOLD, words="short")
+
+    assert kept_two == ["I loved his daughter.", "Does she know?"]
+
+
+def test_nothing_is_rated_if_there_is_room_for_all() -> None:
+    # A rating would fail
+    assert kept(SOLD, LOVED, words="short", rated=ratings()) == [
+        "He sold the shop in secret.",
+        "I loved his daughter.",
+    ]
 
 
 def test_their_own_thoughts_come_first_in_the_order_they_said_them() -> None:

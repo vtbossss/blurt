@@ -6,8 +6,8 @@ from typing import Literal
 from uuid import UUID
 
 # "language" finds the one that someone typed in. "script" writes the same words in English
-# letters. "recap" writes one, and "voice" speaks it
-type Job = Literal["speech", "language", "takeaways", "script", "recap", "voice"]
+# letters. "choice" finds what matters most. "recap" writes one, and "voice" speaks it
+type Job = Literal["speech", "language", "takeaways", "choice", "script", "recap", "voice"]
 type Unit = Literal["seconds", "characters", "tokens"]
 # Sarvam may charge for "ok", and also for "failed", "no_answer" and "stopped", because it had
 # the work by then. It does not charge for the others.

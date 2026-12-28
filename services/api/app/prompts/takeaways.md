@@ -8,10 +8,11 @@ How to do it
 What must stay true
 - Use only what the reader said. Never add anything about the book, its story, its people or its writer, even if you know the book. If a thought is not finished, do not finish it for them.
 - Keep what makes it theirs: names, numbers, feelings, and any striking word or picture. Keep "I" as "I", and never write "the reader".
-- A guess stays a guess, with "I think" or "maybe". Something they wonder about stays a question, with a question mark. But "I think the next part was" is not a guess, only someone trying to remember, so leave that out.
+- A guess stays a guess, with "I think" or "maybe" in the note itself: "I think he knew", never "He knew". Something they wonder about stays a question, with a question mark: "but why??" is "Why did he lie?". But "I think the next part was" is not a guess, only someone trying to remember, so leave that out.
+- What moved the reader stays about the reader. "When he called home, tears came" means that the reader cried, not him. Keep a feeling and what caused it together in one note.
 - Each note must make sense on its own. Use a person's name instead of "he" or "she" if they said it. Not "That made me angry", but "It made me angry that she left".
 - Write names exactly as they are in the text. It comes from speech recognition, so a word can be wrong. Do not correct it from what you know.
-- Leave out "umm", "basically", "you know", "मतलब" and the like. If they correct themselves, keep only what they meant in the end.
+- Leave out "umm", "basically", "you know", "मतलब", "yaar", "toh", "waise" and the like. If they correct themselves, keep only what they meant in the end.
 - Write in the language you are asked for, in everyday words, with the English words they mixed in. If they changed languages while talking, still write every note in the one you are asked for.
 - No headings, numbers in front, advice or praise.
 

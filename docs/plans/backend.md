@@ -700,8 +700,8 @@ Cards are made on the phone, so there is little to do here.
 **Type instead of speaking**
 
 - [x] 7.1 Let `POST /v1/books/{id}/entries` take `text` instead of `audio`, up to 3,000 letters
-- [ ] 7.2 Handle Hinglish, and Tamil or other languages typed in English letters. It works with the fake
-      Sarvam. Left: try 20 made-up texts with the real one, `make api-samples only=typed`
+- [x] 7.2 Handle Hinglish, and Tamil or other languages typed in English letters. Tried with the real Sarvam on
+      23 made-up texts in 11 languages: it found the right language for all of them
 
 **"Ask me first"**
 
@@ -826,10 +826,17 @@ Newest first.
   it. Nine scripts have only one language, so that is free. For Devanagari and English letters, Sarvam
   105B looks, because Sarvam's own service for this costs many times more and takes only 1,000 letters. We do not
   save a second copy in native script, as we first planned: recaps already write that by themselves.
-- **Dec 28:** The first real try of typed texts found 14 of 15 languages, for ₹0.32. Malayalam in English letters
-  was taken for Tamil, so the prompt now has the small words of each language. Takeaways are now
-  written straight in the letters people typed, because "dadu" (grandfather) became "dada" (brother)
-  on the way through native script. Typed text also says more in fewer letters, so it may have more takeaways.
+- **Dec 28:** What the real Sarvam showed about typed texts. Malayalam in English letters was taken for Tamil,
+  so the prompt now has the small words of each language. Takeaways are written straight in the letters people
+  typed, because "dadu" (grandfather) became "dada" (brother) on the way through native script. Asked
+  for shorter sentences of its own, Sarvam wrote that the character cried, and not the reader. So
+  only long texts are asked to get much shorter.
+- **Dec 28:** Sarvam Prism now chooses the takeaways if there are too many, for typed and spoken entries. It only
+  gives numbers, and costs about half a paisa for an entry. Our own rule kept the last ones, and lost "he sold
+  the shop and told nobody" for "the writing is slow". If Prism fails or takes over 3 seconds, our rule
+  chooses again. The dashboard counts Prism at the price of Sarvam 105B, so it shows a little too much.
+- **Dec 28:** A guess could lose its "I think", also in spoken entries. The prompt now asks for it in the note
+  itself, and it stayed in 6 of 6 tries, instead of 2 of 5.
 - **Dec 28:** A tester tried the live web app. What we suggest to the frontend lead is T1 to T10 under "Need
   from the other side". For us: typed entries come first (7.1, 7.2). Book search shows some books more than once,
   because the catalogue has the same author as "Chris Hadfield" and "HADFIELD", and it finds nothing

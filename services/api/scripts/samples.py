@@ -289,6 +289,53 @@ TYPED = [
 ]
 
 
+# Long ones must get shorter, and not come back as a copy
+LONG_TYPED = [
+    Sample(
+        "hi-IN",
+        "aaj train mein tha toh bas typing hi kar raha hu. Raghav wala part aaj khatam hua, "
+        "finally. matlab jo mujhe laga tha wahi hua, usne dukaan bech di aur ghar pe kisi ko "
+        "bataya bhi nahi. aur jab uski beti ne pucha ki papa dukaan kyun band hai toh bola "
+        "ki safai chal rahi hai. yaar wo line padh ke main ek minute ke liye ruk gaya. mere "
+        "papa ne bhi aisa hi kiya tha jab unki naukri gayi thi, humein do mahine baad pata "
+        "chala. toh gussa bhi aaya Raghav pe aur samajh bhi aaya. ab dekhna ye hai ki beti "
+        "ko kab pata chalega, mujhe lagta hai use already pata hai, kyunki wo uske baad kuch "
+        "puchti hi nahi. waise writing thodi slow hai beech mein, wo mandir wala scene bahut "
+        "lamba tha.",
+        "3 to 5 short ones in English letters: sold the shop in secret, their own father did the "
+        "same, the guess that she knows, slow in the middle. Not the train, and not a copy",
+    ),
+    Sample(
+        "ta-IN",
+        "innaiku rendu chapter padichen. Kamala oda paati characterum avanga pesura vidhamum "
+        "enakku romba pudichadhu, romba strict ah irukkaanga aana ulla romba paasam. andha "
+        "kinaru scene la paati thaniya ukkandhu azhudhadhu paathu enakku oru maadhiri "
+        "aayiduchu. Kamala adha paathutaa aana onnum kekala, adhu enakku konjam kovam "
+        "vandhudhu. yen kekala nu puriyala. naan irundha kandippa poi pakkathula "
+        "ukkandhuruppen. appuram andha letter yaaru anuppinaanga nu innum therila, "
+        "maybe thaatha va irukkumo?",
+        "3 or 4 short ones in English letters: loves the strict grandmother, the crying at the "
+        "well, angry that Kamala did not ask, the guess about the letter. Not a copy",
+    ),
+    Sample(
+        "en-IN",
+        "Finished part two at last, it took me three weeks because work has been crazy. So "
+        "the main idea I think is that we remember a trip by its best moment and by how it "
+        "ended, and not by how long it was. He has this example of a man who listens to a "
+        "beautiful record and the last ten seconds are scratched, and he says it ruined the "
+        "whole thing, but it only ruined the memory of it, he did enjoy the first twenty "
+        "minutes. I keep thinking about that. It explains why I hate our Goa trip even "
+        "though six of the seven days were great, we just fought at the airport. I am not "
+        "sure I agree that the memory is what counts, though. Doesn't the enjoying count "
+        "too, even if you forget it? Anyway there is also a long part about money which I "
+        "found boring and mostly skipped.",
+        "3 to 5 short ones: the best moment and the end, the scratched record, the Goa trip, and "
+        "the question. Not the three weeks, and not a copy",
+    ),
+]
+TYPED += LONG_TYPED
+
+
 def create_sarvam() -> Sarvam:
     settings = load_settings()
     if settings.sarvam_mode == "fake":
@@ -299,10 +346,11 @@ def create_sarvam() -> Sarvam:
 async def main() -> None:
     used = usage.start()
     sarvam = create_sarvam()
-    # `typed` tries only those, to save credits
-    spoken = [] if sys.argv[1:] == ["typed"] else SAMPLES
+    # `typed` or `long` tries only those, to save credits
+    some = {"typed": TYPED, "long": LONG_TYPED}
+    chosen = some.get(sys.argv[1], []) if sys.argv[1:] else [*SAMPLES, *TYPED]
     wrong = 0
-    for number, sample in enumerate([*spoken, *TYPED], 1):
+    for number, sample in enumerate(chosen, 1):
         language: str | None = sample.language
         if sample in TYPED:
             language = (await typed.read(sarvam, sample.words)).language
@@ -317,6 +365,8 @@ async def main() -> None:
         )
         print(f"\n{number}. {sample.language}  {sample.words}")
         print(f"   Good if: {sample.look_for}")
+        kept = sum(map(len, notes.takeaways)) / len(sample.words)
+        print(f"   Takeaways are {kept:.0%} as long as the words")
         if language != sample.language:
             print(f"   WRONG LANGUAGE: {language}")
         print(f"   Mood: {notes.mood}. Took {used.calls[-1].milliseconds / 1000:.1f} seconds")
@@ -329,7 +379,7 @@ async def main() -> None:
             for takeaway in shown_takeaways:
                 print(f"   - {takeaway}")
     await sarvam.close()
-    print(f"\nFound the wrong language for {wrong} of {len(TYPED)} typed texts")
+    print(f"\nFound the wrong language for {wrong} typed texts")
     read = sum(call.amount_in for call in used.calls)
     wrote = sum(call.amount_out or 0 for call in used.calls)
     rupees = (read * RUPEES_IN + wrote * RUPEES_OUT) / 1_000_000
