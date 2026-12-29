@@ -73,6 +73,9 @@ services:
       # Only the proxy can reach us, so believe it when it says who is calling. Without this,
       # everyone would share one address, and one daily limit for new guests
       FORWARDED_ALLOW_IPS: "*"
+      # The window with everyone's blurts, in Globe. To close it at once: put BLURTS_OPEN=false in the
+      # settings file on the server, and run `make deploy-api`
+      BLURTS_OPEN: ${BLURTS_OPEN:-true}
       COVERS_FOLDER: /covers
       COVERS_URL: https://${DOMAIN}/api/v1/covers
     networks:

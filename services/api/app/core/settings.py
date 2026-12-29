@@ -70,8 +70,8 @@ class Settings(BaseSettings):
     # How often we get the popular books from Open Library again, for our own list. 0 never does
     book_list_refresh_days: int = Field(default=7, ge=0)
 
-    # The window with everyone's blurts. Never switch it on for real people before reports, hiding
-    # and the checks work, and both leads agree
+    # The window with everyone's blurts. Off, unless a place switches it on: laptops in the top
+    # compose.yaml, and the live server in deploy/compose.yaml
     blurts_open: bool = False
 
     @property

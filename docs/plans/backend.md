@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: open Blurts for everyone, when both leads agree on who looks at reports. After that, the sound of the new sample books, in the new voices
+  Next: look at the reports of Blurts once a day (10.23). After that, the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
   10.21, 10.22, 10.23, 10.24, 10.25, 2.14, 2.15, 2.16
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
@@ -984,8 +984,8 @@ browser, or on a new phone. The frontend lead has not agreed to these steps yet.
 - [ ] 10.13 Report, block and moderation. Needed before anything is public. The first version comes with 10.23
 
 **Blurts**, an idea of both leads on Dec 28 ([issue 146](https://github.com/vtbossss/blurt/issues/146)). A window at the bottom of Circle, where anyone can say one short
-thought about a book, without a sign-up. It moves like a global chat. We build the backend now. It stays switched off for
-real people until the safety part (10.23) works and both leads agree who looks at reports. Sarvam Prism checks each one, for about ₹1 to
+thought about a book, without a sign-up. It moves like a global chat. It is open for
+everyone since Dec 29, in Globe. Sarvam Prism checks each one, for about ₹1 to
 ₹2 for 1,000 blurts by our estimate.
 
 - [x] 10.21 `GET /v1/books/popular`: 20 books with a cover, for the empty space in Circle ([issue 145](https://github.com/vtbossss/blurt/issues/145)). We picked them by
@@ -993,7 +993,7 @@ real people until the safety part (10.23) works and both leads agree who looks a
       Blurts take their place (10.24)
 - [x] 10.22 Post, read and delete a blurt: a book and up to 200 letters, typed or from a takeaway. Each reader gets a made-up
       name and an emoji that stay the same, and are not their profile name. We keep only the newest 200, in memory too, and give
-      the app only what is new since it last asked. Switched off for real people: `BLURTS_OPEN`
+      the app only what is new since it last asked. `BLURTS_OPEN` opens and closes it
 - [x] 10.23 Safety, before 10.22 is public. Sarvam Prism looks at each blurt before anyone sees it, in one
       request. A likely spoiler is covered until a tap, and nobody can change that. A rude or private one, or one that is clearly not about a
       book, is refused with a kind reason. If we cannot check one, it is not posted. No links or phone numbers. 5 a day for each reader,
@@ -1011,7 +1011,7 @@ Decided for Blurts:
 
 - **Languages.** Everyone sees every language at first, because the window would look empty otherwise. If 200 blurts pass too quickly one
   day, we split the window by language.
-- **Who looks at reports?** The backend lead, once a day. The frontend lead still has to agree before we open it.
+- **Who looks at reports?** The backend lead, once a day, with `make server-reports`.
 - **The name.** "Blurts" is only our working name. The frontend lead chooses the one that people see.
 
 **Fives**, the frontend lead's idea of book recommendations in Circle ([issue 148](https://github.com/vtbossss/blurt/issues/148)). One theme, five books, and a line on why
@@ -1057,6 +1057,8 @@ for each. After we submit, and it uses no Sarvam credits.
 Newest first.
 
 - **Dec 29:** The places in our maps of books get better from the pages that people type (2.16). With few readers it changes nothing yet.
+- **Dec 29:** Blurts are open for everyone, in Globe. The frontend lead asked for it before we submit, and the backend lead looks at the reports once
+  a day. The checks, reports and hiding were ready, and the app shows the rules before the first one.
 - **Dec 29:** The suggestion from the story now knows 685 books, up from 52 (2.16).
 - **Dec 29:** People can say how far they are (2.15), and Blurt suggests it from the story (2.16). A tester asked for it. We first tried it on made-up
   entries: 85 of 86 for what they say. For the story, the finished
