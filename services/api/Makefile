@@ -100,7 +100,7 @@ api-progress-samples: ## Try if we hear how far people are in a book. Uses credi
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.progress_samples $(only)
 
 api-story-samples: ## Try if we find how far people are from the story. Uses credits, so it asks first
-	@read -r -p "This sends about 145 made-up entries to the REAL Sarvam, for about 1 rupee, in 10 minutes. Go on? [y/N] " answer; \
+	@read -r -p "This sends about 240 made-up entries to the REAL Sarvam, for about 2 rupees, in 16 minutes. Go on? [y/N] " answer; \
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.story_samples
