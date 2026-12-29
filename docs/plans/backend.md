@@ -490,7 +490,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `pages` (only if they said it), `last_read_at`, `created_at` |
 | `catalogue` | `catalogue_id`, `title`, `other_titles`, `author`, `cover_url`, `readers`, `editions`, `pages`, and the words we search in. Nothing about our readers |
 | `refreshes` | When we last got the popular books |
-| `entries` | `id`, `book_id`, `client_id`, `chapter`, `page`, `typed`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
+| `entries` | `id`, `book_id`, `client_id`, `chapter`, `page`, `percent`, `at_least`, `event` (in our words, never sent), `typed`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
 | `profiles` | `reader_id`, `name`, `line`, `card_colours`, `card_picture`. No row until they say something |
 | `pins` | `id`, `reader_id`, `client_id`, `text`, `book_id`, `book_title`, `book_author`, `entry_id`, `created_at` |
 | `friendships` | `reader_id`, `friend_id`, `created_at`. Two rows for two friends |
@@ -679,7 +679,11 @@ under the right book.
   - On 145 made-up entries: 71 of 87 events found, 16 not noticed, none wrong, and silent for all 58 others. Then on 96 about
     random events of the new maps: 48 of 66 found, 18 not noticed, none wrong, and silent for all 30 others. We would rather miss one than be wrong
   - It never changes a recap: those use only the journal
-  - Left for later: learn where things happen from the pages that many people type, and never from fewer than a few people
+  - The percents get better by themselves. When at least 3 different people told the same event and typed their page on that entry, we take the lowest
+    of their places instead of our guess, without the very lowest. A yes to our own number does not count, or we would learn from ourselves. It uses
+    only numbers and our own words for the event, never what someone said, and it goes with "Delete my data"
+  - Left for later, and only if both leads want it: find new events, also for books without a map. That needs to read the journals of several people
+    together, so the app would have to say it first
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every
@@ -1048,6 +1052,7 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** The places in our maps of books get better from the pages that people type (2.16). With few readers it changes nothing yet.
 - **Dec 29:** The suggestion from the story now knows 685 books, up from 52 (2.16).
 - **Dec 29:** People can say how far they are (2.15), and Blurt suggests it from the story (2.16). A tester asked for it. We first tried it on made-up
   entries: 85 of 86 for what they say. For the story, the finished

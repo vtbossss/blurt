@@ -146,6 +146,9 @@ class Entry(Base):
     percent: Mapped[int | None]
     # Our suggestion, from the story. Empty after they said yes or no to it
     at_least: Mapped[int | None]
+    # Which event of our map of this book they told, in our words and never theirs. With their own
+    # page, it shows us where in the book that event really is. See services/story.py
+    event: Mapped[str | None] = mapped_column(index=True)
     # Written instead of spoken
     typed: Mapped[bool] = mapped_column(server_default=false())
     language: Mapped[str | None]

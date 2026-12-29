@@ -16,7 +16,7 @@ from app.clients.sarvam import Sarvam
 from app.main import app
 from app.services import story
 from scripts import story_samples
-from tests.people import Person, new_person
+from tests.people import Person, new_person, run
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -208,7 +208,8 @@ def find(event: object, sure: list[float] | None = None) -> tuple[int | None, in
     async def ask() -> int | None:
         client = Sarvam("key", transport=httpx2.MockTransport(handler))
         try:
-            return await story.find(client, "Godan", "", "The cow is dead.")
+            event = await story.find(client, "Godan", "", "The cow is dead.")
+            return event.percent if event else None
         finally:
             await client.close()
 
@@ -237,3 +238,108 @@ def test_a_problem_never_loses_the_entry(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(sarvam, "RETRY_AFTER_SECONDS", 0)
 
     assert find(httpx2.Response(500, json={"error": {"code": "internal_server_error"}}))[0] is None
+
+
+def people(client: TestClient, *pages: int, words: str = POISON) -> list[Person]:
+    """Each of them tells the event, and types their page. The book has 200 pages."""
+    found = []
+    for number, page in enumerate(pages):
+        one = new_person(client, f"Reader {number}")
+        book = add(one)
+        one.ask("PATCH", f"/books/{book}", pages=200)
+        answer(one, tell(one, book, words), page=page)
+        found.append(one)
+    return found
+
+
+@pytest.fixture
+def nobody_told_it() -> None:
+    run("UPDATE entries SET event = NULL")
+
+
+@pytest.mark.usefixtures("nobody_told_it")
+def test_we_learn_the_place_from_several_people(client: TestClient, hana: Person) -> None:
+    book = add(hana)
+    people(client, 38, 44)
+    # Two are not enough, so it is still our own guess
+    assert tell(hana, book, POISON)["at_least"] == POISON_AT
+
+    people(client, 120)
+
+    # They were at 19, 22 and 60 percent
+    assert tell(hana, book, POISON)["at_least"] == 22
+    # Another event of the same book is as before
+    assert tell(new := new_person(client, "Mira"), add(new), COW)["at_least"] == COW_AT
+
+
+@pytest.mark.usefixtures("nobody_told_it")
+def test_one_person_counts_once(client: TestClient, hana: Person) -> None:
+    [one] = people(client, 38)
+    book = one.ask("GET", "/books").json()[0]["id"]
+    for page in (40, 42, 44):
+        answer(one, tell(one, book, POISON), page=page)
+
+    assert tell(hana, add(hana), POISON)["at_least"] == POISON_AT
+
+
+@pytest.mark.usefixtures("nobody_told_it")
+def test_a_yes_to_our_own_number_teaches_nothing(client: TestClient, hana: Person) -> None:
+    for number in range(4):
+        one = new_person(client, f"Reader {number}")
+        entry = tell(one, add(one), POISON)
+        answer(one, entry, percent=entry["at_least"])
+
+    assert run("SELECT count(*) FROM entries WHERE event IS NOT NULL")[0][0] == 0
+    # A percent of their own does
+    entry = tell(hana, add(hana), POISON)
+    answer(hana, entry, percent=30)
+    assert run("SELECT count(*) FROM entries WHERE event IS NOT NULL")[0][0] == 1
+
+
+@pytest.mark.usefixtures("nobody_told_it")
+def test_after_a_no_it_does_not_count(hana: Person) -> None:
+    entry = tell(hana, add(hana), POISON)
+
+    answer(hana, entry, at_least=None)
+
+    assert run("SELECT count(*) FROM entries WHERE event IS NOT NULL")[0][0] == 0
+
+
+@pytest.mark.usefixtures("nobody_told_it")
+def test_it_forgets_people_who_delete_their_data(client: TestClient, hana: Person) -> None:
+    told = people(client, 38, 44, 120)
+    assert tell(hana, add(hana), POISON)["at_least"] == 22
+
+    told[0].ask("DELETE", "/me")
+
+    other = new_person(client, "Mira")
+    assert tell(other, add(other), POISON)["at_least"] == POISON_AT
+
+
+@pytest.mark.usefixtures("nobody_told_it")
+def test_we_keep_only_our_own_words(hana: Person) -> None:
+    entry = tell(hana, add(hana), POISON)
+
+    [saved] = run("SELECT event FROM entries WHERE id = :id", id=entry["id"])
+    assert saved.event == "godan: His brother Heera poisons the cow and runs away"
+    # The app never gets it
+    assert "event" not in entry
+
+
+@pytest.mark.parametrize(
+    ("places", "learned"),
+    [
+        ([], POISON_AT),
+        ([10, 11], POISON_AT),
+        ([20, 21, 60], 21),
+        # One mistake does not pull it down
+        ([1, 21, 22, 23, 90], 21),
+        ([1, 2, *range(20, 58)], 22),
+    ],
+)
+def test_the_lowest_ones_say_where_it_is(places: list[int], learned: int) -> None:
+    book = story.find_map("Godan", "")
+    assert book
+    event = next(one for one in book.events if one.percent == POISON_AT)
+
+    assert story.learned(event, places) == learned
