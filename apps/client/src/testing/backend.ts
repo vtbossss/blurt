@@ -15,6 +15,8 @@ let held: { path: RegExp; until: Promise<void> }[] = [];
 export const calls: string[] = [];
 /** What people said about Blurt */
 export const feedback: unknown[] = [];
+/** What people searched for */
+export const searched: string[] = [];
 /** What every search finds */
 export const catalogue: BookMatch[] = [
   { title: 'Godan', author: 'Premchand', cover_url: null, catalogue_id: '/works/OL1W' },
@@ -32,6 +34,7 @@ export const backend = {
     failures = [];
     held = [];
     calls.length = 0;
+    searched.length = 0;
     feedback.length = 0;
   },
   forgetReaders: () => {
@@ -89,7 +92,10 @@ async function answer(request: Request, call: string): Promise<Response> {
     feedback.push(await request.json());
     return json(204, null);
   }
-  if (call === 'GET /v1/books/search') return json(200, catalogue);
+  if (call === 'GET /v1/books/search') {
+    searched.push(new URL(request.url).searchParams.get('q') ?? '');
+    return json(200, catalogue);
+  }
 
   if (call === 'GET /v1/books') {
     const lastRead = ({ entries }: Saved) => entries[0]?.created_at ?? '';
@@ -98,7 +104,7 @@ async function answer(request: Request, call: string): Promise<Response> {
   }
   if (call === 'POST /v1/books') {
     const match = (await request.json()) as Book;
-    if (!match.title.trim() || !match.author.trim()) return refuse(422, 'invalid_input');
+    if (!match.title.trim()) return refuse(422, 'invalid_input');
     const same = own.find(
       ({ book }) => book.title === match.title && book.author === match.author,
     );
