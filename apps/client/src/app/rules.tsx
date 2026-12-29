@@ -18,7 +18,7 @@ export default function Rules() {
     t('globe.r6'),
   ];
   return (
-    <Screen title={t('globe.rules')} back>
+    <Screen title={t('globe.rules')} back middle>
       <View role="list" style={styles.list}>
         {rules.map((rule, index) => (
           <View key={rule} role="listitem" style={styles.rule}>

@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import type { BookMatch } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
+import { columnsIn } from '@/lib/columns';
 import { radius, space } from '@/lib/theme';
 
 const PLACES = 9;
@@ -15,13 +16,19 @@ type Props = {
   books: BookMatch[] | undefined;
   /** `row` is one line that scrolls. `side` stands beside the blurts on a wide screen */
   look: keyof typeof COVER;
+  /** For `side`: the width that the books fill */
+  room?: number;
   onOpen: (book: BookMatch) => void;
 };
 
+/** Two covers in a row, for the smallest wide screen */
+export const LEAST_SIDE = 2 * COVER.side + space.xl;
+
 /** The books that many people read. A tap opens one */
-export function PopularBooks({ books, look, onOpen }: Props) {
+export function PopularBooks({ books, look, room = LEAST_SIDE, onOpen }: Props) {
   const { t } = useTranslation();
-  const width = COVER[look];
+  const width =
+    look === 'side' ? columnsIn(room, COVER.side, space.xl).width : COVER[look];
   const items =
     books?.map((book) => (
       <Pressable
@@ -48,7 +55,7 @@ export function PopularBooks({ books, look, onOpen }: Props) {
       />
     ));
   return (
-    <View style={[styles.all, look === 'side' && styles.side]}>
+    <View style={[styles.all, look === 'side' && { width: room }]}>
       <Text role="heading" size="heading" weight="medium">
         {t('globe.popular')}
       </Text>
@@ -69,7 +76,6 @@ export function PopularBooks({ books, look, onOpen }: Props) {
 
 const styles = StyleSheet.create({
   all: { gap: space.lg },
-  side: { width: 2 * COVER.side + space.xl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xl },
   row: { gap: space.md },
   book: { gap: space.sm },

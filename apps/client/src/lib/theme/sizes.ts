@@ -25,3 +25,6 @@ export const tapTarget = 48;
 
 /** From this width the app uses the landscape layout, with the menu at the side */
 export const wideFrom = 900;
+
+/** How wide the menu at the side is */
+export const menuWidth = 212;
