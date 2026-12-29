@@ -50,6 +50,7 @@ browser are separate.
 2. Tap "Add a book", and search for one that you know.
 3. Tap the mic, allow the microphone, and say what you felt. In a quiet room, tap "Type instead".
 4. Your words and takeaways are in your Journal. Tap "Where you left off" to hear them back.
+5. Open Globe to see what other readers feel, and Circle to invite a friend.
 
 ## Hear one now
 
@@ -117,6 +118,13 @@ You are reading an English thriller, and you talk about it in Hinglish.
 | **Blurt keeps** | Uska bhai kuch chhupa raha hai |
 | **Next time, you hear** | "Pichli baar, aapko uske bhai pe bharosa nahi tha. Aapko laga woh kuch chhupa raha hai…" |
 
+### Read with others
+
+- **Circle.** Send a friend a link. When they accept, you see what each of you is reading, and when you last read.
+  Your journal stays private.
+- **Globe.** Post one short thought about a book, and see what readers everywhere feel. Every post is checked
+  first, and spoilers stay covered until you tap them.
+
 ### Three things we decided early
 
 - **Any book, anywhere.** Paper, Kindle, audiobook or borrowed. There is nothing to upload. Search for it by title
@@ -181,6 +189,8 @@ of the other languages, please [tell us](https://github.com/vtbossss/blurt/issue
 
 - **No sign-up.** We never ask for your email, and a name is your choice. Each phone or browser has its
   own private journal.
+- **You choose what others see.** Friends in Circle see your name and the books you read. Globe shows only what you
+  post there.
 - **We do not keep your voice.** A recording goes to Sarvam AI to become text, and we never save it.
 - **You can delete it.** Remove one entry, or all of them with "Delete my data" in Settings. What you delete is gone from our
   backups after about 14 days.
@@ -199,15 +209,15 @@ We built Blurt for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026, on the
 - **Recaps** of last time, and of the whole book so far. A woman or a man speaks them, as you like
 - **Any book:** search by title or author, or add it yourself. Add its pages to see how far you are
 - **Globe:** short thoughts about books from readers everywhere. Spoilers are covered until you tap them
-- **Circle:** add real friends with an invite link, and see what each of you reads
+- **Circle:** invite friends with a link, and see what each of you reads now
 - **Blurt cards:** turn a thought into a picture, and share it anywhere
 - **You:** your name, the phrases you never want to lose, and how your books felt
 - Several colour themes, a short tour, and a place to tell us what you think
 
 **Not finished yet:**
 
-- **Reading together in Circle.** The screens for sharing thoughts work with example friends. For real friends,
-  the backend is ready and the app comes next
+- **Sharing a thought with a friend in Circle.** The backend is ready, and the button comes next. Until then, you
+  can try it with example friends
 - **Check with the book,** also from a photo of a page. The backend is ready, and it has no screen yet
 - An invite link opens in the browser, not in the Android app
 
