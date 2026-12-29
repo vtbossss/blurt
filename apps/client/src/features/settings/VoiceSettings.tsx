@@ -1,7 +1,7 @@
 import { Notice } from '@/components/Notice';
 import { Option, OptionGroup } from '@/components/Option';
 import { Text } from '@/components/Text';
-import type { Script, Settings } from '@/lib/api/settings';
+import type { Script, Settings, Voice } from '@/lib/api/settings';
 import { languageIds, languages, useTranslation } from '@/lib/i18n';
 import { useChangeSettings, useSettings } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
@@ -15,6 +15,8 @@ const scripts: Record<
   native: { name: 'ownLetters', example: 'मुझे उस पर भरोसा नहीं' },
   latin: { name: 'englishLetters', example: 'Mujhe us par bharosa nahi' },
 };
+/** The first one speaks until they choose */
+const voices: [Voice, ...Voice[]] = ['woman', 'man'];
 const scriptIds = Object.keys(scripts) as Script[];
 
 export function VoiceSettings() {
@@ -30,7 +32,8 @@ export function VoiceSettings() {
       </Notice>
     );
   }
-  const { language, script }: Settings = data ?? { language: null, script: null };
+  const { language, script, voice }: Settings = data ?? { language: null, script: null };
+  const speaker = voice ?? voices[0];
   const waiting = isPending ? t('settings.loading') : null;
   const spoken = languageIds.find((id) => languages[id].spoken === language);
   return (
@@ -53,6 +56,18 @@ export function VoiceSettings() {
               detail={id === 'en' ? undefined : languages[id].english}
               chosen={spoken === id}
               onChoose={() => change.mutate({ language: languages[id].spoken })}
+            />
+          ))}
+        </OptionGroup>
+      </Setting>
+      <Setting title={t('settings.voice')} value={waiting ?? t(`settings.${speaker}`)}>
+        <OptionGroup label={t('settings.voice')}>
+          {voices.map((id) => (
+            <Option
+              key={id}
+              label={t(`settings.${id}`)}
+              chosen={speaker === id}
+              onChoose={() => change.mutate({ voice: id })}
             />
           ))}
         </OptionGroup>

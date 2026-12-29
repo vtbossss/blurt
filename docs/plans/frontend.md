@@ -29,7 +29,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [x] CORS (0.14), `POST /v1/readers` (0.12), `POST /v1/transcripts` (1.8) and Node 22.
 - [x] Books and entries, with `client_id` in each entry.
 - [x] Recaps (phase 3 of the contract).
-- [ ] **The `voice` setting** in `/v1/me`. The frontend lead said yes on Dec 27: a woman's voice
+- [x] **The `voice` setting** in `/v1/me`. The frontend lead said yes on Dec 27: a woman's voice
       first, and a man's voice as a choice. We add it to Settings once it is on `main`.
 - [x] `DELETE /v1/me` (5.7). It is on `main`, and the app does not call it yet. Until then, "Delete my
       data" deletes each entry, but the titles of the books stay on the backend. The app says so.
@@ -275,7 +275,7 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
 
 **Settings**
 
-- [x] 4.13 Recap language, and native script or English letters. Saved with `/v1/me`. The
+- [x] 4.13 Recap language, a woman's or a man's voice, and native script or English letters. Saved with `/v1/me`. The
       letters work for new entries, and the language for the next recap
 - [x] 4.14 The app itself in 10 Indian languages and English. It follows the phone or browser,
       and Settings can change it. One file for each language, in `src/locales`
@@ -461,6 +461,9 @@ Newest first.
 - **Dec 28:** The Talk button says "Blurt" in every language. The logo is beside the name at the
   top.
 - **Dec 28:** The sample button opens Home with the tour. Before, it played the recap at once.
+- **Dec 29:** Settings asks "Who tells you your recap?", with a woman's or a man's voice. A woman speaks
+  until they choose. After a change, the next recap is made in the new voice. The sample book keeps its
+  one ready voice.
 - **Dec 27:** The app no longer asks for the chapter or shows it. Every new entry has an empty
   `chapter`, which the API allows. The tour has 4 steps now.
 - **Dec 27:** A short tour points at the main buttons the first time someone has a book. It uses

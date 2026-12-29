@@ -7,6 +7,8 @@ import { asReader } from './reader';
 export type Settings = components['schemas']['SettingsResponse'];
 export type Language = NonNullable<Settings['language']>;
 export type Script = NonNullable<Settings['script']>;
+/** Who speaks the recaps. The backend keeps the real names to itself */
+export type Voice = NonNullable<Settings['voice']>;
 
 export const getSettings = (): Promise<Settings> =>
   asReader((headers) => answerOf(api.GET('/v1/me', { headers })));
