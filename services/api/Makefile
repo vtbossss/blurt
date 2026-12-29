@@ -14,7 +14,7 @@ TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 
-.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-blurt-samples api-progress-samples api-many-people \
+.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-blurt-samples api-progress-samples api-story-samples api-many-people \
 	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
 	api-build api-client \
 	look-at-reports server-reports dashboard dashboard-here deploy deploy-api deploy-app undo-app server-let-in server-keep-out server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
@@ -98,6 +98,12 @@ api-progress-samples: ## Try if we hear how far people are in a book. Uses credi
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.progress_samples $(only)
+
+api-story-samples: ## Try if we find how far people are from the story. Uses credits, so it asks first
+	@read -r -p "This sends about 145 made-up entries to the REAL Sarvam, for about 1 rupee, in 10 minutes. Go on? [y/N] " answer; \
+		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
+	@$(QUIET) build api
+	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.story_samples
 
 api-many-people: ## Pretend that thousands have the window of blurts open. Free, about 1 minute
 	@$(QUIET) build --quiet check

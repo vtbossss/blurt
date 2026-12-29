@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import ScalarSelect, Select, case, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from app.repositories.database import Sessions
 from app.repositories.tables import Book, CatalogueBook, Entry
@@ -26,6 +26,7 @@ class SavedBook:
     last_read_at: datetime | None
     last_chapter: str | None
     percent: int | None
+    at_least: int | None
     page: int | None
     pages: int | None
     entry_count: int
@@ -124,7 +125,7 @@ def _books(reader_id: UUID) -> Select[*tuple[Any, ...]]:
         .limit(1)
         .scalar_subquery()
     )
-    page, said = _newest(Entry.page), _newest(Entry.percent)
+    page, said, when = _newest(Entry.page), _newest(Entry.percent), _newest(Entry.created_at)
     known = (
         select(CatalogueBook.pages)
         .where(CatalogueBook.catalogue_id == Book.catalogue_id)
@@ -132,6 +133,16 @@ def _books(reader_id: UUID) -> Select[*tuple[Any, ...]]:
     )
     # Someone on page 340 of 322 has another edition, so our number is wrong for them
     pages = func.coalesce(Book.pages, case((func.coalesce(page, 0) <= known, known)))
+    percent = case(
+        (page.is_not(None), func.least(100, func.greatest(1, page * 100 // pages))), else_=said
+    )
+    # Only from after they last said it themselves. Someone can start a book again
+    later = aliased(Entry)
+    at_least = (
+        select(func.max(later.at_least))
+        .where(later.book_id == Book.id, or_(when.is_(None), later.created_at > when))
+        .scalar_subquery()
+    )
     entry_count = select(func.count()).where(Entry.book_id == Book.id).scalar_subquery()
     return select(
         Book.id,
@@ -141,9 +152,8 @@ def _books(reader_id: UUID) -> Select[*tuple[Any, ...]]:
         Book.catalogue_id,
         Book.last_read_at,
         last_chapter.label("last_chapter"),
-        case(
-            (page.is_not(None), func.least(100, func.greatest(1, page * 100 // pages))), else_=said
-        ).label("percent"),
+        percent.label("percent"),
+        case((at_least > func.coalesce(percent, 0), at_least)).label("at_least"),
         page.label("page"),
         pages.label("pages"),
         entry_count.label("entry_count"),
@@ -151,7 +161,7 @@ def _books(reader_id: UUID) -> Select[*tuple[Any, ...]]:
     ).where(Book.reader_id == reader_id)
 
 
-def _newest(value: InstrumentedAttribute[int | None]) -> ScalarSelect[int | None]:
+def _newest[T](value: InstrumentedAttribute[T]) -> ScalarSelect[T]:
     """From the newest entry that says how far they are, so its page and percent belong together."""
     return (
         select(value)

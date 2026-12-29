@@ -2370,6 +2370,17 @@
             ],
             "title": "Percent"
           },
+          "at_least": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Least"
+          },
           "page": {
             "anyOf": [
               {
@@ -2553,6 +2564,10 @@
               }
             ],
             "title": "Percent"
+          },
+          "at_least": {
+            "type": "null",
+            "title": "At Least"
           }
         },
         "type": "object",
@@ -2600,6 +2615,17 @@
               }
             ],
             "title": "Percent"
+          },
+          "at_least": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Least"
           },
           "language": {
             "anyOf": [

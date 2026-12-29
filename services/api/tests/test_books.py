@@ -71,6 +71,7 @@ def test_a_book_from_a_search_is_saved(client: TestClient, reader: Headers) -> N
         **GODAN,
         "last_chapter": None,
         "percent": None,
+        "at_least": None,
         "page": None,
         "pages": None,
         "last_read_at": None,

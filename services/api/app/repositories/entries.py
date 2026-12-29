@@ -25,6 +25,7 @@ async def add(
     chapter: str,
     page: int | None,
     percent: int | None,
+    at_least: int | None,
     pages: int | None,
     typed: bool,
     language: str | None,
@@ -45,6 +46,7 @@ async def add(
             chapter=chapter,
             page=page,
             percent=percent,
+            at_least=at_least,
             typed=typed,
             language=language,
             transcript=transcript,
@@ -91,7 +93,7 @@ async def change(
     async with sessions.begin() as session:
         entry = await session.scalar(query)
         # The recap never says how far they are, so it stays
-        if entry and changes.keys() - {"page", "percent"}:
+        if entry and changes.keys() - {"page", "percent", "at_least"}:
             await session.execute(delete(Recap).where(Recap.book_id == entry.book_id))
         return entry
 

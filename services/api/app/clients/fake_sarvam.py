@@ -82,6 +82,8 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
             number: {"score": 1.0, "noul": _yes(question["instructions"])}
             for number, question in asked.items()
         }
+        if about := _told(json.loads(request.content)):
+            answers = {n: one | {"noul": float(n == about)} for n, one in answers.items()}
         usage = {"input_tokens": len(request.content) // 3, "output_tokens": 0}
         return httpx2.Response(200, json={"answers": answers, "usage": usage})
     if request.url.path == "/text-to-speech":
@@ -100,6 +102,9 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
 
 def _yes(question: str) -> float:
     ask, _, thought = question.partition("The thought: ")
+    if " this part of the book: " in question:
+        # It has no words of the reader, and is only asked after _event() found one
+        return 0.0
     return float(any(part in ask and words.search(thought) for part, words in SAYS_YES.items()))
 
 
@@ -111,6 +116,8 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     if asked["response_format"]["json_schema"]["name"] == "chapter":
         said = re.search(r"chapter (\d+)", words, re.IGNORECASE)
         return _chat_answer(asked, {"chapter": int(said[1]) if said else None})
+    if asked["response_format"]["json_schema"]["name"] == "story":
+        return _chat_answer(asked, {"event": _event(text)})
     if asked["response_format"]["json_schema"]["name"] == "progress":
         return _chat_answer(asked, _progress(words))
     if answer == "no_takeaways":
@@ -124,6 +131,22 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     notes = [{"note": sentence, "about": "book", "kind": "event"} for sentence in _sentences(words)]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
     return _chat_answer(asked, {"notes": notes, "mood": mood})
+
+
+def _event(text: str) -> int | None:
+    """Only an event that they tell in exactly our words, such as "Hori dreams of having a cow"."""
+    events, _, words = text.partition("What they said:")
+    found = re.findall(r"^(\d+)\. (.*)$", events, re.MULTILINE)
+    return next((int(n) for n, what in found if what.lower() in words.lower()), None)
+
+
+def _told(asked: dict[str, Any]) -> str | None:
+    """The same, for the question about each event."""
+    for number, question in asked["questions"].items():
+        _, _, what = question["instructions"].partition(' this part of the book: "')
+        if what and what.removesuffix('"?').lower() in str(asked["state"]).lower():
+            return str(number)
+    return None
 
 
 def _progress(words: str) -> dict[str, int | None]:

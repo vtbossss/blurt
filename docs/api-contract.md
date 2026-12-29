@@ -91,14 +91,14 @@ we agree on them.
 ```json
 { "id": "b1", "title": "Godan", "author": "Premchand", "cover_url": null,
   "catalogue_id": "/works/OL26112603W", "last_chapter": "4",
-  "percent": 37, "page": 120, "pages": 322,
+  "percent": 37, "at_least": null, "page": 120, "pages": 322,
   "last_read_at": "2026-12-27T14:05:00Z", "entry_count": 3, "hidden_from_friends": false }
 ```
 
 ### Entry
 
 ```json
-{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "page": 120, "percent": null, "language": "hi-IN", "mood": "tense",
+{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "page": 120, "percent": null, "at_least": null, "language": "hi-IN", "mood": "tense",
   "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
   "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
   "takeaways": ["Uska bhai kuch chhupa raha hai"],
@@ -436,6 +436,12 @@ says how far they are: its page out of all `pages`, or the share that they said.
   today" or a finished chapter changes nothing.
 - An entry has a `page` or a `percent`, never both. A new one takes the place of the other. `{ "percent": 100 }` is for a button like "I finished it".
 
+- **We can also suggest it from the story.** If they say "his brother poisoned the cow", the new entry has `at_least`, such as 24. It means
+  that they must be at least that far. Ask in a small line: "Sounds like you're at least 24% in. Right?" It does not move the bar by itself.
+  - **Yes:** send it as `percent` with `PATCH /v1/entries/{id}`. **No:** send `{ "at_least": null }`. A page or another percent is an answer too.
+  - The book has the furthest `at_least` that is still open, so the app can show it as a lighter part of the bar.
+  - It is there only if it is further than the bar. For now we know the stories of 52 well-known books, and most entries tell no event.
+    So most of the time it is `null`, and then ask nothing.
 - **`page`** is where they stopped. Ask after an entry is saved, and send it with `PATCH /v1/entries/{id}`. Nobody has to
   answer. The book shows the page of the newest entry that has one, so after deleting that entry, it goes back to the one before.
 - **`pages`** is how many the book has. It comes from Open Library, and is the middle one of all editions, so their own

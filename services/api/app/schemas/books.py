@@ -71,6 +71,8 @@ class BookResponse(BaseModel):
     # For the bar, from the newest entry that says how far they are: its page out of all pages, or
     # the share that they said
     percent: Annotated[int | None, Field(json_schema_extra=without_default)] = None
+    # Our suggestion from the story, if it is further than the bar. It counts only if they agree
+    at_least: Annotated[int | None, Field(json_schema_extra=without_default)] = None
     # Where they stopped, if that entry has a page
     page: Annotated[int | None, Field(json_schema_extra=without_default)] = None
     # Of their own copy, or else the middle one of all editions. Empty if nobody knows

@@ -35,6 +35,8 @@ class EntryChange(BaseModel):
     page: Page | None = None
     # How much of the book, for "halfway" or "finished". `null` takes it away again
     percent: Percent | None = None
+    # Only `null`, to say no to our suggestion. To say yes, send it as `percent`
+    at_least: None = None
 
 
 class EntryResponse(BaseModel):
@@ -48,6 +50,7 @@ class EntryResponse(BaseModel):
     chapter: str
     page: Annotated[int | None, Field(json_schema_extra=without_default)] = None
     percent: Annotated[int | None, Field(json_schema_extra=without_default)] = None
+    at_least: Annotated[int | None, Field(json_schema_extra=without_default)] = None
     language: str | None
     mood: Mood
     transcript: str
