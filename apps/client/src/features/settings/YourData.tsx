@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
 import { Notice } from '@/components/Notice';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
@@ -32,8 +31,7 @@ export function YourData({ onDeleted }: { onDeleted: () => void }) {
   };
 
   return (
-    <Card>
-      <Text weight="semibold">{t('settings.data')}</Text>
+    <>
       <Text color={theme.muted}>{t('settings.dataText')}</Text>
       <Text color={theme.muted}>{t('settings.onlyThisDevice')}</Text>
       <View style={styles.start}>
@@ -61,7 +59,7 @@ export function YourData({ onDeleted }: { onDeleted: () => void }) {
           onPress={() => setAsking(false)}
         />
       </Sheet>
-    </Card>
+    </>
   );
 }
 

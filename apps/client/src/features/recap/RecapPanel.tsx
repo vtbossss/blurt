@@ -98,7 +98,7 @@ function Problem({ error, onTalk, onRetry }: ProblemProps) {
   const talk = { label: t('talk.start'), onPress: onTalk };
   const message = t(messageForRecap(code));
   if (code === 'language_not_supported') {
-    const choose = () => router.push('/settings');
+    const choose = () => router.push('/settings?section=recap');
     return (
       <Message action={{ label: t('recap.choose'), onPress: choose }}>{message}</Message>
     );

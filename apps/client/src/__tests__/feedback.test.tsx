@@ -3,8 +3,7 @@ import { backend, feedback } from '@/testing/backend';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { FeedbackPopup } from '@/components/Feedback';
-import { Feedback } from '@/features/settings';
+import { FeedbackForm, FeedbackPopup } from '@/components/Feedback';
 import type { BookMatch } from '@/lib/api/types';
 import { feedbackAsk } from '@/lib/feedback';
 import { addSample, addToShelf, known, openJournal } from '@/lib/journal';
@@ -121,14 +120,11 @@ test('the popup waits for a quiet moment, and comes only once', async () => {
   expect(feedbackAsk.get()).toBe('done');
 }, 15_000);
 
-const openRow = async () => {
-  await render(withApp(<Feedback />));
-  await fireEvent.press(screen.getByRole('button', { name: 'Tell us what you think' }));
-};
+const openForm = () => render(withApp(<FeedbackForm />));
 const field = () => screen.getByLabelText('What should we change?');
 
 test('from Settings they send a tap, words, or both. Then nobody asks again', async () => {
-  await openRow();
+  await openForm();
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('radio', { name: 'Love it' }));
   await fireEvent.changeText(field(), '  More books, please. ');
@@ -140,7 +136,7 @@ test('from Settings they send a tap, words, or both. Then nobody asks again', as
 
 test('it cannot go out twice while it is on its way', async () => {
   const letGo = backend.holdNext(/feedback/);
-  await openRow();
+  await openForm();
   await fireEvent.changeText(field(), 'Slow.');
   await fireEvent.press(screen.getByText('Send'));
   await settle();
@@ -152,7 +148,7 @@ test('it cannot go out twice while it is on its way', async () => {
 
 test('without internet their words stay, and can go again', async () => {
   backend.failNext(/feedback/, 'offline');
-  await openRow();
+  await openForm();
   await fireEvent.changeText(field(), 'It is good.');
   await fireEvent.press(screen.getByText('Send'));
   await screen.findByText('That did not work. Please try again.');
@@ -165,7 +161,7 @@ test('without internet their words stay, and can go again', async () => {
 
 test('after 5 answers in a day, Blurt just says thanks', async () => {
   backend.failNext(/feedback/, 'daily_limit');
-  await openRow();
+  await openForm();
   await fireEvent.press(screen.getByRole('radio', { name: 'It’s okay' }));
   await fireEvent.press(screen.getByText('Send'));
   await screen.findByText(/^Thank you/);
