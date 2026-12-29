@@ -12,18 +12,19 @@ import { agoOf } from '@/lib/time';
 type Props = {
   blurt: Blurt;
   now: number;
+  width: number | '100%';
   onBook: () => void;
   onMore: () => void;
 };
 
-export function BlurtView({ blurt, now, onBook, onMore }: Props) {
+export function BlurtView({ blurt, now, width, onBook, onMore }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { book, name, picture, mine, spoiler, text } = blurt;
   const [open, setOpen] = useState(false);
   const who = mine ? `${name} · ${t('menu.you')}` : name;
   return (
-    <View role="listitem" style={styles.row}>
+    <View role="listitem" style={[styles.row, { width }]}>
       <Pressable
         role="button"
         aria-label={book.author ? `${book.title}, ${book.author}` : book.title}

@@ -14,7 +14,7 @@ import { MenuPill } from '@/components/MenuPill';
 import { TalkButton } from '@/components/TalkButton';
 import { useFirstSteps } from '@/features/onboarding';
 import { startTalking } from '@/lib/stage';
-import { space, useTheme } from '@/lib/theme';
+import { menuWidth, space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 /** A bar at the bottom on a phone, with Home in the middle. A side menu when wide */
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   // The bar comes first, so both layouts keep the open screen in the same place
   phone: { flex: 1, flexDirection: 'column-reverse' },
   side: {
-    width: 212,
+    width: menuWidth,
     paddingHorizontal: space.lg,
     paddingBottom: space.xl,
     flexDirection: 'column',

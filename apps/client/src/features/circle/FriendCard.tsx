@@ -15,16 +15,22 @@ type Props = {
   same: boolean;
   /** Only the cover and the words under it, for a wide screen */
   tall: boolean;
+  /** A larger cover, for a very large screen */
+  large: boolean;
   onOpen: () => void;
 };
 
 const TALL_COVER = 148;
+const LARGE_COVER = 200;
+/** The words under a cover can be a little wider than it */
+const WORDS_PAST_COVER = 42;
 const ROW_COVER = 56;
 
 /** One friend and the book they read now */
-export function FriendCard({ friend, same, tall, onOpen }: Props) {
+export function FriendCard({ friend, same, tall, large, onOpen }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const tallCover = large ? LARGE_COVER : TALL_COVER;
   const now = friend.reading[0];
   const count = t('profile.books', { count: friend.reading.length });
   const last = now ? t('circle.lastRead', { day: dayOf(now.last_read_at) }) : null;
@@ -49,7 +55,7 @@ export function FriendCard({ friend, same, tall, onOpen }: Props) {
       aria-label={words.filter(Boolean).join(', ')}
       onPress={onOpen}
       style={({ pressed }) => [
-        tall ? styles.tall : styles.row,
+        tall ? [styles.tall, { width: tallCover + WORDS_PAST_COVER }] : styles.row,
         !tall && { backgroundColor: theme.card, borderColor: theme.line },
         pressed && styles.pressed,
       ]}
@@ -58,7 +64,7 @@ export function FriendCard({ friend, same, tall, onOpen }: Props) {
         <BookCover
           title={now?.book.title ?? name}
           url={now?.book.cover_url ?? null}
-          width={tall ? TALL_COVER : ROW_COVER}
+          width={tall ? tallCover : ROW_COVER}
         />
         <View style={tall ? styles.tallFace : styles.rowFace}>
           <Face name={name} size={tall ? 48 : 32} />
@@ -94,7 +100,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.lg,
   },
-  tall: { width: 190, gap: space.md },
+  tall: { gap: space.md },
   rowFace: { position: 'absolute', right: -space.sm, bottom: -space.xs },
   tallFace: { position: 'absolute', left: space.sm, bottom: space.sm },
   beside: { flex: 1, minWidth: 0 },

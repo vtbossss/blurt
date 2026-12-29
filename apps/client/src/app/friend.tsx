@@ -13,7 +13,7 @@ export default function FriendScreen() {
   const friend = usePersisted(circles).friends.find((one) => one.id === id);
   if (!friend) return <Redirect href="/circle" />;
   return (
-    <Screen title={nameOf(friend)} back>
+    <Screen title={nameOf(friend)} back spread>
       <FriendBooks friend={friend} />
     </Screen>
   );

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
 import { Button } from '@/components/Button';
@@ -19,7 +20,7 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { useBooks } from '@/lib/queries';
-import { useTheme } from '@/lib/theme';
+import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { goToCircle } from './openCircle';
@@ -68,61 +69,71 @@ export function StartCircle({ title, friendId }: Props) {
     );
   }
   return (
-    <>
-      <Text role="heading" size="heading" weight="medium">
-        {t('circle.whichBook')}
-      </Text>
-      <OptionGroup label={t('circle.whichBook')}>
-        {books.map((one) => (
-          <Option
-            key={`${one.title} ${one.author}`}
-            label={one.title}
-            detail={one.author}
-            chosen={one === book}
-            onChoose={() => setChosen(one.title)}
-          >
-            <BookCover title={one.title} url={one.cover_url} width={36} />
-          </Option>
-        ))}
-      </OptionGroup>
-      <Text role="heading" size="heading" weight="medium">
-        {t('circle.withWhom')}
-      </Text>
-      {friends.map((friend) => {
-        const on = picked.includes(friend.id);
-        return (
-          <Tick
-            key={friend.id}
-            label={friend.name}
-            ticked={on}
-            disabled={full && !on}
-            onChange={() =>
-              setTicked(
-                on ? picked.filter((id) => id !== friend.id) : [...picked, friend.id],
-              )
-            }
-          >
-            <Face name={friend.name} />
-          </Tick>
-        );
-      })}
-      <Text size="small" color={theme.muted}>
-        {t('circle.upTo', { count: MOST_PEOPLE })}
-      </Text>
-      {several && (
-        <Field
-          aria-label={t('circle.name')}
-          placeholder={t('circle.name')}
-          maxLength={LONGEST_CIRCLE_NAME}
-          value={name}
-          onChangeText={setName}
+    <View style={wide ? styles.beside : styles.part}>
+      <View style={[styles.part, wide && styles.half]}>
+        <Text role="heading" size="heading" weight="medium">
+          {t('circle.whichBook')}
+        </Text>
+        <OptionGroup label={t('circle.whichBook')}>
+          {books.map((one) => (
+            <Option
+              key={`${one.title} ${one.author}`}
+              label={one.title}
+              detail={one.author}
+              chosen={one === book}
+              onChoose={() => setChosen(one.title)}
+            >
+              <BookCover title={one.title} url={one.cover_url} width={36} />
+            </Option>
+          ))}
+        </OptionGroup>
+      </View>
+      <View style={[styles.part, wide && styles.half]}>
+        <Text role="heading" size="heading" weight="medium">
+          {t('circle.withWhom')}
+        </Text>
+        {friends.map((friend) => {
+          const on = picked.includes(friend.id);
+          return (
+            <Tick
+              key={friend.id}
+              label={friend.name}
+              ticked={on}
+              disabled={full && !on}
+              onChange={() =>
+                setTicked(
+                  on ? picked.filter((id) => id !== friend.id) : [...picked, friend.id],
+                )
+              }
+            >
+              <Face name={friend.name} />
+            </Tick>
+          );
+        })}
+        <Text size="small" color={theme.muted}>
+          {t('circle.upTo', { count: MOST_PEOPLE })}
+        </Text>
+        {several && (
+          <Field
+            aria-label={t('circle.name')}
+            placeholder={t('circle.name')}
+            maxLength={LONGEST_CIRCLE_NAME}
+            value={name}
+            onChangeText={setName}
+          />
+        )}
+        <Button
+          label={t('circle.begin')}
+          disabled={picked.length === 0 || (several && !name.trim())}
+          onPress={() => goToCircle(startCircle(book, picked, name), wide)}
         />
-      )}
-      <Button
-        label={t('circle.begin')}
-        disabled={picked.length === 0 || (several && !name.trim())}
-        onPress={() => goToCircle(startCircle(book, picked, name), wide)}
-      />
-    </>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  beside: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xxl * 1.5 },
+  half: { flex: 1, minWidth: 0 },
+  part: { gap: space.lg },
+});

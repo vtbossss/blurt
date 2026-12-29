@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
 import { Button } from '@/components/Button';
@@ -14,25 +14,32 @@ import type { Blurt } from '@/lib/api/blurts';
 import { popularBooks } from '@/lib/api/books';
 import type { BookMatch } from '@/lib/api/types';
 import { sameBook } from '@/lib/circles';
+import { columnsIn, scrollBar } from '@/lib/columns';
 import { currentBookId } from '@/lib/currentBook';
 import { showWaiting, useFeed, type Feed } from '@/lib/globe';
 import { useTranslation } from '@/lib/i18n';
 import { useAddBook, useBooks } from '@/lib/queries';
-import { radius, space, useTheme } from '@/lib/theme';
+import { menuWidth, radius, space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { BlurtView } from './BlurtView';
 import { MoreSheet } from './MoreSheet';
-import { PopularBooks } from './PopularBooks';
+import { LEAST_SIDE, PopularBooks } from './PopularBooks';
 import { emptyDraft, PostSheet, RulesLink } from './PostSheet';
 
 /** From this many blurts, they carry the page. With fewer, the books do */
 const ENOUGH = 5;
+/** On a wide screen, how much of the page the books fill */
+const BOOKS_SHARE = { few: 0.5, enough: 0.28 };
+/** Blurts stand in columns when each can be this wide */
+const LEAST_BLURT = 460;
+const COLUMN_GAP = space.xxl * 1.5;
 
 /** For everyone who uses Blurt: short public thoughts, and the books that many people read */
 export function GlobeHome() {
   const { t } = useTranslation();
   const wide = useIsWide();
+  const { width } = useWindowDimensions();
   const shelf = useBooks().data ?? [];
   const popular = useQuery({ queryKey: ['popular'], queryFn: popularBooks });
   const { data: feed, isPending, dataUpdatedAt } = useFeed(useIsFocused());
@@ -50,6 +57,9 @@ export function GlobeHome() {
 
   const full = !!feed && feed.shown.length >= ENOUGH;
   const beside = wide && !!feed;
+  const page = width - menuWidth - 2 * space.xxl - scrollBar;
+  const share = full ? BOOKS_SHARE.enough : BOOKS_SHARE.few;
+  const side = Math.max(LEAST_SIDE, Math.round((page - COLUMN_GAP) * share));
   const look = beside ? 'side' : full ? 'row' : 'grid';
   const books =
     popular.isError && !popular.data ? (
@@ -63,19 +73,21 @@ export function GlobeHome() {
       <PopularBooks
         books={isPending ? undefined : popular.data}
         look={look}
+        room={side}
         onOpen={open}
       />
     );
   const blurts = feed && (
     <Blurts
       feed={feed}
+      room={beside ? page - COLUMN_GAP - side : undefined}
       now={dataUpdatedAt}
       onBook={(book) => open(book)}
       onMore={setMore}
     />
   );
   return (
-    <Screen title={t('menu.globe')} roomy={beside}>
+    <Screen title={t('menu.globe')} spread={wide}>
       {feed && <Text>{t('globe.line')}</Text>}
       <View style={beside && styles.columns}>
         <View style={[styles.main, beside && styles.fill]}>
@@ -126,15 +138,18 @@ function Write({ onPress }: { onPress: () => void }) {
 
 type BlurtsProps = {
   feed: Feed;
+  /** Undefined on a phone, where they stand in one column */
+  room?: number;
   now: number;
   onBook: (book: BookMatch) => void;
   onMore: (blurt: Blurt) => void;
 };
 
-function Blurts({ feed: { shown, waiting }, now, onBook, onMore }: BlurtsProps) {
+function Blurts({ feed: { shown, waiting }, room, now, onBook, onMore }: BlurtsProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   if (shown.length === 0) return <Text color={theme.muted}>{t('globe.empty')}</Text>;
+  const { count, width } = columnsIn(room ?? 0, LEAST_BLURT, space.xxl, shown.length);
   return (
     <View style={styles.main}>
       <View style={styles.header}>
@@ -154,6 +169,7 @@ function Blurts({ feed: { shown, waiting }, now, onBook, onMore }: BlurtsProps) 
         {shown.map((blurt) => (
           <BlurtView
             key={blurt.id}
+            width={count > 1 ? width : '100%'}
             blurt={blurt}
             now={now}
             onBook={() => onBook(blurt.book)}
@@ -193,7 +209,7 @@ function AddSheet({ book, onClose }: { book: BookMatch; onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xxl * 1.5 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP },
   main: { gap: space.xl },
   fill: { flex: 1, minWidth: 0 },
   header: {
@@ -203,7 +219,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: -space.md,
   },
-  list: { gap: space.xl },
+  list: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: space.xxl,
+    rowGap: space.xl,
+  },
   write: {
     minHeight: 54,
     padding: space.sm,

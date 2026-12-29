@@ -32,54 +32,66 @@ export function FriendBooks({ friend }: { friend: Friend }) {
       {friend.reading.length === 0 && (
         <Text color={theme.muted}>{t('circle.noReading')}</Text>
       )}
-      {friend.reading.map(({ book, last_read_at }) => {
-        const circle = all.find(
-          (one) => one.member_ids.includes(friend.id) && sameBook(one.book, book),
-        );
-        const detail = circle
-          ? titleOf(circle, friends)
-          : shelf.some((mine) => sameBook(mine, book))
-            ? t('circle.sameBook')
-            : book.author;
-        return (
-          <Card key={book.title} style={styles.book}>
-            <BookCover title={book.title} url={book.cover_url} width={64} />
-            <View style={styles.words}>
-              <Text weight="semibold">{book.title}</Text>
-              <Text size="small">{detail}</Text>
-              <Text size="small" color={theme.muted}>
-                {t('circle.lastRead', { day: dayOf(last_read_at) })}
-              </Text>
-            </View>
-            {circle ? (
-              <Button
-                kind="soft"
-                label={t('circle.open')}
-                aria-label={`${t('circle.open')}: ${detail}`}
-                onPress={() => goToCircle(circle.id, wide)}
-              />
-            ) : example ? (
-              <Button
-                kind="soft"
-                label={t('circle.start')}
-                aria-label={`${t('circle.start')}: ${book.title}`}
-                onPress={() =>
-                  router.push({
-                    pathname: '/read-together',
-                    params: { title: book.title, friend: friend.id },
-                  })
-                }
-              />
-            ) : null}
-          </Card>
-        );
-      })}
+      <View style={styles.books}>
+        {friend.reading.map(({ book, last_read_at }) => {
+          const circle = all.find(
+            (one) => one.member_ids.includes(friend.id) && sameBook(one.book, book),
+          );
+          const detail = circle
+            ? titleOf(circle, friends)
+            : shelf.some((mine) => sameBook(mine, book))
+              ? t('circle.sameBook')
+              : book.author;
+          return (
+            <Card key={book.title} style={styles.book}>
+              <BookCover title={book.title} url={book.cover_url} width={64} />
+              <View style={styles.words}>
+                <Text weight="semibold">{book.title}</Text>
+                <Text size="small">{detail}</Text>
+                <Text size="small" color={theme.muted}>
+                  {t('circle.lastRead', { day: dayOf(last_read_at) })}
+                </Text>
+              </View>
+              {circle ? (
+                <Button
+                  kind="soft"
+                  label={t('circle.open')}
+                  aria-label={`${t('circle.open')}: ${detail}`}
+                  onPress={() => goToCircle(circle.id, wide)}
+                />
+              ) : example ? (
+                <Button
+                  kind="soft"
+                  label={t('circle.start')}
+                  aria-label={`${t('circle.start')}: ${book.title}`}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/read-together',
+                      params: { title: book.title, friend: friend.id },
+                    })
+                  }
+                />
+              ) : null}
+            </Card>
+          );
+        })}
+      </View>
       {!example && <RemoveFriend friend={friend} />}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  book: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.lg },
+  books: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
+  // Two in a row when there is room
+  book: {
+    flexGrow: 1,
+    flexBasis: 420,
+    maxWidth: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.lg,
+  },
   words: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
 });

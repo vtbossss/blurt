@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
@@ -19,11 +19,12 @@ import {
   titleOf,
   type Circle,
 } from '@/lib/circles';
+import { columnsIn, scrollBar } from '@/lib/columns';
 import { goBack } from '@/lib/goBack';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { useAddBook, useBooks } from '@/lib/queries';
-import { space, useTheme } from '@/lib/theme';
+import { menuWidth, space, useTheme } from '@/lib/theme';
 import { dayOf } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -34,12 +35,23 @@ import { ThoughtView } from './ThoughtView';
 import { Week } from './Week';
 import { byDay } from './days';
 
+/** The part about the circle, on a wide screen */
+const SIDE = { share: 0.22, least: 340, most: 520 };
+/** Days stand beside each other when each can be this wide */
+const DAY = { least: 420, most: 760 };
+
 /** Two to five people with one book, and the thoughts that they chose to share */
 export function CircleView({ circle }: { circle: Circle }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const { width } = useWindowDimensions();
+  const side = Math.min(SIDE.most, Math.max(SIDE.least, Math.round(width * SIDE.share)));
+  const days = byDay(circle.thoughts);
+  const room = width - menuWidth - side - 2 * space.xl - scrollBar;
+  const column = columnsIn(room, DAY.least, space.xxl, days.length);
+  const dayWidth = wide ? Math.min(DAY.most, column.width) : '100%';
   const { friends } = usePersisted(circles);
   const members = membersOf(circle, friends);
   const books = useBooks();
@@ -74,7 +86,7 @@ export function CircleView({ circle }: { circle: Circle }) {
         <BookCover
           title={circle.book.title}
           url={circle.book.cover_url}
-          width={wide ? 150 : 88}
+          width={wide ? Math.round(side * 0.44) : 88}
         />
         <View style={!wide && styles.fill}>
           <Text role="heading" size={wide ? 'display' : 'title'} weight="medium">
@@ -118,8 +130,8 @@ export function CircleView({ circle }: { circle: Circle }) {
     circle.thoughts.length === 0 ? (
       <Text color={theme.muted}>{t('circle.beFirst')}</Text>
     ) : (
-      byDay(circle.thoughts).map((day) => (
-        <View key={day[0].id} style={styles.day}>
+      days.map((day) => (
+        <View key={day[0].id} style={[styles.day, { width: dayWidth }]}>
           <Text role="heading" size="heading" weight="medium">
             {dayOf(day[0].created_at)}
           </Text>
@@ -148,7 +160,10 @@ export function CircleView({ circle }: { circle: Circle }) {
     >
       {wide ? (
         <View style={styles.wide}>
-          <ScrollView style={styles.side} contentContainerStyle={styles.content}>
+          <ScrollView
+            style={[styles.side, { width: side }]}
+            contentContainerStyle={styles.content}
+          >
             {buttons}
             {about}
           </ScrollView>
@@ -187,9 +202,15 @@ const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0 },
   phone: { paddingHorizontal: space.xl, gap: space.lg },
   wide: { flex: 1, flexDirection: 'row' },
-  side: { flexGrow: 0, flexShrink: 0, width: 340 },
+  side: { flexGrow: 0, flexShrink: 0 },
   content: { padding: space.xl, gap: space.lg },
-  thoughts: { width: '100%', maxWidth: 640, gap: space.xl },
+  thoughts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    columnGap: space.xxl,
+    rowGap: space.xl,
+  },
   buttons: { flexDirection: 'row', justifyContent: 'space-between' },
   about: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   aboutWide: { gap: space.lg },

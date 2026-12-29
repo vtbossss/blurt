@@ -9,7 +9,7 @@ export default function ReadTogetherScreen() {
   const { t } = useTranslation();
   const { title, friend } = useLocalSearchParams<{ title?: string; friend?: string }>();
   return (
-    <Screen title={t('circle.start')} back>
+    <Screen title={t('circle.start')} back spread>
       <StartCircle title={title} friendId={friend} />
     </Screen>
   );

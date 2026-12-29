@@ -47,7 +47,7 @@ export function JoinInvite({ code }: { code: string }) {
       code === '' ||
       (invite.error instanceof ApiError && invite.error.code === 'not_found');
     return (
-      <Screen title={t('circle.title')} back>
+      <Screen title={t('circle.title')} back middle>
         <Notice
           action={
             dead
@@ -64,7 +64,11 @@ export function JoinInvite({ code }: { code: string }) {
     return <Loading>{t('settings.loading')}</Loading>;
   }
   return (
-    <Screen title={t('circle.joinTitle', { name: nameOf({ name: invite.data }) })} back>
+    <Screen
+      title={t('circle.joinTitle', { name: nameOf({ name: invite.data }) })}
+      back
+      middle
+    >
       <Text>{t('circle.inviteText')}</Text>
       <NameField value={name} onChange={setName} onDone={accept} />
       {join.isError && <Text role="alert">{problemOf(join.error)}</Text>}

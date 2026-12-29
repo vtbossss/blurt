@@ -21,6 +21,10 @@ type Props = {
   full?: boolean;
   /** Wider than a page of text. For a list with something beside it */
   roomy?: boolean;
+  /** Uses the whole width. The content has to make columns, so that no line gets too long */
+  spread?: boolean;
+  /** A page of text that stands in the middle, for a page without the menu */
+  middle?: boolean;
   children: ReactNode;
 };
 
@@ -29,6 +33,8 @@ export function Screen({
   back = false,
   full = false,
   roomy = false,
+  spread = false,
+  middle = false,
   children,
 }: Props) {
   const { t } = useTranslation();
@@ -47,7 +53,13 @@ export function Screen({
     // A screen in the menu is already inside the main part of the page
     <View
       role={back ? 'main' : undefined}
-      style={[styles.column, roomy && styles.roomy, full && styles.full]}
+      style={[
+        styles.column,
+        roomy && styles.roomy,
+        spread && styles.spread,
+        middle && styles.middle,
+        full && styles.full,
+      ]}
     >
       {back && <IconButton icon="back" label={t('common.back')} onPress={goBack} />}
       <Text
@@ -81,6 +93,8 @@ export function Screen({
 const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 760, gap: space.lg, alignItems: 'stretch' },
   roomy: { maxWidth: 1080 },
+  spread: { maxWidth: '100%' },
+  middle: { alignSelf: 'center' },
   fill: { flex: 1 },
   full: { flex: 1, minHeight: 0, maxWidth: '100%', gap: space.xl },
   centred: { textAlign: 'center' },

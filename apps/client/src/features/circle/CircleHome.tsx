@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -20,6 +20,11 @@ import { FriendCard } from './FriendCard';
 import { InviteSheet } from './InviteSheet';
 import { openCircle } from './openCircle';
 
+/** From here, the circles and the friends stand beside each other */
+const BESIDE_FROM = 1600;
+/** From here, the covers of friends are larger */
+const LARGE_FROM = 2200;
+
 /**
  * Who they read with, and what their friends read now. Reading together works only with the
  * example friends: the circles of the backend are not connected yet, so a real friend would
@@ -30,6 +35,7 @@ export function CircleHome() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const { width } = useWindowDimensions();
   const { circles: all, friends, example } = usePersisted(circles);
   const { book, books } = useCurrentBook();
   const shelf = books.data ?? [];
@@ -88,45 +94,52 @@ export function CircleHome() {
                 />
               </View>
             )}
-            {example && (
-              <>
+            <View style={example && width >= BESIDE_FROM ? styles.beside : styles.below}>
+              {example && (
+                <View style={[styles.part, width >= BESIDE_FROM && styles.circles]}>
+                  <Text role="heading" size="heading" weight="medium">
+                    {t('circle.together')}
+                  </Text>
+                  <View style={styles.cards}>
+                    {all.map((circle) => (
+                      <CircleCard
+                        key={circle.id}
+                        circle={circle}
+                        friends={friends}
+                        onOpen={() => openCircle(circle.id, wide)}
+                      />
+                    ))}
+                  </View>
+                  <View style={styles.start}>
+                    <Button icon="plus" label={t('circle.start')} onPress={start} />
+                  </View>
+                </View>
+              )}
+              <View
+                style={[styles.part, example && width >= BESIDE_FROM && styles.friends]}
+              >
                 <Text role="heading" size="heading" weight="medium">
-                  {t('circle.together')}
+                  {t('circle.friends')}
                 </Text>
-                <View style={styles.cards}>
-                  {all.map((circle) => (
-                    <CircleCard
-                      key={circle.id}
-                      circle={circle}
-                      friends={friends}
-                      onOpen={() => openCircle(circle.id, wide)}
+                <View style={wide ? styles.covers : styles.rows}>
+                  {friends.map((friend) => (
+                    <FriendCard
+                      key={friend.id}
+                      friend={friend}
+                      tall={wide}
+                      large={width >= LARGE_FROM}
+                      same={shelf.some(
+                        (mine) =>
+                          friend.reading[0] !== undefined &&
+                          sameBook(mine, friend.reading[0].book),
+                      )}
+                      onOpen={() =>
+                        router.push({ pathname: '/friend', params: { id: friend.id } })
+                      }
                     />
                   ))}
                 </View>
-                <View style={styles.start}>
-                  <Button icon="plus" label={t('circle.start')} onPress={start} />
-                </View>
-              </>
-            )}
-            <Text role="heading" size="heading" weight="medium">
-              {t('circle.friends')}
-            </Text>
-            <View style={wide ? styles.covers : styles.rows}>
-              {friends.map((friend) => (
-                <FriendCard
-                  key={friend.id}
-                  friend={friend}
-                  tall={wide}
-                  same={shelf.some(
-                    (mine) =>
-                      friend.reading[0] !== undefined &&
-                      sameBook(mine, friend.reading[0].book),
-                  )}
-                  onOpen={() =>
-                    router.push({ pathname: '/friend', params: { id: friend.id } })
-                  }
-                />
-              ))}
+              </View>
             </View>
           </>
         )}
@@ -137,13 +150,18 @@ export function CircleHome() {
 }
 
 const styles = StyleSheet.create({
-  page: { width: '100%', maxWidth: 1040, gap: space.lg },
+  page: { width: '100%', gap: space.lg },
   header: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: space.md,
   },
+  below: { gap: space.lg },
+  beside: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xxl * 1.5 },
+  part: { gap: space.lg },
+  circles: { flex: 4, minWidth: 0 },
+  friends: { flex: 3, minWidth: 0 },
   title: { flexGrow: 1 },
   note: {
     paddingLeft: space.lg,
