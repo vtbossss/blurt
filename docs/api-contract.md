@@ -441,7 +441,7 @@ ask for it, and an entry without one is fine. There are three ways to fill it in
    least that far. Only then, ask in one small line under the entry: "Sounds like you're at least 24% in. Right?"
    - **Yes:** send it as `percent`. **No:** send `{ "at_least": null }`. A page is an answer too. Until then the bar does not move.
    - The book has the furthest `at_least` that is still open, for a lighter part of the bar. It is there only if it is further than the bar.
-   - We know the stories of 52 well-known books, and most entries tell no event. So most of the time it is `null`, and then ask nothing.
+   - We know the stories of 685 well-known books, and most entries tell no event. So most of the time it is `null`, and then ask nothing.
 
 The rules:
 

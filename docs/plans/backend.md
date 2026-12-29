@@ -670,9 +670,11 @@ under the right book.
 - [x] 2.16 How far someone is at least, from what happened in the story, as a suggestion that they can say yes or no to. Sarvam does not know how
       far into a book something happens, so we give it a map of the book, and it only has to match
   - Sarvam 105B says if there is an event, and Prism says which one. Alone, the first is often one event off, and the second is too unsure
-  - 52 books have a map, in `services/api/app/services/book_maps.json`: 8 events on average, in our own words. The percents are rough guesses,
-    so we only say "at least". Before adding a book, check its events, and run `make api-story-samples`
-  - On 145 made-up entries: 71 of 87 events found, 16 not noticed, none wrong, and silent for all 58 others. We would rather miss one than be wrong
+  - 685 books have a map, in `services/api/app/services/book_maps.json`: about 6 events each, in our own words. The percents are rough guesses,
+    so we only say "at least". They are the most read books on Open Library that have a story and that we know well, and more Indian ones. About half of
+    the 1,000 most read ones have no story at all, such as "The 48 Laws of Power". Before adding a book, check its events, and run `make api-story-samples`
+  - On 145 made-up entries: 71 of 87 events found, 16 not noticed, none wrong, and silent for all 58 others. Then on 96 about
+    random events of the new maps: 48 of 66 found, 18 not noticed, none wrong, and silent for all 30 others. We would rather miss one than be wrong
   - It never changes a recap: those use only the journal
   - Left for later: learn where things happen from the pages that many people type, and never from fewer than a few people
 
@@ -1012,6 +1014,7 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** The suggestion from the story now knows 685 books, up from 52 (2.16).
 - **Dec 29:** People can say how far they are (2.15), and Blurt suggests it from the story (2.16). A tester asked for it. We first tried it on made-up
   entries: 85 of 86 for what they say. For the story, the finished
   code found 71 of 87 events, stayed silent for the other 16, and was never wrong. It was also silent for all 58 entries without an event.
