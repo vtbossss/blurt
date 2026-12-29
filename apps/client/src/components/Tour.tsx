@@ -29,7 +29,7 @@ import { Button } from './Button';
 import { roomFor, Text } from './Text';
 
 /** What the tour can point at */
-export type Spot = 'bigMic' | 'recap' | 'journal' | 'circle' | 'community' | 'you';
+export type Spot = 'bigMic' | 'recap' | 'journal' | 'circle' | 'globe' | 'you';
 
 export type TourStop = { spot: Spot; title: string; text: string };
 

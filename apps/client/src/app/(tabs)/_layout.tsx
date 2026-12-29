@@ -42,7 +42,7 @@ export default function TabsLayout() {
           {menuTab('home')}
           {menuTab('journal')}
           {menuTab('circle')}
-          {menuTab('community')}
+          {menuTab('globe')}
           {menuTab('you')}
           <View style={styles.gap} />
           <SettingsLink />
