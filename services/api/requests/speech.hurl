@@ -86,6 +86,25 @@ Authorization: Bearer {{token}}
 HTTP 204
 
 
+# Where they stopped. It is optional, and moves the bar of the book
+PATCH {{address}}/v1/entries/{{entry}}
+Authorization: Bearer {{token}}
+{ "page": 120 }
+HTTP 200
+[Asserts]
+jsonpath "$.page" == 120
+
+
+# How many pages their own copy has
+PATCH {{address}}/v1/books/{{book}}
+Authorization: Bearer {{token}}
+{ "pages": 288 }
+HTTP 200
+[Asserts]
+jsonpath "$.page" == 120
+jsonpath "$.pages" == 288
+
+
 # The book knows about it
 GET {{address}}/v1/books
 Authorization: Bearer {{token}}

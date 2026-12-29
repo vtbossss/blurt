@@ -23,6 +23,7 @@ class NewBook:
     cover_url: str | None
     readers: int
     editions: int
+    pages: int | None
 
 
 # Every title in plain words, and all of it with the author. The services know how
@@ -129,6 +130,7 @@ def _together(new: NewBook, ours: CatalogueBook | None) -> NewBook:
         cover_url=new.cover_url or ours.cover_url,
         readers=max(new.readers, ours.readers),
         editions=max(new.editions, ours.editions),
+        pages=new.pages or ours.pages,
     )
 
 

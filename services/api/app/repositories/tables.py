@@ -67,6 +67,8 @@ class Book(Base):
     same_book: Mapped[str] = mapped_column(String(64))
     # Only from friends. A circle about this book still shows it
     hidden_from_friends: Mapped[bool] = mapped_column(server_default=false())
+    # How many pages their own copy has. Empty if they did not say, and then the catalogue's counts
+    pages: Mapped[int | None]
     # Empty until the first entry
     last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -97,6 +99,8 @@ class CatalogueBook(Base):
     # How many people there have it on a list. Popular books come first
     readers: Mapped[int]
     editions: Mapped[int]
+    # The middle one of all its editions. Empty if nobody there knows
+    pages: Mapped[int | None]
     # Every title, and then all of it with the author, in plain small letters. See services/words.py
     title_words: Mapped[list[str]] = mapped_column(ARRAY(String))
     words: Mapped[str]
@@ -123,6 +127,8 @@ class Entry(Base):
     client_id: Mapped[str]
     # Empty if the reader did not say where they are
     chapter: Mapped[str]
+    # Where they stopped. Empty if they did not say
+    page: Mapped[int | None]
     # Written instead of spoken
     typed: Mapped[bool] = mapped_column(server_default=false())
     language: Mapped[str | None]
@@ -133,7 +139,7 @@ class Entry(Base):
     takeaways: Mapped[list[str]] = mapped_column(JSONB)
     mood: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    # Empty until the reader corrects it
+    # Empty until the reader corrects the takeaways
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

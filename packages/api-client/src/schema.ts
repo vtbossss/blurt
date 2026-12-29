@@ -187,7 +187,7 @@ export interface paths {
         head?: never;
         /**
          * Change Book
-         * @description Hide a book from friends, or show it again. It works at once.
+         * @description Say how many pages their copy has, or hide a book from friends. It works at once.
          */
         patch: operations["change_book_v1_books__book_id__patch"];
         trace?: never;
@@ -241,7 +241,8 @@ export interface paths {
         head?: never;
         /**
          * Change Entry
-         * @description Correct the takeaways, the chapter or both. What the reader said stays as it was.
+         * @description Correct the takeaways or the chapter, or save the page where they stopped. What the reader
+         *     said stays as it was.
          */
         patch: operations["change_entry_v1_entries__entry_id__patch"];
         trace?: never;
@@ -839,9 +840,11 @@ export interface components {
         };
         /**
          * BookChange
-         * @description Leave it out to keep it.
+         * @description Leave one out to keep it.
          */
         BookChange: {
+            /** Pages */
+            pages?: number | null;
             /**
              * Hidden From Friends
              * @default false
@@ -882,6 +885,10 @@ export interface components {
             catalogue_id: string | null;
             /** Last Chapter */
             last_chapter: string | null;
+            /** Page */
+            page?: number | null;
+            /** Pages */
+            pages?: number | null;
             /** Last Read At */
             last_read_at: string | null;
             /** Entry Count */
@@ -928,6 +935,8 @@ export interface components {
             takeaways?: string[] | null;
             /** Chapter */
             chapter?: string | null;
+            /** Page */
+            page?: number | null;
         };
         /**
          * EntryResponse
@@ -948,6 +957,8 @@ export interface components {
             client_id: string;
             /** Chapter */
             chapter: string;
+            /** Page */
+            page?: number | null;
             /** Language */
             language: string | null;
             /**

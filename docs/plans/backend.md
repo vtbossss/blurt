@@ -17,7 +17,7 @@
   and read with them in circles (10.3).
   Next: open Blurts for everyone, when both leads agree on who looks at reports. After that, the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
-  10.21, 10.22, 10.23, 10.24, 10.25
+  10.21, 10.22, 10.23, 10.24, 10.25, 2.14
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -286,8 +286,8 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
   On Automatic and `native`, they are the way Sarvam writes them. Changing the setting does not
   change older entries. If rewriting fails, `transcript_shown` is the same as `transcript`.
 - `GET /v1/books/{id}/entries` gives a plain list of a book's entries, newest first.
-- `PATCH /v1/entries/{id}` changes `takeaways`, `chapter` or both, and gives back the entry. Leave one
-  out to keep it. `takeaways` replaces the whole list. What the reader said cannot be changed.
+- `PATCH /v1/entries/{id}` changes any of `takeaways`, `chapter` and `page`, and gives back the entry. Leave one
+  out to keep it. `page` is for the progress bar: see [the contract](../api-contract.md#how-far-they-are). `takeaways` replaces the whole list. What the reader said cannot be changed.
 - `DELETE /v1/entries/{id}` deletes an entry for good, and gives status 204 with no body.
 - `POST /v1/books/{id}/recaps` with `{ "scope": "recent" }` gives the recap to play when someone opens
   the book, with the token. Ask every time they open it. We decide if it needs a new one.
@@ -484,10 +484,10 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | Table | Columns |
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `voice`, `created_at` |
-| `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `last_read_at`, `created_at` |
-| `catalogue` | `catalogue_id`, `title`, `other_titles`, `author`, `cover_url`, `readers`, `editions`, and the words we search in. Nothing about our readers |
+| `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `pages` (only if they said it), `last_read_at`, `created_at` |
+| `catalogue` | `catalogue_id`, `title`, `other_titles`, `author`, `cover_url`, `readers`, `editions`, `pages`, and the words we search in. Nothing about our readers |
 | `refreshes` | When we last got the popular books |
-| `entries` | `id`, `book_id`, `client_id`, `chapter`, `typed`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
+| `entries` | `id`, `book_id`, `client_id`, `chapter`, `page`, `typed`, `language`, `transcript`, `transcript_shown`, `takeaways` (JSON), `mood`, `created_at`, `edited_at` |
 | `profiles` | `reader_id`, `name`, `line`, `card_colours`, `card_picture`. No row until they say something |
 | `pins` | `id`, `reader_id`, `client_id`, `text`, `book_id`, `book_title`, `book_author`, `entry_id`, `created_at` |
 | `friendships` | `reader_id`, `friend_id`, `created_at`. Two rows for two friends |
@@ -657,6 +657,13 @@ under the right book.
   - Small mistakes are forgiven, each book shows once, also by "Premchand" and "Munshi Premchand", and popular ones come
     first. The rules are in `services/book_search.py` and `services/words.py`
   - At most 200,000 books, because each daily backup has all of them. The whole library is about 18 GB packed
+- [x] 2.14 How far someone is in a book, for a progress bar ([issue 172](https://github.com/vtbossss/blurt/issues/172)): the page where they
+      stopped, out of all pages. We never guess it from what they say: people hardly ever say where they are, and a wrong bar is
+      worse than none. Later, when enough people have used it, we can try that again (9.7)
+  - The number of pages is the middle one of all editions on Open Library. 17 of our 20 popular books have one, but it can be far
+    off for one copy: Atomic Habits goes from 168 to 448. So people can change it, only for themselves
+  - Almost no edition there has a list of chapters, so a chapter cannot move the bar
+  - Saving a page keeps the recap, so it costs nothing
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every
@@ -994,6 +1001,8 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** A progress bar for books (2.14): people can say on which page they stopped, and we know how many pages most books have. We chose the
+  book's own data over asking the AI, because it is hard to tell from a journal where someone is.
 - **Dec 29:** The recap of a whole book starts at the beginning, also after one session, and tells nothing twice (3.9). We compared the API
   contract with the code: "Didn't sound right?" was missing, and the difference between the two recaps was not explained.
 - **Dec 29:** We pretended that thousands have Blurts open (10.25). With 4,000 people, half of the answers took 149 ms and the processor was full. Now they

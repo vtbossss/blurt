@@ -48,7 +48,7 @@ we agree on them.
 | 2 | `POST /v1/books` | `title`, optional `author`, `cover_url` and `catalogue_id` | Book |
 | 2 | `POST /v1/books/{id}/entries` | `audio` or `text`, `chapter`, `client_id` | Entry |
 | 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
-| 2 | `PATCH /v1/entries/{id}` | Corrected `takeaways` or `chapter` | Entry |
+| 2 | `PATCH /v1/entries/{id}` | Any of `takeaways`, `chapter`, `page` | Entry |
 | 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
 | 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
 | 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
@@ -61,7 +61,7 @@ we agree on them.
 | 9 | `POST /v1/pins` | `client_id`, `text`, optional `entry_id`, `book_id`, `book_title`, `book_author` | Pin |
 | 9 | `PATCH /v1/pins/{id}` | `text` | Pin |
 | 9 | `DELETE /v1/pins/{id}` | Nothing | Nothing |
-| 10 | `PATCH /v1/books/{id}` | `hidden_from_friends` | Book |
+| 2 | `PATCH /v1/books/{id}` | Any of `pages`, `hidden_from_friends` | Book |
 | 10 | `POST /v1/invites` | Optional `circle_id` | `code` (shown once), `expires_at` |
 | 10 | `POST /v1/invites/open` | `code` | `from_name`, `circle_name`, `book`, `people` |
 | 10 | `POST /v1/invites/accept` | `code` | `friend_id`, and `circle_id` or `null` |
@@ -91,13 +91,14 @@ we agree on them.
 ```json
 { "id": "b1", "title": "Godan", "author": "Premchand", "cover_url": null,
   "catalogue_id": "/works/OL26112603W", "last_chapter": "4",
+  "page": 120, "pages": 322,
   "last_read_at": "2026-12-27T14:05:00Z", "entry_count": 3, "hidden_from_friends": false }
 ```
 
 ### Entry
 
 ```json
-{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "language": "hi-IN", "mood": "tense",
+{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "page": 120, "language": "hi-IN", "mood": "tense",
   "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
   "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
   "takeaways": ["Uska bhai kuch chhupa raha hai"],
@@ -424,6 +425,21 @@ the list changes. Never keep it in the app: ask for it again when someone opens 
 `cover_url` is an address on our own server, because Open Library takes 3 to 5 seconds for each cover. Show it as it is, and
 never build one. The first person who sees a cover can still wait. If we have no copy, the address sends the phone on to Open
 Library. Books that were saved before get the new address too, and `POST /v1/books` takes both.
+
+## How far they are
+
+The progress bar of a book is its `page` out of its `pages`. Either can be `null`, and then there is no bar.
+
+- **`page`** is where they stopped. Ask after an entry is saved, and send it with `PATCH /v1/entries/{id}`. Nobody has to
+  answer. The book shows the page of the newest entry that has one, so after deleting that entry, it goes back to the one before.
+- **`pages`** is how many the book has. It comes from Open Library, and is the middle one of all editions, so their own
+  copy can have another number. Send theirs with `PATCH /v1/books/{id}`. It counts only for this reader, and `null` brings ours back.
+- If they are further than the number that we had, it was wrong for their copy. Then `pages` is `null`, so ask them once.
+- If they sent a number themselves and then go past it, both stay as they are. Show a full bar.
+- Both are from 1 to 20,000. `"page": null` takes a page away again.
+- A page changes nothing else: the recap stays, and costs nothing.
+- **The chapter** does not move the bar, because nobody knows how many a book has. If they said it, it is in the entry already.
+- Friends never see it.
 
 ## Recaps
 

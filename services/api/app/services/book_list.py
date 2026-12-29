@@ -75,6 +75,7 @@ def _new(book: CatalogueBook, author: str) -> NewBook:
         cover_url=book.cover_url,
         readers=book.readers,
         editions=book.editions,
+        pages=book.pages,
     )
 
 
@@ -86,10 +87,14 @@ def _in_words(book: NewBook) -> tuple[list[str], str]:
     return list(map(plain_words, titles)), f" {' '.join(pieces)} "
 
 
-async def refresh(open_library: OpenLibrary, sessions: Sessions) -> bool:
-    """Get the popular books again. It takes about 20 minutes, and searches go on meanwhile. Says
-    whether it got nearly all of them."""
-    pages = [(wanted, page) for wanted in WANTED for page in range(wanted.first, wanted.last + 1)]
+async def refresh(
+    open_library: OpenLibrary, sessions: Sessions, picked: Sequence[str] = ()
+) -> bool:
+    """Get the popular books again, and first those that we picked ourselves. It takes about 20
+    minutes, and searches go on meanwhile. Says whether it got nearly all of them."""
+    ours = " OR ".join(f"key:{catalogue_id}" for catalogue_id in picked)
+    all_wanted = [Pages(ours, 1, 1, translated=True), *WANTED] if ours else WANTED
+    pages = [(one, page) for one in all_wanted for page in range(one.first, one.last + 1)]
     failed = 0
     for wanted, page in pages:
         try:
@@ -106,13 +111,15 @@ async def refresh(open_library: OpenLibrary, sessions: Sessions) -> bool:
     return True
 
 
-async def refresh_when_old(open_library: OpenLibrary, sessions: Sessions, days: int) -> None:
+async def refresh_when_old(
+    open_library: OpenLibrary, sessions: Sessions, days: int, picked: Sequence[str] = ()
+) -> None:
     """Runs as long as the backend does. If a refresh fails, it tries again an hour later."""
     while days:
         try:
             last = await catalogue.find_refresh(sessions, NAME)
             if last is None or datetime.now(UTC) - last >= timedelta(days=days):
-                await refresh(open_library, sessions)
+                await refresh(open_library, sessions, picked)
         except SQLAlchemyError:
             logger.warning("Could not refresh our books", exc_info=True)
         await asyncio.sleep(CHECK_EVERY_SECONDS)

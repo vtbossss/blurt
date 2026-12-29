@@ -15,7 +15,9 @@ BASE_URL = "https://openlibrary.org"
 COVER_URL = "https://covers.openlibrary.org/b/id/{}-M.jpg"
 # It asks apps to say who they are. Never put anything about a reader or about us here
 HEADERS = {"User-Agent": "Blurt"}
-FIELDS = "key,title,author_name,cover_i,edition_count,readinglog_count"
+FIELDS = "key,title,author_name,cover_i,edition_count,readinglog_count,number_of_pages_median"
+# Less is a leaflet or a mistake, and nothing has more
+FEWEST_PAGES, MOST_PAGES = 10, 20_000
 # More than we show, because many are the same book again
 HOW_MANY = 30
 # The most it gives at once. It takes about 8 seconds
@@ -41,6 +43,8 @@ class CatalogueBook:
     readers: int = 0
     # What it is called in the language that we asked for, such as "The Alchemist"
     translated: str | None = None
+    # The middle one of all editions
+    pages: int | None = None
 
 
 class _Edition(BaseModel):
@@ -60,6 +64,8 @@ class _Work(BaseModel):
     cover_i: int | None = None
     edition_count: int = 0
     readinglog_count: int = 0
+    # Anything, because a book with an odd number is still a book
+    number_of_pages_median: object = None
     editions: _Editions = _Editions()
 
 
@@ -125,6 +131,9 @@ def _read(item: object) -> CatalogueBook | None:
         return None
     authors = [" ".join(name.split()) for name in work.author_name]
     translated = next((" ".join(one.title.split()) for one in work.editions.docs), "") or None
+    pages = work.number_of_pages_median
+    if not isinstance(pages, int) or not FEWEST_PAGES <= pages <= MOST_PAGES:
+        pages = None
     return CatalogueBook(
         title=title,
         author=next((name for name in authors if name), None),
@@ -133,4 +142,5 @@ def _read(item: object) -> CatalogueBook | None:
         editions=work.edition_count,
         readers=work.readinglog_count,
         translated=translated if translated != title else None,
+        pages=pages,
     )

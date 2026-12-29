@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -217,6 +218,7 @@ def test_nothing_about_the_search_is_kept(client: TestClient) -> None:
         "cover_url",
         "readers",
         "editions",
+        "pages",
         "title_words",
         "words",
     }
@@ -354,6 +356,58 @@ def test_the_popular_books_are_filled_in(monkeypatch: pytest.MonkeyPatch) -> Non
     assert run("SELECT count(*) FROM catalogue")[0][0] == len(asked)
     [saved] = run("SELECT * FROM refreshes")
     assert datetime.now(UTC) - saved.done_at < timedelta(minutes=1)
+
+
+@pytest.mark.usefixtures("client")
+def test_the_books_that_we_picked_come_first() -> None:
+    """Some of them are not popular enough on Open Library to come with the others."""
+    asked: list[str] = []
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        asked.append(request.url.params["q"])
+        return found(work(7, "Malgudi Days", "R. K. Narayan", number_of_pages_median=246))
+
+    async def run_it() -> None:
+        library = OpenLibrary(httpx2.MockTransport(answer))
+        await book_list.refresh(library, fresh_sessions(), ["/works/OL7W", "/works/OL8W"])
+        await library.close()
+
+    asyncio.run(run_it())
+
+    assert asked[0] == "key:/works/OL7W OR key:/works/OL8W"
+    assert run("SELECT pages FROM catalogue")[0].pages == 246
+
+
+@pytest.mark.parametrize(
+    ("given", "kept"), [(322, 322), (None, None), (3, None), (99_999, None), ("many", None)]
+)
+def test_odd_numbers_of_pages_are_left_out(
+    client: TestClient, given: object, kept: int | None
+) -> None:
+    library = OpenLibrary(
+        httpx2.MockTransport(lambda _: found(work(7, "X", "A", number_of_pages_median=given)))
+    )
+
+    async def search() -> list[open_library.CatalogueBook]:
+        try:
+            return await library.search("x")
+        finally:
+            await library.close()
+
+    # The book itself is still there
+    [book] = asyncio.run(search())
+    assert book.pages == kept
+
+
+@pytest.mark.usefixtures("client")
+def test_a_number_of_pages_is_never_forgotten() -> None:
+    known = open_library.CatalogueBook("X", "A", None, "/works/OL7W", 1, pages=322)
+    keep(known)
+
+    keep(replace(known, pages=None))
+    assert run("SELECT pages FROM catalogue")[0].pages == 322
+    keep(replace(known, pages=310))
+    assert run("SELECT pages FROM catalogue")[0].pages == 310
 
 
 def keep(*books: open_library.CatalogueBook) -> None:

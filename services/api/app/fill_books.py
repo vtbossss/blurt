@@ -9,7 +9,7 @@ from app.clients.open_library import OpenLibrary
 from app.core.logs import set_up_logs
 from app.core.settings import load_settings
 from app.repositories.database import create_engine, create_sessions
-from app.services import book_list
+from app.services import book_list, popular_books
 
 
 async def main() -> None:
@@ -18,7 +18,9 @@ async def main() -> None:
     open_library = OpenLibrary()
     print("Getting about 39,000 books from Open Library. This takes about 20 minutes.")
     try:
-        done = await book_list.refresh(open_library, create_sessions(engine))
+        done = await book_list.refresh(
+            open_library, create_sessions(engine), popular_books.PICKED_IDS
+        )
     finally:
         await open_library.close()
         await engine.dispose()

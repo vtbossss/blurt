@@ -76,7 +76,7 @@ async def add_book(
 async def change_book(
     request: Request, reader: CurrentReader, book_id: UUID, change: BookChange
 ) -> BookResponse:
-    """Hide a book from friends, or show it again. It works at once."""
+    """Say how many pages their copy has, or hide a book from friends. It works at once."""
     changed = await books.change(
         request.app.state.sessions, reader.id, book_id, change.model_dump(exclude_unset=True)
     )
