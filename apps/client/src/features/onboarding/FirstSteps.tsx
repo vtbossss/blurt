@@ -203,39 +203,45 @@ function ChooseBook({ searching, onOpen, onChosen }: ChooseBookProps) {
   const { t } = useTranslation();
   const wide = useIsWide();
   const [height, setHeight] = useState(0);
+  const trySample = () => void addSample().then(onChosen);
   return (
-    <ScrollView
-      style={styles.fill}
-      keyboardShouldPersistTaps="handled"
-      onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
-      contentContainerStyle={[
-        styles.choose,
-        // Only the books scroll. The question and the search stay where they are
-        searching && height > 0 && { height: Math.max(height, LOWEST) },
-      ]}
-    >
-      {/* While someone looks for a book, the page makes room for the books */}
-      <Expand open={!searching || height >= ROOM_FOR_QUESTION}>
-        <Text
-          role="heading"
-          size={wide ? 'hero' : 'display'}
-          weight="medium"
-          color="#FFFFFF"
-          style={[styles.centred, styles.question]}
-        >
-          {t('home.question')}
-        </Text>
-      </Expand>
-      <AddBook onSilk onOpen={onOpen} onAdded={onChosen} />
+    <>
+      <ScrollView
+        style={styles.fill}
+        keyboardShouldPersistTaps="handled"
+        onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
+        contentContainerStyle={[
+          styles.choose,
+          // Only the books scroll. The question and the search stay where they are
+          searching && height > 0 && { height: Math.max(height, LOWEST) },
+        ]}
+      >
+        {/* While someone looks for a book, the page makes room for the books */}
+        <Expand open={!searching || height >= ROOM_FOR_QUESTION}>
+          <Text
+            role="heading"
+            size={wide ? 'hero' : 'display'}
+            weight="medium"
+            color="#FFFFFF"
+            style={[styles.centred, styles.question]}
+          >
+            {t('home.question')}
+          </Text>
+        </Expand>
+        <AddBook onSilk onOpen={onOpen} onAdded={onChosen} />
+        <Expand open={!searching}>
+          <View style={styles.sample}>
+            <GlassButton label={t('home.trySample')} onPress={trySample} />
+          </View>
+        </Expand>
+      </ScrollView>
+      {/* Someone without a book in mind goes on too, with the sample book */}
       <Expand open={!searching}>
-        <View style={styles.sample}>
-          <GlassButton
-            label={t('home.trySample')}
-            onPress={() => void addSample().then(onChosen)}
-          />
+        <View style={styles.next}>
+          <Button kind="light" label={t('steps.next')} onPress={trySample} />
         </View>
       </Expand>
-    </ScrollView>
+    </>
   );
 }
 
