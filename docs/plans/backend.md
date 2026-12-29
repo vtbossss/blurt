@@ -994,6 +994,8 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** The recap of a whole book starts at the beginning, also after one session, and tells nothing twice (3.9). We compared the API
+  contract with the code: "Didn't sound right?" was missing, and the difference between the two recaps was not explained.
 - **Dec 29:** We pretended that thousands have Blurts open (10.25). With 4,000 people, half of the answers took 149 ms and the processor was full. Now they
   take 1 ms, with a third of it. The work was in two places: looking up the person each time, and writing a row for our dashboard. We now
   remember a person for 5 minutes, and count only when someone opens the window. That was on a laptop, and our server can be slower.
