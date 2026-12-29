@@ -31,8 +31,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [x] Recaps (phase 3 of the contract).
 - [ ] **The `voice` setting** in `/v1/me`. The frontend lead said yes on Dec 27: a woman's voice
       first, and a man's voice as a choice. We add it to Settings once it is on `main`.
-- [x] `DELETE /v1/me` (5.7). It is on `main`, and the app does not call it yet. Until then, "Delete my
-      data" deletes each entry, but the titles of the books stay on the backend. The app says so.
+- [x] `DELETE /v1/me` (5.7). "Delete my data" uses it.
 - [ ] **The chapter.** The frontend lead chose on Dec 27 that the app does not ask for it. The API
       contract says that the app always asks, because circles need it to hide spoilers. Please
       change that line. Circles then need another way to hide spoilers.
@@ -299,8 +298,8 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
       entries and recaps come
 - [ ] 5.5 Test on a small cheap Android phone, on mobile data, in a noisy room
 - [ ] 5.6 Watch 3 to 5 people use it without helping. Fix what stops them
-- [ ] 5.7 "Delete my data" in Settings. Deletes every entry on the backend, and everything on
-      the device. Left: `DELETE /v1/me`, for the titles of the books
+- [x] 5.7 "Delete my data" in Settings. Deletes everything on the backend with `DELETE /v1/me`, and
+      everything on the device
 - [x] 5.8 Say plainly what happens to their voice: turned into text, then deleted by us
 - [ ] 5.9 Record the demo video on a real phone: English book, Hinglish journal, two
       evenings. The whiteboard storyboard is the script
@@ -475,6 +474,8 @@ Newest first.
 - **Dec 27:** You is now about the reader, and Settings has its own page behind the button at the
   top. A phrase can be typed on You, or pinned from an entry. Deleting an entry also takes its
   pinned phrase away.
+- **Dec 29:** "Delete my data" now deletes everything on the backend in one step, also the titles of the
+  books. The text says so, and that copies in the backups are gone after about two weeks.
 - **Dec 28:** The Talk button says "Blurt" in every language. The logo is beside the name at the
   top.
 - **Dec 28:** The sample button opens Home with the tour. Before, it played the recap at once.

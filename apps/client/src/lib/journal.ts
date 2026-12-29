@@ -227,14 +227,6 @@ async function deleteForGood(id: string): Promise<void> {
   }
 }
 
-/** Deletes everything they said from the backend */
-export async function deleteAllEntries(): Promise<void> {
-  if (!(await hasReader())) return;
-  for (const book of await listBooks()) {
-    for (const { id } of await listEntries(book.id)) await deleteForGood(id);
-  }
-}
-
 function show(entry: Entry) {
   void known.set((all) => {
     const others = (all.entries[entry.book_id] ?? []).filter(({ id }) => id !== entry.id);
