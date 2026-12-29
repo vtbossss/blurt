@@ -27,10 +27,13 @@ type Props = {
   /** Tells when someone starts and stops typing */
   onOpen?: (open: boolean) => void;
   onSilk?: boolean;
+  /** The words begin a new session */
+  newSession?: boolean;
 };
 
 /** A quiet way to type. Talking stays the main way, so this never looks like a second button */
-export function TypeInstead({ book, kind, onSaid, onOpen, onSilk = false }: Props) {
+export function TypeInstead(props: Props) {
+  const { book, kind, onSaid, onOpen, onSilk = false, newSession } = props;
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
@@ -42,6 +45,14 @@ export function TypeInstead({ book, kind, onSaid, onOpen, onSilk = false }: Prop
     change(false);
     onSaid();
   };
+  const sheet = open && (
+    <TypeSheet
+      book={book}
+      newSession={newSession}
+      onClose={() => change(false)}
+      onSaid={onSaid}
+    />
+  );
   const label = t('talk.typeInstead');
   const color = onSilk ? '#FFFFFF' : theme.muted;
 
@@ -49,7 +60,7 @@ export function TypeInstead({ book, kind, onSaid, onOpen, onSilk = false }: Prop
     return (
       <>
         <IconButton icon="keyboard" label={label} onPress={() => change(true)} />
-        {open && <TypeSheet book={book} onClose={() => change(false)} onSaid={onSaid} />}
+        {sheet}
       </>
     );
   }
@@ -75,11 +86,17 @@ export function TypeInstead({ book, kind, onSaid, onOpen, onSilk = false }: Prop
       {here ? (
         <Expand open={open}>
           <View style={styles.fields}>
-            <TypeFields book={book} height={FIELD} onSilk={onSilk} onSaid={said} />
+            <TypeFields
+              book={book}
+              newSession={newSession}
+              height={FIELD}
+              onSilk={onSilk}
+              onSaid={said}
+            />
           </View>
         </Expand>
       ) : (
-        open && <TypeSheet book={book} onClose={() => change(false)} onSaid={onSaid} />
+        sheet
       )}
     </View>
   );

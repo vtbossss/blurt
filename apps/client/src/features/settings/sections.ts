@@ -34,7 +34,7 @@ export function useSections(): Record<SectionId, About> {
   return {
     'app-language': {
       title: t('settings.appLanguage'),
-      icon: 'community',
+      icon: 'globe',
       value: choice ? languages[choice].own : t('settings.sameAsDevice'),
     },
     recap: {

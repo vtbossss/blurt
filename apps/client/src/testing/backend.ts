@@ -2,10 +2,18 @@
  * A small backend in memory, for tests. Import it before anything else: the client keeps the
  * fetch it finds when it loads. It follows docs/api-contract.md and the backend plan.
  */
+import type { Blurt } from '@/lib/api/blurts';
 import type { Settings } from '@/lib/api/settings';
 import type { Book, BookMatch, Entry, Recap } from '@/lib/api/types';
 
-type Saved = { owner: string; book: Book; entries: Entry[]; recaps: Recap[] };
+type Saved = {
+  owner: string;
+  book: Book;
+  /** They said how many pages their copy has */
+  ownPages?: boolean;
+  entries: Entry[];
+  recaps: Recap[];
+};
 
 let books: Saved[] = [];
 let readers: string[] = [];
@@ -30,11 +38,19 @@ const HEARD = { text: 'He lied. I am sure.', takeaways: ['He lied.', 'I am sure.
 let heard = HEARD;
 const AUTOMATIC: Settings = { language: null, script: null, voice: null };
 let settings = AUTOMATIC;
+/** Newest first. Null while the window is switched off, like on the live server */
+let blurts: Blurt[] | null = null;
+let gone: string[] = [];
+/** What people posted or reported */
+export const posted: unknown[] = [];
 
 export const backend = {
   reset: () => {
     heard = HEARD;
     settings = AUTOMATIC;
+    blurts = null;
+    gone = [];
+    posted.length = 0;
     books = [];
     readers = [];
     failures = [];
@@ -56,6 +72,13 @@ export const backend = {
   holdNext: (path: RegExp) => holdIn(held, path),
   /** The next call to this address starts its work only after `letGo` */
   stopNext: (path: RegExp) => holdIn(stopped, path),
+  /** Switches the window on, with these in it. Call it again for what comes next */
+  blurts: (...now: Blurt[]) => {
+    gone = (blurts ?? [])
+      .map(({ id }) => id)
+      .filter((id) => !now.some((b) => b.id === id));
+    blurts = now;
+  },
   everything: () => books,
   entries: () => books.flatMap((saved) => saved.entries),
   settings: () => settings,
@@ -83,8 +106,18 @@ const json = (status: number, body: unknown) =>
 const refuse = (status: number, code: string) =>
   json(status, { error: { code, message: code, retry: false } });
 
+/** The newest entry that says how far they are. See "How far they are" in the contract */
+function placeIn({ pages }: Book, entries: Entry[]) {
+  const newest = entries.find(({ page, percent }) => (page ?? percent) != null);
+  const page = newest?.page ?? null;
+  const share = page && pages ? Math.round((page / pages) * 100) : null;
+  const percent = newest?.percent ?? share;
+  return { page, percent: percent && Math.min(100, Math.max(1, percent)) };
+}
+
 const withCounts = ({ book, entries }: Saved): Book => ({
   ...book,
+  ...placeIn(book, entries),
   entry_count: entries.length,
   last_chapter: entries.find(({ chapter }) => chapter)?.chapter ?? null,
   last_read_at: entries[0]?.created_at ?? null,
@@ -109,6 +142,7 @@ async function answer(request: Request, call: string): Promise<Response> {
     feedback.push(await request.json());
     return json(204, null);
   }
+  if (path.startsWith('/v1/blurts')) return answerBlurts(request, method, path);
   if (call === 'GET /v1/books/popular') return json(200, catalogue);
   if (call === 'GET /v1/books/search') {
     searched.push(new URL(request.url).searchParams.get('q') ?? '');
@@ -135,6 +169,14 @@ async function answer(request: Request, call: string): Promise<Response> {
     const saved = { owner, book, entries: [], recaps: [] };
     books.unshift(saved);
     return json(201, withCounts(saved));
+  }
+  const changed = method === 'PATCH' && /^\/v1\/books\/([^/]+)$/.exec(path)?.[1];
+  if (changed) {
+    const saved = own.find(({ book }) => book.id === changed);
+    if (!saved) return refuse(404, 'not_found');
+    Object.assign(saved.book, await request.json());
+    saved.ownPages = true;
+    return json(200, withCounts(saved));
   }
   const inBook = /^\/v1\/books\/([^/]+)\/entries$/.exec(path)?.[1];
   if (inBook) {
@@ -205,9 +247,52 @@ async function answer(request: Request, call: string): Promise<Response> {
     return json(204, null);
   }
   const entry = home.entries.find((item) => item.id === id)!;
-  Object.assign(entry, await request.json());
+  const change = (await request.json()) as Partial<Entry>;
+  if (change.page) {
+    Object.assign(entry, { percent: null, at_least: null });
+    if (change.page > (home.book.pages ?? Infinity) && !home.ownPages)
+      home.book.pages = null;
+  }
+  Object.assign(entry, change);
   return json(200, entry);
 }
+
+async function answerBlurts(request: Request, method: string, path: string) {
+  if (!blurts) return refuse(404, 'not_found');
+  const [, , , id, act] = path.split('/');
+  if (method === 'GET') {
+    return json(200, {
+      blurts,
+      gone,
+      newest: 'n',
+      start_again: false,
+      trending: null,
+      ask_again_in: 10,
+    });
+  }
+  if (!id) {
+    const sent = (await request.json()) as Pick<Blurt, 'text' | 'book'>;
+    posted.push(sent);
+    return json(201, aBlurt({ ...sent, id: `own-${++made}`, mine: true }));
+  }
+  if (act === 'reports') posted.push(await request.json());
+  return act === 'hide-person' ? json(200, { gone: [id, 'other'] }) : json(204, null);
+}
+
+export const aBlurt = (own: Partial<Blurt>): Blurt => ({
+  id: 'b1',
+  name: 'Sleepy Peacock',
+  picture: '🦚',
+  book: catalogue[0]!,
+  text: 'The cow is his whole dream.',
+  language: 'en-IN',
+  spoiler: false,
+  felt: 0,
+  felt_by_me: false,
+  mine: false,
+  created_at: new Date().toISOString(),
+  ...own,
+});
 
 globalThis.fetch = (async (input: Request) => {
   const call = `${input.method} ${new URL(input.url).pathname}`;

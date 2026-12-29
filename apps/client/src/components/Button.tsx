@@ -8,7 +8,7 @@ import { Text } from './Text';
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   icon?: IconName;
-  /** `solid` for the one main thing on a screen, `light` for the same on silk, the others for the rest */
+  /** `solid` for the one main thing on a screen, `light` for one on silk or on soft light, the others for the rest */
   kind?: 'solid' | 'soft' | 'plain' | 'light';
 };
 

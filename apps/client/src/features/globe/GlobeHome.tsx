@@ -1,0 +1,206 @@
+import { useQuery } from '@tanstack/react-query';
+import { router, useIsFocused } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { BookCover } from '@/components/BookCover';
+import { Button } from '@/components/Button';
+import { Notice } from '@/components/Notice';
+import { Screen } from '@/components/Screen';
+import { Sheet } from '@/components/Sheet';
+import { Text } from '@/components/Text';
+import type { Blurt } from '@/lib/api/blurts';
+import { popularBooks } from '@/lib/api/books';
+import type { BookMatch } from '@/lib/api/types';
+import { sameBook } from '@/lib/circles';
+import { currentBookId } from '@/lib/currentBook';
+import { showWaiting, useFeed, type Feed } from '@/lib/globe';
+import { useTranslation } from '@/lib/i18n';
+import { useAddBook, useBooks } from '@/lib/queries';
+import { radius, space, useTheme } from '@/lib/theme';
+import { useIsWide } from '@/lib/useIsWide';
+
+import { BlurtView } from './BlurtView';
+import { MoreSheet } from './MoreSheet';
+import { PopularBooks } from './PopularBooks';
+import { emptyDraft, PostSheet, RulesLink } from './PostSheet';
+
+/** From this many blurts, they carry the page. With fewer, the books do */
+const ENOUGH = 5;
+
+/** For everyone who uses Blurt: short public thoughts, and the books that many people read */
+export function GlobeHome() {
+  const { t } = useTranslation();
+  const wide = useIsWide();
+  const shelf = useBooks().data ?? [];
+  const popular = useQuery({ queryKey: ['popular'], queryFn: popularBooks });
+  const { data: feed, isPending, dataUpdatedAt } = useFeed(useIsFocused());
+  const [chosen, setChosen] = useState<BookMatch | null>(null);
+  const [more, setMore] = useState<Blurt | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [draft, setDraft] = useState(emptyDraft);
+
+  const open = (book: BookMatch) => {
+    const mine = shelf.find((own) => sameBook(own, book));
+    if (!mine) return setChosen(book);
+    void currentBookId.set(() => mine.id);
+    router.navigate('/');
+  };
+
+  const full = !!feed && feed.shown.length >= ENOUGH;
+  const beside = wide && !!feed;
+  const look = beside ? 'side' : full ? 'row' : 'grid';
+  const books =
+    popular.isError && !popular.data ? (
+      <Notice
+        action={{ label: t('common.tryAgain'), onPress: () => void popular.refetch() }}
+      >
+        {t('globe.failed')}
+      </Notice>
+    ) : (
+      // Where the books go depends on the blurts, so nothing jumps when those arrive
+      <PopularBooks
+        books={isPending ? undefined : popular.data}
+        look={look}
+        onOpen={open}
+      />
+    );
+  const blurts = feed && (
+    <Blurts
+      feed={feed}
+      now={dataUpdatedAt}
+      onBook={(book) => open(book)}
+      onMore={setMore}
+    />
+  );
+  return (
+    <Screen title={t('menu.globe')} roomy={beside}>
+      {feed && <Text>{t('globe.line')}</Text>}
+      <View style={beside && styles.columns}>
+        <View style={[styles.main, beside && styles.fill]}>
+          {feed && <Write onPress={() => setWriting(true)} />}
+          {full && !beside && books}
+          {blurts}
+          {!full && !beside && books}
+        </View>
+        {beside && books}
+      </View>
+      {chosen && <AddSheet book={chosen} onClose={() => setChosen(null)} />}
+      {more && <MoreSheet blurt={more} onClose={() => setMore(null)} />}
+      {writing && (
+        <PostSheet draft={draft} onDraft={setDraft} onClose={() => setWriting(false)} />
+      )}
+    </Screen>
+  );
+}
+
+/** Looks like a field, and opens the place to write */
+function Write({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      role="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.write,
+        { backgroundColor: theme.card, borderColor: theme.line },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text color={theme.muted}>{t('globe.write')}</Text>
+    </Pressable>
+  );
+}
+
+type BlurtsProps = {
+  feed: Feed;
+  now: number;
+  onBook: (book: BookMatch) => void;
+  onMore: (blurt: Blurt) => void;
+};
+
+function Blurts({ feed: { shown, waiting }, now, onBook, onMore }: BlurtsProps) {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  if (shown.length === 0) return <Text color={theme.muted}>{t('globe.empty')}</Text>;
+  return (
+    <View style={styles.main}>
+      <View style={styles.header}>
+        <Text role="heading" size="heading" weight="medium">
+          {t('globe.fresh')}
+        </Text>
+        <RulesLink />
+      </View>
+      {waiting.length > 0 && (
+        <Button
+          kind="soft"
+          label={t('globe.new', { count: waiting.length })}
+          onPress={showWaiting}
+        />
+      )}
+      <View role="list" style={styles.list}>
+        {shown.map((blurt) => (
+          <BlurtView
+            key={blurt.id}
+            blurt={blurt}
+            now={now}
+            onBook={() => onBook(blurt.book)}
+            onMore={() => onMore(blurt)}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function AddSheet({ book, onClose }: { book: BookMatch; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  const add = useAddBook();
+  return (
+    <Sheet title={book.title} open onClose={onClose}>
+      <View style={styles.chosen}>
+        <BookCover title={book.title} url={book.cover_url} width={130} />
+        {book.author !== '' && <Text color={theme.muted}>{book.author}</Text>}
+      </View>
+      {add.isError && <Text role="alert">{t('common.failed')}</Text>}
+      <Button
+        label={add.isPending ? t('book.adding') : t('book.addThis')}
+        disabled={add.isPending}
+        onPress={() =>
+          add.mutate(book, {
+            onSuccess: () => {
+              onClose();
+              router.navigate('/');
+            },
+          })
+        }
+      />
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xxl * 1.5 },
+  main: { gap: space.xl },
+  fill: { flex: 1, minWidth: 0 },
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: -space.md,
+  },
+  list: { gap: space.xl },
+  write: {
+    minHeight: 54,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderWidth: 2,
+    borderRadius: radius.md,
+    justifyContent: 'center',
+  },
+  chosen: { alignItems: 'center', gap: space.md },
+  pressed: { opacity: 0.7 },
+});

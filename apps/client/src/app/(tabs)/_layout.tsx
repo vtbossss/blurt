@@ -42,12 +42,14 @@ export default function TabsLayout() {
           {menuTab('home')}
           {menuTab('journal')}
           {menuTab('circle')}
-          {menuTab('community')}
+          {menuTab('globe')}
           {menuTab('you')}
           <View style={styles.gap} />
           <SettingsLink />
-          {/* Home already has the big one */}
-          {!onHome && <TalkButton kind="row" onPress={() => startTalking(true)} />}
+          {/* Home has the big one, and the journal has one below what they said */}
+          {!onHome && path !== '/journal' && (
+            <TalkButton kind="row" onPress={() => startTalking(true)} />
+          )}
         </TabList>
       ) : (
         <TabList

@@ -34,3 +34,15 @@ export function dayOf(iso: string, now = new Date()): string {
     year: day.getFullYear() === now.getFullYear() ? undefined : 'numeric',
   });
 }
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+/** "Just now", "5 min", "3 h", and then the day */
+export function agoOf(iso: string, now: number): string {
+  const passed = now - Date.parse(iso);
+  if (passed < MINUTE) return t('time.now');
+  if (passed < HOUR) return t('time.minutes', { count: Math.floor(passed / MINUTE) });
+  if (passed < 24 * HOUR) return t('time.hours', { count: Math.floor(passed / HOUR) });
+  return dayOf(iso, new Date(now));
+}

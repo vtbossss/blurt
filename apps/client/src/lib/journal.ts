@@ -4,7 +4,7 @@
  * The backend has the real one. The copy here lets the app open at once, and lets people talk
  * without internet. The sample book is the only one that lives here alone.
  */
-import { addBook, listBooks } from '@/lib/api/books';
+import { addBook, listBooks, setPages } from '@/lib/api/books';
 import { ApiError } from '@/lib/api/client';
 import {
   createEntry,
@@ -20,6 +20,7 @@ import type { Book, BookMatch, Entry } from '@/lib/api/types';
 import { takeBackEntry } from '@/lib/circles';
 import { persisted } from '@/lib/persisted';
 import { removePinsOf } from '@/lib/pins';
+import { passStartOn } from '@/lib/sessions';
 
 type Known = {
   /** Null until the backend has answered once */
@@ -56,6 +57,8 @@ export function shelfOf({ books, entries }: Known, sample: Sample | null): Book[
       cover_url: null,
       catalogue_id: null,
       last_chapter: theirs?.last_chapter ?? null,
+      percent: theirs?.percent ?? null,
+      pages: theirs?.pages ?? null,
       last_read_at: theirs?.last_read_at ?? newest?.created_at ?? null,
       entry_count:
         practice.entries.length +
@@ -194,6 +197,21 @@ export async function changeEntry(id: string, change: EntryChange): Promise<void
   );
 }
 
+/** How many pages a book has, as we last heard. Null if nobody knows */
+export const pagesOf = (bookId: string): number | null =>
+  known.get().books?.find(({ id }) => id === backendIdOf(bookId))?.pages ?? null;
+
+/** Where they were when they said it. Null takes it away. Leave out `pages` to keep them */
+export async function savePlace(
+  entry: Entry,
+  page: number | null,
+  pages: number | null,
+): Promise<void> {
+  if (pages !== null) await setPages(entry.book_id, pages);
+  // What they said may have given a share, such as "halfway". A page takes its place
+  await changeEntry(entry.id, page === null ? { page, percent: null } : { page });
+}
+
 export async function removeEntry(id: string): Promise<void> {
   const without = (entries: Entry[]) => entries.filter((entry) => entry.id !== id);
   if (isSampleEntry(id)) {
@@ -203,6 +221,11 @@ export async function removeEntry(id: string): Promise<void> {
   }
   await deleteForGood(id);
   forgetCopiesOf(id);
+  for (const entries of Object.values(known.get().entries)) {
+    const at = entries.findIndex((entry) => entry.id === id);
+    // Newest first, so the one before it in the list came after it
+    if (at >= 0) passStartOn(entries[at]!.client_id, entries[at - 1]?.client_id);
+  }
   void known.set((all) => ({
     ...all,
     entries: Object.fromEntries(

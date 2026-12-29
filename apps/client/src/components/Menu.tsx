@@ -15,14 +15,14 @@ const tabs = {
   home: { href: '/', icon: 'home' },
   journal: { href: '/journal', icon: 'journal' },
   circle: { href: '/circle', icon: 'circle' },
-  community: { href: '/community', icon: 'community' },
+  globe: { href: '/globe', icon: 'globe' },
   you: { href: '/you', icon: 'you' },
 } as const;
 
 type TabName = keyof typeof tabs;
 
 /** Home is in the middle, because it has the mic */
-export const phoneTabs: TabName[] = ['journal', 'circle', 'home', 'community', 'you'];
+export const phoneTabs: TabName[] = ['journal', 'circle', 'home', 'globe', 'you'];
 
 /** Where the open page is in the phone menu, from the left. -1 when it is not there */
 export const phoneTabAt = (path: string) =>

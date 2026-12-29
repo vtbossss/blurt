@@ -1,3 +1,5 @@
+import type { components } from '@blurt/api-client';
+
 import { answerOf, api } from './client';
 import { asReader } from './reader';
 import type { Book, BookMatch } from './types';
@@ -24,3 +26,16 @@ export const listBooks = (): Promise<Book[]> =>
 /** Safe to send twice. The same book gives back the one they already have */
 export const addBook = (book: BookMatch): Promise<Book> =>
   asReader((headers) => answerOf(api.POST('/v1/books', { headers, body: book })));
+
+/** How many pages their own copy has. It counts only for this reader */
+export const setPages = (id: string, pages: number): Promise<Book> =>
+  asReader((headers) =>
+    answerOf(
+      api.PATCH('/v1/books/{book_id}', {
+        headers,
+        params: { path: { book_id: id } },
+        // The generated type asks for every field, but one that is left out stays as it is
+        body: { pages } as components['schemas']['BookChange'],
+      }),
+    ),
+  );
