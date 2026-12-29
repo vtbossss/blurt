@@ -138,6 +138,16 @@
     "removeTakeaway": "Remove takeaway {{number}}",
     "addOne": "Add one"
   },
+  "place": {
+    "title": "Your page",
+    "add": "+ page",
+    "at": "p. {{page}}",
+    "page": "Page",
+    "pages": "Pages in the book",
+    "ask": "How many pages does your copy have?",
+    "remove": "Remove",
+    "far": "{{percent}}% read"
+  },
   "unsent": {
     "writing": "Writing down your words",
     "offline": "Blurt could not send this. Your recording is safe here.",

@@ -14,6 +14,7 @@ import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
 import { Notice } from '@/components/Notice';
+import { ProgressLine } from '@/components/ProgressLine';
 import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
 import { TalkButton } from '@/components/TalkButton';
@@ -65,17 +66,17 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
   const navigation = useNavigation();
   const { height } = useWindowDimensions();
   useHomeTour({ hasRecap: book.entry_count > 0, loading: false });
+  const cover = Math.round(Math.min(200, Math.max(110, height * 0.23)));
   const others = books.filter(({ id }) => id !== book.id).slice(0, ALSO_READING);
 
   return (
     <View style={[styles.wide, { backgroundColor: theme.background }]}>
       <ScrollView style={styles.side} contentContainerStyle={styles.sideContent}>
         <View style={styles.book}>
-          <BookCover
-            title={book.title}
-            url={book.cover_url}
-            width={Math.round(Math.min(200, Math.max(110, height * 0.23)))}
-          />
+          <View style={styles.cover}>
+            <BookCover title={book.title} url={book.cover_url} width={cover} />
+            <ProgressLine book={book} width={cover} />
+          </View>
           <View>
             <Text size="small" weight="semibold" color={theme.accent}>
               {t('home.currentlyReading')}
@@ -161,6 +162,7 @@ function PhoneHome({ book }: { book: Book }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const entries = useEntries(book.id);
+  const cover = Math.round(Math.min(150, Math.max(72, height * 0.2 - 62)));
   const said = Boolean(entries.data?.length);
   useHomeTour({ hasRecap: said, loading: entries.isPending });
 
@@ -176,13 +178,12 @@ function PhoneHome({ book }: { book: Book }) {
           onPress={() => router.navigate('/journal')}
           style={({ pressed }) => [styles.phoneBook, pressed && styles.pressed]}
         >
-          {height >= ROOM_FOR_COVER && (
-            <BookCover
-              title={book.title}
-              url={book.cover_url}
-              width={Math.round(Math.min(150, Math.max(72, height * 0.2 - 62)))}
-            />
-          )}
+          <View style={styles.cover}>
+            {height >= ROOM_FOR_COVER && (
+              <BookCover title={book.title} url={book.cover_url} width={cover} />
+            )}
+            <ProgressLine book={book} width={cover} />
+          </View>
           <View>
             <Text
               size="small"
@@ -261,6 +262,7 @@ const styles = StyleSheet.create({
   },
   stage: { flex: 1, minWidth: 0, padding: space.xl },
   book: { alignItems: 'flex-start', gap: space.lg },
+  cover: { gap: space.sm },
   wideRecap: { gap: space.sm },
   chip: { alignSelf: 'flex-start', borderRadius: radius.md },
   bookTitle: { lineHeight: 38 },

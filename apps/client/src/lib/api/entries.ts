@@ -48,7 +48,7 @@ export const listEntries = (bookId: string): Promise<Entry[]> =>
     ),
   );
 
-export type EntryChange = Partial<Pick<Entry, 'takeaways'>>;
+export type EntryChange = Partial<Pick<Entry, 'takeaways' | 'page' | 'percent'>>;
 
 /** Leave one out to keep it */
 export const updateEntry = (id: string, change: EntryChange): Promise<Entry> =>

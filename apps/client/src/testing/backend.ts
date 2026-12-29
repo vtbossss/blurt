@@ -6,7 +6,14 @@ import type { Blurt } from '@/lib/api/blurts';
 import type { Settings } from '@/lib/api/settings';
 import type { Book, BookMatch, Entry, Recap } from '@/lib/api/types';
 
-type Saved = { owner: string; book: Book; entries: Entry[]; recaps: Recap[] };
+type Saved = {
+  owner: string;
+  book: Book;
+  /** They said how many pages their copy has */
+  ownPages?: boolean;
+  entries: Entry[];
+  recaps: Recap[];
+};
 
 let books: Saved[] = [];
 let readers: string[] = [];
@@ -99,8 +106,18 @@ const json = (status: number, body: unknown) =>
 const refuse = (status: number, code: string) =>
   json(status, { error: { code, message: code, retry: false } });
 
+/** The newest entry that says how far they are. See "How far they are" in the contract */
+function placeIn({ pages }: Book, entries: Entry[]) {
+  const newest = entries.find(({ page, percent }) => (page ?? percent) != null);
+  const page = newest?.page ?? null;
+  const share = page && pages ? Math.round((page / pages) * 100) : null;
+  const percent = newest?.percent ?? share;
+  return { page, percent: percent && Math.min(100, Math.max(1, percent)) };
+}
+
 const withCounts = ({ book, entries }: Saved): Book => ({
   ...book,
+  ...placeIn(book, entries),
   entry_count: entries.length,
   last_chapter: entries.find(({ chapter }) => chapter)?.chapter ?? null,
   last_read_at: entries[0]?.created_at ?? null,
@@ -152,6 +169,14 @@ async function answer(request: Request, call: string): Promise<Response> {
     const saved = { owner, book, entries: [], recaps: [] };
     books.unshift(saved);
     return json(201, withCounts(saved));
+  }
+  const changed = method === 'PATCH' && /^\/v1\/books\/([^/]+)$/.exec(path)?.[1];
+  if (changed) {
+    const saved = own.find(({ book }) => book.id === changed);
+    if (!saved) return refuse(404, 'not_found');
+    Object.assign(saved.book, await request.json());
+    saved.ownPages = true;
+    return json(200, withCounts(saved));
   }
   const inBook = /^\/v1\/books\/([^/]+)\/entries$/.exec(path)?.[1];
   if (inBook) {
@@ -222,7 +247,13 @@ async function answer(request: Request, call: string): Promise<Response> {
     return json(204, null);
   }
   const entry = home.entries.find((item) => item.id === id)!;
-  Object.assign(entry, await request.json());
+  const change = (await request.json()) as Partial<Entry>;
+  if (change.page) {
+    Object.assign(entry, { percent: null, at_least: null });
+    if (change.page > (home.book.pages ?? Infinity) && !home.ownPages)
+      home.book.pages = null;
+  }
+  Object.assign(entry, change);
   return json(200, entry);
 }
 

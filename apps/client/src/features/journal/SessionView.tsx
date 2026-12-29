@@ -78,6 +78,7 @@ export function SessionView({ book, session, onTalk }: Props) {
           item.kind === 'entry' ? (
             <EntryView
               key={item.id}
+              book={book}
               entry={item}
               pinned={pinOf(item) !== undefined}
               onPin={() => setPinning(item)}
