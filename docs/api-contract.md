@@ -23,6 +23,8 @@ agreed here first, and until it is on `main`, the app uses fake responses in the
 { "error": { "code": "audio_too_long", "message": "Keep recordings under 3 minutes.", "retry": false } }
 ```
 
+- **Too fast:** one internet address gets 600 requests and 30 new entries a minute. Over that, the answer is status 429 with
+  `server_error` and `retry: true`, and the header `Retry-After` says how many seconds to wait.
 - **Times** are UTC, like `2026-12-27T14:05:00Z`. The app shows local time.
 - **Language codes** are Sarvam's, such as `hi-IN`. Odia is `od-IN`.
 - Everything needs the token, also the recap audio. Only three do not: `GET /health`, `POST /v1/readers` and
