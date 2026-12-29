@@ -116,6 +116,7 @@ test.each([
   await tap('Got it');
 
   await screen.findByText('Where you left off');
+  expect(screen.getByText('Made from what you said last time')).toBeTruthy();
   expect(screen.getByText(/^For example/)).toBeTruthy();
   expect(firstSteps.get()).toBe('done');
   // The tour of the real buttons starts by itself, once Home stands still

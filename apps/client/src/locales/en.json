@@ -33,7 +33,8 @@
     "currentlyReading": "Currently reading",
     "alsoReading": "Also reading",
     "readingMore": "Reading something else too?",
-    "lastTime": "Where you left off"
+    "lastTime": "Where you left off",
+    "fromYourWords": "Made from what you said last time"
   },
   "circle": {
     "title": "Your circle",
@@ -308,7 +309,7 @@
     "what": "Talk about your book. Blurt keeps it in your journal.",
     "anyLanguage": "Talk in any language you like",
     "reminds": "Next time, Blurt reminds you",
-    "hear": "Blurt sums up what you said last time, and tells you in its own voice.",
+    "hear": "Your book remembers what you felt, and tells you in your own language.",
     "play": "Hear an example",
     "sample": "Sample book",
     "lastEntry": "This was your last entry",

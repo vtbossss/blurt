@@ -126,13 +126,18 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             }}
             top={
               book.entry_count > 0 && (
-                <TourSpot spot="recap" style={styles.chip}>
-                  <GlassButton
-                    icon="play"
-                    label={t('home.lastTime')}
-                    onPress={() => openRecap(true)}
-                  />
-                </TourSpot>
+                <View style={styles.wideRecap}>
+                  <TourSpot spot="recap" style={styles.chip}>
+                    <GlassButton
+                      icon="play"
+                      label={t('home.lastTime')}
+                      onPress={() => openRecap(true)}
+                    />
+                  </TourSpot>
+                  <Text size="small" color="#FFFFFF">
+                    {t('home.fromYourWords')}
+                  </Text>
+                </View>
               )
             }
           />
@@ -192,7 +197,7 @@ function PhoneHome({ book }: { book: Book }) {
           <TourSpot spot="recap" style={styles.recapSilk}>
             <Pressable
               role="button"
-              aria-label={t('home.lastTime')}
+              aria-label={`${t('home.lastTime')}. ${t('home.fromYourWords')}`}
               onPress={() => openRecap(false)}
               style={({ pressed }) => [styles.recap, pressed && styles.pressed]}
             >
@@ -200,9 +205,14 @@ function PhoneHome({ book }: { book: Book }) {
               <View style={styles.play}>
                 <Icon name="play" color={theme.silk[3]} strokeWidth={2.6} />
               </View>
-              <Text weight="medium" size="heading" color="#FFFFFF" style={styles.fill}>
-                {t('home.lastTime')}
-              </Text>
+              <View style={styles.fill}>
+                <Text weight="medium" size="heading" color="#FFFFFF">
+                  {t('home.lastTime')}
+                </Text>
+                <Text size="small" color="#FFFFFF">
+                  {t('home.fromYourWords')}
+                </Text>
+              </View>
             </Pressable>
           </TourSpot>
         )}
@@ -238,6 +248,7 @@ const styles = StyleSheet.create({
   },
   stage: { flex: 1, minWidth: 0, padding: space.xl },
   book: { alignItems: 'flex-start', gap: space.lg },
+  wideRecap: { gap: space.sm },
   chip: { alignSelf: 'flex-start', borderRadius: radius.md },
   bookTitle: { lineHeight: 38 },
   also: { gap: space.sm },

@@ -433,6 +433,9 @@ Newest first.
   the four steps, and the steps now always end on Home. The library is @wrack/react-native-tour-guide again.
 - **Dec 28:** Home on a phone shows only the book, its recap and the mic. What they said last is in the
   journal, one tap on the book away.
+- **Dec 29:** Home says under "Where you left off" that the recap is made from what they said last time.
+  The fourth step says: "Your book remembers what you felt, and tells you in your own language." The
+  tour keeps its sentence about Blurt's own voice.
 - **Dec 28:** The fourth step plays the recap of what they said a moment ago, for any book. While
   the backend writes it down and speaks it, they see their own words and what happens. The sound
   loads before Play shows, so it plays at once. Only someone who said nothing hears the example, which
