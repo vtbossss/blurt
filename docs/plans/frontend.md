@@ -418,6 +418,8 @@ Newest first.
   journal, a moment after they see their words, so never over a recording, a recap or the tour. The
   backend side suggested one quiet line; the frontend lead chose a popup. "Tell us what you think" in Settings
   opens the same questions at any time. Every sheet now moves up for the keyboard on an iPhone.
+- **Dec 29:** The Circle screen no longer breaks on a Mac: `week.ts` is now `days.ts`, because a Mac
+  cannot tell it apart from `Week.tsx`. A test fails if two files get such names again.
 - **Dec 28:** The browser tab icon is drawn for 16, 32 and 48 pixels, because the six books became a blur when a
   big picture was made small. An iPhone home screen has an icon too.
 - **Dec 28:** The final logo is in the app: six books that stand like a sound wave, in one colour. It

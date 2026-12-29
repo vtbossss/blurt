@@ -32,7 +32,7 @@ import { ManageSheet } from './ManageSheet';
 import { PickSheet } from './PickSheet';
 import { ThoughtView } from './ThoughtView';
 import { Week } from './Week';
-import { byDay } from './week';
+import { byDay } from './days';
 
 /** Two to five people with one book, and the thoughts that they chose to share */
 export function CircleView({ circle }: { circle: Circle }) {

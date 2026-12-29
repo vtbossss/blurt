@@ -7,7 +7,7 @@ import { dateLocale, useTranslation } from '@/lib/i18n';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
-import { weekOf } from './week';
+import { weekOf } from './days';
 
 const FACE = 32;
 const DOT = 8;

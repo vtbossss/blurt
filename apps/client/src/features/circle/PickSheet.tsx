@@ -13,7 +13,7 @@ import { useEntries } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
 import { dayOf } from '@/lib/time';
 
-import { byDay } from './week';
+import { byDay } from './days';
 
 type Props = {
   circle: Circle;

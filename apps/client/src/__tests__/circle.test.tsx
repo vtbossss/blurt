@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { ShareSheet } from '@/components/ShareSheet';
 import { SessionView } from '@/features/journal/SessionView';
 import { CircleHome, CircleView, StartCircle, useCircle } from '@/features/circle';
-import { byDay, weekOf } from '@/features/circle/week';
+import { byDay, weekOf } from '@/features/circle/days';
 import type { Book } from '@/lib/api/types';
 import {
   addExamples,
