@@ -15,6 +15,7 @@ const tabs = {
   home: { href: '/', icon: 'home' },
   journal: { href: '/journal', icon: 'journal' },
   circle: { href: '/circle', icon: 'circle' },
+  community: { href: '/community', icon: 'community' },
   you: { href: '/you', icon: 'you' },
 } as const;
 
@@ -73,7 +74,7 @@ function MenuTab({ icon, name, isFocused, ...rest }: MenuTabProps) {
   );
   return (
     <View style={!wide && styles.phoneSpot}>
-      {name === 'home' ? (
+      {name === 'home' || name === 'community' ? (
         tab
       ) : (
         <TourSpot spot={name} style={styles.spot}>

@@ -7,7 +7,6 @@ import { useTourLook, type Spot } from '@/components/Tour';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { useStage } from '@/lib/stage';
-import { useIsWide } from '@/lib/useIsWide';
 
 import { tourSeen } from './tourSeen';
 
@@ -17,7 +16,6 @@ const SETTLE_MS = 500;
 /** Points at the few buttons that matter: right after the first steps, and when they ask again */
 export function useHomeTour({ hasRecap }: { hasRecap: boolean }) {
   const { t } = useTranslation();
-  const wide = useIsWide();
   const look = useTourLook();
   const { startTour, isActive } = useTourGuide();
   const focused = useIsFocused();
@@ -39,14 +37,10 @@ export function useHomeTour({ hasRecap }: { hasRecap: boolean }) {
     tooltipPosition: 'auto',
   });
   const steps = [
-    step(wide ? 'bigMic' : 'mic', t('talk.question'), t('tour.micText')),
+    step('bigMic', t('talk.question'), t('tour.micText')),
     ...(hasRecap ? [step('recap', t('tour.recap'), t('tour.recapText'))] : []),
     step('journal', t('tour.journal'), t('tour.journalText')),
-    {
-      ...step('circle', t('tour.circle'), t('tour.circleText')),
-      // On a phone, the mic is between Journal and Circle. The light must not slide over it
-      ...(!wide && look.motion === 'morph' && { motion: 'fade' as const }),
-    },
+    step('circle', t('tour.circle'), t('tour.circleText')),
     { ...step('you', t('tour.you'), t('tour.youText')), hideSkipButton: true },
   ];
   const say = (at: number) => {

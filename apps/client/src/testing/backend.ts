@@ -109,6 +109,7 @@ async function answer(request: Request, call: string): Promise<Response> {
     feedback.push(await request.json());
     return json(204, null);
   }
+  if (call === 'GET /v1/books/popular') return json(200, catalogue);
   if (call === 'GET /v1/books/search') {
     searched.push(new URL(request.url).searchParams.get('q') ?? '');
     return json(200, catalogue);

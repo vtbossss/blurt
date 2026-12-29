@@ -10,7 +10,7 @@ import { startTalking } from '@/lib/stage';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
-/** A bar at the bottom on a phone, with the mic in the middle. A side menu when wide */
+/** A bar at the bottom on a phone, with Home in the middle. A side menu when wide */
 export default function TabsLayout() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -34,6 +34,7 @@ export default function TabsLayout() {
           {menuTab('home')}
           {menuTab('journal')}
           {menuTab('circle')}
+          {menuTab('community')}
           {menuTab('you')}
           <View style={styles.gap} />
           <SettingsLink />
@@ -53,10 +54,11 @@ export default function TabsLayout() {
             hidden,
           ]}
         >
-          {menuTab('home')}
+          {/* Home is in the middle, because it has the mic */}
           {menuTab('journal')}
-          <TalkButton kind="bar" onPress={() => startTalking(false)} />
           {menuTab('circle')}
+          {menuTab('home')}
+          {menuTab('community')}
           {menuTab('you')}
         </TabList>
       )}
@@ -86,8 +88,6 @@ const styles = StyleSheet.create({
   // Without this, a wide screen pushes itself past the edge of the window
   slot: { flexShrink: 1, minWidth: 0 },
   bar: {
-    // Above the screen, so the mic can rise out of the bar
-    zIndex: 1,
     paddingTop: space.sm,
     paddingHorizontal: space.md,
     borderTopWidth: 2,

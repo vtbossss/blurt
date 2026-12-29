@@ -151,10 +151,9 @@ test('"Show me around" starts the tour on Home, and not the first steps', async 
 });
 
 test.each([
-  // The mic is between Journal and Circle there, and the light must not slide over it
-  ['a phone', false, 'fade'],
-  ['a laptop', true, undefined],
-])('the tour stops at Circle too on %s', async (_, wide, motion) => {
+  ['a phone', false],
+  ['a laptop', true],
+])('the tour stops at Circle too on %s', async (_, wide) => {
   mockWide = wide;
   mockCalm = false;
   await tourSeen.set(() => true);
@@ -165,13 +164,7 @@ test.each([
   await settle();
   expect(mockStartTour).toHaveBeenCalledTimes(1);
   const [steps] = mockStartTour.mock.calls[0]!;
-  expect(steps.map(({ id }) => id)).toEqual([
-    wide ? 'bigMic' : 'mic',
-    'journal',
-    'circle',
-    'you',
-  ]);
-  expect(steps[2]!.motion).toBe(motion);
+  expect(steps.map(({ id }) => id)).toEqual(['bigMic', 'journal', 'circle', 'you']);
 });
 
 test('a mic that led here does not start to record by itself later', async () => {

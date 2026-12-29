@@ -73,8 +73,7 @@ const field = () => screen.getByLabelText('Blurt out your thoughts');
 
 test('typed words become an entry, exactly as typed and with no recording', async () => {
   const onSaid = jest.fn();
-  await show(<TypeInstead book={book} kind="ask" onSaid={onSaid} />);
-  expect(screen.getByText(/too noisy around you/)).toBeTruthy();
+  await show(<TypeInstead book={book} kind="here" onSaid={onSaid} />);
   await openTyping();
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   await fireEvent.changeText(field(), '  Emma is wrong.\nAgain. ');
@@ -92,7 +91,7 @@ test('typed words become an entry, exactly as typed and with no recording', asyn
 });
 
 test('closing by mistake loses nothing', async () => {
-  await show(<TypeInstead book={book} kind="link" onSaid={() => {}} />);
+  await show(<TypeInstead book={book} kind="here" onSaid={() => {}} />);
   await openTyping();
   await fireEvent.changeText(field(), 'Half a thou');
   await fireEvent.press(screen.getByRole('button', { name: 'Close' }));

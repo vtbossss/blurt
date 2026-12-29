@@ -158,7 +158,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
   }
 
   // With more on the page, a small phone needs smaller things
-  const size = wide ? 148 : hint ? 108 : 132;
+  const size = wide ? (typing ? 116 : 148) : hint ? 108 : 132;
   const message = {
     idle: tooShort
       ? t('talk.tooShort')
@@ -209,7 +209,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
             {message}
           </Text>
         )}
-        {phase === 'idle' && !hint && nothingSaidYet(book) && (
+        {phase === 'idle' && !hint && !typing && nothingSaidYet(book) && (
           <Text color="#FFFFFF" style={styles.message}>
             {t('talk.example')}
           </Text>
@@ -222,7 +222,13 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
         )}
         {/* A page with a hint stays plain, until the microphone does not work */}
         {(!hint || phase === 'refused' || phase === 'broken') && (
-          <TypeInstead book={book} kind="ask" onSilk onSaid={onSaid} onOpen={setTyping} />
+          <TypeInstead
+            book={book}
+            kind={wide ? 'here' : 'sheet'}
+            onSilk
+            onSaid={onSaid}
+            onOpen={setTyping}
+          />
         )}
       </View>
       {bottom}

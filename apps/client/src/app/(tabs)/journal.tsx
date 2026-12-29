@@ -148,7 +148,7 @@ export default function Journal() {
               {/* The mic is in the side menu. New words go to the newest session, so show that one */}
               <TypeInstead
                 book={book}
-                kind="link"
+                kind="here"
                 onSaid={() => router.setParams({ at: '' })}
               />
             </View>
@@ -177,6 +177,6 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   openTitle: { flexGrow: 1, flexShrink: 1, minWidth: 200 },
-  add: { paddingBottom: space.md },
+  add: { paddingVertical: space.md, paddingHorizontal: space.xl },
   empty: { padding: space.xl },
 });
