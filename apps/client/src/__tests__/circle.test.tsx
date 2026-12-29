@@ -101,12 +101,6 @@ test('there is nobody until they ask for the examples, which say what they are',
   expect(circles.get()).toEqual({ friends: [], circles: [], example: null });
 });
 
-test('nobody can be invited yet, and the app says so', async () => {
-  await show(<CircleHome />);
-  await fireEvent.press(screen.getByText('Add a friend'));
-  expect(screen.getByText(/cannot invite real friends yet/)).toBeTruthy();
-});
-
 test('share one thought from the journal, hidden, and take it back', async () => {
   const book = await talkAbout();
   await addExamples(book);

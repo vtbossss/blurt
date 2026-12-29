@@ -33,7 +33,9 @@ export const thoughtsOf = ({ transcript_shown }: Entry): string[] => [
 /** Share an entry with a circle that reads this book, or make a card for other apps */
 export function ShareSheet({ book, entry, onClose }: Props) {
   const { t } = useTranslation();
-  const { circles: all, friends } = usePersisted(circles);
+  const { circles: all, friends, example } = usePersisted(circles);
+  // Nothing can be shared with a real friend yet, so then there is only the card
+  const onlyCard = friends.length > 0 && !example;
   const readers = all.filter((circle) => sameBook(circle.book, book));
   const [chosen, setChosen] = useState(readers[0]?.id);
   const circle = readers.find(({ id }) => id === chosen);
@@ -121,7 +123,7 @@ export function ShareSheet({ book, entry, onClose }: Props) {
             onPress={share}
           />
         </>
-      ) : (
+      ) : onlyCard ? null : (
         <>
           <Text>{t('share.nobody')}</Text>
           <Button

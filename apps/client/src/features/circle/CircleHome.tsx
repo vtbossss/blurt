@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { addExamples, circles, removeExamples, sameBook } from '@/lib/circles';
 import { SAMPLE_ID } from '@/lib/api/sample';
+import { useFreshFriends } from '@/lib/friends';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { useCurrentBook } from '@/lib/queries';
@@ -19,7 +20,11 @@ import { FriendCard } from './FriendCard';
 import { InviteSheet } from './InviteSheet';
 import { openCircle } from './openCircle';
 
-/** Who they read with, and what their friends read now */
+/**
+ * Who they read with, and what their friends read now. Reading together works only with the
+ * example friends: the circles of the backend are not connected yet, so a real friend would
+ * never see one.
+ */
 export function CircleHome() {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -29,6 +34,7 @@ export function CircleHome() {
   const { book, books } = useCurrentBook();
   const shelf = books.data ?? [];
   const [inviting, setInviting] = useState(false);
+  useFreshFriends(useIsFocused());
   const nobody = friends.length === 0;
   const start = () => router.push('/read-together');
   const edge = wide ? space.xxl : space.xl;
@@ -82,22 +88,26 @@ export function CircleHome() {
                 />
               </View>
             )}
-            <Text role="heading" size="heading" weight="medium">
-              {t('circle.together')}
-            </Text>
-            <View style={styles.cards}>
-              {all.map((circle) => (
-                <CircleCard
-                  key={circle.id}
-                  circle={circle}
-                  friends={friends}
-                  onOpen={() => openCircle(circle.id, wide)}
-                />
-              ))}
-            </View>
-            <View style={styles.start}>
-              <Button icon="plus" label={t('circle.start')} onPress={start} />
-            </View>
+            {example && (
+              <>
+                <Text role="heading" size="heading" weight="medium">
+                  {t('circle.together')}
+                </Text>
+                <View style={styles.cards}>
+                  {all.map((circle) => (
+                    <CircleCard
+                      key={circle.id}
+                      circle={circle}
+                      friends={friends}
+                      onOpen={() => openCircle(circle.id, wide)}
+                    />
+                  ))}
+                </View>
+                <View style={styles.start}>
+                  <Button icon="plus" label={t('circle.start')} onPress={start} />
+                </View>
+              </>
+            )}
             <Text role="heading" size="heading" weight="medium">
               {t('circle.friends')}
             </Text>

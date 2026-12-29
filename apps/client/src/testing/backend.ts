@@ -39,6 +39,10 @@ let heard = HEARD;
 const AUTOMATIC: Settings = { language: null, script: null, voice: null };
 let settings = AUTOMATIC;
 /** Newest first. Null while the window is switched off, like on the live server */
+/** Real friends, the names people gave, and who made each invite, by reader */
+let friends: [string, string][] = [];
+let names: Record<string, string> = {};
+let invites: Record<string, string> = {};
 let blurts: Blurt[] | null = null;
 let gone: string[] = [];
 /** What people posted or reported */
@@ -48,6 +52,9 @@ export const backend = {
   reset: () => {
     heard = HEARD;
     settings = AUTOMATIC;
+    friends = [];
+    names = {};
+    invites = {};
     blurts = null;
     gone = [];
     posted.length = 0;
@@ -79,10 +86,65 @@ export const backend = {
       .filter((id) => !now.some((b) => b.id === id));
     blurts = now;
   },
+  /** Somebody else has a link. Gives their code */
+  someoneInvites: (name: string): string => inviteFrom(someone(name)),
+  /** Somebody else opens this link and accepts */
+  someoneAccepts: (code: string, name: string) =>
+    void friends.push([invites[code]!, someone(name)]),
+  /** What others see */
+  names: () => Object.values(names),
   everything: () => books,
   entries: () => books.flatMap((saved) => saved.entries),
   settings: () => settings,
 };
+
+function someone(name: string): string {
+  const owner = `token-${++made}`;
+  readers.push(owner);
+  names[owner] = name;
+  return owner;
+}
+
+function inviteFrom(owner: string): string {
+  const code = `code-${++made}`;
+  invites[code] = owner;
+  return code;
+}
+
+/** Everyone else reads Godan */
+const friendsOf = (owner: string) =>
+  friends
+    .filter((pair) => pair.includes(owner))
+    .map(([one, other]) => (one === owner ? other : one))
+    .map((id) => ({
+      id,
+      name: names[id] ?? '',
+      reading: [{ book: catalogue[0]!, last_read_at: new Date().toISOString() }],
+    }));
+
+async function answerFriends(request: Request, call: string, owner: string) {
+  if (call === 'GET /v1/friends') return json(200, friendsOf(owner));
+  if (call.startsWith('DELETE /v1/friends/')) {
+    const id = call.split('/').at(-1)!;
+    friends = friends.filter((pair) => !(pair.includes(owner) && pair.includes(id)));
+    return json(204, null);
+  }
+  if (call === 'POST /v1/invites') {
+    if (!names[owner]) return refuse(409, 'name_needed');
+    return json(201, { code: inviteFrom(owner), expires_at: new Date().toISOString() });
+  }
+  const { code } = (await request.json()) as { code: string };
+  const from = invites[code];
+  if (!from) return refuse(404, 'not_found');
+  if (call === 'POST /v1/invites/open') {
+    const nothing = { circle_name: null, book: null, people: null };
+    return json(200, { from_name: names[from], ...nothing });
+  }
+  if (from === owner) return refuse(422, 'invalid_input');
+  if (!names[owner]) return refuse(409, 'name_needed');
+  friends.push([from, owner]);
+  return json(200, { friend_id: from, circle_id: null });
+}
 
 function holdIn(list: Held[], path: RegExp) {
   let letGo = () => {};
@@ -149,6 +211,12 @@ async function answer(request: Request, call: string): Promise<Response> {
     return json(200, catalogue);
   }
 
+  if (/^\/v1\/(friends|invites)/.test(path)) return answerFriends(request, call, owner);
+  if (call === 'PATCH /v1/me/profile') {
+    const { name } = (await request.json()) as { name: string };
+    names[owner] = name;
+    return json(200, { name, line: '', card_colours: null, card_picture: 'books' });
+  }
   if (path === '/v1/me') {
     if (method === 'PATCH') settings = { ...settings, ...(await request.json()) };
     return json(200, settings);

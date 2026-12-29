@@ -46,8 +46,8 @@ export function EmptyCircle({ onInvite, onExample }: Props) {
       <Text color={theme.muted} style={styles.centred}>
         {t('circle.emptyText')}
       </Text>
-      <Button label={t('circle.tryExample')} onPress={onExample} />
-      <Button kind="soft" icon="plus" label={t('circle.addFriend')} onPress={onInvite} />
+      <Button icon="plus" label={t('circle.addFriend')} onPress={onInvite} />
+      <Button kind="soft" label={t('circle.tryExample')} onPress={onExample} />
     </View>
   );
 }

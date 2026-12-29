@@ -14,13 +14,14 @@ import { dayOf } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { goToCircle } from './openCircle';
+import { RemoveFriend } from './RemoveFriend';
 
 /** What one friend reads now. Each book leads to reading it with them */
 export function FriendBooks({ friend }: { friend: Friend }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
-  const { circles: all, friends } = usePersisted(circles);
+  const { circles: all, friends, example } = usePersisted(circles);
   const shelf = useBooks().data ?? [];
 
   return (
@@ -28,6 +29,9 @@ export function FriendBooks({ friend }: { friend: Friend }) {
       <Text role="heading" size="heading" weight="medium">
         {t('circle.readingNow')}
       </Text>
+      {friend.reading.length === 0 && (
+        <Text color={theme.muted}>{t('circle.noReading')}</Text>
+      )}
       {friend.reading.map(({ book, last_read_at }) => {
         const circle = all.find(
           (one) => one.member_ids.includes(friend.id) && sameBook(one.book, book),
@@ -54,7 +58,7 @@ export function FriendBooks({ friend }: { friend: Friend }) {
                 aria-label={`${t('circle.open')}: ${detail}`}
                 onPress={() => goToCircle(circle.id, wide)}
               />
-            ) : (
+            ) : example ? (
               <Button
                 kind="soft"
                 label={t('circle.start')}
@@ -66,10 +70,11 @@ export function FriendBooks({ friend }: { friend: Friend }) {
                   })
                 }
               />
-            )}
+            ) : null}
           </Card>
         );
       })}
+      {!example && <RemoveFriend friend={friend} />}
     </>
   );
 }

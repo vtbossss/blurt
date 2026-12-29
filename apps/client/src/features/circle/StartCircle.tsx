@@ -34,7 +34,7 @@ export function StartCircle({ title, friendId }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
-  const { friends } = usePersisted(circles);
+  const { friends, example } = usePersisted(circles);
   const shelf = useBooks().data ?? [];
   const theirs = friends
     .find(({ id }) => id === friendId)
@@ -50,7 +50,8 @@ export function StartCircle({ title, friendId }: Props) {
   const several = picked.length > 1;
   const full = picked.length >= MOST_PEOPLE - 1;
 
-  if (friends.length === 0) {
+  // Only with the examples, until the circles of the backend are connected
+  if (!example) {
     return (
       <Notice
         action={{ label: t('common.back'), onPress: () => router.dismissTo('/circle') }}
