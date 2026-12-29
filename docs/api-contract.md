@@ -48,7 +48,7 @@ we agree on them.
 | 2 | `POST /v1/books` | `title`, optional `author`, `cover_url` and `catalogue_id` | Book |
 | 2 | `POST /v1/books/{id}/entries` | `audio` or `text`, `chapter`, `client_id` | Entry |
 | 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
-| 2 | `PATCH /v1/entries/{id}` | Any of `takeaways`, `chapter`, `page` | Entry |
+| 2 | `PATCH /v1/entries/{id}` | Any of `takeaways`, `chapter`, `page`, `percent` | Entry |
 | 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
 | 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
 | 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
@@ -91,14 +91,14 @@ we agree on them.
 ```json
 { "id": "b1", "title": "Godan", "author": "Premchand", "cover_url": null,
   "catalogue_id": "/works/OL26112603W", "last_chapter": "4",
-  "page": 120, "pages": 322,
+  "percent": 37, "page": 120, "pages": 322,
   "last_read_at": "2026-12-27T14:05:00Z", "entry_count": 3, "hidden_from_friends": false }
 ```
 
 ### Entry
 
 ```json
-{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "page": 120, "language": "hi-IN", "mood": "tense",
+{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "page": 120, "percent": null, "language": "hi-IN", "mood": "tense",
   "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
   "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
   "takeaways": ["Uska bhai kuch chhupa raha hai"],
@@ -428,7 +428,13 @@ Library. Books that were saved before get the new address too, and `POST /v1/boo
 
 ## How far they are
 
-The progress bar of a book is its `page` out of its `pages`. Either can be `null`, and then there is no bar.
+The progress bar of a book is its `percent`, from 1 to 100. If it is `null`, there is no bar. It comes from the newest entry that
+says how far they are: its page out of all `pages`, or the share that they said.
+
+- **They can just say it,** in any of our languages: "I'm on page 120", "page 45 of 210", "I'm halfway" or "I finished the book". It is
+  in the new entry at once, as `page` or as `percent`, so show it and let them correct it. We never save a guess, so "I read 20 pages
+  today" or a finished chapter changes nothing.
+- An entry has a `page` or a `percent`, never both. A new one takes the place of the other. `{ "percent": 100 }` is for a button like "I finished it".
 
 - **`page`** is where they stopped. Ask after an entry is saved, and send it with `PATCH /v1/entries/{id}`. Nobody has to
   answer. The book shows the page of the newest entry that has one, so after deleting that entry, it goes back to the one before.

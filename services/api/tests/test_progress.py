@@ -1,14 +1,22 @@
 """How far someone is in a book: their page, and how many pages it has."""
 
+import asyncio
 import json
 from collections.abc import Iterator
 from typing import Any
 from uuid import uuid4
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from app.clients import sarvam
+from app.clients.fake_sarvam import create_fake_sarvam
+from app.clients.sarvam import Sarvam
 from app.main import app
+from app.services import progress
+from app.services.progress import NOTHING, HowFar
+from scripts import progress_samples
 from tests.people import run
 
 pytestmark = pytest.mark.usefixtures("tables")
@@ -76,6 +84,21 @@ def stop_at(client: TestClient, entry: str, page: int | None) -> Any:
 def bar(client: TestClient) -> tuple[int | None, int | None]:
     [book] = client.get("/v1/books").json()
     return book["page"], book["pages"]
+
+
+def percent(client: TestClient) -> int | None:
+    [book] = client.get("/v1/books").json()
+    share: int | None = book["percent"]
+    return share
+
+
+def tell(client: TestClient, book: str, words: str) -> Any:
+    """Type an entry. The free fake understands a few of these words."""
+    app.state.sarvam = create_fake_sarvam()
+    data = {"text": words, "client_id": str(uuid4())}
+    response = client.post(f"/v1/books/{book}/entries", data=data)
+    assert response.status_code == 201, response.text
+    return response.json()
 
 
 def test_the_bar_is_their_page_out_of_all_pages(client: TestClient, book: str) -> None:
@@ -223,3 +246,124 @@ def test_friends_do_not_see_it() -> None:
     assert "page" in shapes["BookResponse"]["properties"]
     for name in ("SharedBook", "FriendResponse", "CircleResponse"):
         assert not {"page", "pages"} & shapes[name]["properties"].keys()
+
+
+def test_saying_the_page_moves_the_bar(client: TestClient, book: str) -> None:
+    know(322)
+
+    entry = tell(client, book, "I'm on page 161. He told her the truth.")
+
+    assert (entry["page"], entry["percent"]) == (161, None)
+    assert (bar(client), percent(client)) == ((161, 322), 50)
+    # Saying nothing about it later does not take it away
+    tell(client, book, "She left.")
+    assert percent(client) == 50
+
+
+def test_halfway_needs_no_number_of_pages(client: TestClient, book: str) -> None:
+    entry = tell(client, book, "I'm halfway, and I still don't trust him.")
+
+    assert (entry["page"], entry["percent"]) == (None, 50)
+    assert (bar(client), percent(client)) == ((None, None), 50)
+    tell(client, book, "I finished the book!")
+    assert percent(client) == 100
+
+
+def test_they_can_say_how_many_pages_their_copy_has(client: TestClient, book: str) -> None:
+    know(322)
+
+    tell(client, book, "I'm on page 45 of 210.")
+
+    assert (bar(client), percent(client)) == ((45, 210), 21)
+
+
+def test_the_newest_of_a_page_and_a_share_counts(client: TestClient, book: str) -> None:
+    know(200)
+    tell(client, book, "I'm on page 20.")
+    entry = tell(client, book, "I'm halfway now.")
+    # Page 20 is old, so it goes with it
+    assert (bar(client), percent(client)) == ((None, 200), 50)
+
+    # They can correct what we heard
+    changed = stop_at(client, entry["id"], 120)
+    assert (changed["page"], changed["percent"]) == (120, None)
+    assert percent(client) == 60
+    done = client.patch(f"/v1/entries/{entry['id']}", json={"percent": 100}).json()
+    assert (done["page"], done["percent"]) == (None, 100)
+    client.patch(f"/v1/entries/{entry['id']}", json={"percent": None})
+    assert (bar(client), percent(client)) == ((20, 200), 10)
+
+
+def test_the_bar_never_goes_over_the_end(client: TestClient, book: str) -> None:
+    client.patch(f"/v1/books/{book}", json={"pages": 300})
+    entry = say(book)
+
+    stop_at(client, entry, 310)
+    assert percent(client) == 100
+    # The first page is a start
+    stop_at(client, entry, 1)
+    assert percent(client) == 1
+
+
+@pytest.mark.parametrize("wrong", [0, 101, "half"])
+def test_a_share_must_make_sense(client: TestClient, book: str, wrong: object) -> None:
+    answer = client.patch(f"/v1/entries/{say(book)}", json={"percent": wrong})
+
+    assert answer.json()["error"]["code"] == "invalid_input"
+
+
+def find(words: str, answer: object) -> tuple[HowFar, int]:
+    """What we hear if Sarvam answers this, and how often we asked."""
+    asked = 0
+
+    def handler(_: httpx2.Request) -> httpx2.Response:
+        nonlocal asked
+        asked += 1
+        if isinstance(answer, httpx2.Response):
+            return answer
+        choice = {"finish_reason": "stop", "message": {"content": json.dumps(answer)}}
+        usage = {"prompt_tokens": 300, "completion_tokens": 15}
+        return httpx2.Response(200, json={"choices": [choice], "usage": usage})
+
+    async def ask() -> HowFar:
+        client = Sarvam("key", transport=httpx2.MockTransport(handler))
+        try:
+            return await progress.find(client, words)
+        finally:
+            await client.close()
+
+    return asyncio.run(ask()), asked
+
+
+@pytest.mark.parametrize(
+    "words", ["He lied to her.", "वो चुप हो गई।", "அவன் பொய் சொன்னான்.", "She has four children."]
+)
+def test_most_entries_cost_nothing_more(words: str) -> None:
+    assert find(words, {"page": 4, "pages": None, "percent": None}) == (NOTHING, 0)
+
+
+def test_every_language_can_say_it() -> None:
+    for language, said in progress_samples.SAID.items():
+        for words, right in said[:3]:
+            assert progress.SAYS_HOW_FAR.search(words), (language, words, right)
+
+
+@pytest.mark.parametrize(
+    ("answer", "right"),
+    [
+        ({"page": 45, "pages": 210, "percent": None}, HowFar(45, 210)),
+        ({"page": None, "pages": None, "percent": 50}, HowFar(percent=50)),
+        ({"page": 0, "pages": -1, "percent": 0}, NOTHING),
+        ({"page": 99_999, "pages": None, "percent": 140}, NOTHING),
+        # One of them is wrong, and we cannot know which
+        ({"page": 300, "pages": 210, "percent": None}, NOTHING),
+        ({"page": "ten"}, NOTHING),
+        (httpx2.Response(500, json={"error": {"code": "internal_server_error"}}), NOTHING),
+    ],
+)
+def test_only_numbers_that_make_sense_are_kept(
+    monkeypatch: pytest.MonkeyPatch, answer: object, right: HowFar
+) -> None:
+    monkeypatch.setattr(sarvam, "RETRY_AFTER_SECONDS", 0)
+
+    assert find("I'm on page ten.", answer)[0] == right

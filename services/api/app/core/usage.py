@@ -15,6 +15,7 @@ type Job = Literal[
     "takeaways",
     "choice",
     "chapter",
+    "progress",
     "script",
     "spoilers",
     "blurts",

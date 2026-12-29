@@ -23,6 +23,9 @@ async def add(
     client_id: str,
     *,
     chapter: str,
+    page: int | None,
+    percent: int | None,
+    pages: int | None,
     typed: bool,
     language: str | None,
     transcript: str,
@@ -30,13 +33,18 @@ async def add(
     takeaways: list[str],
     mood: str,
 ) -> tuple[Entry, bool]:
-    """Save an entry, or find the one from the same recording. Says whether it is new."""
+    """Save an entry, or find the one from the same recording. Says whether it is new.
+
+    `pages` is how many their copy has, if they said it.
+    """
     query = (
         insert(Entry)
         .values(
             book_id=book_id,
             client_id=client_id,
             chapter=chapter,
+            page=page,
+            percent=percent,
             typed=typed,
             language=language,
             transcript=transcript,
@@ -50,9 +58,10 @@ async def add(
     async with sessions.begin() as session:
         new = await session.scalar(query)
         if new:
-            await session.execute(
-                update(Book).where(Book.id == book_id).values(last_read_at=new.created_at)
-            )
+            changes: dict[str, Any] = {"last_read_at": new.created_at}
+            if pages:
+                changes["pages"] = pages
+            await session.execute(update(Book).where(Book.id == book_id).values(**changes))
             return new, True
         saved = select(Entry).where(Entry.book_id == book_id, Entry.client_id == client_id)
         return (await session.scalars(saved)).one(), False
@@ -81,8 +90,8 @@ async def change(
     )
     async with sessions.begin() as session:
         entry = await session.scalar(query)
-        # The recap never says the page, so it stays
-        if entry and changes.keys() != {"page"}:
+        # The recap never says how far they are, so it stays
+        if entry and changes.keys() - {"page", "percent"}:
             await session.execute(delete(Recap).where(Recap.book_id == entry.book_id))
         return entry
 

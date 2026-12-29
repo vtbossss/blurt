@@ -14,7 +14,7 @@ TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 
-.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-blurt-samples api-many-people \
+.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-blurt-samples api-progress-samples api-many-people \
 	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
 	api-build api-client \
 	look-at-reports server-reports dashboard dashboard-here deploy deploy-api deploy-app undo-app server-let-in server-keep-out server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
@@ -92,6 +92,12 @@ api-blurt-samples: ## Try the check of blurts on made-up ones. Uses credits, so 
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real --env SKIP="$(skip)" api python -m scripts.blurt_samples
+
+api-progress-samples: ## Try if we hear how far people are in a book. Uses credits, so it asks first. [only=hi-IN or hard]
+	@read -r -p "This sends about 85 made-up sentences to the REAL Sarvam, for less than 1 rupee, in 4 minutes. Go on? [y/N] " answer; \
+		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
+	@$(QUIET) build api
+	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.progress_samples $(only)
 
 api-many-people: ## Pretend that thousands have the window of blurts open. Free, about 1 minute
 	@$(QUIET) build --quiet check

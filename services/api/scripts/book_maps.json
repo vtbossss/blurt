@@ -1,0 +1,2646 @@
+{
+ "about": "Maps of events for the progress bar, still an experiment. In our own words. The percents are rough guesses. In `said`, null means that nothing should be found.",
+ "books": {
+  "Atomic Habits": {
+   "author": "James Clear",
+   "events": [
+    [
+     4,
+     "The British cycling team wins after many tiny changes"
+    ],
+    [
+     7,
+     "Getting one percent better every day"
+    ],
+    [
+     12,
+     "Your habits come from who you believe you are, not from your goals"
+    ],
+    [
+     18,
+     "The four laws: make it obvious, attractive, easy and satisfying"
+    ],
+    [
+     27,
+     "Habit stacking: put a new habit right after an old one"
+    ],
+    [
+     33,
+     "Change the room around you, because self-control is not enough"
+    ],
+    [
+     52,
+     "The photography class where the group that made the most photos got the best ones"
+    ],
+    [
+     58,
+     "The two-minute rule for starting a habit"
+    ],
+    [
+     72,
+     "The paper clip trick, and never missing twice"
+    ],
+    [
+     88,
+     "Boredom, and not failure, is the biggest danger to success"
+    ]
+   ]
+  },
+  "The Alchemist": {
+   "author": "Paulo Coelho",
+   "events": [
+    [
+     4,
+     "Santiago sleeps in an old church with his sheep and dreams of a treasure at the pyramids"
+    ],
+    [
+     14,
+     "He meets an old king who asks for a tenth of his sheep"
+    ],
+    [
+     22,
+     "He sells his sheep, goes to Africa and gets robbed on the first day"
+    ],
+    [
+     34,
+     "He works in a crystal shop"
+    ],
+    [
+     46,
+     "He crosses the desert with a caravan and an Englishman who reads books"
+    ],
+    [
+     57,
+     "He falls in love with Fatima at the well in the oasis"
+    ],
+    [
+     64,
+     "He sees two hawks and warns the oasis of an attack"
+    ],
+    [
+     70,
+     "He meets the alchemist"
+    ],
+    [
+     86,
+     "He must turn himself into the wind"
+    ],
+    [
+     97,
+     "He is beaten at the pyramids, and learns that the treasure was in the old church"
+    ]
+   ]
+  },
+  "Wings of Fire": {
+   "author": "A. P. J. Abdul Kalam",
+   "events": [
+    [
+     4,
+     "Kalam grows up in Rameswaram, where his father has a boat"
+    ],
+    [
+     7,
+     "As a boy he helps to sell newspapers"
+    ],
+    [
+     10,
+     "A teacher makes him sit at the back of the class, away from his Hindu friend"
+    ],
+    [
+     18,
+     "He does not get the job as a pilot in the Air Force"
+    ],
+    [
+     27,
+     "He works on a hovercraft called Nandi"
+    ],
+    [
+     45,
+     "The first launch of the SLV-3 rocket fails and falls into the sea"
+    ],
+    [
+     52,
+     "The second SLV-3 brings the Rohini satellite into space"
+    ],
+    [
+     75,
+     "The missile Prithvi flies"
+    ],
+    [
+     84,
+     "The missile Agni flies after delays"
+    ]
+   ]
+  },
+  "Ponniyin Selvan": {
+   "author": "Kalki",
+   "events": [
+    [
+     2,
+     "Vandiyathevan rides along the Veeranarayana lake at the time of a festival"
+    ],
+    [
+     6,
+     "He hears a secret meeting of chiefs at the palace of Kadambur"
+    ],
+    [
+     16,
+     "He meets Kundavai, the princess"
+    ],
+    [
+     32,
+     "Poonguzhali rows him to Lanka"
+    ],
+    [
+     42,
+     "He meets Arulmozhi Varman in Lanka"
+    ],
+    [
+     55,
+     "A storm at sea, and everybody thinks that the prince has drowned"
+    ],
+    [
+     82,
+     "Aditya Karikalan is killed in Kadambur"
+    ],
+    [
+     97,
+     "Arulmozhi gives the crown to his uncle"
+    ]
+   ]
+  },
+  "The Psychology of Money": {
+   "author": "Morgan Housel",
+   "events": [
+    [
+     3,
+     "A janitor dies with eight million dollars, and a rich banker goes broke"
+    ],
+    [
+     9,
+     "Nobody is crazy: people decide with what they have lived through"
+    ],
+    [
+     17,
+     "Bill Gates was lucky to go to a school with a computer"
+    ],
+    [
+     22,
+     "The feeling of enough, and the man who had everything and still cheated"
+    ],
+    [
+     28,
+     "Warren Buffett made most of his money after 65, because he started as a child"
+    ],
+    [
+     45,
+     "Money gives you control over your time"
+    ],
+    [
+     50,
+     "Nobody is impressed by your car as much as you are"
+    ],
+    [
+     54,
+     "Wealth is what you do not see"
+    ],
+    [
+     97,
+     "How the writer himself invests and owns his house without a loan"
+    ]
+   ]
+  },
+  "The White Tiger": {
+   "author": "Aravind Adiga",
+   "events": [
+    [
+     3,
+     "Balram writes a letter to the prime minister of China"
+    ],
+    [
+     8,
+     "His family takes him out of school to work in a tea shop"
+    ],
+    [
+     22,
+     "He learns to drive and finds a job with a rich family"
+    ],
+    [
+     36,
+     "He gets rid of the other driver by finding out his secret"
+    ],
+    [
+     52,
+     "Pinky Madam hits a child with the car, and Balram has to sign that he did it"
+    ],
+    [
+     62,
+     "Pinky Madam leaves her husband"
+    ],
+    [
+     82,
+     "He kills his master with a broken bottle"
+    ],
+    [
+     95,
+     "He has his own taxi company in Bangalore"
+    ]
+   ]
+  },
+  "The Little Prince": {
+   "author": "Antoine de Saint-Exupery",
+   "events": [
+    [
+     3,
+     "Grown-ups think that his drawing of a snake that ate an elephant is a hat"
+    ],
+    [
+     8,
+     "The pilot crashes in the desert, and a small boy asks him to draw a sheep"
+    ],
+    [
+     28,
+     "The proud rose on his small planet makes him leave"
+    ],
+    [
+     38,
+     "He visits a king who has nobody to rule over"
+    ],
+    [
+     50,
+     "He meets the man who lights a lamp again and again"
+    ],
+    [
+     68,
+     "He finds a garden full of roses, and cries because his is not the only one"
+    ],
+    [
+     74,
+     "The fox asks him to tame it"
+    ],
+    [
+     92,
+     "The snake bites him so that he can go home"
+    ]
+   ]
+  },
+  "Pather Panchali": {
+   "author": "Bibhutibhushan Bandyopadhyay",
+   "events": [
+    [
+     6,
+     "The old aunt Indir Thakrun is sent away and dies alone"
+    ],
+    [
+     28,
+     "Durga steals fruit from the garden of the neighbours"
+    ],
+    [
+     42,
+     "Apu and Durga run through the fields to see the train"
+    ],
+    [
+     52,
+     "Durga is beaten because of a stolen necklace"
+    ],
+    [
+     70,
+     "Durga dies of fever after the rain"
+    ],
+    [
+     80,
+     "The family leaves the village for Kashi"
+    ],
+    [
+     88,
+     "The father dies in Kashi"
+    ]
+   ]
+  },
+  "The Midnight Library": {
+   "author": "Matt Haig",
+   "events": [
+    [
+     5,
+     "Nora's cat dies, and she loses her job"
+    ],
+    [
+     10,
+     "She finds herself in a library with her old school librarian"
+    ],
+    [
+     20,
+     "She tries the life where she married Dan and has a pub"
+    ],
+    [
+     30,
+     "In one life she is an Olympic swimmer"
+    ],
+    [
+     45,
+     "She meets a polar bear on an island in the Arctic"
+    ],
+    [
+     58,
+     "In one life she is a rock star, and her brother is dead"
+    ],
+    [
+     82,
+     "She has a daughter and is married to Ash"
+    ],
+    [
+     94,
+     "The library falls apart, and she wants to live"
+    ]
+   ]
+  },
+  "Chemmeen": {
+   "author": "Thakazhi Sivasankara Pillai",
+   "events": [
+    [
+     4,
+     "Karuthamma and Pareekutty talk and laugh by the boats"
+    ],
+    [
+     12,
+     "Her mother tells her that a wife on the shore keeps her husband safe at sea"
+    ],
+    [
+     22,
+     "Her father Chembankunju buys a boat with Pareekutty's money"
+    ],
+    [
+     45,
+     "She is married to Palani and leaves her sick mother"
+    ],
+    [
+     60,
+     "Her mother dies"
+    ],
+    [
+     70,
+     "The people of the shore talk about her, and nobody lets Palani on their boat"
+    ],
+    [
+     97,
+     "Karuthamma and Pareekutty are found dead, and Palani is lost at sea with a shark"
+    ]
+   ]
+  },
+  "Pride and Prejudice": {
+   "author": "Jane Austen",
+   "events": [
+    [
+     4,
+     "Darcy will not dance with Elizabeth, and she hears it"
+    ],
+    [
+     11,
+     "Jane gets ill at Netherfield, and Elizabeth walks there through the mud"
+    ],
+    [
+     30,
+     "Mr Collins asks Elizabeth to marry him, and she says no"
+    ],
+    [
+     36,
+     "Charlotte marries Mr Collins"
+    ],
+    [
+     54,
+     "Darcy asks her to marry him the first time, and she is furious"
+    ],
+    [
+     58,
+     "He gives her a letter about Wickham"
+    ],
+    [
+     70,
+     "She visits his house Pemberley and meets him there"
+    ],
+    [
+     76,
+     "Lydia runs away with Wickham"
+    ],
+    [
+     90,
+     "Lady Catherine comes and orders her not to marry Darcy"
+    ],
+    [
+     95,
+     "She says yes to Darcy"
+    ]
+   ]
+  },
+  "Five Point Someone": {
+   "author": "Chetan Bhagat",
+   "events": [
+    [
+     4,
+     "The seniors rag the new students at IIT, and Ryan saves them"
+    ],
+    [
+     12,
+     "They get bad marks in their first test"
+    ],
+    [
+     20,
+     "Hari meets Neha when she hits him with her car while he is jogging"
+    ],
+    [
+     55,
+     "Alok leaves them to study with Venkat"
+    ],
+    [
+     72,
+     "They steal the exam paper from the professor's office and get caught"
+    ],
+    [
+     78,
+     "Alok jumps from the roof"
+    ],
+    [
+     92,
+     "Hari gives the letter of her dead brother to the professor"
+    ]
+   ]
+  },
+  "The Kite Runner": {
+   "author": "Khaled Hosseini",
+   "events": [
+    [
+     8,
+     "Amir reads stories to Hassan under the pomegranate tree"
+    ],
+    [
+     18,
+     "Amir wins the kite fight, and Hassan runs for the blue kite"
+    ],
+    [
+     21,
+     "Amir watches what happens to Hassan in the alley and does nothing"
+    ],
+    [
+     28,
+     "He hides his watch under Hassan's bed to make him leave"
+    ],
+    [
+     33,
+     "They flee from Kabul in a fuel truck"
+    ],
+    [
+     47,
+     "He marries Soraya in America"
+    ],
+    [
+     60,
+     "Rahim Khan tells him that Hassan was his brother"
+    ],
+    [
+     76,
+     "He fights Assef, and the boy saves him with a slingshot"
+    ],
+    [
+     90,
+     "Sohrab tries to kill himself"
+    ],
+    [
+     98,
+     "They fly a kite together, and the boy smiles a little"
+    ]
+   ]
+  },
+  "The Hobbit": {
+   "author": "J. R. R. Tolkien",
+   "events": [
+    [
+     5,
+     "Thirteen dwarves come to Bilbo's house and eat everything"
+    ],
+    [
+     12,
+     "Three trolls want to eat them and turn to stone"
+    ],
+    [
+     26,
+     "Bilbo finds a ring and plays the game of riddles with Gollum"
+    ],
+    [
+     42,
+     "They stay with Beorn, the man who is a bear"
+    ],
+    [
+     49,
+     "Giant spiders catch the dwarves in the forest"
+    ],
+    [
+     58,
+     "They escape from the elves in barrels"
+    ],
+    [
+     72,
+     "Bilbo talks to the dragon Smaug and sees the weak spot"
+    ],
+    [
+     80,
+     "Bard kills the dragon with an arrow"
+    ],
+    [
+     93,
+     "Thorin dies after the battle of five armies"
+    ]
+   ]
+  },
+  "Sapiens": {
+   "author": "Yuval Noah Harari",
+   "events": [
+    [
+     3,
+     "There were many kinds of humans at the same time"
+    ],
+    [
+     8,
+     "The cognitive revolution: we gossip and believe in stories"
+    ],
+    [
+     17,
+     "Humans killed the big animals of Australia"
+    ],
+    [
+     21,
+     "Farming was history's biggest fraud, and wheat used us"
+    ],
+    [
+     31,
+     "The first writing was about taxes and barley"
+    ],
+    [
+     45,
+     "Money is the only thing that everybody trusts"
+    ],
+    [
+     52,
+     "Empires, and how they swallow other cultures"
+    ],
+    [
+     62,
+     "Science starts with saying that we do not know"
+    ],
+    [
+     75,
+     "Money from credit, and the greed of the companies"
+    ],
+    [
+     93,
+     "Are we happier than people from long ago?"
+    ],
+    [
+     98,
+     "We may end as gods who do not know what they want"
+    ]
+   ]
+  },
+  "Harry Potter and the Chamber of Secrets": {
+   "author": "J. K. Rowling",
+   "events": [
+    [
+     4,
+     "Dobby, the house-elf, tells Harry not to go back to school"
+    ],
+    [
+     10,
+     "Ron saves him with a flying car"
+    ],
+    [
+     22,
+     "They crash the flying car into the angry tree"
+    ],
+    [
+     38,
+     "The cat of the caretaker is found stiff under words written in blood"
+    ],
+    [
+     55,
+     "Harry can talk to a snake, and everybody is afraid of him"
+    ],
+    [
+     63,
+     "They drink the potion to look like Crabbe and Goyle"
+    ],
+    [
+     69,
+     "He writes in Tom Riddle's diary, and it answers"
+    ],
+    [
+     82,
+     "They follow the spiders into the forest"
+    ],
+    [
+     93,
+     "Harry kills the giant snake with a sword"
+    ],
+    [
+     98,
+     "Harry tricks Mr Malfoy with a sock, and Dobby is free"
+    ]
+   ]
+  },
+  "Harry Potter and the Prisoner of Azkaban": {
+   "author": "J. K. Rowling",
+   "events": [
+    [
+     5,
+     "Harry blows up Aunt Marge like a balloon"
+    ],
+    [
+     18,
+     "A Dementor comes into the train, and Harry faints"
+    ],
+    [
+     27,
+     "Buckbeak hurts Malfoy in Hagrid's class"
+    ],
+    [
+     45,
+     "The twins give him the map that shows everybody in the school"
+    ],
+    [
+     52,
+     "He gets a Firebolt for Christmas, and Hermione tells the teacher"
+    ],
+    [
+     80,
+     "Ron's rat is really Peter Pettigrew"
+    ],
+    [
+     91,
+     "Harry and Hermione go back in time and save Buckbeak and Sirius"
+    ]
+   ]
+  },
+  "The Hunger Games": {
+   "author": "Suzanne Collins",
+   "events": [
+    [
+     6,
+     "Katniss goes in the place of her little sister Prim"
+    ],
+    [
+     18,
+     "Her costume is on fire in the parade"
+    ],
+    [
+     36,
+     "Peeta says on television that he loves her"
+    ],
+    [
+     42,
+     "The games begin, and many die in the first minutes"
+    ],
+    [
+     52,
+     "She drops a nest of wasps on the others"
+    ],
+    [
+     64,
+     "Rue dies, and Katniss puts flowers around her"
+    ],
+    [
+     74,
+     "She finds Peeta hidden as a rock by the river"
+    ],
+    [
+     95,
+     "They want to eat the poison berries together, and both win"
+    ]
+   ]
+  },
+  "1984": {
+   "author": "George Orwell",
+   "events": [
+    [
+     3,
+     "Winston starts to write a diary, although it is not allowed"
+    ],
+    [
+     38,
+     "Julia gives him a note that says I love you"
+    ],
+    [
+     44,
+     "They meet in secret in the countryside"
+    ],
+    [
+     58,
+     "They go to O'Brien and join the Brotherhood"
+    ],
+    [
+     76,
+     "They are arrested in the room above the shop"
+    ],
+    [
+     85,
+     "O'Brien tortures him until he sees five fingers"
+    ],
+    [
+     94,
+     "The rats in Room 101, and he betrays Julia"
+    ],
+    [
+     99,
+     "He loves Big Brother"
+    ]
+   ]
+  },
+  "Animal Farm": {
+   "author": "George Orwell",
+   "events": [
+    [
+     6,
+     "Old Major tells the animals about his dream"
+    ],
+    [
+     14,
+     "The animals chase away Mr Jones"
+    ],
+    [
+     34,
+     "The pigs keep the milk and the apples"
+    ],
+    [
+     46,
+     "Napoleon's dogs chase Snowball away"
+    ],
+    [
+     54,
+     "They build a windmill, and it falls down"
+    ],
+    [
+     70,
+     "The dogs kill the animals who confess"
+    ],
+    [
+     87,
+     "The horse Boxer is sold to be killed"
+    ],
+    [
+     98,
+     "The pigs walk on two legs, and nobody can tell them from the men"
+    ]
+   ]
+  },
+  "To Kill a Mockingbird": {
+   "author": "Harper Lee",
+   "events": [
+    [
+     5,
+     "The children want to make Boo Radley come out of his house"
+    ],
+    [
+     22,
+     "They find gifts in a hole in a tree"
+    ],
+    [
+     33,
+     "Atticus shoots a mad dog"
+    ],
+    [
+     38,
+     "Jem cuts the flowers of Mrs Dubose"
+    ],
+    [
+     54,
+     "Scout talks to the angry men in front of the jail"
+    ],
+    [
+     66,
+     "Atticus shows that Tom Robinson cannot use his left arm"
+    ],
+    [
+     75,
+     "Tom Robinson is found guilty"
+    ],
+    [
+     83,
+     "Tom is shot when he tries to escape"
+    ],
+    [
+     94,
+     "Boo Radley saves the children"
+    ]
+   ]
+  },
+  "The Great Gatsby": {
+   "author": "F. Scott Fitzgerald",
+   "events": [
+    [
+     12,
+     "Nick sees Gatsby reaching out to a green light over the water"
+    ],
+    [
+     20,
+     "Tom breaks Myrtle's nose at a party"
+    ],
+    [
+     28,
+     "Nick goes to one of Gatsby's big parties"
+    ],
+    [
+     47,
+     "Gatsby meets Daisy again and is so nervous that he almost breaks a clock"
+    ],
+    [
+     70,
+     "Tom and Gatsby fight about Daisy in a hotel"
+    ],
+    [
+     77,
+     "Myrtle is killed by Gatsby's car"
+    ],
+    [
+     88,
+     "Gatsby is shot in his pool"
+    ],
+    [
+     95,
+     "Almost nobody comes to the funeral"
+    ]
+   ]
+  },
+  "Life of Pi": {
+   "author": "Yann Martel",
+   "events": [
+    [
+     9,
+     "He writes the number pi on the board so that nobody makes fun of his name"
+    ],
+    [
+     18,
+     "He follows three religions at once"
+    ],
+    [
+     32,
+     "The ship sinks, and he is alone in a boat with animals"
+    ],
+    [
+     42,
+     "The hyena kills the zebra and the orangutan"
+    ],
+    [
+     50,
+     "He finds out that there is a tiger under the cover"
+    ],
+    [
+     62,
+     "He trains the tiger with a whistle"
+    ],
+    [
+     84,
+     "They come to an island with meerkats that is dangerous at night"
+    ],
+    [
+     91,
+     "They reach Mexico, and the tiger goes without looking back"
+    ],
+    [
+     97,
+     "He tells the men another story, without animals"
+    ]
+   ]
+  },
+  "The Book Thief": {
+   "author": "Markus Zusak",
+   "events": [
+    [
+     3,
+     "Liesel's little brother dies on the train, and she steals her first book"
+    ],
+    [
+     12,
+     "Papa teaches her to read at night"
+    ],
+    [
+     20,
+     "She takes a book out of the fire"
+    ],
+    [
+     33,
+     "Max, a Jewish man, hides in their cellar"
+    ],
+    [
+     52,
+     "Rudy jumps into the river for her book"
+    ],
+    [
+     72,
+     "Papa gives bread to an old man in the street and is beaten"
+    ],
+    [
+     80,
+     "Max leaves"
+    ],
+    [
+     94,
+     "Bombs fall on the street, and only Liesel lives"
+    ]
+   ]
+  },
+  "The Fault in Our Stars": {
+   "author": "John Green",
+   "events": [
+    [
+     4,
+     "Hazel meets Augustus at the support group"
+    ],
+    [
+     14,
+     "He gives his one wish from the charity to her, so they can go to Amsterdam"
+    ],
+    [
+     55,
+     "They have dinner in Amsterdam and taste the stars"
+    ],
+    [
+     61,
+     "The writer of her favourite book is drunk and cruel"
+    ],
+    [
+     68,
+     "Gus tells her that his cancer is back"
+    ],
+    [
+     82,
+     "They hold his funeral before he dies"
+    ],
+    [
+     87,
+     "Augustus dies"
+    ]
+   ]
+  },
+  "Train to Pakistan": {
+   "author": "Khushwant Singh",
+   "events": [
+    [
+     5,
+     "Robbers kill the money lender Ram Lal"
+    ],
+    [
+     15,
+     "Iqbal comes to the village by train"
+    ],
+    [
+     45,
+     "A train full of dead bodies arrives from Pakistan"
+    ],
+    [
+     62,
+     "The river brings bodies too"
+    ],
+    [
+     75,
+     "The Muslims of the village have to leave"
+    ],
+    [
+     98,
+     "Jugga cuts the rope and dies to save the train"
+    ]
+   ]
+  },
+  "The Guide": {
+   "author": "R. K. Narayan",
+   "events": [
+    [
+     3,
+     "A villager thinks that Raju is a holy man"
+    ],
+    [
+     14,
+     "He grows up near the new railway station and sells things there"
+    ],
+    [
+     30,
+     "He shows places to a scholar and his wife Rosie, who loves to dance"
+    ],
+    [
+     55,
+     "Rosie comes to live in his house, and his mother leaves"
+    ],
+    [
+     66,
+     "Rosie becomes a famous dancer"
+    ],
+    [
+     78,
+     "He goes to jail for a false signature"
+    ],
+    [
+     96,
+     "He fasts for the rain and falls down in the river"
+    ]
+   ]
+  },
+  "Devdas": {
+   "author": "Sarat Chandra Chattopadhyay",
+   "events": [
+    [
+     8,
+     "Devdas and Paro grow up together, and he hits her"
+    ],
+    [
+     25,
+     "Paro comes to his room at night and asks him to marry her"
+    ],
+    [
+     38,
+     "Paro is married to an old rich man"
+    ],
+    [
+     50,
+     "He meets Chandramukhi and starts to drink"
+    ],
+    [
+     75,
+     "Chandramukhi gives up her old life for him"
+    ],
+    [
+     97,
+     "He dies in front of Paro's house"
+    ]
+   ]
+  },
+  "Charlie and the Chocolate Factory": {
+   "author": "Roald Dahl",
+   "events": [
+    [
+     8,
+     "The family is so poor that they eat cabbage soup"
+    ],
+    [
+     25,
+     "Charlie finds the last golden ticket"
+    ],
+    [
+     40,
+     "Augustus falls into the chocolate river"
+    ],
+    [
+     56,
+     "Violet turns into a blueberry"
+    ],
+    [
+     67,
+     "The squirrels throw Veruca down the hole"
+    ],
+    [
+     79,
+     "Mike makes himself tiny with the television"
+    ],
+    [
+     96,
+     "Charlie gets the whole factory"
+    ]
+   ]
+  },
+  "Matilda": {
+   "author": "Roald Dahl",
+   "events": [
+    [
+     5,
+     "Matilda reads all the books in the library when she is four"
+    ],
+    [
+     13,
+     "She puts glue into her father's hat"
+    ],
+    [
+     32,
+     "The Trunchbull throws a girl by her pigtails"
+    ],
+    [
+     50,
+     "Bruce has to eat a whole chocolate cake"
+    ],
+    [
+     62,
+     "She tips over a glass with her eyes"
+    ],
+    [
+     78,
+     "Miss Honey tells her about her cruel aunt"
+    ],
+    [
+     90,
+     "The chalk writes on the board by itself"
+    ],
+    [
+     98,
+     "She stays with Miss Honey"
+    ]
+   ]
+  },
+  "The Secret Garden": {
+   "author": "Frances Hodgson Burnett",
+   "events": [
+    [
+     4,
+     "Mary's parents die of cholera in India"
+    ],
+    [
+     26,
+     "A robin shows her the key"
+    ],
+    [
+     30,
+     "She finds the door to the locked garden"
+    ],
+    [
+     45,
+     "She finds Colin, the boy who cries at night"
+    ],
+    [
+     76,
+     "Colin stands up in the garden"
+    ],
+    [
+     97,
+     "His father comes home and sees him run"
+    ]
+   ]
+  },
+  "Treasure Island": {
+   "author": "Robert Louis Stevenson",
+   "events": [
+    [
+     5,
+     "An old sailor stays at the inn and is afraid of a man with one leg"
+    ],
+    [
+     14,
+     "Jim finds the map in the sailor's chest"
+    ],
+    [
+     32,
+     "Jim sits in the apple barrel and hears what Silver plans"
+    ],
+    [
+     44,
+     "He meets Ben Gunn, who was left alone on the island"
+    ],
+    [
+     70,
+     "He takes the ship back and shoots Israel Hands"
+    ],
+    [
+     93,
+     "They find the hole, but the treasure is gone"
+    ]
+   ]
+  },
+  "Alice's Adventures in Wonderland": {
+   "author": "Lewis Carroll",
+   "events": [
+    [
+     3,
+     "Alice falls down the rabbit hole"
+    ],
+    [
+     12,
+     "She cries a lake and swims in it"
+    ],
+    [
+     38,
+     "A caterpillar smokes on a mushroom"
+    ],
+    [
+     50,
+     "The cat disappears, and only its smile is left"
+    ],
+    [
+     58,
+     "The mad tea party"
+    ],
+    [
+     68,
+     "She plays croquet with flamingos and the Queen"
+    ],
+    [
+     95,
+     "She says that they are only a pack of cards and wakes up"
+    ]
+   ]
+  },
+  "The Diary of a Young Girl": {
+   "author": "Anne Frank",
+   "events": [
+    [
+     3,
+     "Anne gets the diary for her birthday"
+    ],
+    [
+     9,
+     "The family goes into hiding behind the office"
+    ],
+    [
+     22,
+     "The dentist comes and has to share her room"
+    ],
+    [
+     58,
+     "She becomes close with Peter and looks at the sky with him"
+    ],
+    [
+     72,
+     "Her first kiss with Peter"
+    ],
+    [
+     94,
+     "They hear on the radio that the Allies have landed"
+    ]
+   ]
+  },
+  "A Thousand Splendid Suns": {
+   "author": "Khaled Hosseini",
+   "events": [
+    [
+     6,
+     "Mariam waits for her father, and he does not come"
+    ],
+    [
+     9,
+     "Her mother hangs herself"
+    ],
+    [
+     13,
+     "She is married to Rasheed in Kabul"
+    ],
+    [
+     45,
+     "A rocket kills Laila's parents"
+    ],
+    [
+     50,
+     "Laila marries Rasheed because she is pregnant with Tariq's child"
+    ],
+    [
+     62,
+     "The two women try to run away and are caught"
+    ],
+    [
+     80,
+     "Tariq comes back"
+    ],
+    [
+     84,
+     "Mariam kills Rasheed with a shovel"
+    ],
+    [
+     88,
+     "Mariam is executed"
+    ]
+   ]
+  },
+  "And Then There Were None": {
+   "author": "Agatha Christie",
+   "events": [
+    [
+     5,
+     "Ten people come to an island by invitation"
+    ],
+    [
+     16,
+     "A voice on a record says that they are all murderers"
+    ],
+    [
+     22,
+     "The first one chokes on his drink"
+    ],
+    [
+     30,
+     "They see that the small figures on the table disappear"
+    ],
+    [
+     58,
+     "They think the judge is dead"
+    ],
+    [
+     90,
+     "The last one hangs herself"
+    ],
+    [
+     97,
+     "A letter in a bottle says who did it"
+    ]
+   ]
+  },
+  "Murder on the Orient Express": {
+   "author": "Agatha Christie",
+   "events": [
+    [
+     14,
+     "A man asks Poirot to protect him, and he says no"
+    ],
+    [
+     20,
+     "The train is stuck in the snow, and the man is found dead with many stab wounds"
+    ],
+    [
+     30,
+     "Poirot finds a burned letter about the Armstrong child"
+    ],
+    [
+     50,
+     "A red kimono is in Poirot's own suitcase"
+    ],
+    [
+     96,
+     "All of them did it together"
+    ]
+   ]
+  },
+  "The Old Man and the Sea": {
+   "author": "Ernest Hemingway",
+   "events": [
+    [
+     4,
+     "The old man has not caught a fish for 84 days"
+    ],
+    [
+     32,
+     "A huge fish bites and pulls his boat out to sea"
+    ],
+    [
+     60,
+     "His hand is stiff and cut"
+    ],
+    [
+     74,
+     "He kills the fish and ties it to the boat"
+    ],
+    [
+     82,
+     "The sharks come and eat it"
+    ],
+    [
+     97,
+     "The boy cries when he sees his hands"
+    ]
+   ]
+  },
+  "Of Mice and Men": {
+   "author": "John Steinbeck",
+   "events": [
+    [
+     6,
+     "Lennie has a dead mouse in his pocket"
+    ],
+    [
+     40,
+     "Candy's old dog is shot"
+    ],
+    [
+     56,
+     "Lennie crushes Curley's hand"
+    ],
+    [
+     80,
+     "Lennie kills his puppy and then Curley's wife"
+    ],
+    [
+     97,
+     "George shoots Lennie"
+    ]
+   ]
+  },
+  "Lord of the Flies": {
+   "author": "William Golding",
+   "events": [
+    [
+     5,
+     "They blow into a shell to call everybody"
+    ],
+    [
+     18,
+     "They make fire with Piggy's glasses"
+    ],
+    [
+     36,
+     "Jack kills his first pig, and the fire is out when a ship passes"
+    ],
+    [
+     62,
+     "They put a pig's head on a stick"
+    ],
+    [
+     70,
+     "Simon is killed in the dance"
+    ],
+    [
+     86,
+     "Piggy is killed by a rock"
+    ],
+    [
+     97,
+     "An officer comes and finds them"
+    ]
+   ]
+  },
+  "Frankenstein": {
+   "author": "Mary Shelley",
+   "events": [
+    [
+     4,
+     "A man on a ship in the ice finds a stranger"
+    ],
+    [
+     22,
+     "Victor gives life to the creature and runs away"
+    ],
+    [
+     32,
+     "His little brother is murdered, and Justine is blamed"
+    ],
+    [
+     52,
+     "The creature learns to speak by watching a family"
+    ],
+    [
+     64,
+     "He asks for a wife"
+    ],
+    [
+     76,
+     "Victor destroys the second one"
+    ],
+    [
+     88,
+     "His bride is killed on the wedding night"
+    ]
+   ]
+  },
+  "Jane Eyre": {
+   "author": "Charlotte Bronte",
+   "events": [
+    [
+     3,
+     "Jane is locked in the red room"
+    ],
+    [
+     16,
+     "Her friend Helen dies at school"
+    ],
+    [
+     26,
+     "Mr Rochester falls from his horse"
+    ],
+    [
+     34,
+     "She puts out the fire in his bed"
+    ],
+    [
+     57,
+     "He asks her to marry him under the tree"
+    ],
+    [
+     66,
+     "At the wedding she hears that he already has a wife"
+    ],
+    [
+     93,
+     "She comes back, and he is blind"
+    ]
+   ]
+  },
+  "The Immortals of Meluha": {
+   "author": "Amish Tripathi",
+   "events": [
+    [
+     5,
+     "Shiva leaves Tibet with his tribe"
+    ],
+    [
+     12,
+     "His throat turns blue"
+    ],
+    [
+     24,
+     "He sees Sati dance"
+    ],
+    [
+     48,
+     "He marries Sati"
+    ],
+    [
+     72,
+     "The war with the Chandravanshis"
+    ],
+    [
+     94,
+     "He goes to Ayodhya and sees that they are good people"
+    ]
+   ]
+  },
+  "2 States": {
+   "author": "Chetan Bhagat",
+   "events": [
+    [
+     4,
+     "Krish meets Ananya in the food line at IIM"
+    ],
+    [
+     25,
+     "He moves to Chennai to win over her parents"
+    ],
+    [
+     44,
+     "He helps her father with a computer presentation"
+    ],
+    [
+     58,
+     "Ananya saves a wedding in Delhi where they wanted more dowry"
+    ],
+    [
+     70,
+     "The two families meet in Goa, and it goes wrong"
+    ],
+    [
+     92,
+     "His father goes to Chennai alone to make peace"
+    ]
+   ]
+  },
+  "The Palace of Illusions": {
+   "author": "Chitra Banerjee Divakaruni",
+   "events": [
+    [
+     4,
+     "Panchaali is born from the fire"
+    ],
+    [
+     25,
+     "Arjun wins her by shooting the fish"
+    ],
+    [
+     30,
+     "She has to marry all five brothers"
+    ],
+    [
+     46,
+     "She laughs when Duryodhana falls into the water"
+    ],
+    [
+     52,
+     "They lose her in the game of dice"
+    ],
+    [
+     75,
+     "The great war begins"
+    ],
+    [
+     97,
+     "She falls on the mountain and thinks of Karna"
+    ]
+   ]
+  },
+  "Wonder": {
+   "author": "R. J. Palacio",
+   "events": [
+    [
+     6,
+     "August goes to school for the first time"
+    ],
+    [
+     22,
+     "He hears Jack say bad things about him on Halloween"
+    ],
+    [
+     42,
+     "His sister does not want her new school to know about him"
+    ],
+    [
+     62,
+     "The snowball war between the boys"
+    ],
+    [
+     84,
+     "Older boys attack him at the camp"
+    ],
+    [
+     97,
+     "He gets a medal, and everybody stands up"
+    ]
+   ]
+  },
+  "The Lightning Thief": {
+   "author": "Rick Riordan",
+   "events": [
+    [
+     4,
+     "Percy's maths teacher turns into a monster"
+    ],
+    [
+     14,
+     "A bull man takes his mother"
+    ],
+    [
+     26,
+     "He finds out that Poseidon is his father"
+    ],
+    [
+     46,
+     "They cut off the head of Medusa"
+    ],
+    [
+     66,
+     "They are stuck in a casino where time stops"
+    ],
+    [
+     80,
+     "They go down to Hades"
+    ],
+    [
+     90,
+     "He fights Ares on the beach"
+    ],
+    [
+     97,
+     "Luke was the thief"
+    ]
+   ]
+  },
+  "The God of Small Things": {
+   "author": "Arundhati Roy",
+   "events": [
+    [
+     3,
+     "Sophie Mol's funeral"
+    ],
+    [
+     28,
+     "The Orangedrink man hurts Estha at the cinema"
+    ],
+    [
+     45,
+     "Sophie Mol comes at the airport"
+    ],
+    [
+     75,
+     "Ammu crosses the river to Velutha at night"
+    ],
+    [
+     83,
+     "The boat turns over, and Sophie Mol drowns"
+    ],
+    [
+     88,
+     "The police beat Velutha to death"
+    ]
+   ]
+  },
+  "Man's Search for Meaning": {
+   "author": "Viktor Frankl",
+   "events": [
+    [
+     8,
+     "At the station a man points left or right, and that decides who lives"
+    ],
+    [
+     20,
+     "They keep going by thinking about someone they love"
+    ],
+    [
+     35,
+     "He sees a sunset in the camp with the others"
+    ],
+    [
+     52,
+     "A man dreams of the day they will be free, and dies when it does not come"
+    ],
+    [
+     62,
+     "They are free, and cannot feel happy"
+    ],
+    [
+     75,
+     "He explains his therapy about meaning"
+    ]
+   ]
+  },
+  "My Experiments with Truth": {
+   "author": "M. K. Gandhi",
+   "events": [
+    [
+     1,
+     "Gandhi is a shy boy who does not copy the word 'kettle' from his neighbour, though his teacher wants him to"
+    ],
+    [
+     2,
+     "He is married to Kasturbai when both are thirteen"
+    ],
+    [
+     4,
+     "He secretly eats meat with a friend, and feels terrible"
+    ],
+    [
+     5,
+     "He steals a bit of gold, writes his father a confession, and his father cries"
+    ],
+    [
+     6,
+     "His father dies while he is not at his side"
+    ],
+    [
+     8,
+     "He promises his mother no wine, women or meat, and sails to London to study law"
+    ],
+    [
+     10,
+     "In London he finds a vegetarian restaurant and becomes a vegetarian by choice"
+    ],
+    [
+     16,
+     "Back in India he stands up in court as a young lawyer and cannot say a word"
+    ],
+    [
+     20,
+     "In South Africa he is thrown off a train at night because of his skin"
+    ],
+    [
+     32,
+     "A crowd attacks him when he lands in Durban"
+    ],
+    [
+     45,
+     "He starts to wash his own collars and cut his own hair"
+    ],
+    [
+     61,
+     "He reads a book by Ruskin and starts the farm at Phoenix"
+    ],
+    [
+     66,
+     "He takes the vow to live without sex"
+    ],
+    [
+     80,
+     "He helps the indigo farmers of Champaran"
+    ],
+    [
+     88,
+     "He fasts for the mill workers of Ahmedabad"
+    ],
+    [
+     93,
+     "The shooting at Jallianwala Bagh, and he calls his own mistake as big as the Himalayas"
+    ]
+   ]
+  },
+  "Harry Potter and the Philosopher's Stone": {
+   "author": "J. K. Rowling",
+   "events": [
+    [
+     5,
+     "Harry lives in the cupboard under the stairs with his mean aunt and uncle"
+    ],
+    [
+     12,
+     "Hundreds of letters come, and his uncle will not let him read them"
+    ],
+    [
+     18,
+     "Hagrid comes on his birthday and tells him that he is a wizard"
+    ],
+    [
+     24,
+     "He buys his wand and his owl in Diagon Alley"
+    ],
+    [
+     33,
+     "He meets Ron on the train to Hogwarts"
+    ],
+    [
+     38,
+     "The Sorting Hat puts him in Gryffindor"
+    ],
+    [
+     48,
+     "He flies a broom for the first time and gets into the Quidditch team"
+    ],
+    [
+     52,
+     "The children find a dog with three heads"
+    ],
+    [
+     56,
+     "Harry and Ron save Hermione from a troll"
+    ],
+    [
+     61,
+     "In his first match, someone jinxes his broom"
+    ],
+    [
+     67,
+     "He sees his dead parents in the Mirror of Erised"
+    ],
+    [
+     76,
+     "Hagrid hatches a baby dragon, and they have to send it away"
+    ],
+    [
+     83,
+     "In the forbidden forest someone drinks the blood of a unicorn"
+    ],
+    [
+     89,
+     "They go down through the trapdoor, and Ron wins the giant chess game"
+    ],
+    [
+     94,
+     "It was Quirrell and not Snape, with Voldemort's face on the back of his head"
+    ],
+    [
+     98,
+     "Gryffindor wins the House Cup at the end of the year"
+    ]
+   ]
+  },
+  "Godan": {
+   "author": "Premchand",
+   "events": [
+    [
+     3,
+     "Hori dreams of having a cow"
+    ],
+    [
+     12,
+     "He gets a cow from Bhola on credit, and the whole village comes to see it"
+    ],
+    [
+     24,
+     "His brother Heera poisons the cow and runs away"
+    ],
+    [
+     28,
+     "Hori borrows money to bribe the police and save his brother"
+    ],
+    [
+     34,
+     "Gobar runs away to the city, and Jhunia comes to their house pregnant"
+    ],
+    [
+     38,
+     "The village council fines Hori because they took Jhunia in"
+    ],
+    [
+     58,
+     "Gobar comes back from the city and fights with his parents about money"
+    ],
+    [
+     72,
+     "There is a strike at the sugar mill in the city"
+    ],
+    [
+     84,
+     "Their daughter Sona gets married, and they go deeper into debt"
+    ],
+    [
+     93,
+     "Hori gives his daughter Rupa to an older man for money, to save the land"
+    ],
+    [
+     99,
+     "Hori dies from overwork, and there is no money for the cow that he wanted to give away"
+    ]
+   ]
+  }
+ },
+ "said_first": [
+  [
+   "My Experiments with Truth",
+   "He ate meat in secret with that friend, and he could not even sleep after it.",
+   4
+  ],
+  [
+   "My Experiments with Truth",
+   "गांधीजी ने सोना चुराया और फिर पिता को चिट्ठी में सब लिख दिया। मुझे रोना आ गया।",
+   5
+  ],
+  [
+   "My Experiments with Truth",
+   "They threw him out of the train just because of his colour. I was so angry.",
+   20
+  ],
+  [
+   "My Experiments with Truth",
+   "He married so young, just thirteen! He is honest about how jealous he was.",
+   2
+  ],
+  [
+   "My Experiments with Truth",
+   "court में खड़े होकर वो कुछ बोल ही नहीं पाए, मुझे अपनी पहली नौकरी याद आ गई।",
+   16
+  ],
+  [
+   "My Experiments with Truth",
+   "He started a farm after one book changed his life. I want to read that book too.",
+   61
+  ],
+  [
+   "My Experiments with Truth",
+   "Champaran wala part bahut accha tha, kisaan log unpe kitna bharosa karte the.",
+   80
+  ],
+  [
+   "My Experiments with Truth",
+   "He washes his own clothes now and people laugh at his collar.",
+   45
+  ],
+  [
+   "My Experiments with Truth",
+   "He is so honest about his mistakes. I like that.",
+   null
+  ],
+  [
+   "My Experiments with Truth",
+   "It is a bit slow, but his writing is simple.",
+   null
+  ],
+  [
+   "My Experiments with Truth",
+   "मुझे उनकी सच्चाई बहुत अच्छी लगी।",
+   null
+  ],
+  [
+   "My Experiments with Truth",
+   "I wonder if he will ever tell his father about it.",
+   null
+  ],
+  [
+   "My Experiments with Truth",
+   "I know from the film that they throw him off a train. I am waiting for that part.",
+   null
+  ],
+  [
+   "My Experiments with Truth",
+   "He talks a lot about food and about what the body needs.",
+   null
+  ],
+  [
+   "My Experiments with Truth",
+   "My own grandfather was also a lawyer, and he was shy too.",
+   null
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "The letters just kept coming and his uncle went crazy. I laughed so much.",
+   12
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "हैरी को शीशे में अपने माँ बाप दिखे। मैं रो पड़ी।",
+   67
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "Hagrid came in on his birthday, with a cake, and told him he is a wizard!",
+   18
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "Ron played that chess game so bravely. What a friend.",
+   89
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "So it was Quirrell all along! I was sure that it was Snape.",
+   94
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "troll wala scene mast tha, ab teeno dost ban gaye",
+   56
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "That hat almost put him in Slytherin. I was so nervous.",
+   38
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "Someone was drinking a unicorn's blood in the forest. So creepy.",
+   83
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "The dragon egg hatched in Hagrid's hut, it was so cute.",
+   76
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "Snape is so mean to him. I think he is hiding something.",
+   null
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "I love how they are always together.",
+   null
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "The food in the big hall sounds amazing.",
+   null
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "I hope he gets to be on a team one day.",
+   null
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "मुझे स्कूल के अपने दिन याद आ गए।",
+   null
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "I saw the movie, so I already know who has Voldemort on his head.",
+   null
+  ],
+  [
+   "Harry Potter and the Philosopher's Stone",
+   "His aunt is like my old neighbour, always looking over the fence.",
+   null
+  ],
+  [
+   "Godan",
+   "होरी की एक ही इच्छा है, घर में एक गाय हो। कितनी छोटी सी चीज़ है।",
+   3
+  ],
+  [
+   "Godan",
+   "भाई ने ही गाय को ज़हर दे दिया। मुझे यकीन नहीं हुआ।",
+   24
+  ],
+  [
+   "Godan",
+   "Gobar ran off to the city and left that poor girl at the door. What a coward.",
+   34
+  ],
+  [
+   "Godan",
+   "पंचायत ने उल्टा होरी पर ही जुर्माना लगा दिया।",
+   38
+  ],
+  [
+   "Godan",
+   "He died working, and still there was no cow. I just sat there.",
+   99
+  ],
+  [
+   "Godan",
+   "Rupa ko paise ke liye budhe aadmi se byaah diya, dil toot gaya",
+   93
+  ],
+  [
+   "Godan",
+   "He paid the police to save the same brother who did this to him.",
+   28
+  ],
+  [
+   "Godan",
+   "Dhania is the strongest person in this book. She is never afraid to speak.",
+   null
+  ],
+  [
+   "Godan",
+   "Premchand गाँव की ज़िंदगी को बहुत सच्चाई से लिखते हैं।",
+   null
+  ],
+  [
+   "Godan",
+   "कर्ज़ कभी ख़त्म ही नहीं होता इन लोगों का।",
+   null
+  ],
+  [
+   "Godan",
+   "I am scared that something will happen to the cow.",
+   null
+  ],
+  [
+   "Godan",
+   "The rich people in the city part are so boring.",
+   null
+  ],
+  [
+   "Godan",
+   "मेरे दादाजी के पास भी एक गाय थी।",
+   null
+  ],
+  [
+   "Godan",
+   "I liked today's pages. The rain, the fields, all of it.",
+   null
+  ]
+ ],
+ "said_new": [
+  [
+   "Atomic Habits",
+   "I loved the photography class story, the ones who just clicked more got better.",
+   52
+  ],
+  [
+   "Atomic Habits",
+   "He says put the new habit after your morning coffee. I will try it with reading.",
+   27
+  ],
+  [
+   "Atomic Habits",
+   "मुझे लगता है मैं बहुत आलसी हूँ, ये किताब मुझे थोड़ा डाँटती है।",
+   null
+  ],
+  [
+   "The Alchemist",
+   "राजा ने उससे भेड़ों का दसवाँ हिस्सा माँगा, और मुझे लगा ये ठग है।",
+   14
+  ],
+  [
+   "The Alchemist",
+   "He stood there and became the wind. I had goosebumps.",
+   86
+  ],
+  [
+   "The Alchemist",
+   "I hope he gets to the pyramids.",
+   null
+  ],
+  [
+   "Wings of Fire",
+   "Rocket samundar mein gir gaya aur sab dukhi the, par boss ne khud zimmedari li.",
+   45
+  ],
+  [
+   "Wings of Fire",
+   "He missed the pilot job by one place. That hurt me too.",
+   18
+  ],
+  [
+   "Wings of Fire",
+   "वो इतने बड़े आदमी थे, फिर भी इतने सादे।",
+   null
+  ],
+  [
+   "Ponniyin Selvan",
+   "பூங்குழலி அவன படகுல இலங்கைக்கு கூட்டிட்டு போனா. அவ ரொம்ப தைரியசாலி.",
+   32
+  ],
+  [
+   "Ponniyin Selvan",
+   "Everyone thinks the prince is lost in that storm. I could not stop reading.",
+   55
+  ],
+  [
+   "Ponniyin Selvan",
+   "நந்தினிய நம்பவே முடியல.",
+   null
+  ],
+  [
+   "The Psychology of Money",
+   "That janitor had millions and nobody knew. And the banker lost it all.",
+   3
+  ],
+  [
+   "The Psychology of Money",
+   "My father never talked about money at home.",
+   null
+  ],
+  [
+   "The White Tiger",
+   "मैडम ने गाड़ी से बच्चे को मार दिया और नाम बलराम का लगा दिया। कितना गलत है।",
+   52
+  ],
+  [
+   "The White Tiger",
+   "He really did it, with the bottle. I felt sick, but I understood him.",
+   82
+  ],
+  [
+   "The White Tiger",
+   "Balram is so funny and so angry at the same time.",
+   null
+  ],
+  [
+   "The Little Prince",
+   "The fox wants to be tamed. I read that page three times.",
+   74
+  ],
+  [
+   "The Little Prince",
+   "वो छोटा बच्चा बार बार बोलता है भेड़ बनाओ, मुझे हँसी आ गई।",
+   8
+  ],
+  [
+   "The Little Prince",
+   "Grown-ups really are strange.",
+   null
+  ],
+  [
+   "Pather Panchali",
+   "দুর্গা জ্বরে মারা গেল। আমি বইটা বন্ধ করে বসে রইলাম।",
+   70
+  ],
+  [
+   "Pather Panchali",
+   "অপু আর দুর্গা মাঠের মধ্যে দিয়ে দৌড়ে ট্রেন দেখতে গেল।",
+   42
+  ],
+  [
+   "Pather Panchali",
+   "আমার গ্রামের কথা মনে পড়ল।",
+   null
+  ],
+  [
+   "The Midnight Library",
+   "She was a swimmer in that life, with medals, and still not happy.",
+   30
+  ],
+  [
+   "The Midnight Library",
+   "What would my other lives look like?",
+   null
+  ],
+  [
+   "Chemmeen",
+   "പരീക്കുട്ടിയുടെ പണം കൊണ്ട് അച്ഛൻ ബോട്ട് വാങ്ങി. എനിക്ക് ദേഷ്യം വന്നു.",
+   22
+  ],
+  [
+   "Chemmeen",
+   "കടലിന്റെ വിവരണം വളരെ മനോഹരമാണ്.",
+   null
+  ],
+  [
+   "Pride and Prejudice",
+   "Mr Collins would not believe her no! I laughed out loud.",
+   30
+  ],
+  [
+   "Pride and Prejudice",
+   "That letter changes everything I thought about Wickham.",
+   58
+  ],
+  [
+   "Pride and Prejudice",
+   "Lydia bhaag gayi us aadmi ke saath, poori family ki izzat gayi",
+   76
+  ],
+  [
+   "Pride and Prejudice",
+   "I am sure that Darcy likes her.",
+   null
+  ],
+  [
+   "Five Point Someone",
+   "They went into the office at night for the paper and the guard caught them.",
+   72
+  ],
+  [
+   "Five Point Someone",
+   "Hostel life is exactly like this, I miss my friends.",
+   null
+  ],
+  [
+   "The Kite Runner",
+   "वो गली में छुपकर देखता रहा और कुछ नहीं किया। मैं उसे माफ़ नहीं कर सकता।",
+   21
+  ],
+  [
+   "The Kite Runner",
+   "Hassan was his brother the whole time. I had to put the book down.",
+   60
+  ],
+  [
+   "The Kite Runner",
+   "I am afraid that something bad will happen to Hassan.",
+   null
+  ],
+  [
+   "The Hobbit",
+   "All those dwarves just walked in and ate his food!",
+   5
+  ],
+  [
+   "The Hobbit",
+   "They hid in barrels and floated away from the elves. So clever.",
+   58
+  ],
+  [
+   "The Hobbit",
+   "Bilbo reminds me of my uncle, who never leaves the house.",
+   null
+  ],
+  [
+   "Sapiens",
+   "गेहूँ ने हमें पालतू बना लिया, ये सुनकर मैं हैरान रह गया।",
+   21
+  ],
+  [
+   "Sapiens",
+   "We gossip, and that is why we won over the others. Wow.",
+   8
+  ],
+  [
+   "Sapiens",
+   "The writer is very sure about everything he says.",
+   null
+  ],
+  [
+   "Harry Potter and the Chamber of Secrets",
+   "The diary writes back to him! I would throw it away.",
+   69
+  ],
+  [
+   "Harry Potter and the Chamber of Secrets",
+   "Ron came to the window in a flying car.",
+   10
+  ],
+  [
+   "Harry Potter and the Chamber of Secrets",
+   "That new teacher only talks about himself.",
+   null
+  ],
+  [
+   "Harry Potter and the Prisoner of Azkaban",
+   "The rat was a man all these years. I screamed.",
+   80
+  ],
+  [
+   "Harry Potter and the Prisoner of Azkaban",
+   "I hope Buckbeak will be okay.",
+   null
+  ],
+  [
+   "The Hunger Games",
+   "She went up there instead of her sister. I had tears already.",
+   6
+  ],
+  [
+   "The Hunger Games",
+   "Rue is dead. The flowers, oh my God.",
+   64
+  ],
+  [
+   "The Hunger Games",
+   "I saw the film, so I know that they both win.",
+   null
+  ],
+  [
+   "1984",
+   "They put him in front of the rats and he gave her name.",
+   94
+  ],
+  [
+   "1984",
+   "जूलिया ने चुपके से एक पर्ची दी, I love you लिखा था।",
+   38
+  ],
+  [
+   "1984",
+   "This feels like our world today.",
+   null
+  ],
+  [
+   "Animal Farm",
+   "They sold poor Boxer after all his work. I hate those pigs.",
+   87
+  ],
+  [
+   "Animal Farm",
+   "Kutton ne Snowball ko bhaga diya, ab Napoleon akela raja hai",
+   46
+  ],
+  [
+   "Animal Farm",
+   "I do not trust Napoleon.",
+   null
+  ],
+  [
+   "To Kill a Mockingbird",
+   "The jury said guilty, even after all that. I could not believe it.",
+   75
+  ],
+  [
+   "To Kill a Mockingbird",
+   "Atticus is the father everybody wants.",
+   null
+  ],
+  [
+   "The Great Gatsby",
+   "He was so scared to see Daisy that the clock nearly fell.",
+   47
+  ],
+  [
+   "The Great Gatsby",
+   "They are all so rich and so empty.",
+   null
+  ],
+  [
+   "Life of Pi",
+   "There was a tiger in the boat with him all along!",
+   50
+  ],
+  [
+   "Life of Pi",
+   "Richard Parker walked into the jungle and did not even turn around.",
+   91
+  ],
+  [
+   "Life of Pi",
+   "I could never survive on the sea.",
+   null
+  ],
+  [
+   "The Book Thief",
+   "She pulled a book out of the burning pile.",
+   20
+  ],
+  [
+   "The Book Thief",
+   "मैक्स उनके तहखाने में छुपा है, और पकड़े गए तो सब मरेंगे।",
+   33
+  ],
+  [
+   "The Book Thief",
+   "It is strange that Death tells the story.",
+   null
+  ],
+  [
+   "The Fault in Our Stars",
+   "His cancer is back. Why does it have to be him?",
+   68
+  ],
+  [
+   "The Fault in Our Stars",
+   "I think that one of them will die.",
+   null
+  ],
+  [
+   "Train to Pakistan",
+   "पूरी ट्रेन लाशों से भरी आई। मैं आगे पढ़ नहीं पाया।",
+   45
+  ],
+  [
+   "Train to Pakistan",
+   "My grandmother came from there too.",
+   null
+  ],
+  [
+   "The Guide",
+   "People think that he is a saint, and he just eats their food!",
+   3
+  ],
+  [
+   "The Guide",
+   "He went to jail because he wrote her name himself.",
+   78
+  ],
+  [
+   "The Guide",
+   "Raju talks too much.",
+   null
+  ],
+  [
+   "Devdas",
+   "पारो रात को अकेली उसके कमरे में आई, और वो डर गया। कायर।",
+   25
+  ],
+  [
+   "Devdas",
+   "He drinks and drinks, I have no patience with him.",
+   null
+  ],
+  [
+   "Charlie and the Chocolate Factory",
+   "He found it! The last ticket! I jumped.",
+   25
+  ],
+  [
+   "Charlie and the Chocolate Factory",
+   "Violet became a big blue ball because she did not listen.",
+   56
+  ],
+  [
+   "Charlie and the Chocolate Factory",
+   "I want to eat chocolate now.",
+   null
+  ],
+  [
+   "Matilda",
+   "She made the glass fall over just by looking at it.",
+   62
+  ],
+  [
+   "Matilda",
+   "My teacher was also this strict.",
+   null
+  ],
+  [
+   "The Secret Garden",
+   "The little bird showed her where the key was.",
+   26
+  ],
+  [
+   "The Secret Garden",
+   "I want a garden like that.",
+   null
+  ],
+  [
+   "Treasure Island",
+   "He heard the whole plan from inside the apple barrel.",
+   32
+  ],
+  [
+   "Treasure Island",
+   "I think Silver is not a good man.",
+   null
+  ],
+  [
+   "Alice's Adventures in Wonderland",
+   "The cat was gone, but the smile was still there!",
+   50
+  ],
+  [
+   "The Diary of a Young Girl",
+   "She kissed Peter. She sounds so much like me at that age.",
+   72
+  ],
+  [
+   "The Diary of a Young Girl",
+   "I already know from school how it ends for her.",
+   null
+  ],
+  [
+   "A Thousand Splendid Suns",
+   "Mariam took the shovel and hit him to save Laila.",
+   84
+  ],
+  [
+   "A Thousand Splendid Suns",
+   "Rasheed is a horrible man.",
+   null
+  ],
+  [
+   "And Then There Were None",
+   "A voice came from the record and said that each of them had killed somebody.",
+   16
+  ],
+  [
+   "And Then There Were None",
+   "I bet that it is the doctor.",
+   null
+  ],
+  [
+   "Murder on the Orient Express",
+   "All twelve of them did it! I did not see that coming.",
+   96
+  ],
+  [
+   "The Old Man and the Sea",
+   "The sharks ate everything that he had fought for.",
+   82
+  ],
+  [
+   "Lord of the Flies",
+   "They killed Simon. He only wanted to tell them the truth.",
+   70
+  ],
+  [
+   "Lord of the Flies",
+   "I would vote for Ralph.",
+   null
+  ],
+  [
+   "Frankenstein",
+   "He made it alive and then just ran away from it.",
+   22
+  ],
+  [
+   "Jane Eyre",
+   "There was a wife in the attic! And the wedding was stopped.",
+   66
+  ],
+  [
+   "2 States",
+   "उसने ससुर जी का presentation बनाया, अब थोड़ी दोस्ती हो गई।",
+   44
+  ],
+  [
+   "2 States",
+   "My parents would say the same things.",
+   null
+  ],
+  [
+   "The Palace of Illusions",
+   "She laughed at him when he fell in the water. That will cost her.",
+   46
+  ]
+ ]
+}

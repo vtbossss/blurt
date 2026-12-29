@@ -2359,6 +2359,17 @@
             ],
             "title": "Last Chapter"
           },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
           "page": {
             "anyOf": [
               {
@@ -2529,6 +2540,19 @@
               }
             ],
             "title": "Page"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
           }
         },
         "type": "object",
@@ -2565,6 +2589,17 @@
               }
             ],
             "title": "Page"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
           },
           "language": {
             "anyOf": [

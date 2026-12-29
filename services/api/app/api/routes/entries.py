@@ -80,8 +80,10 @@ async def change_entry(
     """Correct the takeaways or the chapter, or save the page where they stopped. What the reader
     said stays as it was."""
     changes = change.model_dump(exclude_none=True)
-    if "page" in change.model_fields_set:
-        changes["page"] = change.page
+    # A new page takes the place of a share, and the other way around. `null` takes it away
+    if how_far := change.model_fields_set & {"page", "percent"}:
+        given = {name: getattr(change, name) for name in how_far}
+        changes |= {"page": None, "percent": None} | given if any(given.values()) else given
     changed = await entries.change(request.app.state.sessions, reader.id, entry_id, changes)
     return EntryResponse.model_validate(changed)
 

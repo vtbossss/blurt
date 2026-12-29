@@ -15,8 +15,9 @@ from app.repositories import books, entries
 from app.repositories.books import SavedBook
 from app.repositories.database import Sessions
 from app.repositories.tables import Entry
-from app.services import chapters, takeaways, transcripts, typed
+from app.services import chapters, progress, takeaways, transcripts, typed
 from app.services.limits import SpeechLimits, count_typing
+from app.services.progress import HowFar
 from app.services.recordings import Recordings
 from app.services.script import letters_for, show, typed_in_english_letters
 from app.services.takeaways import Notes
@@ -63,7 +64,7 @@ async def add(
                     in_english_letters=script == "latin"
                     and typed_in_english_letters(words.text, words.language),
                 )
-                notes, chapter = await _with_chapter(sarvam, writing, words.text, chapter)
+                notes, chapter, how_far = await _with_place(sarvam, writing, words.text, chapter)
             # Their own words stay exactly as they typed them
             shown = words.text
             shown_takeaways = await show(sarvam, notes.takeaways, script)
@@ -82,7 +83,7 @@ async def add(
             # Neither of these can fail. At worst, there are no takeaways, or the words stay as
             # they are
             writing = takeaways.write(sarvam, words.text, words.language)
-            notes, chapter = await _with_chapter(sarvam, writing, words.text, chapter)
+            notes, chapter, how_far = await _with_place(sarvam, writing, words.text, chapter)
             shown, *shown_takeaways = await show(sarvam, [words.text, *notes.takeaways], script)
         try:
             added = await entries.add(
@@ -90,6 +91,9 @@ async def add(
                 book_id,
                 client_id,
                 chapter=chapter,
+                page=how_far.page,
+                percent=how_far.percent,
+                pages=how_far.pages,
                 typed=isinstance(said, str),
                 language=words.language,
                 transcript=words.text,
@@ -107,17 +111,20 @@ async def add(
     return added
 
 
-async def _with_chapter(
+async def _with_place(
     sarvam: Sarvam, writing: Coroutine[Any, Any, Notes], words: str, chapter: str
-) -> tuple[Notes, str]:
-    """The takeaways, and the chapter if they said it. Both at once, so nobody waits longer.
-
-    A chapter from the app comes first.
+) -> tuple[Notes, str, HowFar]:
+    """The takeaways, and where they are in the book if they said it. All at once, so nobody waits
+    longer. A chapter from the app comes first.
     """
-    if chapter:
-        return await writing, chapter
-    notes, said = await asyncio.gather(writing, chapters.find(sarvam, words))
-    return notes, said
+
+    async def find_chapter() -> str:
+        return chapter or await chapters.find(sarvam, words)
+
+    notes, said, how_far = await asyncio.gather(
+        writing, find_chapter(), progress.find(sarvam, words)
+    )
+    return notes, said, how_far
 
 
 async def find_all(sessions: Sessions, reader_id: UUID, book_id: UUID) -> Sequence[Entry]:

@@ -17,7 +17,7 @@
   and read with them in circles (10.3).
   Next: open Blurts for everyone, when both leads agree on who looks at reports. After that, the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
-  10.21, 10.22, 10.23, 10.24, 10.25, 2.14
+  10.21, 10.22, 10.23, 10.24, 10.25, 2.14, 2.15
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -658,12 +658,19 @@ under the right book.
     first. The rules are in `services/book_search.py` and `services/words.py`
   - At most 200,000 books, because each daily backup has all of them. The whole library is about 18 GB packed
 - [x] 2.14 How far someone is in a book, for a progress bar ([issue 172](https://github.com/vtbossss/blurt/issues/172)): the page where they
-      stopped, out of all pages. We never guess it from what they say: people hardly ever say where they are, and a wrong bar is
+      stopped, out of all pages. We never guess it from the story: people hardly ever say where they are, and a wrong bar is
       worse than none. Later, when enough people have used it, we can try that again (9.7)
   - The number of pages is the middle one of all editions on Open Library. 17 of our 20 popular books have one, but it can be far
     off for one copy: Atomic Habits goes from 168 to 448. So people can change it, only for themselves
   - Almost no edition there has a list of chapters, so a chapter cannot move the bar
   - Saving a page keeps the recap, so it costs nothing
+- [x] 2.15 People can say how far they are, and the bar moves: a page, a share such as "halfway", or "I finished the book". It is a question to
+      Sarvam 105B, only if one of those words was said, at the same time as the takeaways. On 86 made-up sentences in 11 languages, 85 were
+      right, and the one mistake was to stay silent. `make api-progress-samples` tries it again
+- [ ] 2.16 An experiment: how far someone is at least, from what happened in the story. We give Sarvam a map of the book, so it only has to
+      match and never to know the book. Sarvam 105B says if there is an event, and Prism says which one. On 100 new made-up entries about
+      43 books: 58 of 63 events right, 4 not noticed, 1 wrong, and silent in all 37 others. If Prism must be at least half sure, none was wrong.
+      The 52 maps are in `services/api/scripts/book_maps.json`, and their percents are rough guesses. Next would be to build it as a suggestion
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every

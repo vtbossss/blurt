@@ -129,6 +129,8 @@ class Entry(Base):
     chapter: Mapped[str]
     # Where they stopped. Empty if they did not say
     page: Mapped[int | None]
+    # How much of the book, from 1 to 100, if they said it that way: 50 for "I'm halfway"
+    percent: Mapped[int | None]
     # Written instead of spoken
     typed: Mapped[bool] = mapped_column(server_default=false())
     language: Mapped[str | None]

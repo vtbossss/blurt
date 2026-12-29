@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, computed_field
 
-from app.schemas.books import Page
+from app.schemas.books import Page, Percent
 from app.schemas.new_fields import without_default
 from app.schemas.readers import Language
 from app.schemas.text import (
@@ -33,6 +33,8 @@ class EntryChange(BaseModel):
     chapter: Chapter | None = None
     # Where they stopped. `null` takes it away again
     page: Page | None = None
+    # How much of the book, for "halfway" or "finished". `null` takes it away again
+    percent: Percent | None = None
 
 
 class EntryResponse(BaseModel):
@@ -45,6 +47,7 @@ class EntryResponse(BaseModel):
     client_id: str
     chapter: str
     page: Annotated[int | None, Field(json_schema_extra=without_default)] = None
+    percent: Annotated[int | None, Field(json_schema_extra=without_default)] = None
     language: str | None
     mood: Mood
     transcript: str

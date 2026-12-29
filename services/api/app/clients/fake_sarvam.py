@@ -111,6 +111,8 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     if asked["response_format"]["json_schema"]["name"] == "chapter":
         said = re.search(r"chapter (\d+)", words, re.IGNORECASE)
         return _chat_answer(asked, {"chapter": int(said[1]) if said else None})
+    if asked["response_format"]["json_schema"]["name"] == "progress":
+        return _chat_answer(asked, _progress(words))
     if answer == "no_takeaways":
         return httpx2.Response(500, json={"error": {"code": "internal_server_error"}})
     if asked["response_format"]["json_schema"]["name"] == "script":
@@ -122,6 +124,17 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     notes = [{"note": sentence, "about": "book", "kind": "event"} for sentence in _sentences(words)]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
     return _chat_answer(asked, {"notes": notes, "mood": mood})
+
+
+def _progress(words: str) -> dict[str, int | None]:
+    """Only these, in English: "page 45", "page 45 of 210", "halfway" and "finished the book"."""
+    page = re.search(r"page (\d+)(?: of (\d+))?", words, re.IGNORECASE)
+    shares = {"halfway": 50, "finished the book": 100}
+    return {
+        "page": int(page[1]) if page else None,
+        "pages": int(page[2]) if page and page[2] else None,
+        "percent": next((share for said, share in shares.items() if said in words.lower()), None),
+    }
 
 
 def _language(words: str) -> str:
