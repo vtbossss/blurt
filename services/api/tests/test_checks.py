@@ -16,7 +16,7 @@ from app.clients.fake_sarvam import PAGE, create_fake_sarvam
 from app.clients.sarvam import Sarvam
 from app.main import app
 from app.services import checks, ideas, photos
-from app.services.checks import Matches, language_of
+from app.services.checks import Matches, Speaks, language_of
 from app.services.limits import CheckLimits, PhotoLimits
 from scripts import check_samples
 from tests.people import Person, error, new_person, run
@@ -454,6 +454,50 @@ def test_a_title_tells_the_language() -> None:
     assert language_of("Atomic Habits") == "en-IN"
     assert language_of("गोदान") == "hi-IN"
     assert language_of("பொன்னியின் செல்வன்") == "ta-IN"
+
+
+def test_a_page_is_compared_with_their_full_words(hana: Person) -> None:
+    """A takeaway left out just what the page was about."""
+    book = add(hana)
+    entry = tell(hana, book, PAGE[1])
+    changed = hana.ask("PATCH", f"/entries/{entry['id']}", takeaways=["Something short."])
+    assert changed.status_code == 200
+
+    assert send(hana, book, picture()).json()["got"] == [PAGE[1]]
+
+
+@pytest.mark.parametrize(
+    ("answers", "said"),
+    [
+        ([{"idea_1_in_Bengali": "1. এক", "idea_2_in_Bengali": "দুই"}], ["এক", "দুই"]),
+        # It got stuck, or left one out. Then we ask once more
+        ([None, {"idea_1_in_Bengali": "এক", "idea_2_in_Bengali": "দুই"}], ["এক", "দুই"]),
+        ([{"idea_1_in_Bengali": ""}, {"idea_1_in_Bengali": "এক"}], ["One", "Two"]),
+    ],
+)
+def test_ideas_come_in_their_language(answers: list[Any], said: list[str]) -> None:
+    left = iter(answers)
+
+    def answer(_: httpx2.Request) -> httpx2.Response:
+        # Without its end, as if it never stopped
+        content = json.dumps(given) if (given := next(left)) else '{"idea_1_in_Bengali": "এক এক'
+        return httpx2.Response(
+            200,
+            json={
+                "choices": [{"finish_reason": "stop", "message": {"content": content}}],
+                "usage": {"prompt_tokens": 9, "completion_tokens": 9},
+            },
+        )
+
+    async def say() -> list[str]:
+        real = Sarvam("key", transport=httpx2.MockTransport(answer))
+        try:
+            return await checks.say(real, ["One", "Two"], Speaks("bn-IN", None))
+        finally:
+            await real.close()
+
+    assert asyncio.run(say()) == said
+    assert list(left) == []
 
 
 def test_checks_have_a_limit_too(hana: Person) -> None:
