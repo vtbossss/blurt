@@ -13,7 +13,7 @@ from pydantic_core import from_json
 from app.clients.sarvam import Sarvam, unavailable
 from app.repositories.tables import Entry
 from app.schemas.text import on_one_line
-from app.services.first_person import puts_the_reader_in, still_says_i, to_you
+from app.services.first_person import puts_the_reader_in, still_says_i, to_you, without_i
 from app.services.script import show
 from app.services.takeaways import LANGUAGES
 from app.services.takeaways import write as write_takeaways
@@ -352,7 +352,7 @@ async def best_of_two(
         recap = min(both, key=lambda recap: (*problems(recap), len(recap)), default=None)
     if recap is None:
         raise unavailable()
-    return recap
+    return without_i(recap, language)
 
 
 def in_one_language(notes: list[str], language: str) -> list[str]:
@@ -408,6 +408,8 @@ def after(opening: str, words: str) -> str:
     # It may leave out the chapter, so look for each piece
     for piece in pieces:
         words = words.removeprefix(piece).lstrip(" ,:")
+        # Their own note can start with it too, and then it said "Then, then she left"
+        words = re.sub(rf"^{re.escape(piece)}[\s,]+", "", words, flags=re.IGNORECASE)
     # Now and then it says the chapter again in the middle. Python does not count Indian vowel signs
     # as letters, so look for what comes after the word instead of where it ends
     if "chapter" in pieces[-1]:

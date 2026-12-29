@@ -69,8 +69,8 @@ class RecapMaker:
             if saved and up_to_date and voices.fits(saved.voice, wanted):
                 return saved, False
             try:
-                if scope == "whole_book" and len(writing.sessions(journal, self.gap)) == 1:
-                    # The whole book is only what they said last time, so do not pay for it twice
+                if scope == "whole_book" and self._said_once(journal):
+                    # Both recaps would tell the same, so do not pay for it twice
                     recent, _ = await self.open(reader, address, book_id, "recent")
                     if saved and up_to_date and not voices.fits(recent.voice, wanted):
                         # It could not change its voice now, so a copy would change nothing
@@ -158,6 +158,11 @@ class RecapMaker:
             # Free, so there is nothing to count
             return nullcontext()
         return count_recap(self.sessions, self.limits, reader.id, address)
+
+    def _said_once(self, journal: Sequence[Entry]) -> bool:
+        """With two entries, the recap of the last time can already leave out the first."""
+        one_sitting = len(writing.sessions(journal, self.gap)) == 1
+        return one_sitting and sum(1 for entry in journal if entry.takeaways) <= 1
 
     async def _copy(self, recent: Recap, journal: Sequence[Entry]) -> Recap:
         """The same recap, for the whole book."""

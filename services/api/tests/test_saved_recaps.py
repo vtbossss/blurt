@@ -417,7 +417,26 @@ def test_the_whole_book_is_another_recap(client: TestClient, fake: FakeSarvam, b
     assert set(used().values()) == {2}
 
 
-def test_after_one_session_the_whole_book_is_the_same_recap_and_free(
+def test_after_one_sitting_the_whole_book_still_starts_at_the_beginning(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    """The recap of the last time has room for only the newest notes."""
+    say(book, "It was slow.", hours_ago=1)
+    say(book, "It scared me.")
+    recent = open_recap(client, book).json()
+
+    whole = open_recap(client, book, "whole_book")
+
+    assert whole.status_code == 201
+    assert whole.json()["text_shown"] == (
+        "At first, in chapter 4, it was slow. Then, you were scared."
+    )
+    assert recent["text_shown"].startswith("Last time, ")
+    assert open_recap(client, book, "whole_book").json() == whole.json()
+    assert fake.jobs == ["recap", "voice"] * 2
+
+
+def test_after_one_entry_the_whole_book_is_the_same_recap_and_free(
     client: TestClient, fake: FakeSarvam, book: str
 ) -> None:
     say(book, "It scared me.")

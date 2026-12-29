@@ -133,6 +133,27 @@ def still_says_i(text: str, language: str) -> set[str]:
     return NEEDS_SARVAM[language] & set(WORD.findall(text))
 
 
+# English verbs hardly change with the person, so here the rest of the sentence is easy too
+I_IN_ENGLISH = (
+    (r"\bI am\b", "you are"),
+    (r"\bI was\b", "you were"),
+    (r"\b([Aa])m I\b", r"\1re you"),
+    (r"\bI(['\u2019])m\b", r"you\1re"),
+    (r"\bI(?=['\u2019](?:ve|ll|d)\b)", "you"),
+    # Not "World War I." or "Elizabeth I,"
+    (r"\bI(?= [a-z])", "you"),
+)
+
+
+def without_i(text: str, language: str) -> str:
+    """The last way out, if Sarvam was asked twice and still said "I"."""
+    if language != "en-IN" or not still_says_i(text, language):
+        return text
+    for said, told in I_IN_ENGLISH:
+        text = re.sub(said, told, text)
+    return re.sub(r"(^|[.?!]\s+)you\b", r"\1You", text)
+
+
 # Any word that says that the note is about the reader too
 ABOUT_THE_READER = {
     "en-IN": re.compile(
