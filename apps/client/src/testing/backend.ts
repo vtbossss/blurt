@@ -55,9 +55,9 @@ export const backend = {
     held.push({ path, until });
     return letGo;
   },
-  settings: () => settings,
   everything: () => books,
   entries: () => books.flatMap((saved) => saved.entries),
+  settings: () => settings,
 };
 
 const take = <T extends { path: RegExp }>(from: T[], call: string): T | undefined => {
