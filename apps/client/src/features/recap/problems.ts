@@ -3,7 +3,7 @@ import type { ErrorCode } from '@/lib/api/client';
 const messages = {
   nothing_to_recap: 'recap.empty',
   language_not_supported: 'recap.cannotSpeak',
-  daily_limit: 'recap.tomorrow',
+  daily_limit: 'recap.dailyLimit',
   offline: 'recap.offline',
 } as const satisfies Partial<Record<ErrorCode, string>>;
 
@@ -13,6 +13,9 @@ export const messageForRecap = (code: ErrorCode | null) =>
     ? messages[code as keyof typeof messages]
     : 'recap.failed';
 
-/** The others stay the same, however often someone asks today */
+/** The same answer each time, until they talk or choose another language */
+const FINAL: ErrorCode[] = ['nothing_to_recap', 'language_not_supported'];
+
+/** Asking again costs nothing after a daily limit, and we can start it again during the day */
 export const canPlayLater = (code: ErrorCode | null) =>
-  code === null || code === 'offline' || !(code in messages);
+  code === null || !FINAL.includes(code);

@@ -189,7 +189,7 @@ test('the words stay when their sound does not come, and Play asks for it again'
 
 test.each([
   ['nothing_to_recap', /nothing to recap yet/, 'Start talking'],
-  ['daily_limit', /enough recaps for today/, 'Start talking'],
+  ['daily_limit', /no new recaps left for now/, 'Try again'],
   ['language_not_supported', /cannot speak this language/, 'Choose a language'],
   ['sarvam_unavailable', /did not work this time/, 'Try again'],
   ['offline', /needs the internet/, 'Try again'],
@@ -206,10 +206,10 @@ test.each([
   if (button === 'Choose a language') expect(mockGoTo).toHaveBeenCalledWith('/settings');
 });
 
-test('without internet they can still talk', async () => {
+test.each(['offline', 'daily_limit'])('after %s they can still talk', async (code) => {
   const book = await newBook();
   await talk(book.id);
-  backend.failNext(/recaps$/, 'offline');
+  backend.failNext(/recaps$/, code);
   await open(book);
   await fireEvent.press(screen.getByText('Start talking'));
   expect(onTalk).toHaveBeenCalled();

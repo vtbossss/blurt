@@ -425,6 +425,9 @@ Newest first.
 - **Dec 28:** The final logo is in the app: six books that stand like a sound wave, in one colour. It
   replaces the placeholder in the menu, the first steps, the app icon, the splash screen, the browser tab
   and the link preview, and it is new on the sharing card. The name beside it is in small letters.
+- **Dec 29:** After a daily limit, a recap offers "Try again" next to "Start talking". The words no
+  longer say that the reader had enough, because the limit can be everyone's together. They say when
+  more comes: at midnight in India.
 - **Dec 28:** In a session, Play is on what Blurt kept, for the newest entry, and opens the recap. Pin and
   Share moved to the person's own words. Pins, circles and pictures now offer their own sentences, and
   no longer the takeaways, because nobody wants to share what an AI wrote as their own.
