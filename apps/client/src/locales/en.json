@@ -12,7 +12,7 @@
     "journal": "Journal",
     "circle": "Circle",
     "you": "You",
-    "community": "Community"
+    "globe": "Globe"
   },
   "loading": {
     "books": "Opening your books",
@@ -91,7 +91,10 @@
   },
   "time": {
     "today": "Today",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "now": "Just now",
+    "minutes": "{{count}} min",
+    "hours": "{{count}} h"
   },
   "talk": {
     "tapAndTalk": "Tap and talk",
@@ -340,8 +343,39 @@
     "you": "This page is about you",
     "youText": "Keep the phrases you love here. The language and the colours are in Settings."
   },
-  "community": {
+  "globe": {
+    "line": "What readers everywhere are blurting",
     "popular": "Popular books to start with",
-    "failed": "These books did not load. Check your connection, then try again."
+    "failed": "These books did not load. Check your connection, then try again.",
+    "new_one": "{{count}} new blurt",
+    "new_other": "{{count}} new blurts",
+    "write": "One thought about a book",
+    "fresh": "Fresh blurts",
+    "empty": "Nobody has blurted yet. Yours can be the first.",
+    "covered": "This looks like a spoiler, so people see it only after a tap.",
+    "another": "Another book",
+    "everyone": "Everyone can read this. Your name and your journal stay private.",
+    "post": "Post",
+    "rude": "This may hurt someone. Can you say it in a kinder way?",
+    "private": "This looks like it has private details or a link. Take them out, and it is ready to go.",
+    "offTopic": "This place is for books. What stayed with you?",
+    "limit": "That is all for today. You can come back tomorrow.",
+    "notNow": "We cannot check this just now, so it is not posted. Try again in a moment.",
+    "more": "More about {{name}}",
+    "report": "Report",
+    "hide": "Hide this person",
+    "delete": "Delete this",
+    "why": "What is wrong?",
+    "whyRude": "It is rude",
+    "whySpoiler": "It gives away the story",
+    "whyPrivate": "It has private details",
+    "whyOther": "Something else",
+    "rules": "Rules",
+    "r1": "Say one honest thought about a book.",
+    "r2": "Be kind. You can dislike a book, but never hurt a person or a group.",
+    "r3": "Leave out names of people you know, phone numbers, addresses and links.",
+    "r4": "People see a made-up name and picture. Your own name and your journal stay private.",
+    "r5": "Sarvam AI helps Blurt check each thought before anyone sees it. If it may give away the story, people see it only after a tap.",
+    "r6": "If something is wrong, tap the three dots and report it. We look at every report. You can delete your own thoughts at any time."
   }
 }
