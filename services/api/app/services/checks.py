@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from app.clients.sarvam import Question, Sarvam
 from app.core.errors import ApiError, not_found
@@ -36,6 +36,8 @@ PAGE_IDEAS = (PROMPTS / "page_ideas.md").read_text()
 QUESTION = (PROMPTS / "question.md").read_text()
 WORDS = (PROMPTS / "check_words.md").read_text()
 MAX_TOKENS = 1024
+# Four ideas took up to 150 in every language. This only stops an answer that never ends
+TOKENS_FOR_AN_IDEA = 100
 ENGLISH = "en-IN"
 
 # How likely it must be. Staying silent is better than telling someone the wrong thing. These come
@@ -185,7 +187,7 @@ async def check_photo(
         if ideas.find_list(book.title, book.author) is None:
             # Only the book. Never the photo, or what is on it
             writer.ask_for(book.catalogue_id)
-        matches = await match(sarvam, on_the_page, _notes(said), "")
+        matches = await match(sarvam, on_the_page, _all_words(said), "")
         found = _found(on_the_page, matches, matches.new[:MOST_FROM_A_PAGE])
         return await _in_their_words(sarvam, found, Speaks.like(reader, said[0]), left)
 
@@ -308,37 +310,39 @@ async def say(sarvam: Sarvam, texts: Sequence[str], speaks: Speaks) -> list[str]
     language = LANGUAGES.get(speaks.language or "")
     if not texts or not language or speaks.language == ENGLISH:
         return list(texts)
-    name = f"texts_in_{language}"
-    many = {"type": "array", "items": {"type": "string"}, "minItems": len(texts)}
-    try:
-        answer = await sarvam.ask(
-            "words",
-            instructions=WORDS,
-            text=f"Say these in {language}:\n\n" + _numbered(texts),
-            answer_shape={
-                "type": "object",
-                "properties": {name: many | {"maxItems": len(texts)}},
-                "required": [name],
-                "additionalProperties": False,
-            },
-            max_tokens=MAX_TOKENS,
-        )
-        said = Said.model_validate_json(answer.replace(f'"{name}"', '"texts"', 1)).texts
-    except (ApiError, ValidationError):
-        logger.warning("Ideas stay in English, because Sarvam did not translate them")
-        return list(texts)
-    # It likes to keep the numbers
-    said = [NUMBER.sub("", on_one_line(text)) for text in said]
-    if len(said) != len(texts) or not all(said):
-        logger.warning("Ideas stay in English, because Sarvam lost some of them")
-        return list(texts)
+    # One field for each. As a list, Sarvam gave back only empty texts in Bengali and Malayalam
+    names = [f"idea_{number}_in_{language}" for number in range(1, len(texts) + 1)]
+    shape = {
+        "type": "object",
+        "properties": {name: {"type": "string", "minLength": 1} for name in names},
+        "required": names,
+        "additionalProperties": False,
+    }
+    for last_try in (False, True):
+        try:
+            answer = await sarvam.ask(
+                "words",
+                instructions=WORDS,
+                text=f"Say these in {language}:\n\n" + _numbered(texts),
+                answer_shape=shape,
+                max_tokens=TOKENS_FOR_AN_IDEA * len(texts),
+            )
+            given = Said.validate_json(answer)
+            # It likes to keep the numbers
+            said = [NUMBER.sub("", on_one_line(given.get(name, ""))) for name in names]
+        except (ApiError, ValidationError):
+            said = []
+        if said and all(said):
+            break
+        # Now and then it gets stuck and never ends. The second time is nearly always fine
+        if last_try:
+            logger.warning("Ideas stay in English, because Sarvam did not translate them")
+            return list(texts)
     return await show(sarvam, said, speaks.script)
 
 
-class Said(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    texts: list[str]
+# What Sarvam answers with, under the names that we gave
+Said = TypeAdapter(dict[str, str])
 
 
 def language_of(title: str) -> str:
@@ -407,6 +411,11 @@ async def _ask_them(
 def _words(said: Sequence[Entry]) -> str:
     """All of it for one entry, and only the takeaways for more."""
     return said[0].transcript[:MOST_LETTERS] if len(said) == 1 else _notes(said)
+
+
+def _all_words(said: Sequence[Entry]) -> str:
+    """Their full words, the newest first. A takeaway can leave out just what the page is about."""
+    return "\n".join(entry.transcript for entry in said)[:MOST_LETTERS]
 
 
 def _notes(said: Sequence[Entry]) -> str:

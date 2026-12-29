@@ -150,7 +150,7 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     if asked["response_format"]["json_schema"]["name"] == "words":
         # Still in English, because it cannot translate
         texts = re.findall(r"^\d+\. (.*)$", words, re.MULTILINE)
-        return _chat_answer(asked, dict.fromkeys(_names(asked), texts))
+        return _chat_answer(asked, dict(zip(_names(asked), texts, strict=True)))
     if asked["response_format"]["json_schema"]["name"] == "question":
         note, question = _names(asked)
         return _chat_answer(asked, {note: 1, question: "Why did this stay with you?"})

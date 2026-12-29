@@ -878,6 +878,10 @@ read somewhere else. That was 8.4 and 8.5.
     view, because an opinion is never wrong. On 70 made-up entries in 6 languages: 39 of 44 ideas right, 5 not noticed, none wrong
   - A new idea is only from the part they have read, by the `percent` of the book
   - A check costs a few paise, and one with a photo about ₹0.55
+  - The whole photo flow ran with the real Sarvam on 3 made-up pages: English, Hindi, and a dark, tilted and blurry one. It read all of them, in
+    3 to 10 seconds. It also showed that Bengali and Malayalam ideas came back empty, so readers got them in English. Now each idea has a field
+    of its own, and all 10 languages work, twice each. Not tried yet: a photo from a real phone
+  - If someone mixes their own experience and what the book says in one entry, it can stay silent about both
   - Try it again with `make api-check-samples` after a change to the ideas or the questions
   - [ ] Someone who has read the books looks over the lists before this goes live
 - [x] 8.5 **Lists that write themselves,** and go live without anyone looking first. Only for a book without a list, after someone used the
