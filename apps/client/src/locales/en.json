@@ -258,7 +258,7 @@
     "onlyThisDevice": "Only this device can open your journal. If you uninstall Blurt or clear your browser's data, you can't get it back.",
     "delete": "Delete my data",
     "deleteTitle": "Delete everything?",
-    "deleteText": "This deletes every entry and recording, here and on Blurt’s server. Nobody can bring them back. Your book titles stay on the server, but not whose they were.",
+    "deleteText": "This deletes everything of yours, here and on Blurt’s server: your books, every entry and every recording. Nobody can bring them back. Copies in our backups are gone after about two weeks.",
     "deleteAll": "Delete everything",
     "keep": "Keep my data"
   },

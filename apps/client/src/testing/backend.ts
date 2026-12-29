@@ -10,7 +10,9 @@ let books: Saved[] = [];
 let readers: string[] = [];
 let made = 0;
 let failures: { path: RegExp; code: string }[] = [];
-let held: { path: RegExp; until: Promise<void> }[] = [];
+type Held = { path: RegExp; until: Promise<void> };
+let held: Held[] = [];
+let stopped: Held[] = [];
 /** Each call that arrived, such as "POST /v1/books" */
 export const calls: string[] = [];
 /** What people said about Blurt */
@@ -31,6 +33,7 @@ export const backend = {
     readers = [];
     failures = [];
     held = [];
+    stopped = [];
     calls.length = 0;
     feedback.length = 0;
   },
@@ -43,17 +46,21 @@ export const backend = {
   /** The next call to this address fails. "offline" gives no answer at all */
   failNext: (path: RegExp, code: string) => void failures.push({ path, code }),
   /** The next call to this address does its work, and answers only after `letGo` */
-  holdNext: (path: RegExp) => {
-    let letGo = () => {};
-    const until = new Promise<void>((resolve) => {
-      letGo = resolve;
-    });
-    held.push({ path, until });
-    return letGo;
-  },
+  holdNext: (path: RegExp) => holdIn(held, path),
+  /** The next call to this address starts its work only after `letGo` */
+  stopNext: (path: RegExp) => holdIn(stopped, path),
   everything: () => books,
   entries: () => books.flatMap((saved) => saved.entries),
 };
+
+function holdIn(list: Held[], path: RegExp) {
+  let letGo = () => {};
+  const until = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  list.push({ path, until });
+  return () => letGo();
+}
 
 const take = <T extends { path: RegExp }>(from: T[], call: string): T | undefined => {
   const at = from.findIndex(({ path }) => path.test(call));
@@ -85,6 +92,11 @@ async function answer(request: Request, call: string): Promise<Response> {
   const owner = request.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
   if (!readers.includes(owner)) return refuse(401, 'unauthorized');
   const own = books.filter((saved) => saved.owner === owner);
+  if (call === 'DELETE /v1/me') {
+    readers = readers.filter((reader) => reader !== owner);
+    books = books.filter((saved) => saved.owner !== owner);
+    return json(204, null);
+  }
   if (call === 'POST /v1/feedback') {
     feedback.push(await request.json());
     return json(204, null);
@@ -182,6 +194,7 @@ globalThis.fetch = (async (input: Request) => {
   const failure = take(failures, call);
   if (failure?.code === 'offline') throw new TypeError('Network failed');
   if (failure) return refuse(503, failure.code);
+  await take(stopped, call)?.until;
   const wait = take(held, call);
   const done = await answer(input, call);
   await wait?.until;

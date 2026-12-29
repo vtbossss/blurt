@@ -221,7 +221,8 @@ describe('delete my data', () => {
     await deleting;
     await settle();
 
-    expect(backend.entries()).toEqual([]);
+    // The names of their books are gone too
+    expect(backend.everything()).toEqual([]);
     expect(shelf()).toEqual([]);
     expect(known.get().entries).toEqual({});
     expect(currentBookId.get()).toBeNull();
@@ -230,11 +231,35 @@ describe('delete my data', () => {
     expect(mockDisk.has('blurt.reader-token')).toBe(false);
   });
 
+  test('a recording that arrives just after it does not stay as somebody new', async () => {
+    await addSample();
+    await talk(SAMPLE_ID);
+    // It waits outside while everything is deleted, and is refused only then
+    const letGo = backend.stopNext(SENDING);
+    await say({ uri: 'blob:2', seconds: 4, book_id: SAMPLE_ID });
+    await settle();
+    const deleting = deleteMyData();
+    await settle();
+    letGo();
+    await deleting;
+    await settle();
+    expect(backend.everything()).toEqual([]);
+    expect(mockDisk.has('blurt.reader-token')).toBe(false);
+  });
+
+  test('a reader that the backend no longer knows is deleted already', async () => {
+    await newBook('Godan');
+    backend.reset();
+    await deleteMyData();
+    expect(calls).not.toContain('POST /v1/readers');
+    expect(shelf()).toEqual([]);
+  });
+
   test('without internet, nothing is lost and it says so', async () => {
     const book = await newBook('Godan');
     backend.failNext(SENDING, 'daily_limit');
     await talk(book.id);
-    backend.failNext(/GET \/v1\/books$/, 'offline');
+    backend.failNext(/DELETE \/v1\/me$/, 'offline');
     await expect(deleteMyData()).rejects.toMatchObject({ code: 'offline' });
     expect(shelf()).toHaveLength(1);
     expect(keepOnly).not.toHaveBeenCalled();

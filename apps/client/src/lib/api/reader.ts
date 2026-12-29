@@ -1,6 +1,6 @@
 import { storage } from '@/lib/storage';
 
-import { answerOf, api, ApiError } from './client';
+import { answerOf, api, ApiError, doneOf } from './client';
 
 const TOKEN_KEY = 'blurt.reader-token';
 /** The first version of the app made up its own tokens. The backend does not know them */
@@ -34,6 +34,20 @@ async function createReader(): Promise<string> {
   const { token } = await answerOf(api.POST('/v1/readers'));
   await storage.set(TOKEN_KEY, token);
   return token;
+}
+
+/**
+ * Deletes this reader and everything of theirs from the backend, for good. Not with `asReader`:
+ * `unauthorized` means that it is done already, and that must not make somebody new.
+ */
+export async function deleteReader(): Promise<void> {
+  const token = await savedToken();
+  if (token === null) return;
+  try {
+    await doneOf(api.DELETE('/v1/me', { headers: { Authorization: `Bearer ${token}` } }));
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== 'unauthorized') throw error;
+  }
 }
 
 /** The next call starts as somebody new */
