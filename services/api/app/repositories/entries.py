@@ -4,11 +4,11 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, delete, func, select, update
+from sqlalchemy import ColumnElement, case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.repositories.database import Sessions
-from app.repositories.tables import Book, Entry, Recap
+from app.repositories.tables import Book, CatalogueBook, Entry, Recap
 
 
 async def find_by_client_id(sessions: Sessions, book_id: UUID, client_id: str) -> Entry | None:
@@ -26,6 +26,7 @@ async def add(
     page: int | None,
     percent: int | None,
     at_least: int | None,
+    event: str | None,
     pages: int | None,
     typed: bool,
     language: str | None,
@@ -47,6 +48,7 @@ async def add(
             page=page,
             percent=percent,
             at_least=at_least,
+            event=event,
             typed=typed,
             language=language,
             transcript=transcript,
@@ -86,9 +88,15 @@ async def change(
     sessions: Sessions, reader_id: UUID, entry_id: UUID, changes: dict[str, Any]
 ) -> Entry | None:
     """Nothing if it belongs to someone else."""
-    edited = {"edited_at": func.now()} if "takeaways" in changes else {}
+    more: dict[str, Any] = {"edited_at": func.now()} if "takeaways" in changes else {}
+    if changes.get("percent"):
+        # A yes to our own number tells us nothing new. If it counted, we would learn from ourselves
+        more["event"] = case((Entry.at_least == changes["percent"], None), else_=Entry.event)
+    elif "at_least" in changes and not changes.get("page"):
+        # They said no, so it was perhaps another event
+        more["event"] = None
     query = (
-        update(Entry).where(*_own(reader_id, entry_id)).values(**changes, **edited).returning(Entry)
+        update(Entry).where(*_own(reader_id, entry_id)).values(**changes, **more).returning(Entry)
     )
     async with sessions.begin() as session:
         entry = await session.scalar(query)
@@ -112,3 +120,26 @@ async def remove(sessions: Sessions, reader_id: UUID, entry_id: UUID) -> bool:
 def _own(reader_id: UUID, entry_id: UUID) -> tuple[ColumnElement[bool], ...]:
     own_books = select(Book.id).where(Book.reader_id == reader_id)
     return Entry.id == entry_id, Entry.book_id.in_(own_books)
+
+
+async def find_places(sessions: Sessions, event: str) -> Sequence[int]:
+    """In how many percent of the book people were when they told this event: one number for each
+    person, the lowest first. Only from a page or a share that they gave with that entry. Never who,
+    and never what they said.
+    """
+    pages = func.coalesce(
+        Book.pages,
+        select(CatalogueBook.pages)
+        .where(CatalogueBook.catalogue_id == Book.catalogue_id)
+        .scalar_subquery(),
+    )
+    percent = func.coalesce(Entry.page * 100 // pages, Entry.percent)
+    query = (
+        select(func.min(percent).label("place"))
+        .join(Book, Book.id == Entry.book_id)
+        .where(Entry.event == event, percent.between(1, 100))
+        .group_by(Book.reader_id)
+        .order_by("place")
+    )
+    async with sessions() as session:
+        return (await session.scalars(query)).all()

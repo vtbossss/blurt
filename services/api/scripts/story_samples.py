@@ -30,7 +30,8 @@ async def main(first: int = 0, step: int = 1) -> None:
     found_right = missed = wrong = silent = loud = 0
     for title, words, right in SAID[first::step]:
         began, before = monotonic(), len(used.calls)
-        found = await story.find(sarvam, title, "", words)
+        event = await story.find(sarvam, title, "", words)
+        found = event.percent if event else None
         if found == right:
             found_right += right is not None
             silent += right is None
