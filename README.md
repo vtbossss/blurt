@@ -208,11 +208,11 @@ What took the most work:
 ### Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     app["Web and Android app<br/>Expo, TypeScript"] -- "typed API client" --> api["Backend<br/>FastAPI, Python"]
+    api --> db[("Postgres")]
     api --> sarvam["Sarvam AI<br/>Saaras, 105B, Prism,<br/>Bulbul, Document AI"]
     api --> books["Open Library<br/>books and covers"]
-    api --> db[("Postgres")]
     db -- "numbers only" --> board["Grafana<br/>private dashboard"]
 ```
 
@@ -242,7 +242,7 @@ The live times are medians from our own dashboard, Dec 27 to 29, 2026. They incl
 ### A search that forgives and learns
 
 ```mermaid
-flowchart LR
+flowchart TD
     typed["You type<br/>harrypotter"] --> own[("Our own list<br/>39,000 books")]
     own -- "good match, 0.03 s" --> found["Your results"]
     own -- "no good match" --> open["Open Library<br/>1 to 5 s, once"]
