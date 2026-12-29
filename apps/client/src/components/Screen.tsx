@@ -54,7 +54,14 @@ export function Screen({ title, back = false, full = false, children }: Props) {
   return full ? (
     <View style={[styles.fill, background, around]}>{page}</View>
   ) : (
-    <ScrollView style={background} contentContainerStyle={around}>
+    <ScrollView
+      style={background}
+      contentContainerStyle={around}
+      // On an iPhone, the keyboard would cover a text field low on the page. This makes room for it
+      automaticallyAdjustKeyboardInsets
+      // With the keyboard open, one tap is enough for a button
+      keyboardShouldPersistTaps="handled"
+    >
       {page}
     </ScrollView>
   );
