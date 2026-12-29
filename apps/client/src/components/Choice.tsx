@@ -44,7 +44,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   choice: {
     minHeight: tapTarget,
+    // A long book title wraps, and does not run off a phone
+    maxWidth: '100%',
     paddingHorizontal: space.lg,
+    paddingVertical: space.xs,
     borderWidth: 2,
     borderRadius: radius.md,
     justifyContent: 'center',

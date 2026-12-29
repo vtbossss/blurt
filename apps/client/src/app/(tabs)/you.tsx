@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { PageRadiance } from '@/components/Radiance';
 import { Text } from '@/components/Text';
@@ -42,6 +43,12 @@ export default function You() {
   );
   const rest = (
     <>
+      <Button
+        kind="light"
+        icon="share"
+        label={t('share.title')}
+        onPress={() => router.push('/share')}
+      />
       <Pins books={shelf} />
       <Feelings entries={entries} />
       {books.length > 0 && (
