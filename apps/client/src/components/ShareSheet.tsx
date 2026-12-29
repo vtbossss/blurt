@@ -30,7 +30,7 @@ export const thoughtsOf = ({ transcript_shown }: Entry): string[] => [
   ...new Set(splitForReading(transcript_shown).map(({ text }) => text)),
 ];
 
-/** Share an entry with a circle that reads this book, or as a picture */
+/** Share an entry with a circle that reads this book, or make a card for other apps */
 export function ShareSheet({ book, entry, onClose }: Props) {
   const { t } = useTranslation();
   const { circles: all, friends } = usePersisted(circles);
@@ -64,6 +64,13 @@ export function ShareSheet({ book, entry, onClose }: Props) {
 
   return (
     <Sheet title={t('entry.share')} open onClose={onClose}>
+      {/* First, because it works for everyone, also with no friends here */}
+      <Button
+        kind="soft"
+        icon="share"
+        label={t('share.title')}
+        onPress={() => go({ pathname: '/share', params: { entry: entry.id } })}
+      />
       {circle ? (
         <>
           <Label>{t('share.what')}</Label>
@@ -124,11 +131,6 @@ export function ShareSheet({ book, entry, onClose }: Props) {
           />
         </>
       )}
-      <Button
-        kind="soft"
-        label={t('share.picture')}
-        onPress={() => go({ pathname: '/share', params: { entry: entry.id } })}
-      />
     </Sheet>
   );
 }

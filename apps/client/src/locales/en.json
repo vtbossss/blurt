@@ -183,7 +183,7 @@
     "talkNow": "Talk now"
   },
   "share": {
-    "title": "Share a line",
+    "title": "Make a card to share",
     "line": "A line from the book, if you want",
     "linePlaceholder": "Any line that stayed with you?",
     "thought": "Your thought",
@@ -207,7 +207,8 @@
     "shareWith": "Share with {{name}}",
     "sharedWith": "Shared with {{names}}",
     "nobody": "Nobody reads this book with you yet.",
-    "picture": "Make a picture instead"
+    "anything": "Type anything you want to share",
+    "noBook": "No book"
   },
   "profile": {
     "addName": "Add your name",

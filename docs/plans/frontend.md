@@ -327,6 +327,8 @@ Works with one user, with no account. Three samples are on the whiteboard.
       Still to check on a real phone
 - [x] 6.7 On web, download the picture where sharing is not available
 - [x] 6.8 Keep the line short, and always name the book and author
+- [x] 6.9 A card from anything they type, with no journal entry. It starts on You, and a book is a
+      choice. A line from a book still always names its book
 
 # Phase 7: More ways in
 
@@ -431,6 +433,8 @@ Newest first.
 - **Dec 29:** The fourth step says "Next time, Blurt gives you a recap" and "Blurt remembers what you
   felt, and tells you in your own language." The frontend lead did not want the book to be the one that
   remembers.
+- **Dec 29:** "Make a card to share" on You starts an empty card for any words. In the Share sheet of an
+  entry, the card now comes before the circle, because it works with no friends here.
 - **Dec 28:** After the third entry in their own books, a popup asks once how Blurt is so far. It comes in the
   journal, a moment after they see their words, so never over a recording, a recap or the tour. The
   backend side suggested one quiet line; the frontend lead chose a popup. "Tell us what you think" in Settings

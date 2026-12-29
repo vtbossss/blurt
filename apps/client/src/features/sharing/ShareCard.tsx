@@ -19,7 +19,8 @@ export const cardHeight = (shape: Shape) =>
 
 type Props = {
   ref?: Ref<HostInstance>;
-  book: Book;
+  /** Null for words that are not about one book */
+  book: Book | null;
   /** Words from the book. Empty leaves only the thought */
   line: string;
   thought: string;
@@ -27,7 +28,7 @@ type Props = {
   shape: Shape;
 };
 
-/** The picture that people share. It always names the book, the author and Blurt */
+/** The picture that people share. It always names Blurt, and the book and author if there is one */
 export function ShareCard({ ref, book, line, thought, look, shape }: Props) {
   const main = line || thought;
   const size = bigEnoughFor(main.length + (line ? thought.length / 2 : 0), shape);
@@ -62,10 +63,12 @@ export function ShareCard({ ref, book, line, thought, look, shape }: Props) {
       </View>
       <View style={[styles.footer, { borderColor: look.line }]}>
         <View style={styles.book}>
-          <Text size="small" weight="semibold" color={look.words} numberOfLines={2}>
-            {book.title}
-          </Text>
-          {book.author !== '' && (
+          {book && (
+            <Text size="small" weight="semibold" color={look.words} numberOfLines={2}>
+              {book.title}
+            </Text>
+          )}
+          {book && book.author !== '' && (
             <Text size="small" color={look.words} numberOfLines={1}>
               {book.author}
             </Text>

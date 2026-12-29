@@ -108,6 +108,12 @@ test('settings are one tap away, on their own page', async () => {
   expect(mockGoTo).toHaveBeenCalledWith('/settings');
 });
 
+test('a card to share starts here, with no journal entry', async () => {
+  await open();
+  await fireEvent.press(screen.getByText('Make a card to share'));
+  expect(mockGoTo).toHaveBeenCalledWith('/share');
+});
+
 test('the sample book says nothing about the reader', async () => {
   await addSample();
   await open();

@@ -20,16 +20,26 @@ import { PICTURE_WIDTH, sharePicture } from './sharePicture';
 const LONGEST_LINE = 140;
 const LONGEST_THOUGHT = 160;
 
-export function CardMaker({ book, entry }: { book: Book; entry: Entry }) {
+type Props = {
+  /** Words to start from. Without an entry, they type their own */
+  from?: { book: Book; entry: Entry };
+  /** For their own words: the books that the card can name */
+  books?: Book[];
+};
+
+export function CardMaker({ from, books = [] }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
   const card = useRef<HostInstance>(null);
-  const [line, setLine] = useState('');
+  const [book, setBook] = useState(from?.book ?? null);
+  const [typedLine, setLine] = useState('');
+  // A line from a book always names its book
+  const line = book ? typedLine : '';
   const [thought, setThought] = useState(
-    (thoughtsOf(entry)[0] ?? '').slice(0, LONGEST_THOUGHT),
+    ((from && thoughtsOf(from.entry)[0]) ?? '').slice(0, LONGEST_THOUGHT),
   );
-  const [lookId, setLookId] = useState(() => lookFor(entry.mood));
+  const [lookId, setLookId] = useState(() => lookFor(from?.entry.mood ?? 'neutral'));
   const [shape, setShape] = useState<Shape>('tall');
   const [state, setState] = useState<'ready' | 'working' | 'downloaded' | 'failed'>(
     'ready',
@@ -49,6 +59,20 @@ export function CardMaker({ book, entry }: { book: Book; entry: Entry }) {
     }
   };
 
+  const lineField = (
+    <>
+      <Label>{t('share.line')}</Label>
+      <Field
+        aria-label={t('share.line')}
+        placeholder={t('share.linePlaceholder')}
+        multiline
+        maxLength={LONGEST_LINE}
+        value={typedLine}
+        onChangeText={setLine}
+      />
+    </>
+  );
+
   return (
     <View style={[styles.maker, wide && styles.side]}>
       <View style={cardFrame}>
@@ -56,29 +80,44 @@ export function CardMaker({ book, entry }: { book: Book; entry: Entry }) {
           ref={card}
           book={book}
           line={line.trim()}
-          thought={thought.trim()}
+          // The hint shows where their words go. An empty card cannot be shared
+          thought={empty ? t('share.anything') : thought.trim()}
           look={looks[lookId]}
           shape={shape}
         />
       </View>
       <View style={[styles.choices, wide && styles.fill]}>
-        <Label>{t('share.line')}</Label>
-        <Field
-          aria-label={t('share.line')}
-          placeholder={t('share.linePlaceholder')}
-          multiline
-          maxLength={LONGEST_LINE}
-          value={line}
-          onChangeText={setLine}
-        />
+        {from && lineField}
         <Label>{t('share.thought')}</Label>
         <Field
           aria-label={t('share.thought')}
+          placeholder={t('share.anything')}
           multiline
           maxLength={LONGEST_THOUGHT}
           value={thought}
           onChangeText={setThought}
         />
+        {!from && books.length > 0 && (
+          <>
+            <Label>{t('circle.whichBook')}</Label>
+            <ChoiceRow label={t('circle.whichBook')}>
+              <Choice
+                label={t('share.noBook')}
+                chosen={book === null}
+                onChoose={() => setBook(null)}
+              />
+              {books.map((item) => (
+                <Choice
+                  key={item.id}
+                  label={item.title}
+                  chosen={item.id === book?.id}
+                  onChoose={() => setBook(item)}
+                />
+              ))}
+            </ChoiceRow>
+          </>
+        )}
+        {!from && book && lineField}
         <Label>{t('share.look')}</Label>
         <ChoiceRow label={t('share.look')}>
           {lookIds.map((id) => (
