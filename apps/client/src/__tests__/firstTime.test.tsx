@@ -98,44 +98,47 @@ const emma = { title: 'Emma', author: 'Austen', cover_url: null, catalogue_id: n
 const bar = (number: number) => screen.getByRole('tab', { name: `Step ${number}` });
 
 test.each([
-  ['a phone', false],
-  ['a laptop', true],
-])('four steps lead to Home with the sample book on %s', async (_, wide) => {
-  mockWide = wide;
-  await openHome();
-  await screen.findByText('Remember what you read');
-  // Nobody can jump ahead
-  await fireEvent.press(bar(4));
-  expect(bar(2)).toBeDisabled();
-  await tap('Next');
-  expect(screen.getByText('What are you reading?')).toBeTruthy();
-  expect(screen.queryByText('Next')).toBeNull();
+  ['a phone', false, 'Try it with a sample book'],
+  ['a laptop', true, 'Try it with a sample book'],
+  // The main button of every step is enough
+  ['a phone', false, 'Next'],
+])(
+  'four steps lead to Home with the sample book on %s (%s, %s)',
+  async (_, wide, way) => {
+    mockWide = wide;
+    await openHome();
+    await screen.findByText('Remember what you read');
+    // Nobody can jump ahead
+    await fireEvent.press(bar(4));
+    expect(bar(2)).toBeDisabled();
+    await tap('Next');
+    expect(screen.getByText('What are you reading?')).toBeTruthy();
+    await tap(way);
+    // Few people have read it, so nobody asks them to talk about it
+    await screen.findByText('This was your last entry');
+    expect(screen.getByText(/He stole a little gold/)).toBeTruthy();
+    await tap('Next');
+    await screen.findByText('Listen to a recap before you continue');
+    expect(mockRecap).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
+    expect(mockRecap).toHaveBeenCalled();
 
-  await tap('Try it with a sample book');
-  // Few people have read it, so nobody asks them to talk about it
-  await screen.findByText('This was your last entry');
-  expect(screen.getByText(/He stole a little gold/)).toBeTruthy();
-  await tap('Next');
-  await screen.findByText('Listen to a recap before you continue');
-  expect(mockRecap).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
-  expect(mockRecap).toHaveBeenCalled();
+    // Back is fine, and so is the way they came
+    await fireEvent.press(bar(2));
+    expect(screen.getAllByText('My Experiments with Truth').length).toBeGreaterThan(0);
+    await fireEvent.press(bar(4));
+    await tap('Got it');
 
-  // Back is fine, and so is the way they came
-  await fireEvent.press(bar(2));
-  expect(screen.getAllByText('My Experiments with Truth').length).toBeGreaterThan(0);
-  await fireEvent.press(bar(4));
-  await tap('Got it');
-
-  await screen.findByText('Where you left off');
-  expect(screen.getByText('Made from what you said last time')).toBeTruthy();
-  expect(screen.getByText(/^For Example/)).toBeTruthy();
-  expect(firstSteps.get()).toBe('done');
-  // The tour of the real buttons starts by itself, once Home stands still
-  expect(tourSeen.get()).toBe(false);
-  await settle();
-  expect(tourSeen.get()).toBe(true);
-});
+    await screen.findByText('Where you left off');
+    expect(screen.getByText('Made from what you said last time')).toBeTruthy();
+    expect(screen.getByText(/^For Example/)).toBeTruthy();
+    expect(firstSteps.get()).toBe('done');
+    // The tour of the real buttons starts by itself, once Home stands still
+    expect(tourSeen.get()).toBe(false);
+    await settle();
+    expect(tourSeen.get()).toBe(true);
+  },
+);
 
 test('"Show me around" starts the tour on Home, and not the first steps', async () => {
   await tourSeen.set(() => true);

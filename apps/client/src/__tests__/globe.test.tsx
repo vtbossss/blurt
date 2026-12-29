@@ -78,7 +78,10 @@ test('an empty window invites the first one, and it shows at once', async () => 
   await addToShelf(catalogue[0]!);
   await show();
   await screen.findByText('Nobody has blurted yet. Yours can be the first.');
-  await press('One thought about a book');
+  // It says "Post" too, and is still one button
+  expect(screen.getByText('Post')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Post' })).toBeNull();
+  await press('One thought about a book Post');
   expect(screen.getByText(/Everyone can read this/)).toBeTruthy();
   await fireEvent.changeText(
     screen.getByLabelText('One thought about a book'),
@@ -101,7 +104,7 @@ test.each([
   backend.blurts();
   await addToShelf(catalogue[0]!);
   await show();
-  await press('One thought about a book');
+  await press('One thought about a book Post');
   await fireEvent.changeText(
     screen.getByLabelText('One thought about a book'),
     'My words',

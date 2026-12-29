@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
 import { Button } from '@/components/Button';
+import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Sheet } from '@/components/Sheet';
@@ -94,7 +95,7 @@ export function GlobeHome() {
   );
 }
 
-/** Looks like a field, and opens the place to write */
+/** Opens the place to write. All of it is one button, also for a screen reader */
 function Write({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -104,11 +105,21 @@ function Write({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.write,
-        { backgroundColor: theme.card, borderColor: theme.line },
+        { backgroundColor: theme.card, borderColor: theme.accent },
         pressed && styles.pressed,
       ]}
     >
-      <Text color={theme.muted}>{t('globe.write')}</Text>
+      <View style={[styles.plus, { backgroundColor: theme.accent }]}>
+        <Icon name="plus" size={20} color={theme.onAccent} />
+      </View>
+      <Text color={theme.muted} style={styles.invite}>
+        {t('globe.write')}
+      </Text>
+      <View style={[styles.post, { backgroundColor: theme.tint }]}>
+        <Text weight="semibold" color={theme.accent}>
+          {t('globe.post')}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -195,10 +206,28 @@ const styles = StyleSheet.create({
   list: { gap: space.xl },
   write: {
     minHeight: 54,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+    padding: space.sm,
     borderWidth: 2,
     borderRadius: radius.md,
+    flexDirection: 'row',
+    // In a language with long words, "Post" goes below them on a small phone
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  invite: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
+  plus: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  post: {
+    minHeight: 36,
+    marginLeft: 'auto',
+    paddingHorizontal: space.md,
+    borderRadius: radius.sm,
     justifyContent: 'center',
   },
   chosen: { alignItems: 'center', gap: space.md },

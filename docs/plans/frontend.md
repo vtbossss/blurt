@@ -444,6 +444,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 29:** "What are you reading?" has a "Next" button too, which goes on with the sample book
+  ([issue 192](https://github.com/vtbossss/blurt/issues/192)). The box on Globe has a plus and "Post", so it no
+  longer looks like a search ([issue 191](https://github.com/vtbossss/blurt/issues/191)).
 - **Dec 29:** Real friends with an invite link. Reading together stays with the example friends, because a
   real friend would not see such a circle yet.
 - **Dec 29:** Each entry has a small tag for the page, "+ page" or "p. 120" or "50%", and Home has a thin line under the
