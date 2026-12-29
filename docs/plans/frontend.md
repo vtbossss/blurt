@@ -100,7 +100,10 @@ The frontend lead still has to confirm these:
 - **Expo:** yes. One codebase covers web and Android.
 - **Web first,** in landscape, because the hackathon needs a live link. The same screens
   work on a phone.
-- **Phone menu:** Home, Journal, the mic in the middle, Circle, You.
+- **Phone menu:** Journal, Circle, Home in the middle, Community, You. The mic is large on Home, and no
+  longer in the menu (Dec 29).
+- **Community:** popular books for now ([issue 145](https://github.com/vtbossss/blurt/issues/145)). The window with
+  short public thoughts comes there ([issue 146](https://github.com/vtbossss/blurt/issues/146)).
 - **Font:** Fredoka. It has no Indian letters, so each Indian script uses its Baloo font.
 - **Colours:** Fever Silk, with Blue Dream as one of the extra themes. The silk always means
   voice. Soft light behind the You page is for the reader.
@@ -325,11 +328,11 @@ Works with one user, with no account. Three samples are on the whiteboard.
 
 **Type instead of speaking**, for shy moments
 
-- [x] 7.1 One quiet line, "Type instead", under the mic. Talking stays the main way, so it has no box. On a
-      phone the mic is in the menu, so the line is right above it. A session in the journal has a small
-      keyboard button beside the talk button, or the line on the web. It is also in an empty journal, and in
-      the first steps if the microphone does not work. The words stay on the device until they are saved,
-      also half a thought
+- [x] 7.1 A quiet "Type instead" under the mic. Talking stays the main way, so on a phone Home has its own
+      large mic. On a phone it opens a sheet above the keyboard, and on the web it turns into a place to type.
+      A session in the journal has a small keyboard button beside the talk button, or the same line on the web.
+      It is also in an empty journal, and in the first steps if the microphone does not work. The words stay
+      on the device until they are saved, also half a thought
 - [x] 7.2 Accept Hinglish, or Tamil in English letters, and show it back the same way. The backend finds the
       language, and the app shows the words exactly as they were typed
 

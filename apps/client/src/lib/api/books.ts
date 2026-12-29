@@ -13,6 +13,10 @@ export const searchBooks = (query: string, signal?: AbortSignal): Promise<BookMa
     ),
   );
 
+/** Books for someone who does not know where to start. It changes, so never keep it */
+export const popularBooks = (): Promise<BookMatch[]> =>
+  asReader((headers) => answerOf(api.GET('/v1/books/popular', { headers })));
+
 /** Last read first */
 export const listBooks = (): Promise<Book[]> =>
   asReader((headers) => answerOf(api.GET('/v1/books', { headers })));

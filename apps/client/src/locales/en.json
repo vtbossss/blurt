@@ -11,7 +11,8 @@
     "home": "Home",
     "journal": "Journal",
     "circle": "Circle",
-    "you": "You"
+    "you": "You",
+    "community": "Community"
   },
   "loading": {
     "books": "Opening your books",
@@ -110,7 +111,6 @@
     "broken": "The microphone did not start. Check that it is connected, then try again.",
     "openSettings": "Open Settings",
     "example": "For example: “I did not expect that ending.”",
-    "notNow": "Not in the mood to talk, or too noisy around you?",
     "typeInstead": "Type instead"
   },
   "entry": {
@@ -339,5 +339,9 @@
     "circleText": "Read the same book with friends, and share only the thoughts you choose. For now, you can try it with example friends.",
     "you": "This page is about you",
     "youText": "Keep the phrases you love here. The language and the colours are in Settings."
+  },
+  "community": {
+    "popular": "Popular books to start with",
+    "failed": "These books did not load. Check your connection, then try again."
   }
 }

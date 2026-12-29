@@ -16,6 +16,7 @@ import { Loading } from '@/components/Loading';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
+import { TalkButton } from '@/components/TalkButton';
 import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
 import { TalkPanel, TypeInstead } from '@/features/journal';
@@ -27,7 +28,7 @@ import { currentBookId } from '@/lib/currentBook';
 import { useTranslation } from '@/lib/i18n';
 import { nothingSaidYet } from '@/lib/journal';
 import { useCurrentBook, useEntries } from '@/lib/queries';
-import { askToTalk, closeRecap, openRecap, useStage } from '@/lib/stage';
+import { askToTalk, closeRecap, openRecap, startTalking, useStage } from '@/lib/stage';
 import { radius, space, squareCorner, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -147,7 +148,13 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
   );
 }
 
-/** One book, and two things to do: hear what they said last time, and talk. The rest is a tap away */
+/** On a lower phone the cover makes room for the mic */
+const ROOM_FOR_COVER = 600;
+
+/**
+ * One book, and two things to do: hear what they said last time, and talk. The mic is the largest
+ * thing, and typing is a quiet line below it, so that nobody takes Blurt for a place to write
+ */
 function PhoneHome({ book }: { book: Book }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -168,11 +175,13 @@ function PhoneHome({ book }: { book: Book }) {
           onPress={() => router.navigate('/journal')}
           style={({ pressed }) => [styles.phoneBook, pressed && styles.pressed]}
         >
-          <BookCover
-            title={book.title}
-            url={book.cover_url}
-            width={Math.round(Math.min(170, Math.max(84, height * 0.18)))}
-          />
+          {height >= ROOM_FOR_COVER && (
+            <BookCover
+              title={book.title}
+              url={book.cover_url}
+              width={Math.round(Math.min(150, Math.max(72, height * 0.2 - 62)))}
+            />
+          )}
           <View>
             <Text
               size="small"
@@ -217,17 +226,19 @@ function PhoneHome({ book }: { book: Book }) {
           </TourSpot>
         )}
       </View>
-      {/* Right above the mic, so it needs no words on where to tap */}
       <View style={styles.phoneAsk}>
-        <Text role="heading" size="title" weight="medium" style={styles.centred}>
-          {t('talk.question')}
-        </Text>
-        {nothingSaidYet(book) && (
-          <Text color={theme.muted} style={styles.centred}>
-            {t('talk.example')}
+        <View>
+          <Text role="heading" size="title" weight="medium" style={styles.centred}>
+            {t('talk.question')}
           </Text>
-        )}
-        <TypeInstead book={book} kind="ask" onSaid={() => router.push('/session')} />
+          {nothingSaidYet(book) && (
+            <Text color={theme.muted} style={styles.centred}>
+              {t('talk.example')}
+            </Text>
+          )}
+        </View>
+        <TalkButton kind="big" onPress={() => startTalking(false)} />
+        <TypeInstead book={book} kind="sheet" onSaid={() => router.push('/session')} />
       </View>
     </ScrollView>
   );
@@ -258,11 +269,11 @@ const styles = StyleSheet.create({
   phone: {
     flexGrow: 1,
     paddingHorizontal: space.xl,
-    paddingBottom: space.xxl * 2,
+    paddingBottom: space.lg,
     gap: space.lg,
   },
   phoneMiddle: { flexGrow: 1, justifyContent: 'center', gap: space.xl },
-  phoneAsk: { gap: space.xs },
+  phoneAsk: { gap: space.md },
   phoneBook: { alignItems: 'center', gap: space.lg },
   recap: {
     minHeight: 84,
