@@ -81,6 +81,8 @@
   "journal": {
     "noBooks": "Your books live here. Add the one you are reading now.",
     "nothing": "Nothing here yet. Read a little, then say what stuck with you.",
+    "new": "New journal",
+    "another": "Add another Blurt",
     "sessions": "Reading sessions",
     "sessionOf": "Session of {{day}}",
     "sessionToday": "Today’s session",
@@ -196,7 +198,7 @@
     "talkNow": "Talk now"
   },
   "share": {
-    "title": "Share a line",
+    "title": "Blurt card",
     "line": "A line from the book, if you want",
     "linePlaceholder": "Any line that stayed with you?",
     "thought": "Your thought",
@@ -220,7 +222,8 @@
     "shareWith": "Share with {{name}}",
     "sharedWith": "Shared with {{names}}",
     "nobody": "Nobody reads this book with you yet.",
-    "picture": "Make a picture instead"
+    "anything": "Type anything you want to share",
+    "noBook": "No book"
   },
   "profile": {
     "addName": "Add your name",

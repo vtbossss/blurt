@@ -59,6 +59,10 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
       real voice speaks only one language, so the choice must be a kind of voice that exists in all 11, for example
       `woman_lively` next to `woman`. A change from one woman to another must also speak the saved recaps
       again. A short ready clip for each voice lets people hear it first. Settings > Recap has a place for it.
+- [ ] **A session that begins on request.** Since Dec 29 people can start a new one with "New journal". Only
+      the device knows it, by the `client_id` of its first entry. For the backend, everything within 3 hours
+      is still one session, so the recap of the last time covers both. If you agree, an entry could carry
+      `new_session: true`. Not needed before the submission.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
 - [x] The backend's public HTTPS address, needed to test on a real phone.
 - [x] Ready-made audio for the sample book, in all 11 languages of the app.
@@ -331,6 +335,8 @@ Works with one user, with no account. Three samples are on the whiteboard.
       Still to check on a real phone
 - [x] 6.7 On web, download the picture where sharing is not available
 - [x] 6.8 Keep the line short, and always name the book and author
+- [x] 6.9 A card from anything they type, with no journal entry. It starts on You, and a book is a
+      choice. A line from a book still always names its book
 
 # Phase 7: More ways in
 
@@ -341,6 +347,9 @@ Works with one user, with no account. Three samples are on the whiteboard.
       A session in the journal has a small keyboard button beside the talk button, or the same line on the web.
       It is also in an empty journal, and in the first steps if the microphone does not work. The words stay
       on the device until they are saved, also half a thought
+- [x] 7.1b A clear way to say more. Below a session, "Add another Blurt" with the mic, then typing. "New journal"
+      opens an empty session for the same book, also before 3 hours have passed. It is above the sessions, and
+      at the top of a session on a phone
 - [x] 7.2 Accept Hinglish, or Tamil in English letters, and show it back the same way. The backend finds the
       language, and the app shows the words exactly as they were typed
 
@@ -435,6 +444,9 @@ Newest first.
   cover. The line has no number, because it is not a score, and it is not there until someone says how far they are. A tap on
   the tag opens the page and the number of pages. It asks for the pages of their copy only when they are past the end of
   what we knew. The frontend lead chose this over a bookmark on the cover, and over a question after each entry.
+- **Dec 29:** Someone did not know what to do in the journal. So a session has "Add another Blurt" below it, with
+  the mic first, and "New journal" opens an empty session at any time. On the web, the small talk
+  button in the side menu is hidden in the journal, because the new one does the same.
 - **Dec 29:** Community is now Globe, and has everyone's newest blurts beside the popular books. New ones wait
   behind "3 new blurts", so nothing moves while someone reads. It asks the backend only while Globe is open. With
   fewer than 5 blurts, the popular books fill the page on a phone. Nothing shows until the backend switches blurts on.
@@ -445,6 +457,8 @@ Newest first.
 - **Dec 29:** The fourth step says "Next time, Blurt gives you a recap" and "Blurt remembers what you
   felt, and tells you in your own language." The frontend lead did not want the book to be the one that
   remembers.
+- **Dec 29:** "Blurt card" on You starts an empty card for any words. In the Share sheet of an
+  entry, the card now comes before the circle, because it works with no friends here.
 - **Dec 28:** After the third entry in their own books, a popup asks once how Blurt is so far. It comes in the
   journal, a moment after they see their words, so never over a recording, a recap or the tour. The
   backend side suggested one quiet line; the frontend lead chose a popup. "Tell us what you think" in Settings

@@ -11,7 +11,7 @@ import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { nothingSaidYet } from '@/lib/journal';
 import { say } from '@/lib/outbox';
-import { startTaken, useStage } from '@/lib/stage';
+import { forgetNewSession, startTaken, useStage, wantsNewSession } from '@/lib/stage';
 import { radius, space, squareCorner, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
@@ -50,7 +50,9 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
 
   const onRecorded = useCallback(
     async ({ uri, seconds }: Recorded) => {
-      await say({ uri, seconds, book_id: book.id });
+      const newSession = wantsNewSession();
+      forgetNewSession();
+      await say({ uri, seconds, book_id: book.id }, { newSession });
       onSaid();
     },
     [book, onSaid],
@@ -86,7 +88,14 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
   // off, also when it was only about to start
   const leave = useRef(cancel);
   useEffect(() => {
-    leave.current = phase === 'recording' ? finish : cancel;
+    leave.current = () => {
+      if (phase === 'recording') finish();
+      else cancel();
+      const kept =
+        phase === 'saving' ||
+        (phase === 'recording' && recorder.seconds >= SHORTEST_SECONDS);
+      if (!kept) forgetNewSession();
+    };
   });
   useFocusEffect(useCallback(() => () => leave.current(), []));
 
@@ -103,6 +112,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
 
   const stopTalking = () => {
     cancel();
+    forgetNewSession();
     onCancel?.();
   };
 

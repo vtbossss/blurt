@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 
 import { t } from '@/lib/i18n';
 import { useUnsent } from '@/lib/outbox';
+import { usePersisted } from '@/lib/persisted';
 import { useCurrentBook, useEntries } from '@/lib/queries';
+import { sessionStarts } from '@/lib/sessions';
 import { dayOf, nearDay } from '@/lib/time';
 
-import { sessionKey, sessionsOf } from './journalItems';
+import { NEW_SESSION, sessionKey, sessionsOf } from './journalItems';
 
 const sessionTitle = (startedAt: string) =>
   ({
@@ -19,17 +21,21 @@ export function useSessions(at?: string) {
   const { book, books } = useCurrentBook();
   const entries = useEntries(book?.id);
   const unsent = useUnsent(book?.id);
+  const starts = usePersisted(sessionStarts);
   const sessions = useMemo(
-    () => sessionsOf(entries.data ?? [], unsent),
-    [entries.data, unsent],
+    () => sessionsOf(entries.data ?? [], unsent, starts),
+    [entries.data, unsent, starts],
   );
+  /** They asked for a new session, and have not said anything in it yet */
+  const starting = at === NEW_SESSION;
   const open = sessions.find((session) => sessionKey(session) === at) ?? sessions[0];
   return {
     book,
     books: books.data ?? [],
     sessions,
     open,
-    title: open ? sessionTitle(sessionKey(open)) : '',
+    starting,
+    title: starting ? t('journal.new') : open ? sessionTitle(sessionKey(open)) : '',
     loading: books.isPending || (book !== undefined && entries.isPending),
     failed: books.isError || entries.isError,
     retry: () => {

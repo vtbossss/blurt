@@ -167,7 +167,7 @@ test('without a circle for this book, sharing leads to one, or to a picture', as
   expect(screen.getByText('Nobody reads this book with you yet.')).toBeTruthy();
   await fireEvent.press(screen.getByText('Read together'));
   expect(mockGoTo).toHaveBeenLastCalledWith('/circle');
-  await fireEvent.press(screen.getByText('Make a picture instead'));
+  await fireEvent.press(screen.getByText('Blurt card'));
   expect(mockGoTo).toHaveBeenLastCalledWith({
     pathname: '/share',
     params: { entry: entryOf(book).id },

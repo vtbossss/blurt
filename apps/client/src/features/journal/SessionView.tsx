@@ -22,7 +22,11 @@ import { EntryView } from './EntryView';
 import type { Session } from './journalItems';
 import { UnsentView } from './UnsentView';
 
-type Props = { book: Book; session: Session; onTalk: () => void };
+type Props = {
+  book: Book;
+  session: Session;
+  onTalk: (options: { newSession: boolean }) => void;
+};
 
 /** One reading session as a chat: what they said, and what Blurt kept */
 export function SessionView({ book, session, onTalk }: Props) {
@@ -88,7 +92,12 @@ export function SessionView({ book, session, onTalk }: Props) {
               onEdit={() => setEditing(item)}
             />
           ) : (
-            <UnsentView key={item.id} item={item} onTalk={onTalk} />
+            <UnsentView
+              key={item.id}
+              item={item}
+              // Saying it again must not put it in the session before this one
+              onTalk={() => onTalk({ newSession: session.length === 1 })}
+            />
           ),
         )}
         {triedTheSample && (

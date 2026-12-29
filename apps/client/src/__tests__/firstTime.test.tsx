@@ -178,7 +178,7 @@ test('a mic that led here does not start to record by itself later', async () =>
   await openHome();
   await screen.findByText('Remember what you read');
   const { result } = await renderHook(() => useStage());
-  expect(result.current).toEqual({ mode: 'talk', start: false });
+  expect(result.current).toEqual({ mode: 'talk', start: false, newSession: false });
 });
 
 test('a first book of their own does not end the steps halfway', async () => {
