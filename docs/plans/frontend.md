@@ -104,10 +104,11 @@ The frontend lead still has to confirm these:
 - **Expo:** yes. One codebase covers web and Android.
 - **Web first,** in landscape, because the hackathon needs a live link. The same screens
   work on a phone.
-- **Phone menu:** Journal, Circle, Home in the middle, Community, You. The mic is large on Home, and no
+- **Phone menu:** Journal, Circle, Home in the middle, Globe, You. The mic is large on Home, and no
   longer in the menu. Icons only, and one pink shape moves between them (Dec 29).
-- **Community:** popular books for now ([issue 145](https://github.com/vtbossss/blurt/issues/145)). The window with
-  short public thoughts comes there ([issue 146](https://github.com/vtbossss/blurt/issues/146)).
+- **Globe** (it was Community until Dec 29): one list with everyone's short public thoughts, newest first, and the
+  popular books. Circle is for friends, Globe is for everyone. While the backend has blurts switched off, only the
+  popular books show. The name is in the texts under `menu.globe`.
 - **Font:** Fredoka. It has no Indian letters, so each Indian script uses its Baloo font.
 - **Colours:** Fever Silk, with Blue Dream as one of the extra themes. The silk always means
   voice. Soft light behind the You page is for the reader.
@@ -274,7 +275,7 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
       in any language, and hear it next time. They need no sound and no microphone to go on
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words on the fourth step, and hear your own recap there
-- [x] 4.17 Then a tour of the real buttons on Home: the mic, the recap, Journal, Circle, Community and You. It can be
+- [x] 4.17 Then a tour of the real buttons on Home: the mic, the recap, Journal, Circle, Globe and You. It can be
       skipped, and seen again from Settings
 - [x] 4.12 If they do not speak or the mic is refused, play the ready example
 
@@ -402,8 +403,11 @@ Build in this order, together with the backend.
       but only the reader sees them
 - [ ] 10.14 Channels
 - [ ] 10.15 Anonymous book reviews
-- [ ] 10.16 Report and block, on everything other people can post
-- [ ] 10.17 A good empty state: a new community has nobody in it yet
+- [ ] 10.16 Report and block, on everything other people can post. Works on Globe
+- [x] 10.17 A good empty state: a new community has nobody in it yet
+- [x] 10.18 Globe: the list, a place to write, covered spoilers, report, hide, delete, and the rules
+      ([issue 146](https://github.com/vtbossss/blurt/issues/146))
+- [ ] 10.19 Globe, later: trending, "Felt this too", older ones when they scroll down, and posting a takeaway
 
 # Phase 11: Later ideas
 
@@ -424,6 +428,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 29:** Community is now Globe, and has everyone's newest blurts beside the popular books. New ones wait
+  behind "3 new blurts", so nothing moves while someone reads. It asks the backend only while Globe is open. With
+  fewer than 5 blurts, the popular books fill the page on a phone. Nothing shows until the backend switches blurts on.
 - **Dec 29:** On the web, the tour uses driver.js, and its light slides from one stop to the next. The library
   before took the light and the box away for a moment at every stop, and then put them back somewhere
   else. The tour also stops at Community now, and waits until the recap button is on Home. Android and

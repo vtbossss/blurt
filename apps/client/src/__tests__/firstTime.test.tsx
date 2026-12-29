@@ -168,7 +168,7 @@ test.each([
     'bigMic',
     'journal',
     'circle',
-    'community',
+    'globe',
     'you',
   ]);
 });

@@ -48,7 +48,7 @@ export function useHomeTour({ hasRecap, loading }: Home) {
         // Every other page in the menu, in its order there
         stop('journal', t('tour.journal'), t('tour.journalText')),
         stop('circle', t('tour.circle'), t('tour.circleText')),
-        stop('community', t('menu.community'), t('community.popular')),
+        stop('globe', t('menu.globe'), t('globe.popular')),
         stop('you', t('tour.you'), t('tour.youText')),
       ]);
     };
