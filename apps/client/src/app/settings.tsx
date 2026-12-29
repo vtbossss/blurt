@@ -6,6 +6,7 @@ import { Screen } from '@/components/Screen';
 import { showTourAgain } from '@/features/onboarding';
 import {
   AppLanguage,
+  Credits,
   Feedback,
   ThemeSetting,
   VoiceSettings,
@@ -33,6 +34,7 @@ export default function Settings() {
       {book && <Button kind="soft" label={t('settings.tour')} onPress={showAround} />}
       <Feedback />
       <YourData onDeleted={goHome} />
+      <Credits />
       {__DEV__ && <BackendCard />}
     </Screen>
   );

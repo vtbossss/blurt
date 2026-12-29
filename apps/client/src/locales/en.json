@@ -241,6 +241,7 @@
     "appLanguage": "App language",
     "sameAsDevice": "Same as this device",
     "theme": "Theme",
+    "credits": "Books and covers from {{source}}",
     "tour": "Show me around",
     "recapLanguage": "Recap language",
     "script": "Show my words in",

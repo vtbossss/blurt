@@ -241,6 +241,7 @@
     "appLanguage": "অ্যাপের ভাষা",
     "sameAsDevice": "এই ডিভাইসের মতো",
     "theme": "থিম",
+    "credits": "বই আর প্রচ্ছদ {{source}} থেকে",
     "tour": "আমাকে Blurt দেখান",
     "recapLanguage": "রিক্যাপের ভাষা",
     "script": "আমার কথা দেখান",
