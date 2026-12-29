@@ -24,7 +24,10 @@ from tests.speaking import create_sarvam, speak
 pytestmark = pytest.mark.usefixtures("tables")
 
 # These never say who
-NOBODYS = {"recap_feedback", "feedback", "server_checks", "circles", "catalogue", "refreshes"}
+NOBODYS = {
+    *("recap_feedback", "feedback", "server_checks", "circles", "catalogue", "refreshes"),
+    "book_ideas",
+}
 
 
 @dataclass
@@ -104,7 +107,11 @@ def fill_a_journal(client: TestClient, guest: Guest) -> list[str]:
     app.state.blurt_limits = BlurtLimits()
     report = client.post(f"{about}/reports", headers=guest.headers, json={"reason": "rude"})
     assert report.status_code == 204
-    for table, amount in (("speech_use", "seconds"), ("recap_use", "recaps")):
+    for table, amount in (
+        ("speech_use", "seconds"),
+        ("recap_use", "recaps"),
+        ("photo_use", "photos"),
+    ):
         # The fake is not counted, so add what the real Sarvam would
         run(f"INSERT INTO {table} (day, who, {amount}) VALUES (now(), :who, 1)", who=guest.id)
     return [guest.id, entry["book_id"], entry["id"], *(saved["id"] for saved in recaps + pins)]

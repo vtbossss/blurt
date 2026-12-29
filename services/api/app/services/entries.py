@@ -107,6 +107,7 @@ async def add(
                 transcript_shown=shown,
                 takeaways=shown_takeaways,
                 mood=notes.mood,
+                has_idea=notes.has_idea,
             )
         except IntegrityError:
             # The reader deleted everything while we were listening, so the book is gone

@@ -318,6 +318,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/books/{book_id}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check With The Book
+         * @description See what the book says about one entry, or about everything they said. For a book that we do
+         *     not know, it gives a question from their own journal.
+         *
+         *     Only when they ask for it. Nothing of it is saved.
+         */
+        post: operations["check_with_the_book_v1_books__book_id__checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/books/{book_id}/checks/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check With A Photo
+         * @description Compare a photo of a page, such as a chapter summary, with what they said about the book.
+         *
+         *     A JPEG, PNG or WebP. We never save it. It can take up to a minute.
+         */
+        post: operations["check_with_a_photo_v1_books__book_id__checks_photo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/pins": {
         parameters: {
             query?: never;
@@ -838,6 +883,16 @@ export interface components {
              */
             chapter: string;
         };
+        /** Body_check_with_a_photo_v1_books__book_id__checks_photo_post */
+        Body_check_with_a_photo_v1_books__book_id__checks_photo_post: {
+            /**
+             * Photo
+             * Format: binary
+             */
+            photo: string;
+            /** Language */
+            language?: string | null;
+        };
         /**
          * BookChange
          * @description Leave one out to keep it.
@@ -899,6 +954,54 @@ export interface components {
             entry_count: number;
             /** Hidden From Friends */
             hidden_from_friends?: boolean;
+        };
+        /**
+         * CheckRequest
+         * @description Leave out `entry_id` to look at everything they said about the book.
+         */
+        CheckRequest: {
+            /** Entry Id */
+            entry_id?: string | null;
+        };
+        /**
+         * CheckResponse
+         * @description What the book says about their thoughts, or a question for them. Never a grade.
+         */
+        CheckResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ideas" | "question" | "nothing";
+            /**
+             * Got
+             * @description Ideas of the book that they told
+             */
+            got: string[];
+            /**
+             * Look Again
+             * @description An idea that they told the other way round
+             */
+            look_again: string | null;
+            /**
+             * Also
+             * @description Ideas that they have not spoken about
+             */
+            also: string[];
+            /** Question */
+            question: string | null;
+            /**
+             * About
+             * @description Their own takeaway that the question is about
+             */
+            about: string | null;
+            /** About Entry Id */
+            about_entry_id: string | null;
+            /**
+             * Photos Left
+             * @description How many photos they can still send today
+             */
+            photos_left: number;
         };
         /** CircleChange */
         CircleChange: {
@@ -978,6 +1081,8 @@ export interface components {
              * @enum {string}
              */
             mood: "tense" | "sad" | "happy" | "romantic" | "funny" | "calm" | "curious" | "neutral";
+            /** Has Idea */
+            has_idea?: boolean;
             /** Transcript */
             transcript: string;
             /** Transcript Shown */
@@ -1003,7 +1108,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "blurt_rude" | "blurt_private" | "blurt_off_topic" | "sarvam_unavailable" | "search_unavailable" | "server_error";
+            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "photo_too_large" | "photo_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "blurt_rude" | "blurt_private" | "blurt_off_topic" | "sarvam_unavailable" | "search_unavailable" | "server_error";
             /** Message */
             message: string;
             /** Retry */
@@ -2083,6 +2188,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_with_the_book_v1_books__book_id__checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_with_a_photo_v1_books__book_id__checks_photo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_with_a_photo_v1_books__book_id__checks_photo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckResponse"];
+                };
             };
             /** @description Error */
             default: {

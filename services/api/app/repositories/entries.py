@@ -34,6 +34,7 @@ async def add(
     transcript_shown: str,
     takeaways: list[str],
     mood: str,
+    has_idea: bool,
 ) -> tuple[Entry, bool]:
     """Save an entry, or find the one from the same recording. Says whether it is new.
 
@@ -55,6 +56,7 @@ async def add(
             transcript_shown=transcript_shown,
             takeaways=takeaways,
             mood=mood,
+            has_idea=has_idea,
         )
         .on_conflict_do_nothing(index_elements=[Entry.book_id, Entry.client_id])
         .returning(Entry)

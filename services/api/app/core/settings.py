@@ -45,6 +45,13 @@ class Settings(BaseSettings):
     daily_recaps_per_reader: int = Field(default=10, ge=0)
     daily_recaps_per_address: int = Field(default=20, ge=0)
     daily_recaps: int = Field(default=100, ge=0)
+    # Photos of a page. Each costs about ₹0.50, more than anything but a recap. 0 turns them off
+    daily_photos_per_reader: int = Field(default=3, ge=0)
+    daily_photos_per_address: int = Field(default=10, ge=0)
+    daily_photos: int = Field(default=50, ge=0)
+    # Books that get a list of ideas by themselves, after someone checked one without a list. Each
+    # costs about ₹0.03, only once. 0 turns it off
+    daily_idea_lists: int = Field(default=20, ge=0)
     # Entries closer together than this belong to one reading session, for the recap
     session_gap_hours: float = Field(default=3, gt=0)
     # High, because many phones on mobile data can share one address

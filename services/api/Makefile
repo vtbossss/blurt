@@ -14,10 +14,10 @@ TOOL := $(QUIET) run --rm --no-deps check
 CLIENT := $(ROOT)/packages/api-client
 SAMPLE_RECAPS := $(abspath $(ROOT)/packages/sample-recaps)
 
-.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-blurt-samples api-progress-samples api-story-samples api-many-people \
+.PHONY: api-setup api-dev api-real api-fake api-try api-samples api-recap-samples api-blurt-samples api-progress-samples api-story-samples api-check-samples api-many-people \
 	api-sample-words api-sample-sound sample-recaps api-check api-lint api-fix api-test api-add api-lock \
 	api-build api-client \
-	look-at-reports server-reports dashboard dashboard-here deploy deploy-api deploy-app undo-app server-let-in server-keep-out server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
+	look-at-reports server-reports look-at-ideas server-ideas dashboard dashboard-here deploy deploy-api deploy-app undo-app server-let-in server-keep-out server-setup server-logs server-status server-db server-backup server-test-restore server-reset-limits reset-limits \
 	db-up db-down db-migrate db-migration db-shell db-fill-books
 
 ##@ Backend
@@ -100,10 +100,16 @@ api-progress-samples: ## Try if we hear how far people are in a book. Uses credi
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.progress_samples $(only)
 
 api-story-samples: ## Try if we find how far people are from the story. Uses credits, so it asks first
-	@read -r -p "This sends about 145 made-up entries to the REAL Sarvam, for about 1 rupee, in 10 minutes. Go on? [y/N] " answer; \
+	@read -r -p "This sends about 240 made-up entries to the REAL Sarvam, for about 2 rupees, in 16 minutes. Go on? [y/N] " answer; \
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.story_samples
+
+api-check-samples: ## Try the check with the book on made-up entries. Uses credits, so it asks first
+	@read -r -p "This sends about 80 made-up entries to the REAL Sarvam, for less than 1 rupee, in 4 minutes. Go on? [y/N] " answer; \
+		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
+	@$(QUIET) build api
+	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.check_samples
 
 api-many-people: ## Pretend that thousands have the window of blurts open. Free, about 1 minute
 	@$(QUIET) build --quiet check
@@ -130,6 +136,9 @@ reset-limits: ## Start today's limits again on your laptop: make reset-limits [r
 
 look-at-reports: ## See the blurts that people reported on your laptop, and remove or keep them
 	@$(COMPOSE) exec api python -m app.look_at_reports
+
+look-at-ideas: ## See the ideas of books that wrote themselves on your laptop, and remove wrong ones
+	@$(COMPOSE) exec api python -m app.look_at_ideas
 
 api-check: api-lint api-test ## Backend style, types and tests
 
@@ -200,6 +209,9 @@ server-reset-limits: ## Start today's limits again for real people. Asks first. 
 
 server-reports: ## See the blurts that real people reported, and remove or keep each one
 	@scripts/server.sh reports
+
+server-ideas: ## See the ideas of books that wrote themselves, and remove wrong ones
+	@scripts/server.sh ideas
 
 server-let-in: ## Let someone deploy only the web app: make server-let-in name=asha
 	@CONFIRMED=$(confirmed) NAME="$(name)" KEY="$(key)" scripts/server.sh let-in

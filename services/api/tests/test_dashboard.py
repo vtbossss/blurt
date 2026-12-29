@@ -17,7 +17,7 @@ from app.main import app
 from app.repositories import daily_use
 from app.repositories.database import create_engine as async_engine
 from app.repositories.database import create_sessions
-from app.repositories.tables import RecapUse, SpeechUse
+from app.repositories.tables import PhotoUse, RecapUse, SpeechUse
 from app.services.limits import EVERYONE, today
 
 pytestmark = pytest.mark.usefixtures("tables")
@@ -66,10 +66,10 @@ def test_it_can_read_only_the_usage_rows(owner: Engine, dashboard: Engine) -> No
     assert readable == OPEN
 
 
-def pool(dashboard: Engine) -> tuple[float, float]:
+def pool(dashboard: Engine) -> tuple[float, float, float]:
     with dashboard.connect() as connection:
-        [row] = connection.execute(text("SELECT speech_seconds, recaps FROM todays_pool()")).all()
-        return row.speech_seconds, row.recaps
+        [row] = connection.execute(text("SELECT * FROM todays_pool()")).all()
+        return row.speech_seconds, row.recaps, row.photos
 
 
 def test_todays_pool_is_for_everyone_together_and_starts_again_after_a_reset(
@@ -88,16 +88,17 @@ def test_todays_pool_is_for_everyone_together_and_starts_again_after_a_reset(
                 limits = {str(uuid4()): 1000, "address made-up": 1000, EVERYONE: 1000}
                 await daily_use.add(sessions, SpeechUse, day, amount, limits)
             await daily_use.add(sessions, RecapUse, today(), 1, {EVERYONE: 50})
+            await daily_use.add(sessions, PhotoUse, today(), 2, {EVERYONE: 50})
         await engine.dispose()
 
     asyncio.run(use_or_reset(reset=True))
-    assert pool(dashboard) == (0, 0)
+    assert pool(dashboard) == (0, 0, 0)
 
     asyncio.run(use_or_reset(reset=False))
-    assert pool(dashboard) == (90, 1)
+    assert pool(dashboard) == (90, 1, 2)
 
     asyncio.run(use_or_reset(reset=True))
-    assert pool(dashboard) == (0, 0)
+    assert pool(dashboard) == (0, 0, 0)
 
 
 def test_nobody_else_can_ask_for_todays_pool(owner: Engine, dashboard: Engine) -> None:
@@ -157,7 +158,9 @@ def test_every_chart_can_ask_its_question(dashboard: Engine, panel: dict[str, ob
     query = re.sub(r"\$__timeFrom\(\)", "(now() - interval '7 days')", query)
     query = query.replace("$__timeTo()", "now()")
     query = query.replace("$credits_on", "2026-12-27 19:30+05:30")
-    query = re.sub(r"\$(rupees_\w+|credits_were|recaps_a_day|minutes_a_day)", "1", query)
+    query = query.replace("$request", "%")
+    limits = "recaps_a_day|minutes_a_day|photos_a_day"
+    query = re.sub(rf"\$(rupees_\w+|credits_were|{limits})", "1", query)
     assert "$" not in query
 
     with dashboard.connect() as connection:
@@ -173,6 +176,7 @@ def test_the_limits_on_the_dashboard_are_the_real_ones() -> None:
     fields = Settings.model_fields
 
     assert int(variables["recaps_a_day"]) == fields["daily_recaps"].default
+    assert int(variables["photos_a_day"]) == fields["daily_photos"].default
     assert int(variables["minutes_a_day"]) * 60 == fields["daily_speech_seconds"].default
 
 

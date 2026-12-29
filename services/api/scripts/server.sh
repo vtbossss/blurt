@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Looks after the live server from your laptop, through your own login to it.
 #   server.sh setup | deploy | deploy-api | deploy-app | undo-app | logs | status
-#   server.sh db | reset-limits | reports | backup | test-restore | let-in | keep-out | dashboard
+#   server.sh db | reset-limits | reports | ideas | backup | test-restore | let-in | keep-out | dashboard
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -327,6 +327,14 @@ reports() {
   ssh -t "$SERVER" "$THERE reports"
 }
 
+ideas() {
+  if [ ! -t 0 ]; then
+    echo "Nobody is at the keyboard. Run it in your own terminal: make server-ideas"
+    exit 1
+  fi
+  ssh -t "$SERVER" "$THERE ideas"
+}
+
 status() {
   if only_the_app; then on_server status; else on_server "$THERE status"; fi
   if is_healthy; then
@@ -364,9 +372,10 @@ case "${1:-}" in
   dashboard) dashboard ;;
   reset-limits) reset_limits ;;
   reports) reports ;;
+  ideas) ideas ;;
   backup | test-restore) on_server "$THERE $1" ;;
   *)
-    echo "Use: make server-setup, deploy, deploy-api, deploy-app, undo-app, server-logs, server-status, server-db, server-reset-limits, server-reports, server-backup, server-test-restore, server-let-in, server-keep-out or dashboard on=live"
+    echo "Use: make server-setup, deploy, deploy-api, deploy-app, undo-app, server-logs, server-status, server-db, server-reset-limits, server-reports, server-ideas, server-backup, server-test-restore, server-let-in, server-keep-out or dashboard on=live"
     exit 2
     ;;
 esac

@@ -18,7 +18,7 @@ from app.core import usage
 from app.core.errors import ApiError
 from app.repositories import daily_use
 from app.repositories.database import Sessions
-from app.repositories.tables import RecapUse, SpeechUse
+from app.repositories.tables import PhotoUse, RecapUse, SpeechUse
 
 # A new day starts at midnight in India
 INDIA = timezone(timedelta(hours=5, minutes=30))
@@ -46,6 +46,15 @@ class SpeechLimits:
 @dataclass(frozen=True)
 class RecapLimits:
     """New recaps a day. Playing a saved one is free, and never counts."""
+
+    each_reader: int
+    each_address: int
+    everyone: int
+
+
+@dataclass(frozen=True)
+class PhotoLimits:
+    """Photos of a page a day."""
 
     each_reader: int
     each_address: int
@@ -142,6 +151,42 @@ async def count_recap(
                 await daily_use.take_off(sessions, RecapUse, day, 1, counts)
             except SQLAlchemyError:
                 logger.warning("Could not give back an unused recap", exc_info=True)
+
+
+@asynccontextmanager
+async def count_photo(
+    sessions: Sessions, limits: PhotoLimits, reader_id: UUID, address: str
+) -> AsyncIterator[None]:
+    """Count a photo before Sarvam reads it, or refuse it if it goes over a limit.
+
+    Afterwards, give it back if Sarvam cannot have charged for reading it.
+    """
+    day = today()
+    counts = _counts(limits, reader_id, address)
+    full = await daily_use.add(sessions, PhotoUse, day, 1, counts)
+    if full:
+        if full == EVERYONE:
+            logger.warning("Everyone together reached today's photo limit")
+        raise _over("Those were all the photos for today. You can add more tomorrow.")
+    try:
+        yield
+    finally:
+        if not usage.current().may_have_paid_for("photo"):
+            try:
+                await daily_use.take_off(sessions, PhotoUse, day, 1, counts)
+            except SQLAlchemyError:
+                logger.warning("Could not give back an unused photo", exc_info=True)
+
+
+async def photos_left(
+    sessions: Sessions, limits: PhotoLimits, reader_id: UUID, address: str
+) -> int:
+    counts = _counts(limits, reader_id, address)
+    left = [
+        limit - await daily_use.find(sessions, PhotoUse, today(), who)
+        for who, limit in counts.items()
+    ]
+    return max(0, int(min(left)))
 
 
 class NewGuests:
@@ -254,6 +299,27 @@ class BlurtLimits:
                 counts.clear()
 
 
+class CheckLimits:
+    """Counts how often people ask what a book says about their thoughts. It costs a few paise, so
+    it is only in memory, like the guests. Photos cost more, and have limits of their own."""
+
+    def __init__(
+        self, *, each_reader: int = 20, each_address: int = 100, everyone: int = 1000
+    ) -> None:
+        self._limits = each_reader, each_address, everyone
+        self._day = today()
+        self._counts: Counter[UUID | str] = Counter()
+
+    def take(self, reader_id: UUID, address: str) -> None:
+        if self._day != today():
+            self._day = today()
+            self._counts.clear()
+        names: tuple[UUID | str, ...] = (reader_id, place(address), EVERYONE)
+        if any(self._counts[who] >= limit for who, limit in zip(names, self._limits, strict=True)):
+            raise _over("Those were all the checks for today. You can go on tomorrow.")
+        self._counts.update(names)
+
+
 def day_began() -> datetime:
     return datetime.combine(today(), time(), INDIA)
 
@@ -262,7 +328,9 @@ def today() -> date:
     return datetime.now(UTC).astimezone(INDIA).date()
 
 
-def _counts(limits: SpeechLimits | RecapLimits, reader_id: UUID, address: str) -> dict[str, float]:
+def _counts(
+    limits: SpeechLimits | RecapLimits | PhotoLimits, reader_id: UUID, address: str
+) -> dict[str, float]:
     """What to count, with the limit of each. Always in this order, so two requests at the same
     moment never block each other."""
     hidden = hmac.new(KEY, place(address).encode(), "sha256").hexdigest()

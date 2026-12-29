@@ -9,7 +9,10 @@ from uuid import UUID
 # "progress" finds how far they say they are, and "story" how far they must be from what happened.
 # "script" writes the same words in English letters. "choice" finds what matters most, and
 # "spoilers" what gives away the story. "blurts" checks one before it is public. "recap" writes a
-# recap, and "voice" speaks it
+# recap, and "voice" speaks it.
+# For the check with the book: "photo" reads a page, and "page" finds its ideas. "check" compares
+# ideas with what someone said, "words" puts them in their language, and "question" asks them one.
+# "ideas" writes those of a book that we do not know yet
 type Job = Literal[
     "speech",
     "language",
@@ -23,8 +26,14 @@ type Job = Literal[
     "blurts",
     "recap",
     "voice",
+    "photo",
+    "page",
+    "check",
+    "ideas",
+    "words",
+    "question",
 ]
-type Unit = Literal["seconds", "characters", "tokens"]
+type Unit = Literal["seconds", "characters", "tokens", "pages"]
 # Sarvam may charge for "ok", and also for "failed", "no_answer" and "stopped", because it had
 # the work by then. It does not charge for the others.
 type Result = Literal[

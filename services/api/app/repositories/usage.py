@@ -13,6 +13,11 @@ async def add(sessions: Sessions, request: RequestRow, calls: list[SarvamCallRow
         session.add_all([request, *calls])
 
 
+async def add_calls(sessions: Sessions, calls: list[SarvamCallRow]) -> None:
+    async with sessions.begin() as session:
+        session.add_all(calls)
+
+
 async def delete_before(sessions: Sessions, moment: datetime) -> None:
     async with sessions.begin() as session:
         for table in (RequestRow, SarvamCallRow, ServerCheck):

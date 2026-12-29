@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from time import monotonic, perf_counter
 from typing import Any, TypedDict, Unpack
+from urllib.parse import quote
 
 import httpx2
 
@@ -22,6 +23,14 @@ LONGEST_HINT = 64
 CHAT_MODEL = "sarvam-105b"
 # Writes nothing. It gives a number for each answer to a question, for less than half the price
 DECISION_MODEL = "sarvam-prism"
+# Reads a photo of a page. It is slower than the others, so it works in the background there
+PAGE_MODEL = "sarvam-vision-v1"
+PAGE_WAIT_SECONDS = 50.0
+PAGE_CHECK_SECONDS = 1.5
+PAGE_READ = {"completed", "partially_completed"}
+PAGE_FAILED = {"failed", "rejected"}
+# Not what the page says. Sarvam also describes each picture, and that is not from the book
+NOT_THE_TEXT = {"header", "footer", "page-number", "folio", "image", "photograph", "advertisement"}
 # Low, so it stays close to what the reader said
 TEMPERATURE = 0.2
 # Sometimes it adds blank lines to its JSON until it runs out of room. Good JSON has none, so this
@@ -43,6 +52,7 @@ BACKUP_SECONDS = 60 * 60
 
 RESULTS: dict[int, Result] = {
     200: "ok",
+    201: "ok",
     400: "refused",
     402: "no_credits",
     403: "wrong_key",
@@ -239,6 +249,62 @@ class Sarvam:
             logger.warning("Sarvam answered in another shape")
             raise unavailable() from None
 
+    async def read_page(self, jpeg: bytes, language: str) -> str:
+        """The text on a photo of one page. Empty if there is none, or if Sarvam cannot open it."""
+        response, call = await self._post(
+            "/doc-ai/v1/job/parse",
+            job="photo",
+            model=PAGE_MODEL,
+            unit="pages",
+            amount=1,
+            files={"file": ("page.jpg", jpeg, "image/jpeg")},
+            data={"language": language, "output_format": "md"},
+        )
+        call.language = language
+        if response.status_code in {400, 413, 422}:
+            return ""
+        if response.status_code != 201:
+            raise unavailable()
+        try:
+            job = quote(response.json()["job_id"], safe="")
+            async with asyncio.timeout(PAGE_WAIT_SECONDS):
+                while True:
+                    state = (await self._look(f"/doc-ai/v1/job/{job}/status", call))["status"]
+                    if state in PAGE_FAILED:
+                        return ""
+                    if state in PAGE_READ:
+                        break
+                    await asyncio.sleep(PAGE_CHECK_SECONDS)
+                documents = (await self._look(f"/doc-ai/v1/job/{job}/results", call))["documents"]
+            blocks = [
+                block
+                for document in documents
+                for page in document["pages"]
+                for block in sorted(page["blocks"], key=lambda one: one["reading_order"])
+            ]
+            return "\n".join(
+                block["text"] for block in blocks if block.get("layout_tag") not in NOT_THE_TEXT
+            )
+        except TimeoutError:
+            logger.warning("Sarvam took too long to read a page")
+            raise unavailable() from None
+        except (ValueError, LookupError, TypeError):
+            logger.warning("Sarvam answered in another shape")
+            raise unavailable() from None
+
+    async def _look(self, path: str, call: SarvamCall) -> Any:
+        """See how a page is going. It is free, and must use the account that started it."""
+        key = self._backup_key if call.backup else self._key
+        try:
+            response = await self._http.get(path, headers={"api-subscription-key": key})
+        except httpx2.TransportError as error:
+            logger.warning("No answer from Sarvam: %s", type(error).__name__)
+            raise unavailable() from None
+        if response.status_code != 200:
+            logger.warning("Sarvam answered %s: %s", response.status_code, _error_code(response))
+            raise unavailable()
+        return response.json()
+
     async def speak(
         self,
         text: str,
@@ -316,7 +382,7 @@ class Sarvam:
                 if last_try or not isinstance(error, NEVER_ARRIVED):
                     raise unavailable() from None
             else:
-                if response.status_code != 200:
+                if response.status_code not in {200, 201}:
                     logger.warning(
                         "Sarvam answered %s: %s", response.status_code, _error_code(response)
                     )

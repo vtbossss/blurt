@@ -398,6 +398,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-client` | Generate `packages/api-client` from the API | 0 |
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
 | `make api-samples` | Run the sample transcripts through the real prompts. Uses credits, so it asks first | 2 |
+| `make api-check-samples` | Try the check with the book on made-up entries. Uses credits, so it asks first | 8 |
 | `make api-recap-samples` | Write recaps of made-up journals with the real prompt. Uses credits, so it asks first. `only=whole` tries only the whole books | 3 |
 | `make api-sample-words`, `make api-sample-sound` | Write and speak the ready recaps of the sample book. `language=ta-IN` makes one again. Uses credits, so they ask first | 4 |
 | `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with the rest of 1.13 | 1 |
@@ -443,7 +444,7 @@ The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 
 ## Seeing how Blurt is doing
 
-A private dashboard, only for the two leads. It answers nine questions:
+A private dashboard, only for the two leads. It answers eleven questions:
 
 | Question | What it shows |
 |---|---|
@@ -456,6 +457,8 @@ A private dashboard, only for the two leads. It answers nine questions:
 | What do people think of Blurt? | How they feel, and what they wrote to us |
 | Is Blurt okay right now? | Up or down, the last hour, today's limits and the newest problems |
 | Is the server healthy? | Memory, disk, backups, and what was put online when |
+| Does the check with the book work? | How many checks and photos, how long they take, and photos that nobody could read |
+| For developers: what should we fix first? | What fails most, the slowest requests, Sarvam calls that did not work, and what each Sarvam job costs. Choose one request at the top to see only that |
 
 - **How:** the backend saves one small row for each request and each Sarvam call. Grafana, in
   Docker next to the database, draws the charts, so we build no pages. The charts are files in
@@ -670,9 +673,11 @@ under the right book.
 - [x] 2.16 How far someone is at least, from what happened in the story, as a suggestion that they can say yes or no to. Sarvam does not know how
       far into a book something happens, so we give it a map of the book, and it only has to match
   - Sarvam 105B says if there is an event, and Prism says which one. Alone, the first is often one event off, and the second is too unsure
-  - 52 books have a map, in `services/api/app/services/book_maps.json`: 8 events on average, in our own words. The percents are rough guesses,
-    so we only say "at least". Before adding a book, check its events, and run `make api-story-samples`
-  - On 145 made-up entries: 71 of 87 events found, 16 not noticed, none wrong, and silent for all 58 others. We would rather miss one than be wrong
+  - 685 books have a map, in `services/api/app/services/book_maps.json`: about 6 events each, in our own words. The percents are rough guesses,
+    so we only say "at least". They are the most read books on Open Library that have a story and that we know well, and more Indian ones. About half of
+    the 1,000 most read ones have no story at all, such as "The 48 Laws of Power". Before adding a book, check its events, and run `make api-story-samples`
+  - On 145 made-up entries: 71 of 87 events found, 16 not noticed, none wrong, and silent for all 58 others. Then on 96 about
+    random events of the new maps: 48 of 66 found, 18 not noticed, none wrong, and silent for all 30 others. We would rather miss one than be wrong
   - It never changes a recap: those use only the journal
   - The percents get better by themselves. When at least 3 different people told the same event and typed their page on that entry, we take the lowest
     of their places instead of our guess, without the very lowest. A yes to our own number does not count, or we would learn from ourselves. It uses
@@ -846,19 +851,50 @@ Cards are made on the phone, so there is little to do here.
 
 **"Ask me first"**
 
-- [ ] 7.3 `POST /v1/books/{id}/questions`: one friendly question from the reader's own
-      journal, as text and audio
-- [ ] 7.4 Take the spoken answer, then return the recap with a kind reply. No scores, and
-      never "wrong"
+- [x] 7.3 One friendly question from the reader's own journal, as text. It is a part of the check with the book (8.4), for
+      books we do not know and for novels
+- [x] 7.4 Their answer is saved as a normal entry, spoken or typed. There is no reply from us: the app thanks them, and
+      shows what they said before. No scores, and never "wrong"
+- [ ] 7.5 Later, maybe: speak the question
 
 # Phase 8: Pages
 
 **Photo check**, for technical books. Reading a PDF in the app was dropped, because people
 read somewhere else. That was 8.4 and 8.5.
 
-- [ ] 8.1 Take a photo of the chapter summary and read it with Document AI
-- [ ] 8.2 Compare it with the reader's takeaways: what they got, and what they missed
-- [ ] 8.3 Delete the photo after reading it
+- [x] 8.1 Take a photo of the chapter summary and read it with Document AI. Only photos: a PDF or an ebook never reaches Sarvam.
+      3 a day for each reader and 50 for everyone, counted in the database, so a restart does not start them again
+- [x] 8.2 Compare it with the reader's takeaways: what they got, and what the page also says
+- [x] 8.3 We never save the photo, and take out where it was made. But Sarvam keeps it for 8 days, says one page of its docs
+  - [ ] Before this goes live: check the period for keeping data in our Sarvam workspace, because another page says that it keeps
+        everything until its owner sets one. The app must say the right thing next to the button
+- [x] 8.4 **Check with the book**, the frontend lead's idea: after an entry or a recap, see what the book says about their thoughts.
+      Always optional. See "Check with the book" in the API contract
+  - 116 non-fiction books have a list of 3 to 10 ideas, in `services/api/app/services/book_ideas.json`, in our own words. The lists were
+    checked against public pages, and not against the books. They are 75 KB in all. Our search has nearly all of these books: we could not
+    confirm Homo Deus and The Five Dysfunctions of a Team
+  - Left out on purpose: novels, lives of people, textbooks, and books with health claims, religion or party politics
+  - Sarvam Prism says which ideas they tell, and if they tell one the other way round. One more question asks if it is only their own
+    view, because an opinion is never wrong. On 70 made-up entries in 6 languages: 39 of 44 ideas right, 5 not noticed, none wrong
+  - A new idea is only from the part they have read, by the `percent` of the book
+  - A check costs a few paise, and one with a photo about ₹0.55
+  - Try it again with `make api-check-samples` after a change to the ideas or the questions
+  - [ ] Someone who has read the books looks over the lists before this goes live
+- [x] 8.5 **Lists that write themselves,** and go live without anyone looking first. Only for a book without a list, after someone used the
+      question or the photo for it. The code is in `services/api/app/services/idea_lists.py`
+  - In the background, with only the title and the author from our own book list. Never the reader's words, their photo, or a title
+    that they typed by hand
+  - It looks for a page on Wikipedia with the same title that names the author. Sarvam 105B says what kind of book it is and writes the ideas
+    only from that page. Prism takes out what the page does not say. We save nothing for novels and lives, or for health, religion and politics
+  - We cut out reviews and doubts before Sarvam sees the page. Without that, it took what critics say about Good to Great for what
+    the book says, and Prism let it through
+  - A public page does not say where in the book an idea comes. So "The book also says" waits until they have finished it
+  - With the real Sarvam on 12 pages: 5 good lists, and none for the others. It costs ₹0.01 to ₹0.03 for each book, once, and at most 20 new
+    books a day: `DAILY_IDEA_LISTS`, where 0 turns it off
+  - `make look-at-ideas` and `make server-ideas` show the new lists, and remove a wrong one for everyone. Look now and then
+- [ ] 8.6 **Later, maybe: data to train a small open model.** Before that, both leads decide what may be in it. We suggest only
+      titles and our own short ideas, and never photos, the text of a page or anything from a journal: we promise that nothing of
+      a check is saved, readers did not agree to it, and pages belong to their authors
 
 # Phase 9: The reader's profile
 
@@ -1017,6 +1053,7 @@ for each. After we submit, and it uses no Sarvam credits.
 Newest first.
 
 - **Dec 29:** The places in our maps of books get better from the pages that people type (2.16). With few readers it changes nothing yet.
+- **Dec 29:** The suggestion from the story now knows 685 books, up from 52 (2.16).
 - **Dec 29:** People can say how far they are (2.15), and Blurt suggests it from the story (2.16). A tester asked for it. We first tried it on made-up
   entries: 85 of 86 for what they say. For the story, the finished
   code found 71 of 87 events, stayed silent for the other 16, and was never wrong. It was also silent for all 58 entries without an event.
@@ -1053,6 +1090,9 @@ Newest first.
   advance, but Open Library asks nobody to do that, and can block us. The copies are not in our backups, because we can get them again.
 - **Dec 29:** Aparna speaks English again for now, in recaps and in the sample book. The frontend lead likes her better than Aditi, who
   took over yesterday after one tester found Aparna too seductive. Changing it again is one line, and one sound for the sample.
+- **Dec 29:** The check with the book can use a photo of one page, and never a whole book. A book belongs to its author, so we do not
+  want people to send us full copies, or pass those on to Sarvam. One page, used once for the reader's own check and
+  never saved or shown, is a careful choice. It is not legal advice. It also saves credits: 300 pages would cost about ₹150.
 - **Dec 29:** We start with the backend of Blurts now, and not after we submit. Until reports, hiding people and the checks work, it
   is switched off for real people. So it cannot hurt what the judges see, if it is not ready in time.
 - **Dec 29:** Twice as many recaps and minutes a day for everyone together: 100 and 120. Real use shows that a recap costs about

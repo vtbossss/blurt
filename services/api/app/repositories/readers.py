@@ -13,6 +13,7 @@ from app.repositories.tables import (
     Friendship,
     Invite,
     InviteUse,
+    PhotoUse,
     Reader,
     RecapUse,
     SpeechUse,
@@ -46,7 +47,7 @@ async def remove(sessions: Sessions, reader_id: UUID) -> None:
             circle.id
             for circle in await circles.lock(session, await circles.find_ids(session, reader_id))
         ]
-        for table in (SpeechUse, RecapUse):
+        for table in (SpeechUse, RecapUse, PhotoUse):
             await session.execute(delete(table).where(table.who == str(reader_id)))
         await session.execute(delete(Reader).where(Reader.id == reader_id))
         await circles.delete_empty(session, in_circles)

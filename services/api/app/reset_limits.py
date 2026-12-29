@@ -10,12 +10,14 @@ from uuid import UUID
 from app.core.settings import Settings, load_settings
 from app.repositories import daily_use
 from app.repositories.database import Sessions, create_engine, create_sessions
-from app.repositories.tables import RecapUse, SpeechUse
+from app.repositories.tables import PhotoUse, RecapUse, SpeechUse
 from app.services.limits import EVERYONE, today
 
 # The longest recap, of a whole book, and a minute of speech, with Sarvam's prices of Dec 27, 2026
 RUPEES_FOR_A_RECAP = 1.5
 RUPEES_FOR_A_MINUTE = 0.49
+# A photo of a page, and the check of it. From Dec 29, 2026
+RUPEES_FOR_A_PHOTO = 0.55
 
 
 async def reset(sessions: Sessions, settings: Settings, reader: UUID | None) -> None:
@@ -24,10 +26,14 @@ async def reset(sessions: Sessions, settings: Settings, reader: UUID | None) -> 
     seconds = settings.daily_speech_seconds_per_reader if reader else settings.daily_speech_seconds
     used = await daily_use.find(sessions, RecapUse, today(), who)
     spoken = await daily_use.find(sessions, SpeechUse, today(), who)
+    photos = settings.daily_photos_per_reader if reader else settings.daily_photos
+    read = await daily_use.find(sessions, PhotoUse, today(), who)
     rupees = used * RUPEES_FOR_A_RECAP + spoken / 60 * RUPEES_FOR_A_MINUTE
+    rupees += read * RUPEES_FOR_A_PHOTO
     print(f"Used today by {'this reader' if reader else 'everyone together'}:")
     print(f"  New recaps: {used:.0f} of {recaps}")
     print(f"  Speech:     {spoken / 60:.1f} of {seconds / 60:.0f} minutes")
+    print(f"  Photos:     {read:.0f} of {photos}")
     if reader:
         print(
             "They can use it all again. What they used still counts for their"
