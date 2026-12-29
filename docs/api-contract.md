@@ -321,9 +321,8 @@ you read. A name that was typed earlier was only for the reader, so having one i
 Short thoughts about books that everyone using Blurt can read. "Blurts" is only our working name: the app chooses
 the name that people see.
 
-**It is switched off for real people until both leads agree on who looks at the reports.** The reports, hiding and
-the checks are ready. While it is off, every endpoint here
-gives `not_found`, and the app leaves the window out. It is on when you run the backend on a laptop.
+**It is open for everyone since Dec 29.** The backend lead looks at the reports once a day. We can close it again: then every endpoint here
+gives `not_found`, and the app leaves the window out.
 
 **The app must say this before someone's first one:** everyone can read this. Your name and your journal stay private.
 
