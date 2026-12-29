@@ -4,9 +4,9 @@
 this page before the code. The You page,
 friends and circles were added on Dec 28.
 
-This is what we will build, not what works today. What works on `main` is listed in the
-[backend plan](plans/backend.md#ready-for-the-other-side). Until an endpoint is there, the app
-uses fake responses in the shapes below.
+Every endpoint below works on `main`. The [backend plan](plans/backend.md#ready-for-the-other-side) has more
+about each one. The exact shapes come from the code, in `packages/api-client/openapi.json`. Something new is
+agreed here first, and until it is on `main`, the app uses fake responses in the shapes we agreed on.
 
 ## Rules for every endpoint
 
@@ -25,8 +25,8 @@ uses fake responses in the shapes below.
 
 - **Times** are UTC, like `2026-12-27T14:05:00Z`. The app shows local time.
 - **Language codes** are Sarvam's, such as `hi-IN`. Odia is `od-IN`.
-- Everything needs the token except `GET /health` and `POST /v1/readers`. That includes the
-  recap audio.
+- Everything needs the token, also the recap audio. Only three do not: `GET /health`, `POST /v1/readers` and
+  `GET /v1/covers/{number}.jpg`, because a picture cannot send one.
 
 ## Endpoints
 
@@ -50,6 +50,7 @@ we agree on them.
 | 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
 | 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
 | 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
+| 3 | `POST /v1/recaps/{id}/feedback` | `reason`: `too_formal`, `odd_voice` or `not_what_i_said` | Nothing |
 | 5 | `DELETE /v1/me` | Nothing | Nothing |
 | 5 | `POST /v1/feedback` | `feeling`, `words`, or both | Nothing |
 | 9 | `GET /v1/me/profile` | Nothing | Profile |
@@ -303,7 +304,8 @@ you read. A name that was typed earlier was only for the reader, so having one i
 Short thoughts about books that everyone using Blurt can read. "Blurts" is only our working name: the app chooses
 the name that people see.
 
-**It is switched off for real people until reports, hiding and the checks work.** While it is off, every endpoint here
+**It is switched off for real people until both leads agree on who looks at the reports.** The reports, hiding and
+the checks are ready. While it is off, every endpoint here
 gives `not_found`, and the app leaves the window out. It is on when you run the backend on a laptop.
 
 **The app must say this before someone's first one:** everyone can read this. Your name and your journal stay private.
@@ -420,6 +422,28 @@ the list changes. Never keep it in the app: ask for it again when someone opens 
 `cover_url` is an address on our own server, because Open Library takes 3 to 5 seconds for each cover. Show it as it is, and
 never build one. The first person who sees a cover can still wait. If we have no copy, the address sends the phone on to Open
 Library. Books that were saved before get the new address too, and `POST /v1/books` takes both.
+
+## Recaps
+
+`POST /v1/books/{id}/recaps` gives the recap to play. Ask each time someone opens it, and the backend decides if it
+needs a new one. Status 201 is a new one, which takes a few seconds. Status 200 is the saved one, which comes at once.
+
+| `scope` | What it tells | Up to about |
+|---|---|---|
+| `recent` | The last time they read, and one thing from the time before. In a long session, only the newest thoughts | 30 seconds |
+| `whole_book` | Everything so far, from the first thing they said to the last. A long journal is told in 8 parts at most | 45 seconds |
+
+- What they say within 3 hours of each other is one session.
+- After only one entry, both say the same, and the second is free. From two entries on they are two recaps, also
+  when both are from the same session.
+- Each new one counts for the daily limit. Over it, or if Sarvam is down, the last one plays. Only if there is none,
+  the answer is `daily_limit` or `sarvam_unavailable`.
+- Changing or deleting an entry deletes the recaps of that book. Ask again for a new one.
+
+**"Didn't sound right?"** `POST /v1/recaps/{id}/feedback` takes one `reason`: `too_formal`, `odd_voice` or
+`not_what_i_said`. It gives status 204 with no body. Only the first answer for each recap counts, so sending it twice is
+safe. We never save who answered, or what the recap said. The ready recap of a sample book has no ID, so do not ask
+there.
 
 ## Voice and language
 
