@@ -468,6 +468,8 @@ Newest first.
   because too many books had the same one.
 - **Dec 28:** Settings opens from the side menu on the web, and from above the card on a phone. The
   button on the card changes the card: name, line, colours and picture.
+- **Dec 29:** On an iPhone, a page now makes room for the keyboard, so the name of a new circle and the
+  fields of the sharing card stay in view. Still to check on a real iPhone and on Android.
 - **Dec 28:** You has a tall profile card with the last three books in place of a photo, and soft
   light behind the page. The light is drawn as SVG, because older Android cannot blur.
 - **Dec 27:** You is now about the reader, and Settings has its own page behind the button at the
