@@ -115,6 +115,19 @@ class Refresh(Base):
     done_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class BookIdeas(Base):
+    """Ideas of a book that Sarvam wrote from a public page. It says nothing about any reader."""
+
+    __tablename__ = "book_ideas"
+
+    catalogue_id: Mapped[str] = mapped_column(primary_key=True)
+    # The page they are from. Empty if we found none
+    page: Mapped[str | None]
+    # Empty if the page explains none, so that we never pay for the same book again
+    ideas: Mapped[list[str]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Entry(Base):
     """What a reader said once about a book. The recording itself is never saved."""
 
@@ -142,6 +155,8 @@ class Entry(Base):
     transcript_shown: Mapped[str]
     takeaways: Mapped[list[str]] = mapped_column(JSONB)
     mood: Mapped[str]
+    # If they told something that the book teaches, so the app can offer to check it
+    has_idea: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Empty until the reader corrects the takeaways
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -492,6 +507,17 @@ class SpeechUse(Base):
     # A reader's ID, or "everyone"
     who: Mapped[str] = mapped_column(primary_key=True)
     amount: Mapped[float] = mapped_column("seconds")
+
+
+class PhotoUse(Base):
+    """Photos of a page that Sarvam read in a day, for the daily limits. Old days are deleted."""
+
+    __tablename__ = "photo_use"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    # A reader's ID, or "everyone"
+    who: Mapped[str] = mapped_column(primary_key=True)
+    amount: Mapped[float] = mapped_column("photos")
 
 
 class RecapUse(Base):

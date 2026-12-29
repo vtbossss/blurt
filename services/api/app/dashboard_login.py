@@ -26,12 +26,13 @@ TABLES = ", ".join(
 # What everyone together used today, from the same counts as the daily limits. So it starts again
 # when someone resets them. The dashboard cannot open those tables, because they have readers' IDs
 TODAYS_POOL = """
-CREATE FUNCTION todays_pool() RETURNS TABLE (speech_seconds float, recaps float)
+CREATE FUNCTION todays_pool() RETURNS TABLE (speech_seconds float, recaps float, photos float)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
   WITH today AS (SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date AS day)
   SELECT
     COALESCE((SELECT seconds FROM speech_use JOIN today USING (day) WHERE who = 'everyone'), 0),
-    COALESCE((SELECT recaps FROM recap_use JOIN today USING (day) WHERE who = 'everyone'), 0)
+    COALESCE((SELECT recaps FROM recap_use JOIN today USING (day) WHERE who = 'everyone'), 0),
+    COALESCE((SELECT photos FROM photo_use JOIN today USING (day) WHERE who = 'everyone'), 0)
 $$
 """
 

@@ -16,7 +16,44 @@
   "annotations": {
     "list": []
   },
-  "links": [],
+  "links": [
+    {
+      "title": "Error codes",
+      "url": "https://github.com/vtbossss/blurt/blob/main/docs/api-contract.md#error-codes",
+      "type": "link",
+      "icon": "doc",
+      "targetBlank": true,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": "What each error code means"
+    },
+    {
+      "title": "Names of Sarvam jobs",
+      "url": "https://github.com/vtbossss/blurt/blob/main/services/api/app/core/usage.py",
+      "type": "link",
+      "icon": "doc",
+      "targetBlank": true,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": "What each job and result means"
+    },
+    {
+      "title": "Fix the server",
+      "url": "https://github.com/vtbossss/blurt/blob/main/services/api/deploy/README.md",
+      "type": "link",
+      "icon": "doc",
+      "targetBlank": true,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": "Logs, restarts, and undoing a deploy"
+    }
+  ],
   "templating": {
     "list": [
       {
@@ -30,6 +67,26 @@
         "current": {
           "text": "Blurt",
           "value": "blurt"
+        }
+      },
+      {
+        "type": "query",
+        "name": "request",
+        "label": "Request, for developers",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${source}"
+        },
+        "query": "SELECT DISTINCT endpoint FROM requests ORDER BY 1",
+        "definition": "SELECT DISTINCT endpoint FROM requests ORDER BY 1",
+        "refresh": 2,
+        "hide": 0,
+        "multi": false,
+        "includeAll": true,
+        "allValue": "%",
+        "current": {
+          "text": "All",
+          "value": "$__all"
         }
       },
       {
@@ -50,6 +107,16 @@
         "current": {
           "text": "2",
           "value": "2"
+        }
+      },
+      {
+        "type": "constant",
+        "name": "rupees_per_page",
+        "query": "0.5",
+        "hide": 2,
+        "current": {
+          "text": "0.5",
+          "value": "0.5"
         }
       },
       {
@@ -80,6 +147,16 @@
         "current": {
           "text": "100",
           "value": "100"
+        }
+      },
+      {
+        "type": "constant",
+        "name": "photos_a_day",
+        "query": "50",
+        "hide": 2,
+        "current": {
+          "text": "50",
+          "value": "50"
         }
       },
       {
@@ -859,7 +936,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT\n  sum(amount_in) FILTER (WHERE job = 'speech') / 60 / NULLIF(count(DISTINCT reader_id), 0) AS \"Minutes of speech\",\n  count(*) FILTER (WHERE job = 'voice')::float / NULLIF(count(DISTINCT reader_id), 0) AS \"New recaps\",\n  sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) / NULLIF(count(DISTINCT reader_id), 0) AS \"Cost\"\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
+          "rawSql": "SELECT\n  sum(amount_in) FILTER (WHERE job = 'speech') / 60 / NULLIF(count(DISTINCT reader_id), 0) AS \"Minutes of speech\",\n  count(*) FILTER (WHERE job = 'voice')::float / NULLIF(count(DISTINCT reader_id), 0) AS \"New recaps\",\n  sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) / NULLIF(count(DISTINCT reader_id), 0) AS \"Cost\"\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
         }
       ],
       "fieldConfig": {
@@ -942,7 +1019,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0) AS rupees\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND date_trunc('day', created_at AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' = date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
+          "rawSql": "SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0) AS rupees\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND date_trunc('day', created_at AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' = date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
         }
       ],
       "fieldConfig": {
@@ -995,7 +1072,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT $credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND NOT backup AND created_at > timestamptz '$credits_on') AS credits"
+          "rawSql": "SELECT $credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND NOT backup AND created_at > timestamptz '$credits_on') AS credits"
         }
       ],
       "description": "Someone read $credits_were on Sarvam's dashboard, and we take off what the live server used since then. What the backup key paid and tests on a laptop are not in it, so look at the real balance too. To correct it, change credits_were and credits_on at the end of this file.",
@@ -1061,7 +1138,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0) AS rupees\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND created_at > now() - interval '30 days'"
+          "rawSql": "SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0) AS rupees\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND created_at > now() - interval '30 days'"
         }
       ],
       "fieldConfig": {
@@ -1114,7 +1191,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT CASE WHEN spent > 0 THEN least(($credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND NOT backup AND created_at > timestamptz '$credits_on')) / (spent / 3), 99) END AS days\nFROM (SELECT sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) AS spent FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at > now() - interval '3 days') AS lately"
+          "rawSql": "SELECT CASE WHEN spent > 0 THEN least(($credits_were - (SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0)\n  FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND NOT backup AND created_at > timestamptz '$credits_on')) / (spent / 3), 99) END AS days\nFROM (SELECT sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) AS spent FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND created_at > now() - interval '3 days') AS lately"
         }
       ],
       "description": "The credits left, divided by what a day cost in the last 3 days. 99 means 99 or more.",
@@ -1235,7 +1312,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0) AS rupees\nFROM sarvam_calls\nWHERE backup AND NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND created_at > now() - interval '30 days'"
+          "rawSql": "SELECT COALESCE(sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END), 0) AS rupees\nFROM sarvam_calls\nWHERE backup AND NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')\n  AND created_at > now() - interval '30 days'"
         }
       ],
       "fieldConfig": {
@@ -1289,7 +1366,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('day', created_at AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' AS time, CASE job WHEN 'speech' THEN 'Speech' WHEN 'language' THEN 'Language' WHEN 'takeaways' THEN 'Takeaways' WHEN 'choice' THEN 'Choosing' WHEN 'chapter' THEN 'Chapter' WHEN 'progress' THEN 'How far' WHEN 'story' THEN 'Story map' WHEN 'spoilers' THEN 'Spoilers' WHEN 'blurts' THEN 'Blurts' WHEN 'script' THEN 'English letters' WHEN 'voice' THEN 'Voice' ELSE 'Recaps' END AS metric, sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) AS value\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND $__timeFilter(created_at)\nGROUP BY 1, 2\nORDER BY 1"
+          "rawSql": "SELECT date_trunc('day', created_at AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' AS time, CASE job WHEN 'speech' THEN 'Speech' WHEN 'language' THEN 'Language' WHEN 'takeaways' THEN 'Takeaways' WHEN 'choice' THEN 'Choosing' WHEN 'chapter' THEN 'Chapter' WHEN 'progress' THEN 'How far' WHEN 'story' THEN 'Story map' WHEN 'spoilers' THEN 'Spoilers' WHEN 'blurts' THEN 'Blurts' WHEN 'script' THEN 'English letters' WHEN 'voice' THEN 'Voice' WHEN 'photo' THEN 'Photos' WHEN 'page' THEN 'Checks' WHEN 'check' THEN 'Checks' WHEN 'words' THEN 'Checks' WHEN 'ideas' THEN 'Idea lists' WHEN 'question' THEN 'Checks' ELSE 'Recaps' END AS metric, sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) AS value\nFROM sarvam_calls\nWHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND $__timeFilter(created_at)\nGROUP BY 1, 2\nORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -1984,7 +2061,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT CASE job WHEN 'speech' THEN 'Speech' WHEN 'language' THEN 'Language' WHEN 'takeaways' THEN 'Takeaways' WHEN 'choice' THEN 'Choosing' WHEN 'chapter' THEN 'Chapter' WHEN 'progress' THEN 'How far' WHEN 'story' THEN 'Story map' WHEN 'spoilers' THEN 'Spoilers' WHEN 'blurts' THEN 'Blurts' WHEN 'script' THEN 'English letters' WHEN 'voice' THEN 'Voice' ELSE 'Recaps' END AS \"Step\", count(*) AS \"Times\",\n  count(*) FILTER (WHERE result = 'ok')::float / count(*) AS \"Worked\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) AS \"Usual\",\n  percentile_cont(0.95) WITHIN GROUP (ORDER BY milliseconds) AS \"Slowest 1 in 20\"\nFROM sarvam_calls\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 3 DESC"
+          "rawSql": "SELECT CASE job WHEN 'speech' THEN 'Speech' WHEN 'language' THEN 'Language' WHEN 'takeaways' THEN 'Takeaways' WHEN 'choice' THEN 'Choosing' WHEN 'chapter' THEN 'Chapter' WHEN 'progress' THEN 'How far' WHEN 'story' THEN 'Story map' WHEN 'spoilers' THEN 'Spoilers' WHEN 'blurts' THEN 'Blurts' WHEN 'script' THEN 'English letters' WHEN 'voice' THEN 'Voice' WHEN 'photo' THEN 'Photos' WHEN 'page' THEN 'Checks' WHEN 'check' THEN 'Checks' WHEN 'words' THEN 'Checks' WHEN 'ideas' THEN 'Idea lists' WHEN 'question' THEN 'Checks' ELSE 'Recaps' END AS \"Step\", count(*) AS \"Times\",\n  count(*) FILTER (WHERE result = 'ok')::float / count(*) AS \"Worked\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) AS \"Usual\",\n  percentile_cont(0.95) WITHIN GROUP (ORDER BY milliseconds) AS \"Slowest 1 in 20\"\nFROM sarvam_calls\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 3 DESC"
         }
       ],
       "fieldConfig": {
@@ -2542,7 +2619,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT (SELECT sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND $__timeFilter(created_at))\n  / NULLIF((SELECT count(DISTINCT reader_id) FROM requests WHERE status < 400 AND endpoint = 'POST /v1/books/{book_id}/entries' AND $__timeFilter(created_at)), 0) AS rupees"
+          "rawSql": "SELECT (SELECT sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) FROM sarvam_calls WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped') AND $__timeFilter(created_at))\n  / NULLIF((SELECT count(DISTINCT reader_id) FROM requests WHERE status < 400 AND endpoint = 'POST /v1/books/{book_id}/entries' AND $__timeFilter(created_at)), 0) AS rupees"
         }
       ],
       "description": "Everything we paid Sarvam, for each person who said something.",
@@ -3241,6 +3318,814 @@
         "showHeader": true,
         "cellHeight": "sm"
       }
+    },
+    {
+      "id": 60,
+      "type": "row",
+      "title": "Does the check with the book work?",
+      "gridPos": {
+        "x": 0,
+        "y": 114,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 61,
+      "type": "stat",
+      "title": "Checks",
+      "gridPos": {
+        "x": 0,
+        "y": 115,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT count(*) FROM requests\nWHERE endpoint IN ('POST /v1/books/{book_id}/checks', 'POST /v1/books/{book_id}/checks/photo') AND status = 200 AND $__timeFilter(created_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      },
+      "description": "People who asked what the book says, with or without a photo."
+    },
+    {
+      "id": 62,
+      "type": "stat",
+      "title": "Photos today",
+      "gridPos": {
+        "x": 4,
+        "y": 115,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT photos::int || ' of $photos_a_day' FROM todays_pool()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      },
+      "description": "Out of $photos_a_day for everyone. Each costs about ₹0.50. At $photos_a_day, the photo button is gone until tomorrow."
+    },
+    {
+      "id": 63,
+      "type": "stat",
+      "title": "Got a question",
+      "gridPos": {
+        "x": 0,
+        "y": 119,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT (SELECT count(*) FROM sarvam_calls WHERE job = 'question' AND result = 'ok' AND $__timeFilter(created_at))::float\n  / NULLIF(count(*), 0) FROM requests\nWHERE endpoint = 'POST /v1/books/{book_id}/checks' AND status = 200 AND $__timeFilter(created_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      },
+      "description": "The share of checks where we asked about their own journal, because we do not know the book or they spoke about something else."
+    },
+    {
+      "id": 64,
+      "type": "stat",
+      "title": "Unreadable photos",
+      "gridPos": {
+        "x": 4,
+        "y": 119,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT count(*) FILTER (WHERE error_code = 'photo_unreadable')::float / NULLIF(count(*), 0) FROM requests\nWHERE endpoint = 'POST /v1/books/{book_id}/checks/photo' AND $__timeFilter(created_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 0.3
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto"
+      },
+      "description": "The share of photos that were not a photo, or had no text. If it is high, the app should help people to take a better one."
+    },
+    {
+      "id": 65,
+      "type": "timeseries",
+      "title": "How long people wait for a check",
+      "gridPos": {
+        "x": 8,
+        "y": 115,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', created_at AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' AS time,\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) FILTER (WHERE endpoint NOT LIKE '%/photo') AS \"Usual\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) FILTER (WHERE endpoint LIKE '%/photo') AS \"With a photo\"\nFROM requests\nWHERE endpoint IN ('POST /v1/books/{book_id}/checks', 'POST /v1/books/{book_id}/checks/photo') AND status = 200 AND $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "noValue": "Nothing yet",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "always",
+            "pointSize": 8,
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "With a photo"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9dc8f7"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "1d",
+      "description": "A photo takes longer, because Sarvam reads the page first. We stop after 50 seconds."
+    },
+    {
+      "id": 66,
+      "type": "row",
+      "title": "For developers: what should we fix first?",
+      "gridPos": {
+        "x": 0,
+        "y": 123,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 67,
+      "type": "table",
+      "title": "What fails most",
+      "gridPos": {
+        "x": 0,
+        "y": 124,
+        "w": 13,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT endpoint AS \"Request\", status AS \"Status\", COALESCE(error_code, '-') AS \"Error code\", count(*) AS \"Times\",\n  max(created_at) AS \"Newest\"\nFROM requests\nWHERE status >= 400 AND endpoint LIKE '$request' AND $__timeFilter(created_at)\nGROUP BY 1, 2, 3\nORDER BY 4 DESC LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing yet",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error code"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 155
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Times"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Newest"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "description": "Choose one request at the top of the page to see only that one. Newest says when it last happened."
+    },
+    {
+      "id": 68,
+      "type": "table",
+      "title": "The slowest requests",
+      "gridPos": {
+        "x": 13,
+        "y": 124,
+        "w": 11,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"When\", endpoint AS \"Request\", status AS \"Status\", milliseconds AS \"Took\"\nFROM requests\nWHERE endpoint LIKE '$request' AND $__timeFilter(created_at)\nORDER BY milliseconds DESC LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing yet",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Took"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "description": "The 50 slowest. For a slow one, look at the Sarvam calls of the same minute."
+    },
+    {
+      "id": 69,
+      "type": "table",
+      "title": "Sarvam calls that did not work",
+      "gridPos": {
+        "x": 0,
+        "y": 133,
+        "w": 11,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT created_at AS \"When\", job AS \"Job\", model AS \"Model\", result AS \"Result\", milliseconds AS \"Took\",\n  CASE WHEN backup THEN 'backup' ELSE 'first' END AS \"Key\"\nFROM sarvam_calls\nWHERE result <> 'ok' AND $__timeFilter(created_at)\nORDER BY created_at DESC LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing yet",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Job"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Result"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Took"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Key"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "description": "The newest 50, with the names from app/core/usage.py. The logs say more: make logs, or make server-logs."
+    },
+    {
+      "id": 70,
+      "type": "table",
+      "title": "Each Sarvam job, with its cost",
+      "gridPos": {
+        "x": 11,
+        "y": 133,
+        "w": 13,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT job AS \"Job\", count(*) AS \"Times\", count(*) FILTER (WHERE result = 'ok')::float / count(*) AS \"Worked\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY milliseconds) AS \"Usual\",\n  percentile_cont(0.95) WITHIN GROUP (ORDER BY milliseconds) AS \"Slowest 1 in 20\",\n  avg(amount_in) AS \"In\", COALESCE(avg(amount_out), 0) AS \"Out\",\n  sum(CASE unit\n    WHEN 'seconds' THEN amount_in / 60 * $rupees_per_minute\n    WHEN 'characters' THEN amount_in / 1000 * $rupees_per_1000_characters\n    WHEN 'pages' THEN amount_in * $rupees_per_page\n    WHEN 'tokens' THEN (amount_in * $rupees_per_million_tokens_in\n      + COALESCE(amount_out, 0) * $rupees_per_million_tokens_out) / 1000000\n  END) FILTER (WHERE NOT fake AND result IN ('ok', 'failed', 'no_answer', 'stopped')) AS \"Cost\"\nFROM sarvam_calls\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY \"Cost\" DESC NULLS LAST"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing yet",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Times"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Worked"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest 1 in 20"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "In"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Out"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cost"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "currencyINR"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "description": "Our own estimate, without GST. Prism is cheaper than we count here. In and out are seconds, letters, pages or tokens."
     }
   ]
 }

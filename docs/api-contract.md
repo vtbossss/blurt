@@ -53,6 +53,8 @@ we agree on them.
 | 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
 | 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
 | 3 | `POST /v1/recaps/{id}/feedback` | `reason`: `too_formal`, `odd_voice` or `not_what_i_said` | Nothing |
+| 8 | `POST /v1/books/{id}/checks` | Optional `entry_id` | [Check](#check-with-the-book) |
+| 8 | `POST /v1/books/{id}/checks/photo` | `photo`, optional `language` | [Check](#check-with-the-book) |
 | 5 | `DELETE /v1/me` | Nothing | Nothing |
 | 5 | `POST /v1/feedback` | `feeling`, `words`, or both | Nothing |
 | 9 | `GET /v1/me/profile` | Nothing | Profile |
@@ -98,7 +100,7 @@ we agree on them.
 ### Entry
 
 ```json
-{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "page": 120, "percent": null, "at_least": null, "language": "hi-IN", "mood": "tense",
+{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "page": 120, "percent": null, "at_least": null, "language": "hi-IN", "mood": "tense", "has_idea": false,
   "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
   "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
   "takeaways": ["Uska bhai kuch chhupa raha hai"],
@@ -161,6 +163,14 @@ we agree on them.
   "felt": 4, "felt_by_me": false, "mine": false, "created_at": "2026-12-29T10:05:00Z" }
 ```
 
+### Check
+
+```json
+{ "kind": "ideas", "got": ["Small habits add up over time."], "look_again": null,
+  "also": ["Change the room around you, and not only your willpower."],
+  "question": null, "about": null, "about_entry_id": null, "photos_left": 3 }
+```
+
 ### What the fields mean
 
 - `chapter` is text, so "4", "Prologue" and "Part 2" all work. It can be empty, and the app does not ask
@@ -176,6 +186,8 @@ we agree on them.
 - `typed` is `true` for an entry that someone wrote, and `false` for one they spoke. Spoken words have gaps and
   repeats, so the app can offer the takeaways for those, and the own words of a typed one.
 - `script` is `native` or `latin`. It only changes what is shown, never what is spoken.
+- `has_idea` is `true` if they told something that the book teaches or explains. It only says when to offer a
+  [check](#check-with-the-book).
 - `mood` is one of `tense`, `sad`, `happy`, `romantic`, `funny`, `calm`, `curious`,
   `neutral`.
 
@@ -188,10 +200,12 @@ we agree on them.
 | `invalid_input` | Something is missing or wrong | Show the message |
 | `audio_too_long` | Over 3 minutes | Offer to record again |
 | `audio_unreadable` | The file cannot be opened | Offer to record again |
+| `photo_too_large` | The photo is over 10 MB | Make it smaller, and send it again |
+| `photo_unreadable` | It is not a photo, or we found no text on it | Offer to take it again |
 | `no_speech` | Nothing was said | "I couldn't hear you" |
 | `language_not_supported` | A recap was asked for in a language Bulbul cannot speak | Offer the 10 languages plus English |
 | `nothing_to_recap` | The book has no entries | Hide the recap |
-| `daily_limit` | Too many AI calls, new invites, blurts or feedback today | Show the message |
+| `daily_limit` | Too many AI calls, checks, photos, new invites, blurts or feedback today | Show the message |
 | `name_needed` | Making or accepting an invite, without a name in the profile | Ask for a name |
 | `circle_full` | The circle has 5 people | Show the message |
 | `blurt_rude` | The blurt may hurt someone | Say so kindly, and keep the text in the field |
@@ -455,6 +469,53 @@ The rules:
 - It changes nothing else: the recap stays, and costs nothing.
 - **The chapter** does not move the bar, because nobody knows how many a book has. If they said it, it is in the entry already.
 - Friends never see it.
+
+## Check with the book
+
+"Did I get it?" After an entry, or next to a recap, someone can ask what the book says about their thoughts. It is
+help, and never a grade. **Never show a score, and never say "wrong".** They always start it themselves.
+
+`POST /v1/books/{id}/checks` with `{ "entry_id": "e1" }` looks at that entry. With `{}` it looks at everything they
+said about the book. Status is always 200, and it takes a few seconds. The answer has one of three kinds:
+
+| `kind` | When | What the app shows |
+|---|---|---|
+| `ideas` | We know the ideas of this book, and they spoke about one | `got` as "You got". `look_again` as "One thing to look at again". `also` as "The book also says" |
+| `question` | We do not know this book, or they spoke about something else | `question`, with `about` above it as "You said". They answer, or skip |
+| `nothing` | There is nothing good to say or ask | "Nothing to check here yet". No error |
+
+- `got` has up to 3 ideas, in our words. `look_again` is one idea of the book that they told the other way round, or
+  `null`. Each list can be empty, so leave out its title then.
+- `also` has ideas that they have not spoken about, and **only from the part they have read**. So it is empty if the book has no
+  `percent`. It is empty too if there is a `look_again`, because one thing at a time is enough.
+- **Their answer to a `question` is a normal entry.** Send it to `POST /v1/books/{id}/entries`, spoken or typed. Then thank
+  them, and show `about` next to their new words. There is no second answer from us.
+- `about` is one of their own takeaways, and `about_entry_id` is its entry.
+- Everything comes in the language and letters of their entry.
+- We know the ideas of 116 well-known non-fiction books. For a novel it would give away the story, so there we only ask.
+- **Others follow by themselves.** After someone gets a `question` or sends a photo for another book, we look for a public page about
+  that book in the background, and write its ideas. So the same book can give `ideas` the next time, for everyone. We use only its title and
+  author from our own book list, and never who asked, their words or their photo. Not for books that they added by hand.
+- Nothing that they said or sent is saved from a check, so asking again makes a new one. It never changes a recap.
+
+**A photo of the chapter summary** is a small extra, for a book we do not know. `POST /v1/books/{id}/checks/photo` takes one
+`photo` as a form: JPEG, PNG or WebP, up to 10 MB. A screenshot of an ebook is fine. It compares the page with everything they said about
+the book. The answer is `ideas`, with up to 3 in `also`, or `nothing` if the page explains no ideas.
+
+- It can take up to a minute, so show that we are reading.
+- `language` is the one of the page, such as `hi-IN`. Without it, we guess from the title of the book.
+- **3 photos a day for each reader, and 50 for everyone.** `photos_left` says how many they have. At 0, hide the photo
+  button. The rest still works.
+- **Say this next to the button:** "Sarvam AI reads your photo, and keeps it for up to 8 days. We never keep it." So
+  never say that it is deleted at once. We take out where and when it was taken before we send it. The 8 days are from
+  Sarvam's page on Document AI, but another page says that a workspace keeps everything until its owner sets a
+  period. So the backend lead checks that setting before this goes live.
+
+**Never pushy.** The app keeps track of this, on the device:
+
+- Offer it in one small line under a new entry, only if its `has_idea` is `true`: "Want to check this with the book?"
+- At most once a day. After they ignore it twice for a book, never again for that book.
+- A small button next to the recap stays, for when they want it. Playing the recap stays the first thing.
 
 ## Recaps
 

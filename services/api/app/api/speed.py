@@ -90,7 +90,9 @@ class LimitSpeed:
 
         speed: Speed = scope["app"].state.speed
         who = place(address_of(Request(scope)))
-        recording = scope["method"] == "POST" and scope["path"].endswith("/entries")
+        recording = scope["method"] == "POST" and scope["path"].endswith(
+            ("/entries", "/checks/photo")
+        )
         if seconds := speed.wait(who, recording=recording):
             await too_fast(seconds)(scope, receive, send)
             return

@@ -130,6 +130,7 @@ def test_typed_words_become_an_entry(client: TestClient, book: str) -> None:
         "at_least": None,
         "language": "hi-IN",
         "mood": "tense",
+        "has_idea": False,
         "transcript": HINDI,
         "transcript_shown": HINDI,
         "takeaways": [NOTE],

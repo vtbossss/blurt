@@ -1,4 +1,4 @@
-"""Count what is used each day: seconds of speech, or new recaps.
+"""Count what is used each day: seconds of speech, new recaps, or photos of a page.
 
 Each count has a name: a reader's ID, or everyone.
 """
@@ -10,9 +10,9 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.repositories.database import Sessions
-from app.repositories.tables import RecapUse, SpeechUse
+from app.repositories.tables import PhotoUse, RecapUse, SpeechUse
 
-type Table = type[SpeechUse] | type[RecapUse]
+type Table = type[SpeechUse] | type[RecapUse] | type[PhotoUse]
 
 
 async def add(
@@ -64,12 +64,12 @@ async def find(sessions: Sessions, table: Table, day: date, who: str) -> float:
 async def reset(sessions: Sessions, day: date, names: Sequence[str] | None = None) -> None:
     """Start these counts again, or every count."""
     async with sessions.begin() as session:
-        for table in (SpeechUse, RecapUse):
+        for table in (SpeechUse, RecapUse, PhotoUse):
             query = delete(table).where(table.day == day)
             await session.execute(query if names is None else query.where(table.who.in_(names)))
 
 
 async def delete_before(sessions: Sessions, day: date) -> None:
     async with sessions.begin() as session:
-        for table in (SpeechUse, RecapUse):
+        for table in (SpeechUse, RecapUse, PhotoUse):
             await session.execute(delete(table).where(table.day < day))

@@ -9,6 +9,8 @@ ErrorCode = Literal[
     "invalid_input",
     "audio_too_long",
     "audio_unreadable",
+    "photo_too_large",
+    "photo_unreadable",
     "no_speech",
     "language_not_supported",
     "nothing_to_recap",
