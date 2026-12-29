@@ -1,4 +1,4 @@
-import { backend, calls } from '@/testing/backend';
+import { backend, calls, searched } from '@/testing/backend';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -54,7 +54,7 @@ test('the books open under the search, and one tap adds a book once', async () =
   expect(screen.getByText('Looking for it')).toBeTruthy();
   await fireEvent(field(), 'submitEditing');
   await screen.findByLabelText('Godan, Premchand');
-  // Asked for at once, and not again after the pause
+  // Asked for at once, and not again later
   await pass(600);
   expect(searches()).toBe(1);
 
@@ -65,6 +65,29 @@ test('the books open under the search, and one tap adds a book once', async () =
   letGo();
   await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
   expect(backend.everything().map(({ book }) => book.title)).toEqual(['Godan']);
+});
+
+test('it searches from the third letter, and not for each letter after it', async () => {
+  const text = 'harrypotter';
+  for (let letters = 1; letters <= text.length; letters++) {
+    await fireEvent.changeText(field(), text.slice(0, letters));
+    await pass(60);
+    if (letters === 3) expect(searched).toEqual(['har']);
+  }
+  await pass(600);
+  expect(searched[0]).toBe('har');
+  expect(searched.at(-1)).toBe(text);
+  expect(searched.length).toBeLessThanOrEqual(3);
+});
+
+test('a book added by hand needs no author', async () => {
+  await fireEvent.changeText(field(), 'My diary');
+  await fireEvent.press(screen.getByText('Add it myself'));
+  await fireEvent.press(screen.getByText('Add this book'));
+  await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
+  expect(backend.everything().map(({ book }) => [book.title, book.author])).toEqual([
+    ['My diary', ''],
+  ]);
 });
 
 test('clear closes the books, and a failed search still lets them add it', async () => {

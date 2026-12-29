@@ -55,8 +55,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
       on this before the app uses the circles of the backend.
 - [ ] **Sound for one entry,** if we want Play on each older entry. Today there is only a recap of the
       book. Not needed before the submission.
-- [ ] An author that can be left out for a book added by hand. Some people do not know it, and
-      today they cannot add their book.
+- [x] An author that can be left out for a book added by hand, for people who do not know it.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
 - [x] The backend's public HTTPS address, needed to test on a real phone.
 - [x] Ready-made audio for the sample book, in all 11 languages of the app.
@@ -216,8 +215,8 @@ your laptop's address over plain HTTP will not record on the web.
 
 **Done when:** you can add a book, speak, close the app, and find it all again.
 
-- [ ] 2.1 Add a book: search as they type, with a short pause so it does not search on
-      every letter. Built. Still to check with the real Open Library, on the live backend
+- [ ] 2.1 Add a book: search as they type, from the third letter, and at most twice a second so
+      it does not search on every letter. Built. Still to check with the real Open Library, on the live backend
 - [x] 2.2 Results with cover, title and author. Tap the right one. On the first screen they open
       under the search, on the same page. On the web they use the whole width
 - [x] 2.3 "Add it myself", always visible, with title and author
@@ -459,6 +458,9 @@ Newest first.
   say. "Show me around" in Settings opens the steps again. The tour library is gone.
 - **Dec 28:** Recordings can be 3 minutes long. Takeaways and "Kept in your journal" show in full on
   Android: the bubble was too narrow there, which a browser does not show.
+- **Dec 29:** Book search starts at the third letter, and then searches at most twice a second while
+  someone types. The last search always has the whole text. A book added by hand no longer needs an
+  author.
 - **Dec 28:** Circle is built, with example friends until the backend has real ones. An entry can go
   to a circle, and a circle can pick from the journal. Sharing copies the words, so a later
   correction does not change them, but deleting the entry takes them away. The picture card is

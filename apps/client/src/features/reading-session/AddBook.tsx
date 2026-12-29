@@ -27,20 +27,38 @@ import { useAddBook } from '@/lib/queries';
 import { radius, space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
-/** Every reader shares one search a second, so do not search on each letter */
-const PAUSE_MS = 500;
+/** Books we do not have yet can take seconds, so do not search on each letter */
+const INTERVAL_MS = 500;
 const LONGEST_SEARCH = 200;
 /** How many places to show while the books are on their way */
 const PLACES = { wide: 5, phone: 4 };
 
-/** The text, once someone stops typing for a moment, or at once with the second value */
-function usePaused(text: string): [string, () => void] {
-  const [paused, setPaused] = useState(text);
+/**
+ * What to search for while someone types: the first letters that are enough at once, and then the
+ * newest text at most once in each interval. The last text always follows, so the books match it.
+ * The second value searches now.
+ */
+function useSearchText(text: string): [string, () => void] {
+  const [searched, setSearched] = useState(text);
+  const last = useRef(-Infinity);
   useEffect(() => {
-    const timer = setTimeout(() => setPaused(text), PAUSE_MS);
+    if (text === searched) return;
+    const search = () => {
+      // Too short to search for, so the next letter does not have to wait
+      last.current = text.length < MIN_SEARCH_LETTERS ? -Infinity : Date.now();
+      setSearched(text);
+    };
+    const wait = Math.max(0, last.current + INTERVAL_MS - Date.now());
+    const timer = setTimeout(search, text.length < MIN_SEARCH_LETTERS ? 0 : wait);
     return () => clearTimeout(timer);
-  }, [text]);
-  return [paused, () => setPaused(text)];
+  }, [text, searched]);
+  return [
+    searched,
+    () => {
+      last.current = Date.now();
+      setSearched(text);
+    },
+  ];
 }
 
 type Props = {
@@ -63,12 +81,12 @@ export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
   const [query, setQuery] = useState('');
   const [byHand, setByHand] = useState(false);
   const typed = query.trim();
-  const [paused, searchNow] = usePaused(typed);
+  const [searched, searchNow] = useSearchText(typed);
   const enough = typed.length >= MIN_SEARCH_LETTERS;
   const search = useQuery({
-    queryKey: ['book-search', paused],
-    queryFn: ({ signal }) => searchBooks(paused, signal),
-    enabled: paused.length >= MIN_SEARCH_LETTERS,
+    queryKey: ['book-search', searched],
+    queryFn: ({ signal }) => searchBooks(searched, signal),
+    enabled: searched.length >= MIN_SEARCH_LETTERS,
     placeholderData: (before) => before,
   });
   const add = useAddBook();
@@ -79,7 +97,7 @@ export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
   // Other books start at the top again
   useEffect(() => {
     books.current?.scrollTo({ y: 0, animated: false });
-  }, [paused]);
+  }, [searched]);
 
   const change = (text: string) => {
     setQuery(text);
@@ -124,7 +142,7 @@ export function AddBook({ onAdded, onSilk = false, onOpen }: Props) {
     );
   }
 
-  const waiting = typed !== paused || search.isFetching;
+  const waiting = typed !== searched || search.isFetching;
   const matches = search.data ?? [];
   const status = waiting
     ? t('book.searching')
@@ -259,7 +277,7 @@ function Match({ match, wide, adding, faded, onChoose }: MatchProps) {
   return (
     <Pressable
       role="button"
-      aria-label={`${match.title}, ${match.author}`}
+      aria-label={match.author ? `${match.title}, ${match.author}` : match.title}
       aria-busy={adding}
       onPress={onChoose}
       style={({ pressed }) => [
@@ -313,8 +331,8 @@ function ByHand({ title: typed, saving, failed, onSave, onBack }: ByHandProps) {
   const { theme } = useTheme();
   const [title, setTitle] = useState(typed);
   const [author, setAuthor] = useState('');
-  // The backend refuses a book without an author
-  const ready = title.trim() !== '' && author.trim() !== '';
+  // Some people do not know the author
+  const ready = title.trim() !== '';
   const save = () => {
     if (!ready) return;
     onSave({

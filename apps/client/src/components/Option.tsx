@@ -43,7 +43,7 @@ export function Option({ label, detail, chosen, onChoose, children }: Props) {
       {children}
       <View style={styles.words}>
         <Text weight="semibold">{label}</Text>
-        {detail && (
+        {detail !== undefined && detail !== '' && (
           <Text size="small" color={theme.muted}>
             {detail}
           </Text>
