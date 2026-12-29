@@ -336,7 +336,8 @@ async def best_of_two(
 
     def problems(recap: str) -> tuple[bool, bool, bool]:
         """The worst one first."""
-        return mixes_languages(recap, language), bool(still_says_i(recap, language)), repeats(recap)
+        says_i = bool(still_says_i(recap, language))
+        return mixes_languages(recap, language), says_i, repeats(recap, language)
 
     recap = _to_you(await ask(""), language)
     wrong = still_says_i(recap or "", language)
@@ -383,16 +384,25 @@ def asks_something_new(note: str, told: str) -> bool:
     return "?" in told and "?" not in note and not WONDERS.search(note)
 
 
-def repeats(recap: str) -> bool:
+def repeats(recap: str, language: str) -> bool:
     """Now and then Sarvam puts everything in the first parts, and then says it again."""
-    told = [sentence.rstrip(".?!।").casefold() for sentence in split(recap)]
+    return bool(told_twice(split(recap), language))
+
+
+def told_twice(told: Sequence[str], language: str) -> list[tuple[int, int]]:
+    """The places of a sentence and of another one that says all of it too."""
+    # Our own words go first, or "Then, he left" would not be in "You thought he left"
+    openings = OPENINGS[language]
+    ours = [openings.earlier, openings.last_time, openings.start, openings.then]
+    opening = re.compile(rf"^(?:{'|'.join(map(re.escape, ours))})\s*,\s*", re.IGNORECASE)
+    plain = [opening.sub("", sentence).rstrip(".?!। ").casefold() for sentence in told]
     # Someone may well say "She left" twice in other words, so only look at whole sentences
-    return any(
-        sentence in other
-        for number, sentence in enumerate(told)
-        for place, other in enumerate(told)
-        if number != place
-    )
+    return [
+        (number, place)
+        for number, sentence in enumerate(plain)
+        for place, other in enumerate(plain)
+        if number != place and sentence and sentence in other
+    ]
 
 
 def _to_you(recap: str | None, language: str) -> str | None:

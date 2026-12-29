@@ -76,7 +76,10 @@ class FakeSarvam:
             return chat({"mood": "calm", "notes": []})
         if wanted["name"] == "script":
             return chat({"texts_in_roman_script": ["Pichli baar, aapko darr laga."]})
-        return chat({name: "you were scared." for name in wanted["schema"]["properties"]})
+        told = {name: "you were scared." for name in wanted["schema"]["properties"]}
+        # Each part is about something else
+        other = [name for name in told if name.startswith(("part_2", "earlier"))]
+        return chat(told | dict.fromkeys(other, "it ended well."))
 
 
 @pytest.fixture
@@ -406,7 +409,7 @@ def test_the_whole_book_is_another_recap(client: TestClient, fake: FakeSarvam, b
     assert whole.status_code == 201
     assert whole.json()["scope"] == "whole_book"
     assert whole.json()["text_shown"] == (
-        "At first, in chapter 4, you were scared. Last time, in chapter 4, you were scared."
+        "At first, in chapter 4, you were scared. Last time, in chapter 4, it ended well."
     )
     assert client.get(whole.json()["audio_url"]).content == SOUND
     # Both are kept, and both are free from now on
@@ -429,11 +432,12 @@ def test_after_one_sitting_the_whole_book_still_starts_at_the_beginning(
 
     assert whole.status_code == 201
     assert whole.json()["text_shown"] == (
-        "At first, in chapter 4, it was slow. Then, you were scared."
+        "At first, in chapter 4, it was slow. Then, it scared you."
     )
     assert recent["text_shown"].startswith("Last time, ")
     assert open_recap(client, book, "whole_book").json() == whole.json()
-    assert fake.jobs == ["recap", "voice"] * 2
+    # Their own words were right already, so only the voice costs something
+    assert fake.jobs == ["recap", "voice", "voice"]
 
 
 def test_after_one_entry_the_whole_book_is_the_same_recap_and_free(

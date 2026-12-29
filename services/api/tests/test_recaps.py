@@ -20,6 +20,7 @@ from app.services.first_person import (
     SAME_SENTENCE,
     still_says_i,
     to_you,
+    told_to_you,
     without_i,
 )
 from app.services.recaps import Recap
@@ -230,7 +231,7 @@ def test_no_chapter_is_said_if_they_talked_about_two() -> None:
     assert "chapter" not in told
     # With only that one sitting, each of them has its own sentence, so it is right for both
     told, _ = journey(*two)
-    assert told == ("At first, in chapter 2, note_1_in_English. In chapter 8, note_2_in_English.")
+    assert told == ("At first, in chapter 2, Sooner. In chapter 8, Later.")
 
 
 def test_the_mood_only_changes_how_it_sounds() -> None:
@@ -704,38 +705,37 @@ def test_a_short_journey_gets_two_sentences_for_each_session() -> None:
 
 def test_one_sitting_is_told_from_its_first_words_to_its_last() -> None:
     recap, fake = journey(
-        entry("g", chapter="2"),
-        entry("d", "e", "f", chapter="1", hours_ago=0.5),
-        entry("a", "b", "c", chapter="1", hours_ago=1),
+        entry("She came home.", chapter="2"),
+        entry("He ran.", "I was afraid.", "It rained", chapter="1", hours_ago=0.5),
+        entry("It was slow.", "He lied.", "I liked his mother.", chapter="1", hours_ago=1),
     )
 
     # Nothing is left out, and none of it was "last time"
-    assert [line for line in fake.asked[0].splitlines() if line.startswith("- ")] == [
-        f"- {note}" for note in "abcdefg"
-    ]
     assert recap == (
-        "At first, in chapter 1, note_1_in_English. note_2_in_English. note_3_in_English. "
-        "Then, note_4_in_English. note_5_in_English. note_6_in_English. "
-        "In chapter 2, note_7_in_English."
-    )
+        "At first, in chapter 1, it was slow. He lied. You liked his mother. "
+        "Then, He ran. You were afraid. It rained. In chapter 2, She came home."
+    ).replace("He ran", "he ran").replace("She came", "she came")
+    # Their own words are right already, so we pay nothing for them
+    assert fake.asked == []
 
 
 def test_one_long_sitting_keeps_the_start_and_the_end() -> None:
     notes = [f"Note {n}." for n in range(30)]
 
-    _, fake = journey(*(entry(note, hours_ago=n / 100) for n, note in enumerate(notes)))
+    recap, _ = journey(*(entry(note, hours_ago=n / 100) for n, note in enumerate(notes)))
 
-    assert len(fake.shapes[0]) == whole_book.MOST_PARTS
-    assert "- Note 29." in fake.asked[0]
-    assert "- Note 0." in fake.asked[0]
+    assert recap.count("Note") == whole_book.MOST_PARTS
+    assert recap.startswith("At first, Note 29.")
+    assert recap.endswith("Then, Note 0.")
 
 
 def test_a_sitting_with_too_much_keeps_what_each_entry_began_with() -> None:
     """The first note says who it is about, and the very last one says how it ended."""
-    _, fake = journey(entry("I", "j", "k", "l", "m"), entry("A", "b", "c", "d", "e", hours_ago=0.5))
+    recap, _ = journey(
+        entry("F.", "G.", "H.", "J.", "K."), entry("A.", "B.", "C.", "D.", "E.", hours_ago=0.5)
+    )
 
-    told = [line[2:] for line in fake.asked[0].splitlines() if line.startswith("- ")]
-    assert told == ["A", "b", "c", "I", "j", "k", "l", "m"]
+    assert recap == "At first, A. B. C. Then, F. G. H. J. K."
 
 
 def test_an_opening_word_is_said_once() -> None:
@@ -753,7 +753,7 @@ def test_one_sitting_never_turns_someone_in_the_book_into_the_reader() -> None:
 
     async def ask() -> Recap | None:
         client = Sarvam("key", transport=httpx2.MockTransport(fake.answer))
-        said = [entry("I liked it."), entry("Mira was scared.", hours_ago=1)]
+        said = [entry("We liked it."), entry("Mira was scared.", hours_ago=1)]
         try:
             return await whole_book.write(client, said, "en-IN", None, GAP)
         finally:
@@ -767,11 +767,100 @@ def test_one_sitting_never_turns_someone_in_the_book_into_the_reader() -> None:
     assert "Everything they said" in fake.asked[0]
 
 
-def test_one_sitting_ends_on_its_open_question() -> None:
-    recap, fake = journey(entry("Slow", "Who did it?"), entry("Sad", hours_ago=1))
+@pytest.mark.parametrize(
+    ("answers", "right"),
+    [
+        # The next note in place of its own, as Sarvam did
+        (["{stole}", "அப்புறம், {stole}"], ["{honest}", "{stole}"]),
+        # The same, but not word for word
+        (["அவர் தங்கத்தைத் நீங்கள் திருடினார்.", "{stole}"], ["{honest}", "{stole}"]),
+        # Both in the first one
+        (["{honest_too} {stole}", "{stole}"], ["{honest}", "{stole}"]),
+        # They changed places, so nothing is lost
+        (["{stole}", "{honest}"], ["{stole}", "{honest}"]),
+        (["{honest}", "{stole}"], ["{honest}", "{stole}"]),
+    ],
+)
+def test_one_sitting_tells_each_note_once(answers: list[str], right: list[str]) -> None:
+    words = {
+        "honest": "காந்தியின் நேர்மை உங்களுக்கு பிடித்தது.",
+        "honest_too": "காந்தியின் நேர்மை உங்களுக்கு பிடித்தது,",
+        "stole": "அவர் தங்கத்தைத் திருடினார்.",
+    }
+    first, second = (answer.format(**words) for answer in answers)
+    fake = FakeSarvam(chat(json.dumps({"note_1_in_Tamil": first, "note_2_in_Tamil": second})))
 
-    assert recap.endswith("And you were left with a question, question_in_English.")
-    assert fake.asked[0].count("Who did it?") == 1
+    async def ask() -> Recap | None:
+        client = Sarvam("key", transport=httpx2.MockTransport(fake.answer))
+        honest = entry("காந்தியின் நேர்மை எனக்கு பிடித்தது.", hours_ago=1)
+        try:
+            return await whole_book.write(
+                client, [entry(words["stole"]), honest], "ta-IN", None, GAP
+            )
+        finally:
+            await client.close()
+
+    recap = asyncio.run(ask())
+
+    start, end = (words_of.format(**words) for words_of in right)
+    assert recap
+    assert recap.spoken == f"ஆரம்பத்துல, {start} அப்புறம், {end}"
+    # Mended by ourselves, so it costs nothing more
+    assert len(fake.asked) == 1
+
+
+def test_our_own_first_words_do_not_hide_a_repeat() -> None:
+    assert recaps.repeats("At first, you thought he left. Then, he left.", "en-IN")
+    assert recaps.repeats("शुरुआत में, वो चला गया। फिर, वो चला गया।", "hi-IN")
+    assert not recaps.repeats("At first, he left. Then, she stayed.", "en-IN")
+
+
+def test_one_sitting_ends_on_its_open_question() -> None:
+    recap, _ = journey(entry("It was slow.", "Who did it?"), entry("He lied.", hours_ago=1))
+
+    assert recap == (
+        "At first, he lied. Then, it was slow. And you were left with a question, Who did it?"
+    )
+
+
+def test_in_one_sitting_sarvam_writes_only_what_we_cannot() -> None:
+    recap, fake = journey(entry("We cried.", "Who did it?"), entry("He lied.", hours_ago=1))
+
+    assert recap == (
+        "At first, he lied. Then, note_2_in_English. And you were left with a question, Who did it?"
+    )
+    # It sees all of it, so it knows who is who
+    [asked] = fake.asked
+    assert "Notes from last time:\n- He lied.\n- We cried.\n" in asked
+    assert "Note for question:\n- Who did it?\n" in asked
+    assert "Everything they said" in asked
+    assert "note_1: At first,\nnote_2: Then,\nquestion: And you were left" in asked
+
+
+@pytest.mark.parametrize(
+    ("language", "note", "told"),
+    [
+        ("en-IN", "I love how honest Gandhi was.", "You love how honest Gandhi was."),
+        ("en-IN", "I still am angry, and it scared me", "You still are angry, and it scared you."),
+        ("en-IN", "I wasn't sure.", "You weren't sure."),
+        ("en-IN", "He told his mother about it.", "He told his mother about it."),
+        # The second verb would have to change too
+        ("en-IN", "I cried and was angry.", None),
+        ("en-IN", "We cried.", None),
+        # "I" is not the reader here
+        ("en-IN", 'He said "I will come".', None),
+        ("hi-IN", "मुझे भी रोना आ गया।", "आपको भी रोना आ गया।"),
+        ("hi-IN", "राजू ने झूठ बोला", "राजू ने झूठ बोला।"),
+        ("hi-IN", "मैं रोया।", None),
+        ("hi-IN", "mujhe pasand aaya", None),
+        # We do not know every word for "I" in these yet
+        ("ta-IN", "எனக்கும் அழுகை வந்தது.", None),
+    ],
+)
+def test_we_say_a_note_ourselves_only_if_we_are_sure(
+    language: str, note: str, told: str | None
+) -> None:
+    assert told_to_you(note, language) == told
 
 
 def test_a_long_journey_keeps_the_start_and_the_end() -> None:

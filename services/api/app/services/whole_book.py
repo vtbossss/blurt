@@ -7,7 +7,7 @@ from datetime import timedelta
 from app.clients.sarvam import Sarvam
 from app.repositories.tables import Entry
 from app.schemas.text import on_one_line
-from app.services.first_person import puts_the_reader_in
+from app.services.first_person import WORD, still_says_i, to_you, told_to_you, without_i
 from app.services.recaps import INSTRUCTIONS as ONE_SITTING
 from app.services.recaps import (
     MOST_WORDS,
@@ -29,6 +29,7 @@ from app.services.recaps import (
     sentences,
     sessions,
     split,
+    told_twice,
 )
 from app.services.script import show
 from app.services.takeaways import LANGUAGES
@@ -38,6 +39,7 @@ INSTRUCTIONS = read_instructions("recap_parts_whole_book.md")
 LONGEST_SECONDS = 45
 # How many parts to use at first, and if that comes out too long
 MOST_PARTS, FEWER_PARTS = 8, 6
+HALF = 0.5
 # In each part, so a long journal does not cost more and more
 MOST_NOTES = 10
 
@@ -115,36 +117,55 @@ async def _write_one_sitting(sarvam: Sarvam, journey: list[Notes], language: str
     async def ask(most_parts: int, more: str) -> str | None:
         parts = _parts_of_one_sitting(journey, opening, most_parts)
         told = [part.notes[0] for part in parts]
-        openings = {f"note_{number}": part.opening for number, part in enumerate(parts, 1)}
-        room = dict.fromkeys(openings, 1)
-        text = f"Write in {spoken}. Tone: {TONES.get(newest.mood, 'plain and friendly')}.\n"
-        text += f"\nNotes from last time:\n{lines(in_one_language(told, language))}\n"
+        openings = [part.opening for part in parts]
         if question:
-            text += f"\nNote for question:\n{lines(in_one_language([question], language))}\n"
+            told.append(question)
+            openings.append(opening.question)
+        others = {place for place, note in enumerate(told) if mixes_languages(note, language)}
+        ready = [
+            None if place in others else told_to_you(note, language)
+            for place, note in enumerate(told)
+        ]
+        # Often their own notes need nothing more. Then there is nothing to ask, or to get wrong
+        written = [words for words in ready if words]
+        if len(written) < len(told):
+            answer = await ask_sarvam(told, openings, others, more)
+            if answer is None:
+                return None
+            written = [mine or words for mine, words in zip(ready, answer, strict=True)]
+            for place in _about_another_note(told, written, language) - others:
+                own = without_i(to_you(told[place], language), language)
+                if not still_says_i(own, language):
+                    written[place] = own
+        return " ".join(
+            after(start, words) if start else words
+            for start, words in zip(openings, written, strict=True)
+        )
+
+    async def ask_sarvam(
+        told: list[str], openings: list[str], others: set[int], more: str
+    ) -> list[str] | None:
+        names = [f"note_{number}" for number in range(1, len(told) + 1)]
+        room = dict.fromkeys(names, 1)
+        notes = in_one_language(told, language)
+        text = f"Write in {spoken}. Tone: {TONES.get(newest.mood, 'plain and friendly')}.\n"
+        if question:
+            names[-1] = "question"
+            del room[f"note_{len(told)}"]
             room["question"] = sentences(question)
-            openings["question"] = opening.question
+            text += f"\nNotes from last time:\n{lines(notes[:-1])}\n"
+            text += f"\nNote for question:\n{lines(notes[-1:])}\n"
+        else:
+            text += f"\nNotes from last time:\n{lines(notes)}\n"
         if everything:
             text += f"\nEverything they said, so you know who is who:\n{everything}\n"
         text += '\nTalk to the reader as "you". Never say "I" or "my".'
         text += "\n\nOpening words:\n"
-        text += "\n".join(f"{name}: {words}," for name, words in openings.items() if words)
-        others = {
-            name
-            for name, note in zip(room, [*told, question], strict=False)
-            if note and mixes_languages(note, language)
-        }
-        written = await ask_for_parts(sarvam, ONE_SITTING, text + more, room, spoken, others)
-        if written is None:
-            return None
-        for place, note in enumerate(told):
-            # The reader's own note is always true, and needs no change if it is not about them
-            same_language = f"note_{place + 1}" not in others
-            if same_language and puts_the_reader_in(note, written[place], language):
-                written[place] = note
-        return " ".join(
-            after(start, words) if start else words
-            for start, words in zip(openings.values(), written, strict=True)
+        text += "\n".join(
+            f"{name}: {words}," for name, words in zip(names, openings, strict=True) if words
         )
+        other_names = {names[place] for place in others}
+        return await ask_for_parts(sarvam, ONE_SITTING, text + more, room, spoken, other_names)
 
     return await best_of_two(
         language,
@@ -202,6 +223,26 @@ def _parts_of_one_sitting(journey: list[Notes], opening: Openings, most: int) ->
         if room := most - len(kept):
             kept.update(_spread(rest, room))
     return [parts[at][1] for at in sorted(kept)]
+
+
+def _about_another_note(told: list[str], written: list[str], language: str) -> set[int]:
+    """The sentences that tell another note than their own, or another one as well."""
+    also_another = {place for _, place in told_twice(written, language)}
+    wrong = set()
+    for place, words in enumerate(written):
+        own = _alike(told[place], words)
+        if place in also_another or any(_alike(note, words) > own for note in told):
+            # If two only changed places, nothing is lost
+            elsewhere = [_alike(told[place], other) for other in written if other is not words]
+            if max(elsewhere, default=0) < HALF:
+                wrong.add(place)
+    return wrong
+
+
+def _alike(note: str, words: str) -> float:
+    """How much of the note is in these words, from 0 to 1."""
+    noted = set(WORD.findall(note.casefold()))
+    return len(noted & set(WORD.findall(words.casefold()))) / max(len(noted), 1)
 
 
 def _start(stops: list[Notes], place: int, opening: Openings) -> str:
