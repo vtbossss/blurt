@@ -53,6 +53,7 @@ class EntryResponse(BaseModel):
     at_least: Annotated[int | None, Field(json_schema_extra=without_default)] = None
     language: str | None
     mood: Mood
+    has_idea: Annotated[bool, Field(json_schema_extra=without_default)] = False
     transcript: str
     transcript_shown: str
     takeaways: list[str]

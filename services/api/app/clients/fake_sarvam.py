@@ -50,6 +50,16 @@ SAYS_YES = {
     "spoil": ENDING,
 }
 
+# What a book teaches, and not only what happens in it
+IDEA = re.compile(r"\b(habits?|idea|explains|teaches)\b", re.IGNORECASE)
+# Any photo of a page has this summary of a made-up book. Say one of these sentences in an entry to
+# see "You got". With "It is not true that" before it, it is "One thing to look at again"
+PAGE = [
+    "Small steps are easier to repeat than big ones.",
+    "Rest is a part of learning.",
+    "Teaching someone else shows you what you do not know yet.",
+]
+
 # A few soft notes instead of a voice, so nobody takes it for a real recap
 VOICE = b64encode((Path(__file__).parent / "fake_voice.mp3").read_bytes()).decode()
 
@@ -84,10 +94,22 @@ async def _answer(answer: FakeAnswer, request: httpx2.Request) -> httpx2.Respons
         }
         if about := _told(json.loads(request.content)):
             answers = {n: one | {"noul": float(n == about)} for n, one in answers.items()}
+        for number, sure in _compared(json.loads(request.content)).items():
+            answers[number]["noul"] = sure
         usage = {"input_tokens": len(request.content) // 3, "output_tokens": 0}
         return httpx2.Response(200, json={"answers": answers, "usage": usage})
     if request.url.path == "/text-to-speech":
         return httpx2.Response(200, json={"request_id": "fake", "audios": [VOICE]})
+    if request.url.path == "/doc-ai/v1/job/parse":
+        return httpx2.Response(201, json={"job_id": "fake", "status": "pending"})
+    if request.url.path == "/doc-ai/v1/job/fake/status":
+        return httpx2.Response(200, json={"job_id": "fake", "status": "completed"})
+    if request.url.path == "/doc-ai/v1/job/fake/results":
+        blocks = [
+            {"text": text, "layout_tag": "paragraph", "reading_order": place}
+            for place, text in enumerate(PAGE, 1)
+        ]
+        return httpx2.Response(200, json={"documents": [{"pages": [{"blocks": blocks}]}]})
     if request.url.path != "/speech-to-text":
         raise NotImplementedError(f"The fake Sarvam has no answer for {request.url.path} yet")
     if answer == "silence":
@@ -120,6 +142,18 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
         return _chat_answer(asked, {"event": _event(text)})
     if asked["response_format"]["json_schema"]["name"] == "progress":
         return _chat_answer(asked, _progress(words))
+    if asked["response_format"]["json_schema"]["name"] == "page":
+        return _chat_answer(asked, {"ideas": _sentences(words)})
+    if asked["response_format"]["json_schema"]["name"] == "ideas":
+        # The same made-up ones for each book. Nothing is copied from the real page
+        return _chat_answer(asked, {"kind": "teaches", "ideas": PAGE})
+    if asked["response_format"]["json_schema"]["name"] == "words":
+        # Still in English, because it cannot translate
+        texts = re.findall(r"^\d+\. (.*)$", words, re.MULTILINE)
+        return _chat_answer(asked, dict.fromkeys(_names(asked), texts))
+    if asked["response_format"]["json_schema"]["name"] == "question":
+        note, question = _names(asked)
+        return _chat_answer(asked, {note: 1, question: "Why did this stay with you?"})
     if answer == "no_takeaways":
         return httpx2.Response(500, json={"error": {"code": "internal_server_error"}})
     if asked["response_format"]["json_schema"]["name"] == "script":
@@ -128,7 +162,10 @@ def _chat(answer: FakeAnswer, asked: dict[str, Any]) -> httpx2.Response:
     if asked["response_format"]["json_schema"]["name"] == "recap":
         return _chat_answer(asked, _recap(asked, words))
     # The reader's own sentences. No AI, but right in every language
-    notes = [{"note": sentence, "about": "book", "kind": "event"} for sentence in _sentences(words)]
+    notes = [
+        {"note": one, "about": "book", "kind": "idea" if IDEA.search(one) else "event"}
+        for one in _sentences(words)
+    ]
     mood = MOODS[hashlib.sha256(words.encode()).digest()[0] % len(MOODS)]
     return _chat_answer(asked, {"notes": notes, "mood": mood})
 
@@ -147,6 +184,28 @@ def _told(asked: dict[str, Any]) -> str | None:
         if what and what.removesuffix('"?').lower() in str(asked["state"]).lower():
             return str(number)
     return None
+
+
+def _compared(asked: dict[str, Any]) -> dict[str, float]:
+    """Which ideas of a book they tell, only in exactly our words."""
+    said = str(asked["state"]).lower()
+    answers = {}
+    for number, question in asked["questions"].items():
+        ask, _, idea = question["instructions"].partition(': "')
+        idea = idea.removesuffix('"?').rstrip(".").lower()
+        reverse = f"it is not true that {idea}"
+        if "claims the reverse" in ask:
+            answers[number] = float(reverse in said)
+        elif "tell this point" in ask:
+            answers[number] = float(idea in said.replace(reverse, ""))
+        elif "the book itself makes this point" in ask:
+            answers[number] = 1.0
+    return answers
+
+
+def _names(asked: dict[str, Any]) -> list[str]:
+    """What the answer must be called."""
+    return list(asked["response_format"]["json_schema"]["schema"]["properties"])
 
 
 def _progress(words: str) -> dict[str, int | None]:

@@ -188,6 +188,27 @@ HTTP 422
 jsonpath "$.error.code" == "invalid_input"
 
 
+# See what the book says about the entry. We do not know this book, so it asks a question from their
+# own journal. For some journals there is nothing to ask
+POST {{address}}/v1/books/{{book}}/checks
+Authorization: Bearer {{token}}
+{ "entry_id": "{{entry}}" }
+HTTP 200
+[Asserts]
+jsonpath "$.kind" matches "question|nothing"
+jsonpath "$.photos_left" isInteger
+
+
+# A photo of a page. This is not one, on purpose: only photos reach Sarvam, so it costs nothing
+POST {{address}}/v1/books/{{book}}/checks/photo
+Authorization: Bearer {{token}}
+[Multipart]
+photo: file,beep.wav; image/jpeg
+HTTP 422
+[Asserts]
+jsonpath "$.error.code" == "photo_unreadable"
+
+
 # Delete the entry. Then it is gone, and so is the recap made from it
 DELETE {{address}}/v1/entries/{{entry}}
 Authorization: Bearer {{token}}

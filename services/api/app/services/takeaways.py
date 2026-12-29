@@ -92,6 +92,8 @@ logger = logging.getLogger(__name__)
 class Notes:
     takeaways: list[str]
     mood: Mood
+    # If they told something that the book teaches
+    has_idea: bool = False
 
 
 class Note(BaseModel):
@@ -150,8 +152,13 @@ async def write(
         logger.warning("An entry gets no takeaways, because Sarvam did not write them")
         return Notes(takeaways=[], mood="neutral")
     most = most_takeaways(transcript, typed=typed)
-    guesses_stay = [_still_a_guess(note, language) for note in _tidy(written.notes)]
-    return Notes(await _choose(sarvam, transcript, guesses_stay, most), written.mood)
+    notes = _tidy(written.notes)
+    guesses_stay = [_still_a_guess(note, language) for note in notes]
+    return Notes(
+        await _choose(sarvam, transcript, guesses_stay, most),
+        written.mood,
+        has_idea=any(note.kind == "idea" and note.about == "book" for note in notes),
+    )
 
 
 def _wanted(spoken: str | None, in_english_letters: bool, letters: int) -> str:

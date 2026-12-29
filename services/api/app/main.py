@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import (
     blurts,
     books,
+    checks,
     circles,
     covers,
     entries,
@@ -26,6 +27,7 @@ from app.clients.covers import CoverClient
 from app.clients.fake_sarvam import create_fake_sarvam
 from app.clients.open_library import OpenLibrary
 from app.clients.sarvam import Sarvam
+from app.clients.wikipedia import Wikipedia
 from app.core.errors import add_error_handlers
 from app.core.logs import set_up_logs
 from app.core.settings import load_settings
@@ -36,7 +38,16 @@ from app.services.app_feedback import SuggestionBox
 from app.services.blurts import Window
 from app.services.book_search import BookSearch
 from app.services.covers import Covers
-from app.services.limits import BlurtLimits, NewGuests, RecapLimits, SpeechLimits, SpoilerChecks
+from app.services.idea_lists import IdeaWriter
+from app.services.limits import (
+    BlurtLimits,
+    CheckLimits,
+    NewGuests,
+    PhotoLimits,
+    RecapLimits,
+    SpeechLimits,
+    SpoilerChecks,
+)
 from app.services.readers import KnownReaders
 from app.services.recap_feedback import FeedbackBox
 from app.services.recordings import Recordings
@@ -89,6 +100,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.blurts_open = settings.blurts_open
     app.state.window = Window(app.state.sessions)
     app.state.blurt_limits = BlurtLimits()
+    app.state.check_limits = CheckLimits()
+    wikipedia = Wikipedia()
+    app.state.idea_writer = IdeaWriter(
+        app.state.sarvam, wikipedia, app.state.sessions, each_day=settings.daily_idea_lists
+    )
+    app.state.photo_limits = PhotoLimits(
+        each_reader=settings.daily_photos_per_reader,
+        each_address=settings.daily_photos_per_address,
+        everyone=settings.daily_photos,
+    )
     open_library = OpenLibrary()
     app.state.book_search = BookSearch(open_library, app.state.sessions)
     await usage.delete_old(app.state.sessions)
@@ -108,6 +129,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task
+    await app.state.idea_writer.close()
+    await wikipedia.close()
     await app.state.sarvam.close()
     await app.state.book_search.close()
     await app.state.covers.close()
@@ -143,6 +166,7 @@ app.include_router(profile.router)
 app.include_router(books.router)
 app.include_router(entries.router)
 app.include_router(recaps.router)
+app.include_router(checks.router)
 app.include_router(pins.router)
 app.include_router(friends.router)
 app.include_router(circles.router)

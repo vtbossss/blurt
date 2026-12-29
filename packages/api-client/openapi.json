@@ -854,6 +854,118 @@
         }
       }
     },
+    "/v1/books/{book_id}/checks": {
+      "post": {
+        "summary": "Check With The Book",
+        "description": "See what the book says about one entry, or about everything they said. For a book that we do\nnot know, it gives a question from their own journal.\n\nOnly when they ask for it. Nothing of it is saved.",
+        "operationId": "check_with_the_book_v1_books__book_id__checks_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/books/{book_id}/checks/photo": {
+      "post": {
+        "summary": "Check With A Photo",
+        "description": "Compare a photo of a page, such as a chapter summary, with what they said about the book.\n\nA JPEG, PNG or WebP. We never save it. It can take up to a minute.",
+        "operationId": "check_with_a_photo_v1_books__book_id__checks_photo_post",
+        "security": [
+          {
+            "Reader token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_check_with_a_photo_v1_books__book_id__checks_photo_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/pins": {
       "get": {
         "summary": "List Pins",
@@ -2250,6 +2362,33 @@
         ],
         "title": "Body_add_entry_v1_books__book_id__entries_post"
       },
+      "Body_check_with_a_photo_v1_books__book_id__checks_photo_post": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Photo"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}-IN$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo"
+        ],
+        "title": "Body_check_with_a_photo_v1_books__book_id__checks_photo_post"
+      },
       "BookChange": {
         "properties": {
           "pages": {
@@ -2437,6 +2576,119 @@
         ],
         "title": "BookResponse",
         "description": "A book in the reader's journal."
+      },
+      "CheckRequest": {
+        "properties": {
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          }
+        },
+        "type": "object",
+        "title": "CheckRequest",
+        "description": "Leave out `entry_id` to look at everything they said about the book."
+      },
+      "CheckResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ideas",
+              "question",
+              "nothing"
+            ],
+            "title": "Kind"
+          },
+          "got": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Got",
+            "description": "Ideas of the book that they told"
+          },
+          "look_again": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Look Again",
+            "description": "An idea that they told the other way round"
+          },
+          "also": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Also",
+            "description": "Ideas that they have not spoken about"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "about": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About",
+            "description": "Their own takeaway that the question is about"
+          },
+          "about_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About Entry Id"
+          },
+          "photos_left": {
+            "type": "integer",
+            "title": "Photos Left",
+            "description": "How many photos they can still send today"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "got",
+          "look_again",
+          "also",
+          "question",
+          "about",
+          "about_entry_id",
+          "photos_left"
+        ],
+        "title": "CheckResponse",
+        "description": "What the book says about their thoughts, or a question for them. Never a grade."
       },
       "CircleChange": {
         "properties": {
@@ -2652,6 +2904,10 @@
             ],
             "title": "Mood"
           },
+          "has_idea": {
+            "type": "boolean",
+            "title": "Has Idea"
+          },
           "transcript": {
             "type": "string",
             "title": "Transcript"
@@ -2710,6 +2966,8 @@
               "invalid_input",
               "audio_too_long",
               "audio_unreadable",
+              "photo_too_large",
+              "photo_unreadable",
               "no_speech",
               "language_not_supported",
               "nothing_to_recap",

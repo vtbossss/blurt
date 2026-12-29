@@ -19,6 +19,7 @@ from app.core.settings import load_settings
 from app.dashboard_login import allow_dashboard
 from app.repositories.tables import (
     Feedback,
+    PhotoUse,
     Reader,
     RecapFeedback,
     RecapUse,
@@ -34,6 +35,8 @@ DAYS = 30
 LANGUAGES = {"hi-IN": 40, "en-IN": 22, "ta-IN": 14, "bn-IN": 10, "ml-IN": 8, "mr-IN": 6}
 ENTRY = "POST /v1/books/{book_id}/entries"
 RECAP = "POST /v1/books/{book_id}/recaps"
+CHECK = "POST /v1/books/{book_id}/checks"
+PHOTO = "POST /v1/books/{book_id}/checks/photo"
 
 FEELINGS = {"love_it": 6, "okay": 3, "not_for_me": 1}
 WORDS = ["The recap felt like me.", "Please add a dark theme.", None, None, None]
@@ -54,6 +57,11 @@ def call(reader: UUID, when: datetime, job: str, result: str = "ok") -> SarvamCa
         "takeaways": ("tokens", pick.randint(300, 900), pick.randint(60, 250), 1800),
         "recap": ("tokens", pick.randint(700, 1100), pick.randint(60, 250), 800),
         "voice": ("characters", pick.randint(100, 450), None, 3000),
+        "check": ("tokens", pick.randint(700, 1100), 0, 700),
+        "question": ("tokens", pick.randint(500, 700), pick.randint(20, 60), 900),
+        "words": ("tokens", pick.randint(200, 350), pick.randint(60, 200), 1100),
+        "photo": ("pages", 1, None, 400),
+        "page": ("tokens", pick.randint(500, 1200), pick.randint(80, 160), 1300),
     }[job]
     return SarvamCallRow(
         reader_id=reader,
@@ -104,6 +112,26 @@ def speak(reader: UUID, when: datetime) -> list[Row]:
     ]
 
 
+def check(reader: UUID, when: datetime) -> list[Row]:
+    if pick.random() < 0.2:
+        # One photo in five is not a page
+        if pick.random() < 0.2:
+            return [
+                request(reader, when, PHOTO, 422, "photo_unreadable", 3500),
+                call(reader, when, "photo"),
+            ]
+        photo_steps = ("photo", "page", "check", "words")
+        return [
+            request(reader, when, PHOTO, 200, None, 6500),
+            *(call(reader, when, step) for step in photo_steps),
+        ]
+    steps = pick.choice([("check", "words"), ("question",)])
+    return [
+        request(reader, when, CHECK, 200, None, 1900),
+        *(call(reader, when, step) for step in steps),
+    ]
+
+
 def feedback(voices: list[SarvamCallRow]) -> list[RecapFeedback]:
     """About one recap in six did not sound right."""
     return [
@@ -140,6 +168,8 @@ def visits(start: datetime, hours: float, guests: int, readers: list[Reader]) ->
         for _ in range(pick.randint(1, 4)):
             when += timedelta(minutes=pick.uniform(1, 15))
             rows += speak(reader.id, when)
+            if pick.random() < 0.3:
+                rows += check(reader.id, when)
     if pick.random() < 0.3:
         rows.append(request(None, start, "GET /v1/books", 500, "server_error", 30))
     return rows
@@ -209,6 +239,7 @@ def fill() -> None:
             [
                 SpeechUse(day=today(), who=EVERYONE, amount=1450),
                 RecapUse(day=today(), who=EVERYONE, amount=17),
+                PhotoUse(day=today(), who=EVERYONE, amount=6),
             ]
         )
 

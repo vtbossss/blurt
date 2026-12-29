@@ -176,6 +176,7 @@ def test_a_recording_becomes_an_entry(client: TestClient, book: str) -> None:
         "at_least": None,
         "language": "hi-IN",
         "mood": "happy",
+        "has_idea": False,
         "transcript": WORDS,
         "transcript_shown": WORDS,
         "takeaways": ["ending पसंद आई"],

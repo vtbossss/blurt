@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the live server. From your laptop, use the `make` commands instead.
 # Never prints a key or password.
-#   server.sh config | deploy | deploy-api | deploy-app | version | app-version | logs | status | db | reset-limits [reader] | reports
+#   server.sh config | deploy | deploy-api | deploy-app | version | app-version | logs | status | db | reset-limits [reader] | reports | ideas
 #   server.sh check-up | dashboard-address | nightly | backup | test-restore | undo-app | recent-logs | let-in name | keep-out name
 set -euo pipefail
 # At night, the server's timer looks for commands in fewer places than your login does
@@ -515,6 +515,9 @@ reset_limits() { compose exec api python -m app.reset_limits ${1:+--reader "$1"}
 # Shows only what was public already
 reports() { compose exec api python -m app.look_at_reports; }
 
+# Only ideas of books, from public pages
+ideas() { compose exec api python -m app.look_at_ideas; }
+
 status() {
   local backend app
   backend=$(version)
@@ -548,5 +551,6 @@ case "${1:-}" in
   keep-out) keep_out "${2:-}" ;;
   reset-limits) reset_limits "${2:-}" ;;
   reports) reports ;;
-  *) stop "Use: server.sh config, deploy, deploy-api, deploy-app, version, app-version, logs, status, db, reset-limits, reports, backup, test-restore, undo-app, recent-logs, let-in, keep-out, check-up or dashboard-address" ;;
+  ideas) ideas ;;
+  *) stop "Use: server.sh config, deploy, deploy-api, deploy-app, version, app-version, logs, status, db, reset-limits, reports, ideas, backup, test-restore, undo-app, recent-logs, let-in, keep-out, check-up or dashboard-address" ;;
 esac
