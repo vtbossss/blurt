@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { BookCover, coverHeight } from '@/components/BookCover';
+import { BookCover, CoverSkeleton } from '@/components/BookCover';
 import { Button } from '@/components/Button';
 import { Expand } from '@/components/Expand';
 import { FadingScroll } from '@/components/FadingScroll';
@@ -18,7 +18,7 @@ import { Field } from '@/components/Field';
 import { GlassButton } from '@/components/GlassButton';
 import { IconButton } from '@/components/IconButton';
 import { Notice } from '@/components/Notice';
-import { Skeleton, SkeletonLines } from '@/components/Skeleton';
+import { SkeletonLines } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { MIN_SEARCH_LETTERS, searchBooks } from '@/lib/api/books';
 import type { BookMatch } from '@/lib/api/types';
@@ -286,7 +286,12 @@ function Match({ match, wide, adding, faded, onChoose }: MatchProps) {
         pressed && styles.pressed,
       ]}
     >
-      <BookCover title={match.title} url={match.cover_url} width={widthOf(wide)} />
+      <BookCover
+        title={match.title}
+        url={match.cover_url}
+        width={widthOf(wide)}
+        stand={wide ? 'bottom' : 'middle'}
+      />
       <View style={styles.words}>
         <Text weight="semibold" numberOfLines={3} style={wide && styles.centred}>
           {match.title}
@@ -310,7 +315,7 @@ function Place({ wide }: { wide: boolean }) {
   const width = widthOf(wide);
   return (
     <View style={wide ? styles.card : [styles.row, { borderColor: theme.line }]}>
-      <Skeleton width={width} height={coverHeight(width)} corner={radius.sm} />
+      <CoverSkeleton width={width} stand={wide ? 'bottom' : 'middle'} />
       <View style={[styles.words, wide ? { width } : styles.fill]}>
         <SkeletonLines lines={2} />
       </View>

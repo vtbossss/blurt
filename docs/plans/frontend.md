@@ -420,6 +420,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 29:** Every book cover shows whole. All covers have the same width, and the height follows the
+  picture. Each cover keeps room for a tall book, so nothing moves when the picture arrives. Only a
+  picture taller than 1.65 times its width is less wide. Checked in Chrome with test pictures, not
+  yet on a real phone.
 - **Dec 28:** After the third entry in their own books, a popup asks once how Blurt is so far. It comes in the
   journal, a moment after they see their words, so never over a recording, a recap or the tour. The
   backend side suggested one quiet line; the frontend lead chose a popup. "Tell us what you think" in Settings

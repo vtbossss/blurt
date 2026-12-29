@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { BookCover, coverHeight } from '@/components/BookCover';
+import { BookCover, coverRoom } from '@/components/BookCover';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { CardRadiance } from '@/components/Radiance';
@@ -116,7 +116,7 @@ function Portrait({
   }
   const newest = books.slice(0, FAN.length).reverse();
   return (
-    <View style={{ width: cover + 2 * EDGE, height: coverHeight(cover) + 2 * EDGE }}>
+    <View style={{ width: cover, height: coverRoom(cover) }}>
       {newest.map((book, index) => {
         const { turn, x, y } = FAN[index + FAN.length - newest.length]!;
         return (
@@ -124,7 +124,6 @@ function Portrait({
             key={book.id}
             style={[
               styles.cover,
-              { borderRadius: Math.round(cover / 11) + EDGE },
               {
                 transform: [
                   { translateX: x * cover },
@@ -134,7 +133,16 @@ function Portrait({
               },
             ]}
           >
-            <BookCover title={book.title} url={book.cover_url} width={cover} />
+            <BookCover
+              title={book.title}
+              url={book.cover_url}
+              width={cover}
+              stand="middle"
+            >
+              <View
+                style={[styles.edge, { borderRadius: Math.round(cover / 11) + EDGE }]}
+              />
+            </BookCover>
           </View>
         );
       })}
@@ -156,8 +164,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cover: {
+  cover: { position: 'absolute' },
+  edge: {
     position: 'absolute',
+    inset: -EDGE,
     borderWidth: EDGE,
     borderColor: '#FFFFFF',
     // It lies on the light, like a photo on a table

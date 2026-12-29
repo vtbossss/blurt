@@ -75,6 +75,7 @@ export function CircleView({ circle }: { circle: Circle }) {
           title={circle.book.title}
           url={circle.book.cover_url}
           width={wide ? 150 : 88}
+          stand={wide ? 'bottom' : 'middle'}
         />
         <View style={!wide && styles.fill}>
           <Text role="heading" size={wide ? 'display' : 'title'} weight="medium">

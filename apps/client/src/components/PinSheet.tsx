@@ -78,7 +78,12 @@ export function PinSheet({ pin, books = [], entryId, ideas = [], onClose }: Prop
                 chosen={item.id === book?.id}
                 onChoose={() => setBook(item)}
               >
-                <BookCover title={item.title} url={item.cover_url} width={32} />
+                <BookCover
+                  title={item.title}
+                  url={item.cover_url}
+                  width={32}
+                  stand="middle"
+                />
               </Option>
             ))}
           </OptionGroup>

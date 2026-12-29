@@ -58,6 +58,7 @@ export function Pins({ books }: { books: Book[] }) {
                     title={pin.book.title}
                     url={books.find(({ id }) => id === pin.book?.id)?.cover_url ?? null}
                     width={34}
+                    stand="middle"
                   />
                   <View style={styles.title}>
                     <Text size="small" weight="semibold" numberOfLines={2}>

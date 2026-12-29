@@ -8,6 +8,8 @@ import { currentBookId } from '@/lib/currentBook';
 import { radius, space, useTheme } from '@/lib/theme';
 
 const COVER = 76;
+/** The ring and the space inside it */
+const RING = 6;
 
 type Props = {
   books: Book[];
@@ -41,13 +43,10 @@ export function BookShelf({ books, current, onOpen }: Props) {
             }}
             style={({ pressed }) => [styles.book, pressed && styles.pressed]}
           >
-            <View
-              style={[
-                styles.ring,
-                { borderColor: chosen ? theme.accent : 'transparent' },
-              ]}
-            >
-              <BookCover title={book.title} url={book.cover_url} width={COVER} />
+            <View style={styles.cover}>
+              <BookCover title={book.title} url={book.cover_url} width={COVER}>
+                {chosen && <View style={[styles.ring, { borderColor: theme.accent }]} />}
+              </BookCover>
             </View>
             <Text
               size="small"
@@ -67,8 +66,14 @@ export function BookShelf({ books, current, onOpen }: Props) {
 const styles = StyleSheet.create({
   shelf: { flexGrow: 0 },
   content: { gap: space.md },
-  book: { width: COVER + 12, gap: space.sm },
-  ring: { padding: 3, borderWidth: 3, borderRadius: radius.sm, alignSelf: 'flex-start' },
+  book: { width: COVER + 2 * RING, gap: space.sm },
+  cover: { padding: RING, alignSelf: 'flex-start' },
+  ring: {
+    position: 'absolute',
+    inset: -RING,
+    borderWidth: 3,
+    borderRadius: radius.sm,
+  },
   title: { lineHeight: 20 },
   pressed: { opacity: 0.7 },
 });

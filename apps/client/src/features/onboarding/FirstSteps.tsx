@@ -285,7 +285,7 @@ function LastEntry({ book, next }: { book: Book; next: ReactNode }) {
     <Page title={t('steps.lastEntry')} next={next}>
       <WordsCard>
         <View style={styles.entryBook}>
-          <BookCover title={book.title} url={book.cover_url} width={48} />
+          <BookCover title={book.title} url={book.cover_url} width={48} stand="middle" />
           <View style={styles.entryWords}>
             <Text size="small" weight="semibold" color={theme.accent}>
               {t('steps.sample')}

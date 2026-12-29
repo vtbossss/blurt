@@ -39,7 +39,12 @@ export function CircleCard({ circle, friends, onOpen }: Props) {
       ]}
     >
       <View style={styles.top}>
-        <BookCover title={circle.book.title} url={circle.book.cover_url} width={64} />
+        <BookCover
+          title={circle.book.title}
+          url={circle.book.cover_url}
+          width={64}
+          stand="middle"
+        />
         <View style={styles.words}>
           <Text size="heading" weight="semibold" numberOfLines={2}>
             {title}

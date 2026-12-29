@@ -98,7 +98,12 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
                 aria-label={other.title}
                 onPress={() => currentBookId.set(() => other.id)}
               >
-                <BookCover title={other.title} url={other.cover_url} width={54} />
+                <BookCover
+                  title={other.title}
+                  url={other.cover_url}
+                  width={54}
+                  stand="middle"
+                />
               </Pressable>
             ))}
             <IconButton

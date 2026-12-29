@@ -39,7 +39,12 @@ export function FriendBooks({ friend }: { friend: Friend }) {
             : book.author;
         return (
           <Card key={book.title} style={styles.book}>
-            <BookCover title={book.title} url={book.cover_url} width={64} />
+            <BookCover
+              title={book.title}
+              url={book.cover_url}
+              width={64}
+              stand="middle"
+            />
             <View style={styles.words}>
               <Text weight="semibold">{book.title}</Text>
               <Text size="small">{detail}</Text>

@@ -3,12 +3,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { BookCover, coverHeight } from '@/components/BookCover';
+import { BookCover, CoverSkeleton } from '@/components/BookCover';
 import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Sheet } from '@/components/Sheet';
-import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { popularBooks } from '@/lib/api/books';
 import type { BookMatch } from '@/lib/api/types';
@@ -16,7 +15,7 @@ import { sameBook } from '@/lib/circles';
 import { currentBookId } from '@/lib/currentBook';
 import { useTranslation } from '@/lib/i18n';
 import { useAddBook, useBooks } from '@/lib/queries';
-import { radius, space, useTheme } from '@/lib/theme';
+import { space, useTheme } from '@/lib/theme';
 
 const COVER = 96;
 const PLACES = 9;
@@ -57,12 +56,7 @@ export function CommunityHome() {
               />
             )) ??
               Array.from({ length: PLACES }, (_, index) => (
-                <Skeleton
-                  key={index}
-                  width={COVER}
-                  height={coverHeight(COVER)}
-                  corner={radius.sm}
-                />
+                <CoverSkeleton key={index} width={COVER} />
               ))}
           </View>
         </>

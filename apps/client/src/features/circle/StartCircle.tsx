@@ -80,7 +80,7 @@ export function StartCircle({ title, friendId }: Props) {
             chosen={one === book}
             onChoose={() => setChosen(one.title)}
           >
-            <BookCover title={one.title} url={one.cover_url} width={36} />
+            <BookCover title={one.title} url={one.cover_url} width={36} stand="middle" />
           </Option>
         ))}
       </OptionGroup>

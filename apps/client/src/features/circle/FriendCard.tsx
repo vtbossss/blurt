@@ -58,17 +58,17 @@ export function FriendCard({ friend, same, tall, onOpen }: Props) {
         pressed && styles.pressed,
       ]}
     >
-      <View>
-        <BookCover
-          title={now?.book.title ?? friend.name}
-          url={now?.book.cover_url ?? null}
-          width={tall ? TALL_COVER : ROW_COVER}
-        />
+      <BookCover
+        title={now?.book.title ?? friend.name}
+        url={now?.book.cover_url ?? null}
+        width={tall ? TALL_COVER : ROW_COVER}
+        stand={tall ? 'bottom' : 'middle'}
+      >
         <View style={tall ? styles.tallFace : styles.rowFace}>
           <Face name={friend.name} size={tall ? 48 : 32} />
         </View>
         {tall && tag}
-      </View>
+      </BookCover>
       <View style={tall ? styles.under : styles.beside}>
         <View style={styles.name}>
           <Text weight="semibold" numberOfLines={1} style={styles.shrink}>
