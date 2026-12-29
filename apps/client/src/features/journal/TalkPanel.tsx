@@ -16,6 +16,7 @@ import { radius, space, squareCorner, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
+import { TypeInstead } from './TypeInstead';
 import { LEVELS_SHOWN, useRecorder, type Recorded } from './useRecorder';
 import { useSpaceKey } from './useSpaceKey';
 
@@ -24,7 +25,7 @@ const SHORTEST_SECONDS = 1;
 
 type Props = {
   book: Book;
-  /** The recording is safe and on its way */
+  /** The recording or the typed words are safe and on their way */
   onSaid: () => void;
   /** They stopped before saying anything */
   onCancel?: () => void;
@@ -42,6 +43,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
   const { theme } = useTheme();
   const wide = useIsWide();
   const [tooShort, setTooShort] = useState(false);
+  const [typing, setTyping] = useState(false);
 
   const onRecorded = useCallback(
     async ({ uri, seconds }: Recorded) => {
@@ -87,7 +89,13 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
 
   const focused = useIsFocused();
   useSpaceKey(
-    !focused ? null : phase === 'recording' ? finish : phase === 'idle' ? begin : null,
+    !focused || typing
+      ? null
+      : phase === 'recording'
+        ? finish
+        : phase === 'idle'
+          ? begin
+          : null,
   );
 
   const stopTalking = () => {
@@ -211,6 +219,10 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
             label={t('talk.openSettings')}
             onPress={() => Linking.openSettings()}
           />
+        )}
+        {/* A page with a hint stays plain, until the microphone does not work */}
+        {(!hint || phase === 'refused' || phase === 'broken') && (
+          <TypeInstead book={book} kind="ask" onSilk onSaid={onSaid} onOpen={setTyping} />
         )}
       </View>
       {bottom}

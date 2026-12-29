@@ -11,20 +11,26 @@ export type NewEntry = {
   bookId: string;
   /** Names the kept recording too. Sending the same one twice saves one entry, and is free */
   clientId: string;
+  /** What they typed. Without it, the kept recording is sent */
+  text?: string;
 };
 
-/** Turns a kept recording into a journal entry. Takes several seconds */
-export const createEntry = ({ bookId, clientId }: NewEntry): Promise<Entry> =>
+/** The backend refuses anything longer. See docs/api-contract.md */
+export const MAX_TYPED = 3000;
+
+/** Turns a kept recording or typed words into a journal entry. Takes several seconds */
+export const createEntry = ({ bookId, clientId, text }: NewEntry): Promise<Entry> =>
   asReader(async (headers) => {
     const form = new FormData();
     form.append('client_id', clientId);
     form.append('chapter', NO_CHAPTER);
-    await attachRecording(form, 'audio', clientId);
+    if (text === undefined) await attachRecording(form, 'audio', clientId);
+    else form.append('text', text);
     return answerOf(
       api.POST('/v1/books/{book_id}/entries', {
         headers,
         params: { path: { book_id: bookId } },
-        body: { client_id: clientId, chapter: NO_CHAPTER, audio: '' },
+        body: { client_id: clientId, chapter: NO_CHAPTER },
         // The generated type says text, but a form needs the file itself
         bodySerializer: () => form,
       }),

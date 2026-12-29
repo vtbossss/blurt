@@ -10,9 +10,10 @@ const { randomUUID } = jest.requireMock<{ randomUUID: jest.Mock }>('expo-crypto'
  * gone, in the middle of whatever it was doing.
  */
 /** `slowWrites`: people can tap while up to this many changes still wait for the disk */
-type Limits = { recordings: number; closes: boolean; slowWrites: number };
+/** `typed`: how many of them are typed, and so have no recording. The first ones */
+type Limits = { recordings: number; typed?: number; closes: boolean; slowWrites: number };
 
-function newWorld({ recordings, closes, slowWrites }: Limits): () => World {
+function newWorld({ recordings, typed = 0, closes, slowWrites }: Limits): () => World {
   return () => {
     randomUUID.mockReset();
     const world = outside();
@@ -32,6 +33,8 @@ function newWorld({ recordings, closes, slowWrites }: Limits): () => World {
     const unheard = new Set<string>();
     /** Changes to the list that wait for the disk, oldest first */
     let writes: string[] = [];
+
+    const isTyped = (id: string) => id.charCodeAt(0) - 65 < typed;
 
     function openApp() {
       let memory = JSON.parse(disk.list) as Unsent[];
@@ -69,7 +72,7 @@ function newWorld({ recordings, closes, slowWrites }: Limits): () => World {
         save: ({ id }) => {
           // Sending costs credits, so never twice at once
           expect(world.names()).not.toContain(`send ${id}`);
-          expect(disk.files.has(id)).toBe(true);
+          expect(disk.files.has(id)).toBe(!isTyped(id));
           const fail = (code: 'offline' | 'no_speech') => () => {
             throw new ApiError(code, '', false);
           };
@@ -120,7 +123,10 @@ function newWorld({ recordings, closes, slowWrites }: Limits): () => World {
           const name = String.fromCharCode(65 + said++);
           randomUUID.mockReturnValueOnce(name);
           void app.outbox
-            .say({ uri: '', seconds: 1, book_id: 'book' })
+            .say({
+              book_id: 'book',
+              ...(isTyped(name) ? { text: 'words' } : { uri: '', seconds: 1 }),
+            })
             .then(() => promised.add(name));
         } else if (event.startsWith('retry')) {
           void app.outbox.send(id);
@@ -150,7 +156,10 @@ function newWorld({ recordings, closes, slowWrites }: Limits): () => World {
         const onDisk = JSON.parse(disk.list) as Unsent[];
         for (const id of promised) {
           // Nothing they said is ever lost, even if the app closes at this moment
-          const safe = disk.files.has(id) && onDisk.some((item) => item.id === id);
+          const listed = onDisk.find((item) => item.id === id);
+          const safe = isTyped(id)
+            ? listed?.text === 'words'
+            : listed && disk.files.has(id);
           expect(safe || journal.has(id) || deleted.has(id)).toBe(true);
           // And they can always see it
           const seen = app.memory().some((item) => item.id === id);
@@ -164,6 +173,7 @@ function newWorld({ recordings, closes, slowWrites }: Limits): () => World {
           app
             .memory()
             .map(({ id }) => id)
+            .filter((id) => !isTyped(id))
             .sort(),
         );
         // Deleted means deleted
@@ -198,4 +208,14 @@ test('one recording is never lost, however often the app closes', async () => {
 test('two recordings at once do not get in the way of each other', async () => {
   const states = await explore(newWorld({ recordings: 2, closes: false, slowWrites: 1 }));
   expect(states).toBeGreaterThan(1000);
+}, 60_000);
+
+test('typed words are never lost, however often the app closes', async () => {
+  const limits = { recordings: 1, typed: 1, closes: true, slowWrites: 4 };
+  expect(await explore(newWorld(limits))).toBeGreaterThan(100);
+}, 60_000);
+
+test('typed words and a recording do not get in the way of each other', async () => {
+  const limits = { recordings: 2, typed: 1, closes: false, slowWrites: 1 };
+  expect(await explore(newWorld(limits))).toBeGreaterThan(500);
 }, 60_000);

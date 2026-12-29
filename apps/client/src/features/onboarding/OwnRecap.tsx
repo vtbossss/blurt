@@ -48,7 +48,7 @@ function OnItsWay({ unsent, done }: { unsent: Unsent; done: Done }) {
     return (
       <Page
         title={t('steps.reminds')}
-        text={t(messageForUnsent(problem))}
+        text={t(messageForUnsent(unsent))}
         next={done('light')}
       >
         {canRetry(problem) && (
@@ -65,7 +65,7 @@ function OnItsWay({ unsent, done }: { unsent: Unsent; done: Done }) {
       <WordsCard>
         <SkeletonLines lines={2} />
       </WordsCard>
-      <Coming>{t('unsent.writing')}</Coming>
+      <Coming>{t(messageForUnsent(unsent))}</Coming>
     </Page>
   );
 }

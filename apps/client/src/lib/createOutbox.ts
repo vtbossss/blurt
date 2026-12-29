@@ -2,11 +2,14 @@ import { randomUUID } from 'expo-crypto';
 
 import { ApiError, type ErrorCode } from '@/lib/api/client';
 
-/** Something said, that the backend has not saved yet */
-export type Unsent = {
+/** How long they talked, or what they typed */
+type Spoken = { seconds: number; text?: undefined };
+type Typed = { text: string; seconds?: undefined };
+
+/** Something said or typed, that the backend has not saved yet */
+export type Unsent = (Spoken | Typed) & {
   id: string;
   book_id: string;
-  seconds: number;
   created_at: string;
   /** Null while it is being sent */
   problem: ErrorCode | null;
@@ -29,7 +32,7 @@ type Outside = {
   refresh: () => Promise<unknown>;
 };
 
-export type Said = Pick<Unsent, 'book_id' | 'seconds'> & { uri: string };
+export type Said = { book_id: string } & ((Spoken & { uri: string }) | Typed);
 
 /** These pass by themselves. A daily limit ends at midnight, and being refused costs nothing */
 const WORTH_RETRYING: ErrorCode[] = [
@@ -42,7 +45,8 @@ const WORTH_RETRYING: ErrorCode[] = [
 export const canRetry = (problem: ErrorCode) => WORTH_RETRYING.includes(problem);
 
 /**
- * Carries what people say from the microphone to their journal, without losing a word.
+ * Carries what people say or type to their journal, without losing a word. Only what they say has
+ * a recording. Typed words are in the list itself.
  *
  * outbox.proof.test.ts tries every order of saving, failing and closing the app. Keep all
  * the logic here, so that it stays covered.
@@ -69,7 +73,8 @@ export function createOutbox({ list, recordings, save, refresh }: Outside) {
       await save(item);
     } catch (error) {
       // Anything but the backend's own answer means that the recording cannot be read
-      void setProblem(id, error instanceof ApiError ? error.code : 'audio_unreadable');
+      const ours = item.text === undefined ? 'audio_unreadable' : 'server_error';
+      void setProblem(id, error instanceof ApiError ? error.code : ours);
       return;
     }
     // First show the saved entry, then drop this one, so the words never disappear
@@ -78,7 +83,9 @@ export function createOutbox({ list, recordings, save, refresh }: Outside) {
   }
 
   async function discard(id: string): Promise<void> {
+    const typed = list.get().find((item) => item.id === id)?.text !== undefined;
     await list.set((all) => all.filter((item) => item.id !== id));
+    if (typed) return;
     await recordings.remove(id);
   }
 
@@ -87,12 +94,22 @@ export function createOutbox({ list, recordings, save, refresh }: Outside) {
     discard,
 
     /** When this finishes, what they said is safe on this phone, even if the app closes */
-    say: async ({ uri, ...said }: Said): Promise<void> => {
+    say: async (said: Said): Promise<void> => {
       await ready;
-      const id = randomUUID();
-      const created_at = new Date().toISOString();
-      await recordings.keep(id, uri);
-      await list.set((all) => [...all, { ...said, id, created_at, problem: null }]);
+      const { book_id } = said;
+      const item = {
+        id: randomUUID(),
+        book_id,
+        created_at: new Date().toISOString(),
+        problem: null,
+      };
+      const { id } = item;
+      if (said.text === undefined) {
+        await recordings.keep(id, said.uri);
+        await list.set((all) => [...all, { ...item, seconds: said.seconds }]);
+      } else {
+        await list.set((all) => [...all, { ...item, text: said.text }]);
+      }
       // Not awaited: the session screen shows how it goes
       void send(id);
     },

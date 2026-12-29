@@ -21,7 +21,7 @@ import {
   translateExamples,
 } from '@/lib/circles';
 import { chooseLanguage, texts } from '@/lib/i18n';
-import { addSample, addToShelf, known, removeEntry, saveRecording } from '@/lib/journal';
+import { addSample, addToShelf, known, removeEntry, saveEntry } from '@/lib/journal';
 import { emptyPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
 import { ThemeProvider } from '@/lib/theme';
@@ -75,7 +75,7 @@ const mine = () => pair().thoughts.filter(({ author_id }) => author_id === null)
 /** A real book with one entry, whose takeaways are "He lied." and "I am sure." */
 async function talkAbout(match = godan): Promise<Book> {
   const book = await addToShelf(match);
-  await saveRecording({ bookId: book.id, clientId: `one-${match.title}` });
+  await saveEntry({ bookId: book.id, clientId: `one-${match.title}` });
   return book;
 }
 const entryOf = (book: Book) => known.get().entries[book.id]![0]!;
@@ -130,7 +130,7 @@ test('in a session, they pin and share their own words, and play what Blurt kept
   backend.hear('I never trusted him. Now I do.', ['Trust comes late.']);
   const book = await talkAbout();
   const older = entryOf(book);
-  await saveRecording({ bookId: book.id, clientId: 'two' });
+  await saveEntry({ bookId: book.id, clientId: 'two' });
   const newer = known.get().entries[book.id]!.find(({ id }) => id !== older.id)!;
   const session = [older, newer].map((entry) => ({ kind: 'entry' as const, ...entry }));
   await show(<SessionView book={book} session={session} onTalk={() => {}} />);

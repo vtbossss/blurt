@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,7 +6,7 @@ import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
 import { TalkButton } from '@/components/TalkButton';
 import { Text } from '@/components/Text';
-import { SessionView, useSessions } from '@/features/journal';
+import { SessionView, TypeInstead, useSessions } from '@/features/journal';
 import { goBack } from '@/lib/goBack';
 import { useTranslation } from '@/lib/i18n';
 import { startTalking } from '@/lib/stage';
@@ -56,7 +56,15 @@ export default function SessionScreen() {
           },
         ]}
       >
-        <TalkButton kind="row" onPress={() => startTalking(false)} />
+        <View style={styles.fill}>
+          <TalkButton kind="row" onPress={() => startTalking(false)} />
+        </View>
+        {/* New words go to the newest session, so show that one */}
+        <TypeInstead
+          book={book}
+          kind="icon"
+          onSaid={() => router.setParams({ at: '' })}
+        />
       </View>
     </View>
   );
@@ -72,5 +80,13 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   words: { flex: 1, minWidth: 0 },
-  footer: { paddingTop: space.md, paddingHorizontal: space.xl, borderTopWidth: 2 },
+  footer: {
+    paddingTop: space.md,
+    paddingHorizontal: space.xl,
+    borderTopWidth: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  fill: { flex: 1, minWidth: 0 },
 });

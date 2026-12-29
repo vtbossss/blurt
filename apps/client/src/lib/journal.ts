@@ -157,18 +157,17 @@ export async function translateSample(): Promise<void> {
   );
 }
 
-/** Sends a kept recording, and shows the entry at once */
-export async function saveRecording(recording: NewEntry): Promise<void> {
-  const bookId =
-    recording.bookId === SAMPLE_ID ? await saveSampleBook() : recording.bookId;
+/** Sends a kept recording or typed words, and shows the entry at once */
+export async function saveEntry(said: NewEntry): Promise<void> {
+  const bookId = said.bookId === SAMPLE_ID ? await saveSampleBook() : said.bookId;
   try {
-    show(await createEntry({ ...recording, bookId }));
+    show(await createEntry({ ...said, bookId }));
   } catch (error) {
     const gone = error instanceof ApiError && error.code === 'not_found';
-    if (!gone || recording.bookId !== SAMPLE_ID) throw error;
+    if (!gone || said.bookId !== SAMPLE_ID) throw error;
     // The backend started them again as somebody new, so make the book for them too
     await sample.set((old) => old && { ...old, savedAs: null });
-    show(await createEntry({ ...recording, bookId: await saveSampleBook() }));
+    show(await createEntry({ ...said, bookId: await saveSampleBook() }));
   }
 }
 

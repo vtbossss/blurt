@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,7 +9,14 @@ import { Loading } from '@/components/Loading';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { SessionList, sessionKey, SessionView, useSessions } from '@/features/journal';
+import {
+  SessionList,
+  sessionKey,
+  SessionView,
+  TypeInstead,
+  TypeSheet,
+  useSessions,
+} from '@/features/journal';
 import { BookShelf } from '@/features/reading-session';
 import { APP_NAME } from '@/lib/appName';
 import { useTranslation } from '@/lib/i18n';
@@ -24,6 +32,7 @@ export default function Journal() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const [typing, setTyping] = useState(false);
   const { book, books, sessions, open, title, loading, failed, retry } = useSessions(at);
 
   if (loading) return <Loading>{t('loading.journal')}</Loading>;
@@ -47,9 +56,21 @@ export default function Journal() {
   }
 
   const empty = (
-    <Notice action={{ label: APP_NAME, onPress: () => startTalking(wide) }}>
-      {t('journal.nothing')}
-    </Notice>
+    <>
+      <Notice
+        action={{ label: APP_NAME, onPress: () => startTalking(wide) }}
+        other={{ label: t('talk.typeInstead'), onPress: () => setTyping(true) }}
+      >
+        {t('journal.nothing')}
+      </Notice>
+      {typing && (
+        <TypeSheet
+          book={book}
+          onClose={() => setTyping(false)}
+          onSaid={() => !wide && router.push('/session')}
+        />
+      )}
+    </>
   );
   const list = (
     <>
@@ -123,6 +144,14 @@ export default function Journal() {
               session={open}
               onTalk={() => startTalking(true)}
             />
+            <View style={styles.add}>
+              {/* The mic is in the side menu. New words go to the newest session, so show that one */}
+              <TypeInstead
+                book={book}
+                kind="link"
+                onSaid={() => router.setParams({ at: '' })}
+              />
+            </View>
           </>
         ) : (
           <View style={styles.empty}>{empty}</View>
@@ -148,5 +177,6 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   openTitle: { flexGrow: 1, flexShrink: 1, minWidth: 200 },
+  add: { paddingBottom: space.md },
   empty: { padding: space.xl },
 });
