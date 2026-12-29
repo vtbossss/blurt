@@ -13,7 +13,15 @@ from pydantic_core import from_json
 from app.clients.sarvam import Sarvam, unavailable
 from app.repositories.tables import Entry
 from app.schemas.text import on_one_line
-from app.services.first_person import puts_the_reader_in, still_says_i, to_you, without_i
+from app.services.first_person import (
+    ABOUT_THE_READER,
+    WORD,
+    puts_the_reader_in,
+    still_says_i,
+    to_you,
+    told_to_you,
+    without_i,
+)
 from app.services.script import show
 from app.services.takeaways import LANGUAGES
 from app.services.takeaways import write as write_takeaways
@@ -51,6 +59,10 @@ NO_CAPITAL = (
 WONDERS = re.compile(r"\b(?:if|whether|wonder\w*|why|what|how|who|when|where)\b", re.IGNORECASE)
 # A letter of any Indian script
 OWN_SCRIPT = re.compile(r"[\u0900-\u0963\u0966-\u0d7f]")
+# How much of a note must be in the recap, or it is lost
+HALF = 0.5
+# With less of the note than this, a sentence tells something else
+A_LITTLE = 0.25
 # About how long one sentence about an earlier session is, in letters
 EARLIER_LETTERS = 80
 SHORTER = "\nThe recap must be short. Use at most 12 words in each sentence."
@@ -286,15 +298,35 @@ async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
         }
         if question and mixes_languages(question, language):
             others.add("question")
-        written = await ask_for_parts(sarvam, INSTRUCTIONS, text + more, room, spoken, others)
+        # What we can say ourselves. But let Sarvam start, because "last time, you didn't trust him"
+        # is better than "last time, you don't trust him"
+        ours = {f"note_{number}": note for number, note in enumerate(told, 1) if number > 1}
+        if question:
+            ours["question"] = question
+        own = {
+            name: words
+            for name, note in ours.items()
+            if name not in others and (words := said_to_you(note, language))
+        }
+        written = await ask_for_parts(
+            sarvam, INSTRUCTIONS, text + more, room, spoken, others, can_miss=own
+        )
         if written is None:
             return None
         parts = dict(zip(room, written, strict=True))
-        for number, note in enumerate(told, 1):
-            name = f"note_{number}"
-            # The reader's own note is always true, and needs no change if it is not about them
-            if name not in others and puts_the_reader_in(note, parts[name], language):
-                parts[name] = note
+        for name, words in own.items():
+            # Sarvam mixed up short notes, so where we are sure, their own words are better
+            if not parts[name] or told_to_you(ours[name], language):
+                parts[name] = words
+        names = [f"note_{number}" for number in range(1, len(told) + 1)]
+        mended = tell_each_once(
+            told,
+            [parts[name] for name in names],
+            language,
+            {place for place, name in enumerate(names) if name in others},
+        )
+        parts |= zip(names, mended, strict=True)
+        for name, note in zip(names, told, strict=True):
             # Never the only sentence, because then there would be no recap
             if name != "note_1" and name in others and asks_something_new(note, parts[name]):
                 del parts[name]
@@ -405,6 +437,66 @@ def told_twice(told: Sequence[str], language: str) -> list[tuple[int, int]]:
     ]
 
 
+def tell_each_once(
+    told: Sequence[str], written: Sequence[str], language: str, others: Container[int] = ()
+) -> list[str]:
+    """The sentences for these notes, with the reader's own words where Sarvam mixed them up.
+
+    `others` are the places of notes in another language. Those we cannot compare.
+    """
+    mended = list(written)
+    wrong = about_another_note(told, written, language)
+    if language in ABOUT_THE_READER:
+        # Then it is probably from something else they said, and not from this note. A very short
+        # one can be told in all other words: "it scared me" as "you were scared"
+        wrong |= {
+            place
+            for place, (note, words) in enumerate(zip(told, written, strict=True))
+            if len(note.split()) > 3 and _alike(note, words) < A_LITTLE
+        }
+    for place in wrong:
+        if place not in others and (own := said_to_you(told[place], language)):
+            mended[place] = own
+    for place, words in enumerate(mended):
+        # Two sentences can change places. Then "you hoped" is right, but for the other note. Put
+        # back at the wrong one, the recap said the title of the book twice, and the hope was gone
+        note = max((told[place], *told), key=lambda note: _alike(note, words))
+        if place not in others and puts_the_reader_in(note, words, language):
+            # The reader's own note is always true, and needs no change if it is not about them
+            mended[place] = note
+    return mended
+
+
+def said_to_you(note: str, language: str) -> str | None:
+    """Their own note, said to them. Nothing if we cannot tell how."""
+    if language in ABOUT_THE_READER:
+        return told_to_you(note, language)
+    own = to_you(note, language)
+    return None if still_says_i(own, language) else own
+
+
+def about_another_note(told: Sequence[str], written: Sequence[str], language: str) -> set[int]:
+    """The sentences that tell another note than their own, or another one as well."""
+    also_another = {place for _, place in told_twice(written, language)}
+    wrong = set()
+    for place, words in enumerate(written):
+        own = _alike(told[place], words)
+        if place in also_another or any(_alike(note, words) > own for note in told):
+            # If two only changed places, nothing is lost
+            elsewhere = [
+                _alike(told[place], other) for at, other in enumerate(written) if at != place
+            ]
+            if max(elsewhere, default=0) < HALF:
+                wrong.add(place)
+    return wrong
+
+
+def _alike(note: str, words: str) -> float:
+    """How much of the note is in these words, from 0 to 1."""
+    noted = set(WORD.findall(note.casefold()))
+    return len(noted & set(WORD.findall(words.casefold()))) / max(len(noted), 1)
+
+
 def _to_you(recap: str | None, language: str) -> str | None:
     return to_you(recap, language) if recap else None
 
@@ -446,10 +538,12 @@ async def ask_for_parts(
     room: dict[str, int],
     spoken: str,
     others: Container[str] = (),
+    can_miss: Container[str] = (),
 ) -> list[str] | None:
     """The parts, with at most this many sentences in each. Nothing if one is missing.
 
-    `others` are the parts whose notes are in another language.
+    `others` are the parts whose notes are in another language. A part that `can_miss` is empty if
+    Sarvam left it out. It put two short notes in the first part, and then got stuck.
     """
     answer = await sarvam.ask(
         "recap",
@@ -462,9 +556,10 @@ async def ask_for_parts(
         written = PARTS.validate_python(from_json(answer, allow_partial=True))
     except ValueError:
         return None
-    if len(written) < len(room):
+    missing = list(room)[len(written) :]
+    if any(name not in can_miss for name in missing):
         return None
-    return [on_one_line(words) for words in written.values()]
+    return [*map(on_one_line, written.values()), *("" for _ in missing)]
 
 
 def open_question(said: list[str]) -> tuple[list[str], str | None]:

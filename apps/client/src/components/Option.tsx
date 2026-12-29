@@ -1,18 +1,31 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, space, useTheme } from '@/lib/theme';
+import { useIsWide } from '@/lib/useIsWide';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
 
-type GroupProps = { label: string; children: ReactNode };
+type GroupProps = {
+  label: string;
+  /** Two beside each other when there is room. For many short options */
+  grid?: boolean;
+  children: ReactNode;
+};
 
 /** Holds options where exactly one is chosen */
-export function OptionGroup({ label, children }: GroupProps) {
+export function OptionGroup({ label, grid = false, children }: GroupProps) {
+  const wide = useIsWide();
   return (
-    <View role="radiogroup" aria-label={label} style={styles.group}>
-      {children}
+    <View
+      role="radiogroup"
+      aria-label={label}
+      style={[styles.group, grid && wide && styles.grid]}
+    >
+      {grid && wide
+        ? Children.map(children, (option) => <View style={styles.cell}>{option}</View>)
+        : children}
     </View>
   );
 }
@@ -56,7 +69,12 @@ export function Option({ label, detail, chosen, onChoose, children }: Props) {
 
 const styles = StyleSheet.create({
   group: { gap: space.md },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  // Less than half, for the gap. The most is half, so a last one alone is as wide as the others
+  cell: { flexGrow: 1, flexBasis: '45%', maxWidth: '49%' },
   option: {
+    // In a grid, as high as the one beside it
+    flexGrow: 1,
     minHeight: 60,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,

@@ -1015,6 +1015,10 @@ Newest first.
 - **Dec 29:** People can say how far they are (2.15), and Blurt suggests it from the story (2.16). A tester asked for it. We first tried it on made-up
   entries: 85 of 86 for what they say. For the story, the finished
   code found 71 of 87 events, stayed silent for the other 16, and was never wrong. It was also silent for all 58 entries without an event.
+- **Dec 29:** The recap of the last time tells each note once (3.6). After two very short notes, Sarvam sometimes changed their places. We then put
+  the first one back, so it was there twice and the other was gone. Now Sarvam writes the first sentence, and in English and Hindi the rest
+  are the reader's own words, with "I" turned into "you". Saved recaps that repeat a sentence are made again. And if
+  Sarvam gets stuck after the first sentence, we tell the rest ourselves. Before, about 1 in 20 of these short ones ended in an error.
 - **Dec 29:** A progress bar for books (2.14): people can say on which page they stopped, and we know how many pages most books have. We chose the
   book's own data over asking the AI, because it is hard to tell from a journal where someone is.
 - **Dec 29:** The recap of a whole book starts at the beginning, also after one session, and tells nothing twice (3.9). We compared the API

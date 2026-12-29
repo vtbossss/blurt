@@ -153,7 +153,7 @@ test('"Show me around" starts the tour on Home, and not the first steps', async 
 test.each([
   ['a phone', false],
   ['a laptop', true],
-])('the tour stops at Circle too on %s', async (_, wide) => {
+])('the tour stops at every other page in the menu on %s', async (_, wide) => {
   mockWide = wide;
   mockCalm = false;
   await tourSeen.set(() => true);
@@ -164,7 +164,13 @@ test.each([
   await settle();
   expect(mockStartTour).toHaveBeenCalledTimes(1);
   const [steps] = mockStartTour.mock.calls[0]!;
-  expect(steps.map(({ id }) => id)).toEqual(['bigMic', 'journal', 'circle', 'you']);
+  expect(steps.map(({ id }) => id)).toEqual([
+    'bigMic',
+    'journal',
+    'circle',
+    'community',
+    'you',
+  ]);
 });
 
 test('a mic that led here does not start to record by itself later', async () => {
@@ -194,7 +200,7 @@ test('someone with their own book sees the steps only when they ask', async () =
   await screen.findByText('Blurt out your thoughts');
   // Nobody has to talk, or listen, to go on
   await tap('Later');
-  await screen.findByText('Next time, Blurt reminds you');
+  await screen.findByText('Next time, Blurt gives you a recap');
   await tap('Got it');
   await screen.findAllByText('Emma');
   expect(firstSteps.get()).toBe('done');
@@ -209,7 +215,7 @@ async function talkAboutEmma() {
   await tap('Next');
   await act(() => say({ uri: 'file:talk', seconds: 5, book_id: book.id }));
   await tap('Later');
-  await screen.findByText('Next time, Blurt reminds you');
+  await screen.findByText('Next time, Blurt gives you a recap');
 }
 const recapsAsked = () => calls.filter((call) => call.endsWith('/recaps')).length;
 

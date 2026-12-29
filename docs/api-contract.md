@@ -429,27 +429,30 @@ Library. Books that were saved before get the new address too, and `POST /v1/boo
 ## How far they are
 
 The progress bar of a book is its `percent`, from 1 to 100. If it is `null`, there is no bar. It comes from the newest entry that
-says how far they are: its page out of all `pages`, or the share that they said.
+says how far they are: its page out of all `pages`, or a share such as "halfway".
 
-- **They can just say it,** in any of our languages: "I'm on page 120", "page 45 of 210", "I'm halfway" or "I finished the book". It is
-  in the new entry at once, as `page` or as `percent`, so show it and let them correct it. We never save a guess, so "I read 20 pages
-  today" or a finished chapter changes nothing.
-- An entry has a `page` or a `percent`, never both. A new one takes the place of the other. `{ "percent": 100 }` is for a button like "I finished it".
+**Each entry has a small tag for it,** next to the time: "p. 120", "50%", or "+ page" if it has neither. A tap changes it. We never
+ask for it, and an entry without one is fine. There are three ways to fill it in, for spoken and typed entries alike:
 
-- **We can also suggest it from the story.** If they say "his brother poisoned the cow", the new entry has `at_least`, such as 24. It means
-  that they must be at least that far. Ask in a small line: "Sounds like you're at least 24% in. Right?" It does not move the bar by itself.
-  - **Yes:** send it as `percent` with `PATCH /v1/entries/{id}`. **No:** send `{ "at_least": null }`. A page or another percent is an answer too.
-  - The book has the furthest `at_least` that is still open, so the app can show it as a lighter part of the bar.
-  - It is there only if it is further than the bar. For now we know the stories of 52 well-known books, and most entries tell no event.
-    So most of the time it is `null`, and then ask nothing.
-- **`page`** is where they stopped. Ask after an entry is saved, and send it with `PATCH /v1/entries/{id}`. Nobody has to
-  answer. The book shows the page of the newest entry that has one, so after deleting that entry, it goes back to the one before.
+1. **They type it into the tag.** Send `page` with `PATCH /v1/entries/{id}`, or `{ "percent": 100 }` for a button like "I finished it".
+2. **They say it,** in any of our languages: "I'm on page 120", "page 45 of 210", "I'm halfway", "I finished the book". Then the new entry
+   has its `page` or `percent` at once, so only show it. "I read 20 pages today" or a finished chapter changes nothing.
+3. **We suggest it from the story.** If they say "his brother poisoned the cow", the new entry has `at_least`, such as 24: they must be at
+   least that far. Only then, ask in one small line under the entry: "Sounds like you're at least 24% in. Right?"
+   - **Yes:** send it as `percent`. **No:** send `{ "at_least": null }`. A page is an answer too. Until then the bar does not move.
+   - The book has the furthest `at_least` that is still open, for a lighter part of the bar. It is there only if it is further than the bar.
+   - We know the stories of 52 well-known books, and most entries tell no event. So most of the time it is `null`, and then ask nothing.
+
+The rules:
+
+- An entry has a `page` or a `percent`, never both. A new one takes the place of the other two, and `null` takes one away.
+- The newest entry that has one counts. After deleting that entry, the bar goes back to the one before.
 - **`pages`** is how many the book has. It comes from Open Library, and is the middle one of all editions, so their own
   copy can have another number. Send theirs with `PATCH /v1/books/{id}`. It counts only for this reader, and `null` brings ours back.
 - If they are further than the number that we had, it was wrong for their copy. Then `pages` is `null`, so ask them once.
-- If they sent a number themselves and then go past it, both stay as they are. Show a full bar.
-- Both are from 1 to 20,000. `"page": null` takes a page away again.
-- A page changes nothing else: the recap stays, and costs nothing.
+- If they sent a number themselves and then go past it, both stay as they are, and the bar is full.
+- `page` and `pages` are from 1 to 20,000.
+- It changes nothing else: the recap stays, and costs nothing.
 - **The chapter** does not move the bar, because nobody knows how many a book has. If they said it, it is in the entry already.
 - Friends never see it.
 

@@ -203,7 +203,8 @@ test.each([
   await settle();
   if (button === 'Start talking') expect(onTalk).toHaveBeenCalled();
   if (button === 'Try again') expect(mockPlayed).toHaveLength(1);
-  if (button === 'Choose a language') expect(mockGoTo).toHaveBeenCalledWith('/settings');
+  if (button === 'Choose a language')
+    expect(mockGoTo).toHaveBeenCalledWith('/settings?section=recap');
 });
 
 test.each(['offline', 'daily_limit'])('after %s they can still talk', async (code) => {

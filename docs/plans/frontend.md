@@ -55,6 +55,10 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [ ] **Sound for one entry,** if we want Play on each older entry. Today there is only a recap of the
       book. Not needed before the submission.
 - [x] An author that can be left out for a book added by hand, for people who do not know it.
+- [ ] **More than one woman's and one man's voice,** if you agree. The frontend lead asked for it on Dec 29. A
+      real voice speaks only one language, so the choice must be a kind of voice that exists in all 11, for example
+      `woman_lively` next to `woman`. A change from one woman to another must also speak the saved recaps
+      again. A short ready clip for each voice lets people hear it first. Settings > Recap has a place for it.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
 - [x] The backend's public HTTPS address, needed to test on a real phone.
 - [x] Ready-made audio for the sample book, in all 11 languages of the app.
@@ -144,7 +148,7 @@ does not ask for the chapter or the page. It is a journal, so people just talk.
 | Recap | Plays "Previously in your book" with its text | 3 |
 | First time | A sample book, in the language of the phone or browser | 4 |
 | You | The reader: name, pinned phrases, how their books felt, their books | 9 |
-| Settings | App language, recap language, theme, script, the tour, delete my data. Opens from You | 0 to 5 |
+| Settings | A list of parts, one open at a time: app language, recap, letters, theme, feedback, data. The tour too. Opens from the side menu, and from You on a phone | 0 to 5 |
 | Card | Design and share a line | 6 |
 | Circle | Who you read with, what is new there, and what friends read now | 10 |
 | Inside a circle | One book, its people, their week, and the thoughts they shared | 10 |
@@ -270,7 +274,7 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
       in any language, and hear it next time. They need no sound and no microphone to go on
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words on the fourth step, and hear your own recap there
-- [x] 4.17 Then a tour of the real buttons on Home: the mic, the recap, Journal, Circle and You. It can be
+- [x] 4.17 Then a tour of the real buttons on Home: the mic, the recap, Journal, Circle, Community and You. It can be
       skipped, and seen again from Settings
 - [x] 4.12 If they do not speak or the mic is refused, play the ready example
 
@@ -420,6 +424,13 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 29:** On the web, the tour uses driver.js, and its light slides from one stop to the next. The library
+  before took the light and the box away for a moment at every stop, and then put them back somewhere
+  else. The tour also stops at Community now, and waits until the recap button is on Home. Android and
+  iPhone still use @wrack/react-native-tour-guide, because driver.js works only in a browser.
+- **Dec 29:** The fourth step says "Next time, Blurt gives you a recap" and "Blurt remembers what you
+  felt, and tells you in your own language." The frontend lead did not want the book to be the one that
+  remembers.
 - **Dec 28:** After the third entry in their own books, a popup asks once how Blurt is so far. It comes in the
   journal, a moment after they see their words, so never over a recording, a recap or the tour. The
   backend side suggested one quiet line; the frontend lead chose a popup. "Tell us what you think" in Settings
@@ -487,6 +498,9 @@ Newest first.
 - **Dec 28:** The Talk button says "Blurt" in every language. The logo is beside the name at the
   top.
 - **Dec 28:** The sample button opens Home with the tour. Before, it played the recap at once.
+- **Dec 29:** Settings is a list of parts, and one part is open at a time: beside the list on a wide screen, on a
+  page of its own on a phone. The voice and the language of the recap are together under Recap.
+  A new part is one line in `sections.ts` and one in `Section.tsx`. `/settings?section=recap` opens a part directly.
 - **Dec 29:** Settings asks "Who tells you your recap?", with a woman's or a man's voice. A woman speaks
   until they choose. After a change, the next recap is made in the new voice. The sample book keeps its
   one ready voice.
