@@ -17,7 +17,7 @@ client/
     │   ├── recap/           Play "previously in your book"
     │   ├── circle/          Friends, reading together, and shared thoughts
     │   ├── profile/         The You screen: name, pinned phrases, moods
-    │   ├── settings/        Language, letters, theme and data
+    │   ├── settings/        Its list of parts, and what each part holds
     │   └── sharing/         Sharing cards, only if there is time
     ├── locales/             Every text in the app, one file for each language
     ├── testing/             Helpers for tests

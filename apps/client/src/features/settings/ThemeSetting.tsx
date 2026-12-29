@@ -4,30 +4,26 @@ import { Option, OptionGroup } from '@/components/Option';
 import { useTranslation } from '@/lib/i18n';
 import { radius, themeIds, themes, useTheme } from '@/lib/theme';
 
-import { Setting } from './Setting';
-
 export function ThemeSetting() {
   const { t } = useTranslation();
-  const { theme, themeId, setThemeId } = useTheme();
+  const { themeId, setThemeId } = useTheme();
   return (
-    <Setting title={t('settings.theme')} value={theme.name}>
-      <OptionGroup label={t('settings.theme')}>
-        {themeIds.map((id) => (
-          <Option
-            key={id}
-            label={themes[id].name}
-            chosen={id === themeId}
-            onChoose={() => setThemeId(id)}
-          >
-            <View style={styles.swatches}>
-              {themes[id].silk.map((color) => (
-                <View key={color} style={[styles.swatch, { backgroundColor: color }]} />
-              ))}
-            </View>
-          </Option>
-        ))}
-      </OptionGroup>
-    </Setting>
+    <OptionGroup label={t('settings.theme')} grid>
+      {themeIds.map((id) => (
+        <Option
+          key={id}
+          label={themes[id].name}
+          chosen={id === themeId}
+          onChoose={() => setThemeId(id)}
+        >
+          <View style={styles.swatches}>
+            {themes[id].silk.map((color) => (
+              <View key={color} style={[styles.swatch, { backgroundColor: color }]} />
+            ))}
+          </View>
+        </Option>
+      ))}
+    </OptionGroup>
   );
 }
 
