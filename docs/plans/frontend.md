@@ -221,7 +221,7 @@ your laptop's address over plain HTTP will not record on the web.
 - [x] 2.2 Results with cover, title and author. Tap the right one. On the first screen they open
       under the search, on the same page. On the web they use the whole width
 - [x] 2.3 "Add it myself", always visible, with title and author
-- [x] 2.4 A nice cover for books that have none
+- [x] 2.4 A nice drawn cover for books that have none, and for each book until its real cover is there
 - [x] 2.5 Home opens on the last book read, with one tap to change it
 - [x] 2.6 Asking for the chapter: built, then removed on Dec 27, because this is a journal
 - [x] 2.7 Session screen: what the AI kept, with edit and delete for each
@@ -433,6 +433,8 @@ Newest first.
   no longer the takeaways, because nobody wants to share what an AI wrote as their own.
 - **Dec 28:** The recap button says "Where you left off", and no longer "Last time, in 30 seconds", which
   sounded like a playback of their recording. The tour says that Blurt sums it up in its own voice.
+- **Dec 29:** Every book shows its drawn cover at once, and the real one fades in over it. Settings says
+  that the books and covers come from Open Library, with a link, because they ask for that.
 - **Dec 28:** The tour that points at the real buttons on Home is back, for the new Home. It starts by
   itself right after the first four steps, and from "Show me around" in Settings. That button no longer opens
   the four steps, and the steps now always end on Home. The library is @wrack/react-native-tour-guide again.

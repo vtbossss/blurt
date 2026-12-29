@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { useTheme } from '@/lib/theme';
+import { useCalm } from '@/lib/useCalm';
 
 type Props = { title: string; url: string | null; width: number };
 
@@ -15,36 +16,25 @@ const drawingFor = (title: string) =>
   [...title].reduce((sum, letter) => (sum * 33 + letter.codePointAt(0)!) % 9973, 0) %
   DRAWINGS;
 
-/** A book's cover, or a drawing in the theme's colours when it has none. Decoration only */
+/**
+ * A drawing in the theme's colours at once, and the book's own cover over it when that is there.
+ * Decoration only
+ */
 export function BookCover({ title, url, width }: Props) {
   const { silk } = useTheme().theme;
-  const [broken, setBroken] = useState<string | null>(null);
   const height = coverHeight(width);
-  const shape = {
-    width,
-    height,
-    borderRadius: Math.max(6, Math.round(width / 11)),
-    overflow: 'hidden' as const,
-  };
-  if (url && url !== broken) {
-    return (
-      <Image
-        source={{ uri: url }}
-        style={[shape, { backgroundColor: silk[0] }]}
-        alt=""
-        onError={() => setBroken(url)}
-      />
-    );
-  }
-
   const drawing = drawingFor(title);
   return (
     <View
       aria-hidden
       style={[
         styles.cover,
-        shape,
-        { backgroundColor: [silk[1], silk[4], silk[0], silk[3]][drawing] },
+        {
+          width,
+          height,
+          borderRadius: Math.max(6, Math.round(width / 11)),
+          backgroundColor: [silk[1], silk[4], silk[0], silk[3]][drawing],
+        },
       ]}
     >
       <Svg width={width} height={height} viewBox="0 0 64 88">
@@ -79,8 +69,31 @@ export function BookCover({ title, url, width }: Props) {
         )}
         <Path d="M5 0v88" stroke="#000000" strokeOpacity={0.18} strokeWidth={2} />
       </Svg>
+      {url && <Picture key={url} url={url} />}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ cover: { flexShrink: 0 } });
+const FADE_MS = 250;
+
+/** Nobody sees it before it is there. If it never comes, the drawing stays */
+function Picture({ url }: { url: string }) {
+  const calm = useCalm();
+  const [shown] = useState(() => new Animated.Value(0));
+  const show = () =>
+    Animated.timing(shown, {
+      toValue: 1,
+      duration: calm ? 0 : FADE_MS,
+      useNativeDriver: false,
+    }).start();
+  return (
+    <Animated.Image
+      source={{ uri: url }}
+      style={[StyleSheet.absoluteFill, { opacity: shown }]}
+      alt=""
+      onLoad={show}
+    />
+  );
+}
+
+const styles = StyleSheet.create({ cover: { flexShrink: 0, overflow: 'hidden' } });
