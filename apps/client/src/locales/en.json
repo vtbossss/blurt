@@ -326,6 +326,8 @@
     "recapText": "Blurt sums up what you said last time, and tells you in its own voice.",
     "journal": "Find everything you said",
     "journalText": "Your thoughts are here, book by book. You can correct or delete them.",
+    "circle": "Read together",
+    "circleText": "Read the same book with friends, and share only the thoughts you choose. For now, you can try it with example friends.",
     "you": "This page is about you",
     "youText": "Keep the phrases you love here. The language and the colours are in Settings."
   }

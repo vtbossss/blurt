@@ -73,12 +73,12 @@ function MenuTab({ icon, name, isFocused, ...rest }: MenuTabProps) {
   );
   return (
     <View style={!wide && styles.phoneSpot}>
-      {name === 'journal' || name === 'you' ? (
+      {name === 'home' ? (
+        tab
+      ) : (
         <TourSpot spot={name} style={styles.spot}>
           {tab}
         </TourSpot>
-      ) : (
-        tab
       )}
     </View>
   );

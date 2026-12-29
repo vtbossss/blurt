@@ -8,6 +8,7 @@ import {
   renderHook,
   screen,
 } from '@testing-library/react-native';
+import type { TourStep } from '@wrack/react-native-tour-guide';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import Home from '@/app/(tabs)/index';
@@ -45,7 +46,16 @@ jest.mock('@/lib/sounds', () => ({
   loadSound: () => mockLoadSound(),
   forgetSounds: () => {},
 }));
-jest.mock('@/lib/useCalm', () => ({ useCalm: () => true }));
+let mockCalm = true;
+jest.mock('@/lib/useCalm', () => ({ useCalm: () => mockCalm }));
+const mockStartTour = jest.fn((_: TourStep[]) => {});
+jest.mock('@wrack/react-native-tour-guide', () => {
+  const real = jest.requireActual('@wrack/react-native-tour-guide');
+  return {
+    ...real,
+    useTourGuide: () => ({ ...real.useTourGuide(), startTour: mockStartTour }),
+  };
+});
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn() },
   useIsFocused: () => true,
@@ -59,6 +69,8 @@ const metrics = {
 };
 
 beforeEach(async () => {
+  mockWide = false;
+  mockCalm = true;
   backend.reset();
   await emptyPersisted();
   queryClient.clear();
@@ -136,6 +148,30 @@ test('"Show me around" starts the tour on Home, and not the first steps', async 
   await settle();
   expect(tourSeen.get()).toBe(true);
   expect(screen.queryByText('Remember what you read')).toBeNull();
+});
+
+test.each([
+  // The mic is between Journal and Circle there, and the light must not slide over it
+  ['a phone', false, 'fade'],
+  ['a laptop', true, undefined],
+])('the tour stops at Circle too on %s', async (_, wide, motion) => {
+  mockWide = wide;
+  mockCalm = false;
+  await tourSeen.set(() => true);
+  await addToShelf(emma);
+  await openHome();
+  await screen.findAllByText('Emma');
+  await act(() => showTourAgain());
+  await settle();
+  expect(mockStartTour).toHaveBeenCalledTimes(1);
+  const [steps] = mockStartTour.mock.calls[0]!;
+  expect(steps.map(({ id }) => id)).toEqual([
+    wide ? 'bigMic' : 'mic',
+    'journal',
+    'circle',
+    'you',
+  ]);
+  expect(steps[2]!.motion).toBe(motion);
 });
 
 test('a mic that led here does not start to record by itself later', async () => {
