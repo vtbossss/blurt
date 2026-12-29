@@ -31,7 +31,7 @@ from app.core.logs import set_up_logs
 from app.core.settings import load_settings
 from app.repositories.database import create_engine, create_sessions
 from app.schemas.errors import ErrorResponse
-from app.services import book_list, usage
+from app.services import book_list, popular_books, usage
 from app.services.app_feedback import SuggestionBox
 from app.services.blurts import Window
 from app.services.book_search import BookSearch
@@ -96,7 +96,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         asyncio.create_task(usage.delete_old_every_day(app.state.sessions)),
         asyncio.create_task(
             book_list.refresh_when_old(
-                open_library, app.state.sessions, settings.book_list_refresh_days
+                open_library,
+                app.state.sessions,
+                settings.book_list_refresh_days,
+                popular_books.PICKED_IDS,
             )
         ),
     ]

@@ -20,6 +20,8 @@ Line = Annotated[
 LineOrNothing = Annotated[
     str, StringConstraints(max_length=MAX_LETTERS), AfterValidator(on_one_line)
 ]
+# More than any book has. It only stops mistakes
+Page = Annotated[int, Field(ge=1, le=20_000)]
 CatalogueId = Annotated[str, StringConstraints(pattern=r"^/works/OL[0-9]{1,12}W$")]
 
 
@@ -45,8 +47,10 @@ class NewBook(BaseModel):
 
 
 class BookChange(BaseModel):
-    """Leave it out to keep it."""
+    """Leave one out to keep it."""
 
+    # How many pages their own copy has. `null` brings back the number that we know
+    pages: Page | None = None
     hidden_from_friends: bool = False
 
 
@@ -62,6 +66,10 @@ class BookResponse(BaseModel):
     catalogue_id: str | None
     # From the newest entry that has one, so the app can suggest the next
     last_chapter: str | None
+    # Where they stopped, from the newest entry that has it
+    page: Annotated[int | None, Field(json_schema_extra=without_default)] = None
+    # Of their own copy, or else the middle one of all editions. Empty if nobody knows
+    pages: Annotated[int | None, Field(json_schema_extra=without_default)] = None
     last_read_at: datetime | None
     entry_count: int
     hidden_from_friends: Annotated[bool, Field(json_schema_extra=without_default)] = False

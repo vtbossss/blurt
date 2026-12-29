@@ -125,6 +125,7 @@ def test_typed_words_become_an_entry(client: TestClient, book: str) -> None:
         "book_id": book,
         "client_id": "typed-1",
         "chapter": "",
+        "page": None,
         "language": "hi-IN",
         "mood": "tense",
         "transcript": HINDI,

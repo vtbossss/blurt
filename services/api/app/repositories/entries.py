@@ -75,15 +75,14 @@ async def change(
     sessions: Sessions, reader_id: UUID, entry_id: UUID, changes: dict[str, Any]
 ) -> Entry | None:
     """Nothing if it belongs to someone else."""
+    edited = {"edited_at": func.now()} if "takeaways" in changes else {}
     query = (
-        update(Entry)
-        .where(*_own(reader_id, entry_id))
-        .values(**changes, edited_at=func.now())
-        .returning(Entry)
+        update(Entry).where(*_own(reader_id, entry_id)).values(**changes, **edited).returning(Entry)
     )
     async with sessions.begin() as session:
         entry = await session.scalar(query)
-        if entry:
+        # The recap never says the page, so it stays
+        if entry and changes.keys() != {"page"}:
             await session.execute(delete(Recap).where(Recap.book_id == entry.book_id))
         return entry
 

@@ -45,6 +45,8 @@ PICKED = (
     _book("The Hobbit", "J. R. R. Tolkien", 27482, 15773032),
 )
 
+PICKED_IDS = [book.catalogue_id for book in PICKED if book.catalogue_id]
+
 
 def find_all(talked_about: Sequence[SharedBook] = ()) -> Sequence[SharedBook]:
     """Always as many as we picked, and each with a cover."""

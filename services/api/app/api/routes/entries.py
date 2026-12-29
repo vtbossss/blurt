@@ -77,10 +77,12 @@ async def list_entries(
 async def change_entry(
     request: Request, reader: CurrentReader, entry_id: UUID, change: EntryChange
 ) -> EntryResponse:
-    """Correct the takeaways, the chapter or both. What the reader said stays as it was."""
-    changed = await entries.change(
-        request.app.state.sessions, reader.id, entry_id, change.model_dump(exclude_none=True)
-    )
+    """Correct the takeaways or the chapter, or save the page where they stopped. What the reader
+    said stays as it was."""
+    changes = change.model_dump(exclude_none=True)
+    if "page" in change.model_fields_set:
+        changes["page"] = change.page
+    changed = await entries.change(request.app.state.sessions, reader.id, entry_id, changes)
     return EntryResponse.model_validate(changed)
 
 

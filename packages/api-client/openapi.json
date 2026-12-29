@@ -432,7 +432,7 @@
     "/v1/books/{book_id}": {
       "patch": {
         "summary": "Change Book",
-        "description": "Hide a book from friends, or show it again. It works at once.",
+        "description": "Say how many pages their copy has, or hide a book from friends. It works at once.",
         "operationId": "change_book_v1_books__book_id__patch",
         "security": [
           {
@@ -602,7 +602,7 @@
     "/v1/entries/{entry_id}": {
       "patch": {
         "summary": "Change Entry",
-        "description": "Correct the takeaways, the chapter or both. What the reader said stays as it was.",
+        "description": "Correct the takeaways or the chapter, or save the page where they stopped. What the reader\nsaid stays as it was.",
         "operationId": "change_entry_v1_entries__entry_id__patch",
         "security": [
           {
@@ -2252,6 +2252,19 @@
       },
       "BookChange": {
         "properties": {
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
           "hidden_from_friends": {
             "type": "boolean",
             "title": "Hidden From Friends",
@@ -2260,7 +2273,7 @@
         },
         "type": "object",
         "title": "BookChange",
-        "description": "Leave it out to keep it."
+        "description": "Leave one out to keep it."
       },
       "BookMatch": {
         "properties": {
@@ -2345,6 +2358,28 @@
               }
             ],
             "title": "Last Chapter"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
           },
           "last_read_at": {
             "anyOf": [
@@ -2481,6 +2516,19 @@
               }
             ],
             "title": "Chapter"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
           }
         },
         "type": "object",
@@ -2506,6 +2554,17 @@
           "chapter": {
             "type": "string",
             "title": "Chapter"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
           },
           "language": {
             "anyOf": [
