@@ -18,7 +18,7 @@ import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
-import { TalkPanel, TypeBar } from '@/features/journal';
+import { TalkPanel, TypeInstead } from '@/features/journal';
 import { FirstSteps, useFirstSteps, useHomeTour } from '@/features/onboarding';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
@@ -227,7 +227,7 @@ function PhoneHome({ book }: { book: Book }) {
             {t('talk.example')}
           </Text>
         )}
-        <TypeBar book={book} ask onSaid={() => router.push('/session')} />
+        <TypeInstead book={book} kind="ask" onSaid={() => router.push('/session')} />
       </View>
     </ScrollView>
   );
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   phoneMiddle: { flexGrow: 1, justifyContent: 'center', gap: space.xl },
-  phoneAsk: { gap: space.md },
+  phoneAsk: { gap: space.xs },
   phoneBook: { alignItems: 'center', gap: space.lg },
   recap: {
     minHeight: 84,

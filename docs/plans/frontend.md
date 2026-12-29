@@ -325,10 +325,11 @@ Works with one user, with no account. Three samples are on the whiteboard.
 
 **Type instead of speaking**, for shy moments
 
-- [x] 7.1 A small "Type instead" bar under the mic. Talking stays the main way. On a phone the mic is in the
-      menu, so the bar is right above it. It is also at the bottom of a session in the journal, in an empty
-      journal, and in the first steps if the microphone does not work. The words stay on the device until
-      they are saved, also half a thought
+- [x] 7.1 One quiet line, "Type instead", under the mic. Talking stays the main way, so it has no box. On a
+      phone the mic is in the menu, so the line is right above it. A session in the journal has a small
+      keyboard button beside the talk button, or the line on the web. It is also in an empty journal, and in
+      the first steps if the microphone does not work. The words stay on the device until they are saved,
+      also half a thought
 - [x] 7.2 Accept Hinglish, or Tamil in English letters, and show it back the same way. The backend finds the
       language, and the app shows the words exactly as they were typed
 

@@ -6,7 +6,7 @@ import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
 import { TalkButton } from '@/components/TalkButton';
 import { Text } from '@/components/Text';
-import { SessionView, TypeBar, useSessions } from '@/features/journal';
+import { SessionView, TypeInstead, useSessions } from '@/features/journal';
 import { goBack } from '@/lib/goBack';
 import { useTranslation } from '@/lib/i18n';
 import { startTalking } from '@/lib/stage';
@@ -57,10 +57,14 @@ export default function SessionScreen() {
         ]}
       >
         <View style={styles.fill}>
-          {/* New words go to the newest session, so show that one */}
-          <TypeBar book={book} onSaid={() => router.setParams({ at: '' })} />
+          <TalkButton kind="row" onPress={() => startTalking(false)} />
         </View>
-        <TalkButton kind="row" onPress={() => startTalking(false)} />
+        {/* New words go to the newest session, so show that one */}
+        <TypeInstead
+          book={book}
+          kind="icon"
+          onSaid={() => router.setParams({ at: '' })}
+        />
       </View>
     </View>
   );
@@ -81,7 +85,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xl,
     borderTopWidth: 2,
     flexDirection: 'row',
-    gap: space.sm,
+    alignItems: 'center',
+    gap: space.md,
   },
   fill: { flex: 1, minWidth: 0 },
 });

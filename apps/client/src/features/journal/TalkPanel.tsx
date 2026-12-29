@@ -16,7 +16,7 @@ import { radius, space, squareCorner, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
-import { TypeBar } from './TypeBar';
+import { TypeInstead } from './TypeInstead';
 import { LEVELS_SHOWN, useRecorder, type Recorded } from './useRecorder';
 import { useSpaceKey } from './useSpaceKey';
 
@@ -222,7 +222,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
         )}
         {/* A page with a hint stays plain, until the microphone does not work */}
         {(!hint || phase === 'refused' || phase === 'broken') && (
-          <TypeBar book={book} onSilk ask onSaid={onSaid} onOpen={setTyping} />
+          <TypeInstead book={book} kind="ask" onSilk onSaid={onSaid} onOpen={setTyping} />
         )}
       </View>
       {bottom}

@@ -3,7 +3,7 @@ import { backend } from '@/testing/backend';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import { sessionsOf, SessionView, TalkPanel, TypeBar } from '@/features/journal';
+import { sessionsOf, SessionView, TalkPanel, TypeInstead } from '@/features/journal';
 import { TourStage } from '@/components/Tour';
 import type { Book } from '@/lib/api/types';
 import { drafts, setDraft } from '@/lib/drafts';
@@ -67,15 +67,15 @@ const show = (what: React.ReactNode) =>
       </ThemeProvider>
     </QueryClientProvider>,
   );
-const openBar = () =>
+const openTyping = () =>
   fireEvent.press(screen.getByRole('button', { name: 'Type instead' }));
 const field = () => screen.getByLabelText('Blurt out your thoughts');
 
 test('typed words become an entry, exactly as typed and with no recording', async () => {
   const onSaid = jest.fn();
-  await show(<TypeBar book={book} ask onSaid={onSaid} />);
+  await show(<TypeInstead book={book} kind="ask" onSaid={onSaid} />);
   expect(screen.getByText(/too noisy around you/)).toBeTruthy();
-  await openBar();
+  await openTyping();
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   await fireEvent.changeText(field(), '  Emma is wrong.\nAgain. ');
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -92,20 +92,19 @@ test('typed words become an entry, exactly as typed and with no recording', asyn
 });
 
 test('closing by mistake loses nothing', async () => {
-  await show(<TypeBar book={book} onSaid={() => {}} />);
-  await openBar();
+  await show(<TypeInstead book={book} kind="link" onSaid={() => {}} />);
+  await openTyping();
   await fireEvent.changeText(field(), 'Half a thou');
   await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-  // The bar shows it, and it is there to go on with
-  expect(screen.getByText('Half a thou')).toBeTruthy();
-  await openBar();
+  await openTyping();
   expect(field().props.value).toBe('Half a thou');
 });
 
 test('a draft belongs to its own book', async () => {
   await act(() => setDraft('another book', 'Not about Emma'));
-  await show(<TypeBar book={book} onSaid={() => {}} />);
-  expect(screen.queryByText('Not about Emma')).toBeNull();
+  await show(<TypeInstead book={book} kind="icon" onSaid={() => {}} />);
+  await openTyping();
+  expect(field().props.value).toBe('');
 });
 
 function Session() {
