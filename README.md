@@ -26,13 +26,32 @@
 
 ## What it looks like
 
+<p align="center">
+  <img src="docs/images/screens.png" alt="Blurt on the web, with a journal, and on a phone, playing a recap" width="100%">
+</p>
+
+### On your phone
+
 <table>
   <tr>
-    <td width="20%" align="center"><img src="docs/images/screen-home.png" alt="Home: your book, your recap and the mic"><br><b>Talk</b></td>
-    <td width="20%" align="center"><img src="docs/images/screen-journal.png" alt="A session in the journal: what someone said in Hinglish, and the three thoughts Blurt kept"><br><b>Kept for you</b></td>
-    <td width="20%" align="center"><img src="docs/images/screen-recap.png" alt="A recap playing in Hinglish, with its words on the screen"><br><b>Hear it back</b></td>
-    <td width="20%" align="center"><img src="docs/images/screen-circle.png" alt="Circle: three friends, and the book each one is reading"><br><b>Circle</b></td>
-    <td width="20%" align="center"><img src="docs/images/screen-globe.png" alt="Globe: short thoughts about books from other readers"><br><b>Globe</b></td>
+    <td width="20%" align="center"><img src="docs/images/phone-home.png" alt="Home on a phone: the book, the recap and the mic"><br><b>Talk</b></td>
+    <td width="20%" align="center"><img src="docs/images/phone-journal.png" alt="What someone said in Hinglish, and the three thoughts Blurt kept"><br><b>Kept for you</b></td>
+    <td width="20%" align="center"><img src="docs/images/phone-recap.png" alt="A recap playing in Hinglish"><br><b>Hear it back</b></td>
+    <td width="20%" align="center"><img src="docs/images/phone-circle.png" alt="Circle: three friends, and the book each one is reading"><br><b>Circle</b></td>
+    <td width="20%" align="center"><img src="docs/images/phone-globe.png" alt="Globe: short thoughts about books from other readers"><br><b>Globe</b></td>
+  </tr>
+</table>
+
+### On the web
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/web-home.png" alt="Home on the web"><br><b>Talk, or press Space</b></td>
+    <td width="50%" align="center"><img src="docs/images/web-journal.png" alt="The journal on the web, with sessions beside the notes"><br><b>Your journal</b></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/web-recap.png" alt="A recap on the web"><br><b>Hear it back</b></td>
+    <td width="50%" align="center"><img src="docs/images/web-globe.png" alt="Globe on the web, with popular books beside it"><br><b>Globe</b></td>
   </tr>
 </table>
 
@@ -174,14 +193,41 @@ Some details that took the most work:
   English letters. So we write both: one to hear, one to see.
 - **Long thoughts.** Longer recordings are cut at pauses, so words stay whole, and the parts are sent
   together.
-- **It is quick.** A new recap takes about 1 to 3 seconds. After that, it is saved, and plays at once.
 - **The takeaways that matter.** If you say a lot, Prism helps to choose which ones to keep. Your own words stay in
   your journal too.
-- **Finding your book.** The search starts from 3 letters, and forgives small mistakes. "the alkemist" still finds
-  The Alchemist. The books come from [Open Library](https://openlibrary.org).
 
 The app never calls Sarvam directly. It talks to our backend, which keeps the API key off people's
 devices.
+
+## Smart where you do not see it
+
+### Readers told us, so we built it
+
+| What a tester told us | What we built |
+|---|---|
+| One book showed up three times, and a small typing mistake found nothing | Our own book search. It forgives mistakes, and shows each book once |
+| Most places are not private enough to talk | Type instead of speaking. You get your takeaways and recap in the same way |
+| The voice did not feel right | We listened to 16 voices without knowing which ones we used, and chose again. You can pick a woman or a man |
+| They wanted to see how far they are in a book | Say "I am halfway" or "I finished it", and the line under your book moves |
+
+### Why it feels fast
+
+| | What we did | Result |
+|---|---|---|
+| **Search** | We keep our own list of about 39,000 books, and look there first. Open Library is the backup | Half of all searches take under 30 ms. Open Library takes 1 to 5 seconds |
+| **Covers** | They come from our server. A search starts to fetch them before your phone asks | From 3 to 5 seconds down to 0.02, once someone has seen that cover |
+| **Your words** | We ask Sarvam four things at the same time: what matters, the chapter, how far you are, and what happened. Long recordings are heard in parts, also at the same time | Usually under a second on our server |
+| **Recaps** | Saved with their sound, and made again only when you say something new | A new one usually takes just over a second. After that, it plays at once |
+| **Globe** | The app asks only for what is new, and our server remembers who is asking for 5 minutes | From 149 ms to 1 ms, in a test on a laptop with 4,000 pretend readers |
+
+The live times are from our own dashboard, Dec 27 to 29, and include our own testing.
+
+### A search that gets better
+
+- **Three letters are enough.** `har` finds Harry Potter. So do `harrypotter` and `hary poter`.
+- **Your script.** `हैरी पॉटर` finds the same books as `harry potter`, and shows their Hindi titles.
+- **It learns.** A book that we do not know yet takes a few seconds, once. Then we keep it for everyone.
+- **It stays private.** We never save what you typed, or who searched.
 
 ## Speak in your language
 
@@ -301,13 +347,3 @@ Team **git-gud**, two software engineers:
 | [Hanzalah Waheed](https://github.com/hanzalahwaheed) | App and design | [Portfolio](https://hanzalahwaheed.com) · [LinkedIn](https://www.linkedin.com/in/hanzalahwaheed) |
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change.
-
-## Licence
-
-© 2026 Vaibhav Tiwari and Hanzalah Waheed. All rights reserved.
-
-You are welcome to read this code, and to run it on your own laptop to try Blurt or to judge it for the hackathon. For
-anything else, such as using it in your own product, please ask us first.
-
-Blurt also uses open source packages and book data from [Open Library](https://openlibrary.org). Those keep their own
-licences.

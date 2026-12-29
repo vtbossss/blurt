@@ -1056,7 +1056,7 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
-- **Dec 30:** The README shows five screens of the app, and our vision: Blurt on a bookmark or a watch, with one journal for all of them. Nothing of the vision is built.
+- **Dec 30:** The README shows the app on a phone and on the web, says what makes the search, covers and recaps fast, and what testers asked for. It also has our vision: Blurt on a bookmark or a watch. Nothing of the vision is built.
 - **Dec 30:** The README says how to install the Android app and what to try first, and lists what works in the app now. We submitted Blurt on Dec 29.
 - **Dec 29:** The places in our maps of books get better from the pages that people type (2.16). With few readers it changes nothing yet.
 - **Dec 29:** Blurts are open for everyone, in Globe. The frontend lead asked for it before we submit, and the backend lead looks at the reports once
