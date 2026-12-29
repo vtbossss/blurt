@@ -101,7 +101,7 @@ The frontend lead still has to confirm these:
 - **Web first,** in landscape, because the hackathon needs a live link. The same screens
   work on a phone.
 - **Phone menu:** Journal, Circle, Home in the middle, Community, You. The mic is large on Home, and no
-  longer in the menu (Dec 29).
+  longer in the menu. Icons only, and one pink shape moves between them (Dec 29).
 - **Community:** popular books for now ([issue 145](https://github.com/vtbossss/blurt/issues/145)). The window with
   short public thoughts comes there ([issue 146](https://github.com/vtbossss/blurt/issues/146)).
 - **Font:** Fredoka. It has no Indian letters, so each Indian script uses its Baloo font.
@@ -329,7 +329,7 @@ Works with one user, with no account. Three samples are on the whiteboard.
 **Type instead of speaking**, for shy moments
 
 - [x] 7.1 A quiet "Type instead" under the mic. Talking stays the main way, so on a phone Home has its own
-      large mic. On a phone it opens a sheet above the keyboard, and on the web it turns into a place to type.
+      large mic. On a phone it opens a sheet above the keyboard, and on the web a place to type unfolds below it.
       A session in the journal has a small keyboard button beside the talk button, or the same line on the web.
       It is also in an empty journal, and in the first steps if the microphone does not work. The words stay
       on the device until they are saved, also half a thought

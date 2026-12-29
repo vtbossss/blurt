@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet, type TextInputInstance } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
@@ -8,9 +8,10 @@ import { MAX_TYPED } from '@/lib/api/entries';
 import type { Book } from '@/lib/api/types';
 import { drafts, setDraft } from '@/lib/drafts';
 import { useTranslation } from '@/lib/i18n';
+import { nothingSaidYet } from '@/lib/journal';
 import { say } from '@/lib/outbox';
 import { usePersisted } from '@/lib/persisted';
-import { space, useTheme } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 
 /** Show how much room is left only when it matters */
 const NEARLY_FULL = MAX_TYPED - 300;
@@ -21,16 +22,21 @@ type Props = {
   onSaid: () => void;
   height: number;
   onSilk?: boolean;
-  /** Beside Save */
-  children?: ReactNode;
 };
 
 /** The place to type, and Save. Unfinished words stay on the device */
-export function TypeFields({ book, onSaid, height, onSilk = false, children }: Props) {
+export function TypeFields({ book, onSaid, height, onSilk = false }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const text = usePersisted(drafts)[book.id] ?? '';
   const [saving, setSaving] = useState(false);
+
+  // A browser that focuses a field also scrolls to it, and that jumps while the page moves
+  const field = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web')
+      (field.current as unknown as HTMLElement | null)?.focus({ preventScroll: true });
+  }, []);
 
   const save = async () => {
     setSaving(true);
@@ -43,8 +49,10 @@ export function TypeFields({ book, onSaid, height, onSilk = false, children }: P
     <>
       <Field
         aria-label={t('talk.question')}
-        placeholder={t('talk.example')}
-        autoFocus
+        // On silk, the same words are already above the field
+        placeholder={onSilk && nothingSaidYet(book) ? undefined : t('talk.example')}
+        ref={field}
+        autoFocus={Platform.OS !== 'web'}
         multiline
         maxLength={MAX_TYPED}
         value={text}
@@ -57,17 +65,12 @@ export function TypeFields({ book, onSaid, height, onSilk = false, children }: P
           {`${text.length} / ${MAX_TYPED}`}
         </Text>
       )}
-      <View style={styles.buttons}>
-        {children}
-        <View style={styles.save}>
-          <Button
-            kind={onSilk ? 'light' : 'solid'}
-            label={t('common.save')}
-            disabled={saving || text.trim() === ''}
-            onPress={() => void save()}
-          />
-        </View>
-      </View>
+      <Button
+        kind={onSilk ? 'light' : 'solid'}
+        label={t('common.save')}
+        disabled={saving || text.trim() === ''}
+        onPress={() => void save()}
+      />
     </>
   );
 }
@@ -80,6 +83,4 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.35)',
   },
   count: { textAlign: 'right' },
-  buttons: { flexDirection: 'row', gap: space.sm },
-  save: { flex: 1 },
 });

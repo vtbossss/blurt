@@ -3,7 +3,14 @@ import { TabList, Tabs, TabSlot } from 'expo-router/ui';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { menuTab, SettingsLink, Wordmark } from '@/components/Menu';
+import {
+  menuTab,
+  phoneTabAt,
+  phoneTabs,
+  SettingsLink,
+  Wordmark,
+} from '@/components/Menu';
+import { MenuPill } from '@/components/MenuPill';
 import { TalkButton } from '@/components/TalkButton';
 import { useFirstSteps } from '@/features/onboarding';
 import { startTalking } from '@/lib/stage';
@@ -15,7 +22,8 @@ export default function TabsLayout() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
-  const onHome = usePathname() === '/';
+  const path = usePathname();
+  const onHome = path === '/';
   // The first steps come before everything else, so there is no menu to leave them with
   const hidden = useFirstSteps() && onHome && styles.hidden;
 
@@ -54,12 +62,8 @@ export default function TabsLayout() {
             hidden,
           ]}
         >
-          {/* Home is in the middle, because it has the mic */}
-          {menuTab('journal')}
-          {menuTab('circle')}
-          {menuTab('home')}
-          {menuTab('community')}
-          {menuTab('you')}
+          <MenuPill at={phoneTabAt(path)} of={phoneTabs.length} gap={space.xs} />
+          {phoneTabs.map(menuTab)}
         </TabList>
       )}
       <View role="main" style={styles.main}>

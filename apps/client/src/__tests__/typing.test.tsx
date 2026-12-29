@@ -94,7 +94,7 @@ test('closing by mistake loses nothing', async () => {
   await show(<TypeInstead book={book} kind="here" onSaid={() => {}} />);
   await openTyping();
   await fireEvent.changeText(field(), 'Half a thou');
-  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  await openTyping(); // The same line folds it away
   await openTyping();
   expect(field().props.value).toBe('Half a thou');
 });
