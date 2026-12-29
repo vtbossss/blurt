@@ -228,7 +228,7 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
   new entries. Language is the one the recap is in. On Automatic, it is the one they spoke last.
   - It has `voice` too: `woman`, `man` or `null`, which plays a woman. After a change, `POST /v1/books/{id}/recaps` gives
     a new recap with the same words, so show that it is getting ready, as for any new one.
-- Daily limits: 10 minutes of speech for each reader, and 120 minutes for everyone together. Each
+- Daily limits: 10 minutes of speech and 10 new recaps for each reader, and 1,000 minutes and 1,000 recaps for everyone together. Each
   recording counts as at least 10 seconds. Over that, sending a recording gives `daily_limit` with
   status 429, and `retry` is false. Show the message, and keep the recording. A new day starts at midnight in India. The fake Sarvam is
   not counted. `POST /v1/readers` gives the same code after 100 new guests from one internet
@@ -438,7 +438,7 @@ Our credits are limited, so every call has to earn its place. Prices are on
   is billed as output.
 - **Know where credits go.** Record how much each call used, never what was in it.
 - **Limits before links.** No public link calls Sarvam until the daily limits work. Today they
-  allow 120 minutes of speech a day in all, which is about ₹60.
+  allow 1,000 minutes of speech a day in all, which is about ₹500.
 
 The tasks are 0.8, 1.6, 1.11, 1.13, 2.3, 2.5, 2.10, 3.5 to 3.7, 5.8 and 5.12.
 
@@ -795,9 +795,9 @@ is slow.
       memory after a failed try, and today's counts. Their ID comes off the `requests` and
       `sarvam_calls` rows. A test looks for them in every table, so it covers new ones too
 - [ ] 5.8 Check that credits will last through judging, and set the daily limits to match. Each new
-      person who hears their own recap of the sample book uses one of the 100 for everyone. Done: on
+      person who hears their own recap of the sample book uses one of the 1,000 for everyone. Done: on
       Dec 27 we had 1,063 credits, enough for about 10 days with every limit used up, so only the
-      recaps for each reader changed, from 5 to 10. Left: look at the balance every evening, and halve
+      recaps for each reader changed, from 5 to 10. On Dec 30 we raised the limits for everyone together. Left: look at the balance every evening, and halve
       the limits for everyone if it falls below 400 before judging ends. Look at Sarvam 105B's price on
       Jan 1, because today's is an introductory price until the end of 2026
 - [ ] 5.9 Play a recap in every demo language on the live server
@@ -807,8 +807,8 @@ is slow.
       what we can
 - [ ] 5.13 Dashboard alerts to our private Discord: too many errors, Sarvam failing, or credits
       running low. The Discord address is a secret, so it stays on the server
-- [x] 5.14 One person cannot use up the day for everyone. Each internet address gets 20 of the 100 new recaps
-      and 25 of the 120 minutes. A reader can have 200 books. The live server has no page that lists every
+- [x] 5.14 One person cannot use up the day for everyone. Each internet address gets 20 of the 1,000 new recaps
+      and 25 of the 1,000 minutes. A reader can have 200 books. The live server has no page that lists every
       endpoint. If someone still uses up a day, `make server-reset-limits` starts it again.
       One address also gets 600 requests and 30 recordings a minute, so nobody can make Blurt slow
 
@@ -1056,6 +1056,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 30:** Higher daily limits, so that 500 people can try Blurt in a day, with two recaps and two minutes each: 1,000 recaps and 1,000 minutes for
+  everyone together. One reader and one internet address keep their old limits, so that more different people get a turn. We have more than
+  2,000 credits, with the backup key. A completely full day costs about ₹830, and ₹2,000 at the very worst, so look at the balance every evening.
 - **Dec 30:** The README has new pictures of the app on a phone and on the web, a chart of how fast search, covers and Globe are, our dashboard (with made-up numbers), and what testers asked for. It also has our vision: Blurt on a bookmark or a watch. Nothing of the vision is built.
 - **Dec 30:** The README says how to install the Android app and what to try first, and lists what works in the app now. We submitted Blurt on Dec 29.
 - **Dec 29:** The places in our maps of books get better from the pages that people type (2.16). With few readers it changes nothing yet.
