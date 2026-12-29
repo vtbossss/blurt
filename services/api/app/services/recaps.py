@@ -13,7 +13,7 @@ from pydantic_core import from_json
 from app.clients.sarvam import Sarvam, unavailable
 from app.repositories.tables import Entry
 from app.schemas.text import on_one_line
-from app.services.first_person import puts_the_reader_in, still_says_i, to_you
+from app.services.first_person import puts_the_reader_in, still_says_i, to_you, without_i
 from app.services.script import show
 from app.services.takeaways import LANGUAGES
 from app.services.takeaways import write as write_takeaways
@@ -336,7 +336,8 @@ async def best_of_two(
 
     def problems(recap: str) -> tuple[bool, bool, bool]:
         """The worst one first."""
-        return mixes_languages(recap, language), bool(still_says_i(recap, language)), repeats(recap)
+        says_i = bool(still_says_i(recap, language))
+        return mixes_languages(recap, language), says_i, repeats(recap, language)
 
     recap = _to_you(await ask(""), language)
     wrong = still_says_i(recap or "", language)
@@ -352,7 +353,7 @@ async def best_of_two(
         recap = min(both, key=lambda recap: (*problems(recap), len(recap)), default=None)
     if recap is None:
         raise unavailable()
-    return recap
+    return without_i(recap, language)
 
 
 def in_one_language(notes: list[str], language: str) -> list[str]:
@@ -383,16 +384,25 @@ def asks_something_new(note: str, told: str) -> bool:
     return "?" in told and "?" not in note and not WONDERS.search(note)
 
 
-def repeats(recap: str) -> bool:
+def repeats(recap: str, language: str) -> bool:
     """Now and then Sarvam puts everything in the first parts, and then says it again."""
-    told = [sentence.rstrip(".?!।").casefold() for sentence in split(recap)]
+    return bool(told_twice(split(recap), language))
+
+
+def told_twice(told: Sequence[str], language: str) -> list[tuple[int, int]]:
+    """The places of a sentence and of another one that says all of it too."""
+    # Our own words go first, or "Then, he left" would not be in "You thought he left"
+    openings = OPENINGS[language]
+    ours = [openings.earlier, openings.last_time, openings.start, openings.then]
+    opening = re.compile(rf"^(?:{'|'.join(map(re.escape, ours))})\s*,\s*", re.IGNORECASE)
+    plain = [opening.sub("", sentence).rstrip(".?!। ").casefold() for sentence in told]
     # Someone may well say "She left" twice in other words, so only look at whole sentences
-    return any(
-        sentence in other
-        for number, sentence in enumerate(told)
-        for place, other in enumerate(told)
-        if number != place
-    )
+    return [
+        (number, place)
+        for number, sentence in enumerate(plain)
+        for place, other in enumerate(plain)
+        if number != place and sentence and sentence in other
+    ]
 
 
 def _to_you(recap: str | None, language: str) -> str | None:
@@ -408,6 +418,8 @@ def after(opening: str, words: str) -> str:
     # It may leave out the chapter, so look for each piece
     for piece in pieces:
         words = words.removeprefix(piece).lstrip(" ,:")
+        # Their own note can start with it too, and then it said "Then, then she left"
+        words = re.sub(rf"^{re.escape(piece)}[\s,]+", "", words, flags=re.IGNORECASE)
     # Now and then it says the chapter again in the middle. Python does not count Indian vowel signs
     # as letters, so look for what comes after the word instead of where it ends
     if "chapter" in pieces[-1]:
