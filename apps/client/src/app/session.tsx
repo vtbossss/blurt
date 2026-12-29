@@ -4,9 +4,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
-import { TalkButton } from '@/components/TalkButton';
 import { Text } from '@/components/Text';
-import { SessionView, TypeInstead, useSessions } from '@/features/journal';
+import {
+  AddBlurt,
+  NEW_SESSION,
+  NewSession,
+  sessionKey,
+  SessionView,
+  useSessions,
+} from '@/features/journal';
 import { goBack } from '@/lib/goBack';
 import { useTranslation } from '@/lib/i18n';
 import { startTalking } from '@/lib/stage';
@@ -20,11 +26,13 @@ export default function SessionScreen() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
-  const { book, open, title, loading } = useSessions(at);
+  const { book, sessions, open, starting, title, loading } = useSessions(at);
 
   if (wide) return <Redirect href={{ pathname: '/journal', params: { at: at ?? '' } }} />;
   if (loading) return <Loading>{t('loading.journal')}</Loading>;
-  if (!book || !open) return <Redirect href="/journal" />;
+  if (!book || !(open || starting)) return <Redirect href="/journal" />;
+  // New words go to the newest session, so show that one
+  const showNewest = () => router.setParams({ at: '' });
   return (
     <View role="main" style={[styles.screen, { backgroundColor: theme.background }]}>
       <View
@@ -43,29 +51,46 @@ export default function SessionScreen() {
               {book.title}
             </Text>
           </View>
+          {!starting && (
+            <IconButton
+              icon="compose"
+              label={t('journal.new')}
+              onPress={() =>
+                router.push({ pathname: '/session', params: { at: NEW_SESSION } })
+              }
+            />
+          )}
         </View>
       </View>
-      <SessionView book={book} session={open} onTalk={() => startTalking(false)} />
-      <View
-        style={[
-          styles.footer,
-          {
-            borderColor: theme.line,
-            backgroundColor: theme.card,
-            paddingBottom: insets.bottom + space.md,
-          },
-        ]}
-      >
-        <View style={styles.fill}>
-          <TalkButton kind="row" onPress={() => startTalking(false)} />
-        </View>
-        {/* New words go to the newest session, so show that one */}
-        <TypeInstead
-          book={book}
-          kind="icon"
-          onSaid={() => router.setParams({ at: '' })}
-        />
-      </View>
+      {starting || !open ? (
+        <NewSession book={book} onSaid={showNewest} />
+      ) : (
+        <>
+          <SessionView
+            book={book}
+            session={open}
+            onTalk={(options) => startTalking(false, options)}
+          />
+          <View
+            style={[
+              styles.footer,
+              {
+                borderColor: theme.line,
+                backgroundColor: theme.card,
+                paddingBottom: insets.bottom + space.md,
+              },
+            ]}
+          >
+            <AddBlurt
+              key={sessionKey(open)}
+              book={book}
+              session={open}
+              newest={open === sessions[0]}
+              onSaid={showNewest}
+            />
+          </View>
+        </>
+      )}
     </View>
   );
 }
@@ -84,9 +109,5 @@ const styles = StyleSheet.create({
     paddingTop: space.md,
     paddingHorizontal: space.xl,
     borderTopWidth: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
   },
-  fill: { flex: 1, minWidth: 0 },
 });

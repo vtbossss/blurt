@@ -81,6 +81,8 @@
   "journal": {
     "noBooks": "Your books live here. Add the one you are reading now.",
     "nothing": "Nothing here yet. Read a little, then say what stuck with you.",
+    "new": "New journal",
+    "another": "Add another Blurt",
     "sessions": "Reading sessions",
     "sessionOf": "Session of {{day}}",
     "sessionToday": "Today’s session",

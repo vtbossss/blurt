@@ -238,7 +238,7 @@ function PhoneHome({ book }: { book: Book }) {
             </Text>
           )}
         </View>
-        <TalkButton kind="big" onPress={() => startTalking(false)} />
+        <TalkButton kind="big" onTour onPress={() => startTalking(false)} />
         <TypeInstead book={book} kind="sheet" onSaid={() => router.push('/session')} />
       </View>
     </ScrollView>

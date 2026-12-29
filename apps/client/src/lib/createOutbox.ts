@@ -32,7 +32,10 @@ type Outside = {
   refresh: () => Promise<unknown>;
 };
 
-export type Said = { book_id: string } & ((Spoken & { uri: string }) | Typed);
+/** `id` is for a caller that must know it first. It must be new */
+export type Said = { book_id: string; id?: string } & (
+  (Spoken & { uri: string }) | Typed
+);
 
 /** These pass by themselves. A daily limit ends at midnight, and being refused costs nothing */
 const WORTH_RETRYING: ErrorCode[] = [
@@ -98,7 +101,7 @@ export function createOutbox({ list, recordings, save, refresh }: Outside) {
       await ready;
       const { book_id } = said;
       const item = {
-        id: randomUUID(),
+        id: said.id ?? randomUUID(),
         book_id,
         created_at: new Date().toISOString(),
         problem: null,

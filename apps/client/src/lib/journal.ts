@@ -20,6 +20,7 @@ import type { Book, BookMatch, Entry } from '@/lib/api/types';
 import { takeBackEntry } from '@/lib/circles';
 import { persisted } from '@/lib/persisted';
 import { removePinsOf } from '@/lib/pins';
+import { passStartOn } from '@/lib/sessions';
 
 type Known = {
   /** Null until the backend has answered once */
@@ -203,6 +204,11 @@ export async function removeEntry(id: string): Promise<void> {
   }
   await deleteForGood(id);
   forgetCopiesOf(id);
+  for (const entries of Object.values(known.get().entries)) {
+    const at = entries.findIndex((entry) => entry.id === id);
+    // Newest first, so the one before it in the list came after it
+    if (at >= 0) passStartOn(entries[at]!.client_id, entries[at - 1]?.client_id);
+  }
   void known.set((all) => ({
     ...all,
     entries: Object.fromEntries(
