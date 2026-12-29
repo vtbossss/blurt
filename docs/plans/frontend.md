@@ -18,8 +18,10 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
   takeaways: add, list, correct and delete. Recaps with their sound, and the ready recaps of the
   sample book in all 11 languages. The device keeps a copy, so the app opens at once
   and works without internet
-- **Still a stand-in:** Circle. Its friends are examples, and it says so. All of it stays on the
-  device until the backend has circles
+- **Friends are real** since Dec 29, with an invite link ([issue 111](https://github.com/vtbossss/blurt/issues/111)).
+  The example friends go away when the first real one comes
+- **Still a stand-in:** reading together in a circle, and shared thoughts. They work only with the
+  example friends, and stay on the device until the app uses the circles of the backend
 - **On `main` since Dec 27:** the whole app
 - **Blocked by:** nothing. Next: a real Android phone, Safari, and a real voice
 
@@ -40,7 +42,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
       must also delete the pins that come from it. Not needed before the submission.
 - [ ] **Circles.** The screens are built, with example friends only. They need:
   - A name for the reader, the same one as on You. Others see it only after a clear yes.
-  - Friends by an invite link, and a way to stop being friends.
+  - ~~Friends by an invite link, and a way to stop being friends.~~ In use since Dec 29.
   - What each friend reads now, with the last day they read, and a way to hide a book.
   - Circles of 2 to 5 people with one book: start, invite, rename, remove someone, leave.
   - Shared thoughts: a copy of one of their own sentences, with a `hidden` mark, the entry it comes from, and a
@@ -399,7 +401,9 @@ Build in this order, together with the backend.
       or from a circle out of the journal. It can be taken back
 - [x] 10.7 A thought that gives away the story is hidden until a tap. The one who shares it decides,
       because the app does not know the chapter
-- [ ] 10.18 Real friends in place of the examples, when the backend is ready
+- [x] 10.18 Real friends in place of the examples: an invite link, the page at `/join`, their books, and
+      a way to remove a friend. Tried with two browsers and the backend on a laptop
+- [ ] 10.19 Hide a book from friends, and open the invite link in the Android app
 - [ ] 10.8 A friend's thought inside your recap
 
 **1-day status**
@@ -440,6 +444,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 29:** Real friends with an invite link. Reading together stays with the example friends, because a
+  real friend would not see such a circle yet.
 - **Dec 29:** Each entry has a small tag for the page, "+ page" or "p. 120" or "50%", and Home has a thin line under the
   cover. The line has no number, because it is not a score, and it is not there until someone says how far they are. A tap on
   the tag opens the page and the number of pages. It asks for the pages of their copy only when they are past the end of

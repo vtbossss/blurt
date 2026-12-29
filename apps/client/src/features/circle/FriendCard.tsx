@@ -4,6 +4,7 @@ import { BookCover } from '@/components/BookCover';
 import { Face } from '@/components/Face';
 import { Text } from '@/components/Text';
 import type { Friend } from '@/lib/circles';
+import { nameOf } from '@/lib/friends';
 import { useTranslation } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
 import { dayOf } from '@/lib/time';
@@ -27,13 +28,8 @@ export function FriendCard({ friend, same, tall, onOpen }: Props) {
   const now = friend.reading[0];
   const count = t('profile.books', { count: friend.reading.length });
   const last = now ? t('circle.lastRead', { day: dayOf(now.last_read_at) }) : null;
-  const words = [
-    friend.name,
-    same ? t('circle.sameBook') : null,
-    now?.book.title,
-    count,
-    last,
-  ];
+  const name = nameOf(friend);
+  const words = [name, same ? t('circle.sameBook') : null, now?.book.title, count, last];
   const tag = same && (
     <View
       style={[
@@ -60,19 +56,19 @@ export function FriendCard({ friend, same, tall, onOpen }: Props) {
     >
       <View>
         <BookCover
-          title={now?.book.title ?? friend.name}
+          title={now?.book.title ?? name}
           url={now?.book.cover_url ?? null}
           width={tall ? TALL_COVER : ROW_COVER}
         />
         <View style={tall ? styles.tallFace : styles.rowFace}>
-          <Face name={friend.name} size={tall ? 48 : 32} />
+          <Face name={name} size={tall ? 48 : 32} />
         </View>
         {tall && tag}
       </View>
       <View style={tall ? styles.under : styles.beside}>
         <View style={styles.name}>
           <Text weight="semibold" numberOfLines={1} style={styles.shrink}>
-            {friend.name}
+            {name}
           </Text>
           {!tall && tag}
         </View>

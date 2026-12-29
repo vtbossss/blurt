@@ -1,9 +1,8 @@
 /**
  * Friends, the circles they read in, and the thoughts they share.
  *
- * The backend has no place for any of this yet, so it all stays on this device, and the only
- * friends are examples. When the backend has circles, this is the file that changes: the shapes
- * are the ones that we asked for in docs/plans/frontend.md.
+ * Real friends come from the backend, in friends.ts. Circles and shared thoughts still stay on
+ * this device, so they work only with the example friends. The two kinds are never mixed.
  */
 import { randomUUID } from 'expo-crypto';
 
@@ -196,7 +195,7 @@ export function addExamples(own: SharedBook | null) {
   );
 }
 
-/** Every friend is an example, so nothing is left after this */
+/** While there are examples, every friend is one, so nothing is left after this */
 export const removeExamples = () =>
   circles.set(() => ({ friends: [], circles: [], example: null }));
 
