@@ -9,13 +9,18 @@ import { useTheme } from '@/lib/theme';
 
 import { TypeFields } from './TypeFields';
 
-type Props = { book: Book; onClose: () => void; onSaid: () => void };
+type Props = {
+  book: Book;
+  onClose: () => void;
+  onSaid: () => void;
+  newSession?: boolean;
+};
 
 /** On a lower phone, the keyboard leaves no room for more than the words and Save */
 const LOW = 700;
 
 /** For places with no room to type on the page. Show it only while someone types */
-export function TypeSheet({ book, onClose, onSaid }: Props) {
+export function TypeSheet({ book, onClose, onSaid, newSession }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   // In a browser, the open keyboard makes the window lower. So measure before that
@@ -30,6 +35,7 @@ export function TypeSheet({ book, onClose, onSaid }: Props) {
       )}
       <TypeFields
         book={book}
+        newSession={newSession}
         height={low ? 92 : 148}
         onSaid={() => {
           onClose();

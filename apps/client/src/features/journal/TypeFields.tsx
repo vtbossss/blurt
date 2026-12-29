@@ -22,10 +22,13 @@ type Props = {
   onSaid: () => void;
   height: number;
   onSilk?: boolean;
+  /** The words begin a new session */
+  newSession?: boolean;
 };
 
 /** The place to type, and Save. Unfinished words stay on the device */
-export function TypeFields({ book, onSaid, height, onSilk = false }: Props) {
+export function TypeFields(props: Props) {
+  const { book, onSaid, height, onSilk = false, newSession } = props;
   const { t } = useTranslation();
   const { theme } = useTheme();
   const text = usePersisted(drafts)[book.id] ?? '';
@@ -40,7 +43,7 @@ export function TypeFields({ book, onSaid, height, onSilk = false }: Props) {
 
   const save = async () => {
     setSaving(true);
-    await say({ text: text.trim(), book_id: book.id });
+    await say({ text: text.trim(), book_id: book.id }, { newSession });
     void setDraft(book.id, '');
     onSaid();
   };

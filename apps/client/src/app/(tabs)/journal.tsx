@@ -10,10 +10,12 @@ import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import {
+  AddBlurt,
+  NEW_SESSION,
+  NewSession,
   SessionList,
   sessionKey,
   SessionView,
-  TypeInstead,
   TypeSheet,
   useSessions,
 } from '@/features/journal';
@@ -33,7 +35,8 @@ export default function Journal() {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const [typing, setTyping] = useState(false);
-  const { book, books, sessions, open, title, loading, failed, retry } = useSessions(at);
+  const { book, books, sessions, open, starting, title, loading, failed, retry } =
+    useSessions(at);
 
   if (loading) return <Loading>{t('loading.journal')}</Loading>;
   if (failed) {
@@ -54,6 +57,13 @@ export default function Journal() {
       </Screen>
     );
   }
+
+  const openSession = (key: string) =>
+    wide
+      ? router.setParams({ at: key })
+      : router.push({ pathname: '/session', params: { at: key } });
+  // New words go to the newest session, so show that one
+  const showNewest = () => router.setParams({ at: '' });
 
   const empty = (
     <>
@@ -82,18 +92,23 @@ export default function Journal() {
       </View>
       <BookShelf books={books} current={book} />
       {sessions.length > 0 && (
-        <Text role="heading" size="heading" weight="medium">
-          {t('journal.sessions')}
-        </Text>
+        <>
+          <Button
+            // Beside an open session, the mic below it stays the main thing
+            kind={wide ? 'soft' : 'solid'}
+            icon="compose"
+            label={t('journal.new')}
+            onPress={() => openSession(NEW_SESSION)}
+          />
+          <Text role="heading" size="heading" weight="medium">
+            {t('journal.sessions')}
+          </Text>
+        </>
       )}
       <SessionList
         sessions={sessions}
-        selected={open && sessionKey(open)}
-        onOpen={(key) =>
-          wide
-            ? router.setParams({ at: key })
-            : router.push({ pathname: '/session', params: { at: key } })
-        }
+        selected={open && !starting ? sessionKey(open) : undefined}
+        onOpen={openSession}
       />
     </>
   );
@@ -120,7 +135,7 @@ export default function Journal() {
       <View
         style={[styles.open, { backgroundColor: theme.card, borderColor: theme.line }]}
       >
-        {open ? (
+        {starting || open ? (
           <>
             <View style={styles.openHeader}>
               <View style={styles.openTitle}>
@@ -131,27 +146,36 @@ export default function Journal() {
                   {book.title}
                 </Text>
               </View>
-              <Button
-                kind="soft"
-                icon="play"
-                label={t('home.lastTime')}
-                onPress={() => openRecap(true)}
-              />
+              {!starting && (
+                <Button
+                  kind="soft"
+                  icon="play"
+                  label={t('home.lastTime')}
+                  onPress={() => openRecap(true)}
+                />
+              )}
             </View>
-            <SessionView
-              key={sessionKey(open)}
-              book={book}
-              session={open}
-              onTalk={() => startTalking(true)}
-            />
-            <View style={styles.add}>
-              {/* The mic is in the side menu. New words go to the newest session, so show that one */}
-              <TypeInstead
-                book={book}
-                kind="here"
-                onSaid={() => router.setParams({ at: '' })}
-              />
-            </View>
+            {starting || !open ? (
+              <NewSession book={book} onSaid={showNewest} />
+            ) : (
+              <>
+                <SessionView
+                  key={sessionKey(open)}
+                  book={book}
+                  session={open}
+                  onTalk={(options) => startTalking(true, options)}
+                />
+                <View style={[styles.add, { borderColor: theme.line }]}>
+                  <AddBlurt
+                    key={sessionKey(open)}
+                    book={book}
+                    session={open}
+                    newest={open === sessions[0]}
+                    onSaid={showNewest}
+                  />
+                </View>
+              </>
+            )}
           </>
         ) : (
           <View style={styles.empty}>{empty}</View>
@@ -177,6 +201,11 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   openTitle: { flexGrow: 1, flexShrink: 1, minWidth: 200 },
-  add: { paddingVertical: space.md, paddingHorizontal: space.xl },
+  add: {
+    paddingTop: space.lg,
+    paddingBottom: space.md,
+    paddingHorizontal: space.xl,
+    borderTopWidth: 2,
+  },
   empty: { padding: space.xl },
 });

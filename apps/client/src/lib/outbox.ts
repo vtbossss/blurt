@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { AppState, Platform } from 'react-native';
 
 import { askForFeedbackSoon } from '@/lib/feedback';
@@ -5,8 +6,9 @@ import { known, saveEntry } from '@/lib/journal';
 import { persisted, usePersisted } from '@/lib/persisted';
 import { refreshJournal } from '@/lib/queries';
 import { keepOnly, keepRecording, removeRecording } from '@/lib/recordings';
+import { startSessionAt } from '@/lib/sessions';
 
-import { createOutbox, type Unsent } from './createOutbox';
+import { createOutbox, type Said, type Unsent } from './createOutbox';
 
 export { canRetry, type Unsent } from './createOutbox';
 
@@ -15,8 +17,8 @@ const list = persisted<Unsent[]>('outbox', []);
 export const useUnsent = (bookId: string | undefined) =>
   usePersisted(list).filter((item) => item.book_id === bookId);
 
-export const {
-  say,
+const {
+  say: sayIt,
   send,
   discard,
   open: openOutbox,
@@ -31,6 +33,15 @@ export const {
   // The entry is on the screen already, so there is nothing to wait for
   refresh: async () => void refreshJournal(),
 });
+export { discard, emptyOutbox, openOutbox, send };
+
+/** When this finishes, their words are safe. With `newSession` they begin a session of their own */
+export async function say(said: Said, { newSession = false } = {}): Promise<void> {
+  if (!newSession) return sayIt(said);
+  const id = randomUUID();
+  await startSessionAt(id);
+  await sayIt({ ...said, id });
+}
 
 /** When the internet is back, sends what waited for it. Nobody has to tap "Try again" */
 export function sendWhenOnline(): void {
