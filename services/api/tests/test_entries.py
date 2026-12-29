@@ -172,6 +172,8 @@ def test_a_recording_becomes_an_entry(client: TestClient, book: str) -> None:
         "client_id": "abc-1",
         "chapter": "4",
         "page": None,
+        "percent": None,
+        "at_least": None,
         "language": "hi-IN",
         "mood": "happy",
         "transcript": WORDS,

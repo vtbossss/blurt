@@ -885,6 +885,10 @@ export interface components {
             catalogue_id: string | null;
             /** Last Chapter */
             last_chapter: string | null;
+            /** Percent */
+            percent?: number | null;
+            /** At Least */
+            at_least?: number | null;
             /** Page */
             page?: number | null;
             /** Pages */
@@ -937,6 +941,10 @@ export interface components {
             chapter?: string | null;
             /** Page */
             page?: number | null;
+            /** Percent */
+            percent?: number | null;
+            /** At Least */
+            at_least?: null;
         };
         /**
          * EntryResponse
@@ -959,6 +967,10 @@ export interface components {
             chapter: string;
             /** Page */
             page?: number | null;
+            /** Percent */
+            percent?: number | null;
+            /** At Least */
+            at_least?: number | null;
             /** Language */
             language: string | null;
             /**

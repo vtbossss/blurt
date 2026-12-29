@@ -6,6 +6,7 @@ from typing import Literal
 from uuid import UUID
 
 # "language" finds the one that someone typed in, and "chapter" the one they are in, if they say it.
+# "progress" finds how far they say they are, and "story" how far they must be from what happened.
 # "script" writes the same words in English letters. "choice" finds what matters most, and
 # "spoilers" what gives away the story. "blurts" checks one before it is public. "recap" writes a
 # recap, and "voice" speaks it
@@ -15,6 +16,8 @@ type Job = Literal[
     "takeaways",
     "choice",
     "chapter",
+    "progress",
+    "story",
     "script",
     "spoilers",
     "blurts",

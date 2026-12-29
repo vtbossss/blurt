@@ -21,7 +21,9 @@ LineOrNothing = Annotated[
     str, StringConstraints(max_length=MAX_LETTERS), AfterValidator(on_one_line)
 ]
 # More than any book has. It only stops mistakes
-Page = Annotated[int, Field(ge=1, le=20_000)]
+MOST_PAGES = 20_000
+Page = Annotated[int, Field(ge=1, le=MOST_PAGES)]
+Percent = Annotated[int, Field(ge=1, le=100)]
 CatalogueId = Annotated[str, StringConstraints(pattern=r"^/works/OL[0-9]{1,12}W$")]
 
 
@@ -66,7 +68,12 @@ class BookResponse(BaseModel):
     catalogue_id: str | None
     # From the newest entry that has one, so the app can suggest the next
     last_chapter: str | None
-    # Where they stopped, from the newest entry that has it
+    # For the bar, from the newest entry that says how far they are: its page out of all pages, or
+    # the share that they said
+    percent: Annotated[int | None, Field(json_schema_extra=without_default)] = None
+    # Our suggestion from the story, if it is further than the bar. It counts only if they agree
+    at_least: Annotated[int | None, Field(json_schema_extra=without_default)] = None
+    # Where they stopped, if that entry has a page
     page: Annotated[int | None, Field(json_schema_extra=without_default)] = None
     # Of their own copy, or else the middle one of all editions. Empty if nobody knows
     pages: Annotated[int | None, Field(json_schema_extra=without_default)] = None

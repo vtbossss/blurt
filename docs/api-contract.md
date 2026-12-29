@@ -48,7 +48,7 @@ we agree on them.
 | 2 | `POST /v1/books` | `title`, optional `author`, `cover_url` and `catalogue_id` | Book |
 | 2 | `POST /v1/books/{id}/entries` | `audio` or `text`, `chapter`, `client_id` | Entry |
 | 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
-| 2 | `PATCH /v1/entries/{id}` | Any of `takeaways`, `chapter`, `page` | Entry |
+| 2 | `PATCH /v1/entries/{id}` | Any of `takeaways`, `chapter`, `page`, `percent` | Entry |
 | 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
 | 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
 | 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
@@ -91,14 +91,14 @@ we agree on them.
 ```json
 { "id": "b1", "title": "Godan", "author": "Premchand", "cover_url": null,
   "catalogue_id": "/works/OL26112603W", "last_chapter": "4",
-  "page": 120, "pages": 322,
+  "percent": 37, "at_least": null, "page": 120, "pages": 322,
   "last_read_at": "2026-12-27T14:05:00Z", "entry_count": 3, "hidden_from_friends": false }
 ```
 
 ### Entry
 
 ```json
-{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "page": 120, "language": "hi-IN", "mood": "tense",
+{ "id": "e1", "book_id": "b1", "client_id": "5f0c", "chapter": "4", "page": 120, "percent": null, "at_least": null, "language": "hi-IN", "mood": "tense",
   "transcript": "मुझे उसके भाई पे भरोसा नहीं है…",
   "transcript_shown": "Mujhe uske bhai pe bharosa nahi hai…",
   "takeaways": ["Uska bhai kuch chhupa raha hai"],
@@ -428,16 +428,31 @@ Library. Books that were saved before get the new address too, and `POST /v1/boo
 
 ## How far they are
 
-The progress bar of a book is its `page` out of its `pages`. Either can be `null`, and then there is no bar.
+The progress bar of a book is its `percent`, from 1 to 100. If it is `null`, there is no bar. It comes from the newest entry that
+says how far they are: its page out of all `pages`, or a share such as "halfway".
 
-- **`page`** is where they stopped. Ask after an entry is saved, and send it with `PATCH /v1/entries/{id}`. Nobody has to
-  answer. The book shows the page of the newest entry that has one, so after deleting that entry, it goes back to the one before.
+**Each entry has a small tag for it,** next to the time: "p. 120", "50%", or "+ page" if it has neither. A tap changes it. We never
+ask for it, and an entry without one is fine. There are three ways to fill it in, for spoken and typed entries alike:
+
+1. **They type it into the tag.** Send `page` with `PATCH /v1/entries/{id}`, or `{ "percent": 100 }` for a button like "I finished it".
+2. **They say it,** in any of our languages: "I'm on page 120", "page 45 of 210", "I'm halfway", "I finished the book". Then the new entry
+   has its `page` or `percent` at once, so only show it. "I read 20 pages today" or a finished chapter changes nothing.
+3. **We suggest it from the story.** If they say "his brother poisoned the cow", the new entry has `at_least`, such as 24: they must be at
+   least that far. Only then, ask in one small line under the entry: "Sounds like you're at least 24% in. Right?"
+   - **Yes:** send it as `percent`. **No:** send `{ "at_least": null }`. A page is an answer too. Until then the bar does not move.
+   - The book has the furthest `at_least` that is still open, for a lighter part of the bar. It is there only if it is further than the bar.
+   - We know the stories of 52 well-known books, and most entries tell no event. So most of the time it is `null`, and then ask nothing.
+
+The rules:
+
+- An entry has a `page` or a `percent`, never both. A new one takes the place of the other two, and `null` takes one away.
+- The newest entry that has one counts. After deleting that entry, the bar goes back to the one before.
 - **`pages`** is how many the book has. It comes from Open Library, and is the middle one of all editions, so their own
   copy can have another number. Send theirs with `PATCH /v1/books/{id}`. It counts only for this reader, and `null` brings ours back.
 - If they are further than the number that we had, it was wrong for their copy. Then `pages` is `null`, so ask them once.
-- If they sent a number themselves and then go past it, both stay as they are. Show a full bar.
-- Both are from 1 to 20,000. `"page": null` takes a page away again.
-- A page changes nothing else: the recap stays, and costs nothing.
+- If they sent a number themselves and then go past it, both stay as they are, and the bar is full.
+- `page` and `pages` are from 1 to 20,000.
+- It changes nothing else: the recap stays, and costs nothing.
 - **The chapter** does not move the bar, because nobody knows how many a book has. If they said it, it is in the entry already.
 - Friends never see it.
 

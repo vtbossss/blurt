@@ -80,8 +80,10 @@ async def change_entry(
     """Correct the takeaways or the chapter, or save the page where they stopped. What the reader
     said stays as it was."""
     changes = change.model_dump(exclude_none=True)
-    if "page" in change.model_fields_set:
-        changes["page"] = change.page
+    # `null` takes one of these away. A new page or share also takes the place of the others
+    places = {"page", "percent", "at_least"}
+    given = {name: getattr(change, name) for name in change.model_fields_set & places}
+    changes |= dict.fromkeys(places) | given if any(given.values()) else given
     changed = await entries.change(request.app.state.sessions, reader.id, entry_id, changes)
     return EntryResponse.model_validate(changed)
 

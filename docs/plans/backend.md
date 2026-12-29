@@ -17,7 +17,7 @@
   and read with them in circles (10.3).
   Next: open Blurts for everyone, when both leads agree on who looks at reports. After that, the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
-  10.21, 10.22, 10.23, 10.24, 10.25, 2.14
+  10.21, 10.22, 10.23, 10.24, 10.25, 2.14, 2.15, 2.16
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
   languages, also messy ones. Turning speech into text, with computer-made Hindi clips and QuickTime recordings
   from a Mac. One 41-second Hinglish M4A went from speech to takeaways and English letters, without
@@ -658,12 +658,23 @@ under the right book.
     first. The rules are in `services/book_search.py` and `services/words.py`
   - At most 200,000 books, because each daily backup has all of them. The whole library is about 18 GB packed
 - [x] 2.14 How far someone is in a book, for a progress bar ([issue 172](https://github.com/vtbossss/blurt/issues/172)): the page where they
-      stopped, out of all pages. We never guess it from what they say: people hardly ever say where they are, and a wrong bar is
+      stopped, out of all pages. We never guess it from the story: people hardly ever say where they are, and a wrong bar is
       worse than none. Later, when enough people have used it, we can try that again (9.7)
   - The number of pages is the middle one of all editions on Open Library. 17 of our 20 popular books have one, but it can be far
     off for one copy: Atomic Habits goes from 168 to 448. So people can change it, only for themselves
   - Almost no edition there has a list of chapters, so a chapter cannot move the bar
   - Saving a page keeps the recap, so it costs nothing
+- [x] 2.15 People can say how far they are, and the bar moves: a page, a share such as "halfway", or "I finished the book". It is a question to
+      Sarvam 105B, only if one of those words was said, at the same time as the takeaways. On 86 made-up sentences in 11 languages, 85 were
+      right, and the one mistake was to stay silent. `make api-progress-samples` tries it again
+- [x] 2.16 How far someone is at least, from what happened in the story, as a suggestion that they can say yes or no to. Sarvam does not know how
+      far into a book something happens, so we give it a map of the book, and it only has to match
+  - Sarvam 105B says if there is an event, and Prism says which one. Alone, the first is often one event off, and the second is too unsure
+  - 52 books have a map, in `services/api/app/services/book_maps.json`: 8 events on average, in our own words. The percents are rough guesses,
+    so we only say "at least". Before adding a book, check its events, and run `make api-story-samples`
+  - On 145 made-up entries: 71 of 87 events found, 16 not noticed, none wrong, and silent for all 58 others. We would rather miss one than be wrong
+  - It never changes a recap: those use only the journal
+  - Left for later: learn where things happen from the pages that many people type, and never from fewer than a few people
 
 **Watch out:** the takeaways step may reword or invent things. Keep about 10 sample
 transcripts in different languages, with made-up content, and check them after every
@@ -1001,6 +1012,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 29:** People can say how far they are (2.15), and Blurt suggests it from the story (2.16). A tester asked for it. We first tried it on made-up
+  entries: 85 of 86 for what they say. For the story, the finished
+  code found 71 of 87 events, stayed silent for the other 16, and was never wrong. It was also silent for all 58 entries without an event.
 - **Dec 29:** The recap of the last time tells each note once (3.6). After two very short notes, Sarvam sometimes changed their places. We then put
   the first one back, so it was there twice and the other was gone. Now Sarvam writes the first sentence, and in English and Hindi the rest
   are the reader's own words, with "I" turned into "you". Saved recaps that repeat a sentence are made again. And if
