@@ -4,7 +4,7 @@
  * The backend has the real one. The copy here lets the app open at once, and lets people talk
  * without internet. The sample book is the only one that lives here alone.
  */
-import { addBook, listBooks } from '@/lib/api/books';
+import { addBook, listBooks, setPages } from '@/lib/api/books';
 import { ApiError } from '@/lib/api/client';
 import {
   createEntry,
@@ -56,6 +56,8 @@ export function shelfOf({ books, entries }: Known, sample: Sample | null): Book[
       cover_url: null,
       catalogue_id: null,
       last_chapter: theirs?.last_chapter ?? null,
+      percent: theirs?.percent ?? null,
+      pages: theirs?.pages ?? null,
       last_read_at: theirs?.last_read_at ?? newest?.created_at ?? null,
       entry_count:
         practice.entries.length +
@@ -192,6 +194,21 @@ export async function changeEntry(id: string, change: EntryChange): Promise<void
         ),
       },
   );
+}
+
+/** How many pages a book has, as we last heard. Null if nobody knows */
+export const pagesOf = (bookId: string): number | null =>
+  known.get().books?.find(({ id }) => id === backendIdOf(bookId))?.pages ?? null;
+
+/** Where they were when they said it. Null takes it away. Leave out `pages` to keep them */
+export async function savePlace(
+  entry: Entry,
+  page: number | null,
+  pages: number | null,
+): Promise<void> {
+  if (pages !== null) await setPages(entry.book_id, pages);
+  // What they said may have given a share, such as "halfway". A page takes its place
+  await changeEntry(entry.id, page === null ? { page, percent: null } : { page });
 }
 
 export async function removeEntry(id: string): Promise<void> {

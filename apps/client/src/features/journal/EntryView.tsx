@@ -3,18 +3,20 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Text } from '@/components/Text';
-import type { Entry } from '@/lib/api/types';
+import type { Book, Entry } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { radius, space, tapTarget, useTheme } from '@/lib/theme';
 import { timeOf } from '@/lib/time';
 
 import { Bubble } from './Bubble';
+import { PlaceTag } from './PlaceTag';
 
 const LONG_TRANSCRIPT = 220;
 /** Behind a button on their own words, once it is pinned or shared */
 const ON_ACCENT = 'rgba(255, 255, 255, 0.22)';
 
 type Props = {
+  book: Book;
   entry: Entry;
   /** One of its phrases is on their own page */
   pinned: boolean;
@@ -29,7 +31,7 @@ type Props = {
 
 /** What someone said on the right, and what Blurt kept from it on the left */
 export function EntryView(props: Props) {
-  const { entry, pinned, onPin, sharedWith, onShare, onPlay, onEdit } = props;
+  const { book, entry, pinned, onPin, sharedWith, onShare, onPlay, onEdit } = props;
   const { t } = useTranslation();
   const { theme } = useTheme();
   const long = entry.transcript_shown.length > LONG_TRANSCRIPT;
@@ -59,9 +61,12 @@ export function EntryView(props: Props) {
           </Text>
         )}
         <View style={styles.header}>
-          <Text size="small" weight="semibold" color={theme.onAccent} style={styles.fill}>
-            {timeOf(entry.created_at)}
-          </Text>
+          <View style={styles.when}>
+            <Text size="small" weight="semibold" color={theme.onAccent}>
+              {timeOf(entry.created_at)}
+            </Text>
+            <PlaceTag book={book} entry={entry} />
+          </View>
           <SmallButton
             icon="pin"
             label={pinned ? t('profile.editPin') : t('profile.addPin')}
@@ -150,6 +155,15 @@ const styles = StyleSheet.create({
     marginRight: -space.md,
   },
   fill: { flex: 1 },
+  // Not `flex: 1`: on a phone the bubble would then be too narrow for it
+  when: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.xs,
+  },
   small: {
     // Narrower than usual, so that two fit beside the words on a small phone
     width: 40,

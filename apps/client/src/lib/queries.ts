@@ -17,8 +17,10 @@ import {
   fetchEntries,
   known,
   onlySample,
+  pagesOf,
   removeEntry,
   sample,
+  savePlace,
   shelfOf,
 } from '@/lib/journal';
 import { usePersisted } from '@/lib/persisted';
@@ -140,6 +142,21 @@ export const useUpdateEntry = () =>
     mutationFn: ({ id, change }: { id: string; change: EntryChange }) =>
       changeEntry(id, change),
     onSuccess: afterEntryChanged,
+  });
+
+type Place = { book: Book; entry: Entry; page: number | null; pages: number | null };
+
+/**
+ * Saves the page, and gives the number of pages that the book has after it. That is null when
+ * they are past the end of what we knew. The recap does not tell the page, so it stays
+ */
+export const useSavePlace = () =>
+  useMutation({
+    mutationFn: async ({ book, entry, page, pages }: Place) => {
+      await savePlace(entry, page, pages === pagesOf(book.id) ? null : pages);
+      await refreshJournal();
+      return pagesOf(book.id);
+    },
   });
 
 export const useDeleteEntry = () =>

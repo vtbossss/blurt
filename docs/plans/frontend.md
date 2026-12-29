@@ -237,6 +237,9 @@ your laptop's address over plain HTTP will not record on the web.
 - [x] 2.10 Delete an entry, with a check first
 - [x] 2.11 If the language cannot be spoken back, say so kindly. The entry is still saved
 - [x] 2.12 Send a `client_id` with each recording, so a retry is not saved twice
+- [x] 2.13 How far they are in a book ([issue 172](https://github.com/vtbossss/blurt/issues/172)): a small "+ page" tag on
+      each entry, and a thin line under the cover on Home. Nothing asks for it
+- [ ] 2.14 "Sounds like you're at least 24% in. Right?" under an entry, the light part of the line, and something kind at 100%
 
 # Phase 3: Recap
 
@@ -428,6 +431,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 29:** Each entry has a small tag for the page, "+ page" or "p. 120" or "50%", and Home has a thin line under the
+  cover. The line has no number, because it is not a score, and it is not there until someone says how far they are. A tap on
+  the tag opens the page and the number of pages. It asks for the pages of their copy only when they are past the end of
+  what we knew. The frontend lead chose this over a bookmark on the cover, and over a question after each entry.
 - **Dec 29:** Community is now Globe, and has everyone's newest blurts beside the popular books. New ones wait
   behind "3 new blurts", so nothing moves while someone reads. It asks the backend only while Globe is open. With
   fewer than 5 blurts, the popular books fill the page on a phone. Nothing shows until the backend switches blurts on.
