@@ -329,7 +329,7 @@ Works with one user, with no account. Three samples are on the whiteboard.
 **Type instead of speaking**, for shy moments
 
 - [x] 7.1 A quiet "Type instead" under the mic. Talking stays the main way, so on a phone Home has its own
-      large mic. On a phone it opens a sheet above the keyboard, and on the web it turns into a place to type.
+      large mic. On a phone it opens a sheet above the keyboard, and on the web a place to type unfolds below it.
       A session in the journal has a small keyboard button beside the talk button, or the same line on the web.
       It is also in an empty journal, and in the first steps if the microphone does not work. The words stay
       on the device until they are saved, also half a thought

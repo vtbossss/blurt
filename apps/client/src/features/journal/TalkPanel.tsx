@@ -1,6 +1,6 @@
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
@@ -22,6 +22,8 @@ import { useSpaceKey } from './useSpaceKey';
 
 /** A tap by mistake is not worth sending */
 const SHORTEST_SECONDS = 1;
+/** Below this height, a wide window needs smaller things to fit typing under the mic */
+const LOW = 760;
 
 type Props = {
   book: Book;
@@ -42,6 +44,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
+  const low = useWindowDimensions().height < LOW;
   const [tooShort, setTooShort] = useState(false);
   const [typing, setTyping] = useState(false);
 
@@ -158,7 +161,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
   }
 
   // With more on the page, a small phone needs smaller things
-  const size = wide ? (typing ? 116 : 148) : hint ? 108 : 132;
+  const size = wide ? (low ? 104 : 148) : hint ? 108 : 132;
   const message = {
     idle: tooShort
       ? t('talk.tooShort')
@@ -169,6 +172,9 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
     refused: Platform.OS === 'web' ? t('talk.refusedWeb') : t('talk.refusedPhone'),
     broken: t('talk.broken'),
   }[phase];
+
+  // A page with a hint stays plain, until the microphone does not work
+  const canType = !hint || phase === 'refused' || phase === 'broken';
 
   return (
     <View style={styles.panel}>
@@ -183,10 +189,12 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
         )}
         {top}
       </View>
-      <View style={styles.middle}>
+      <View style={[styles.middle, wide && low && styles.close]}>
+        {/* The other half of the free room is below, where typing unfolds */}
+        {wide && canType && <View style={styles.above} />}
         <Text
           role="heading"
-          size={wide ? 'hero' : hint ? 'title' : 'display'}
+          size={wide ? (low ? 'display' : 'hero') : hint ? 'title' : 'display'}
           weight="medium"
           color="#FFFFFF"
           style={styles.centred}
@@ -209,7 +217,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
             {message}
           </Text>
         )}
-        {phase === 'idle' && !hint && !typing && nothingSaidYet(book) && (
+        {phase === 'idle' && !hint && nothingSaidYet(book) && (
           <Text color="#FFFFFF" style={styles.message}>
             {t('talk.example')}
           </Text>
@@ -220,8 +228,7 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
             onPress={() => Linking.openSettings()}
           />
         )}
-        {/* A page with a hint stays plain, until the microphone does not work */}
-        {(!hint || phase === 'refused' || phase === 'broken') && (
+        {canType && (
           <TypeInstead
             book={book}
             kind={wide ? 'here' : 'sheet'}
@@ -273,6 +280,8 @@ const styles = StyleSheet.create({
     gap: space.xl,
     paddingVertical: space.xl,
   },
+  close: { gap: space.md, paddingVertical: 0 },
+  above: { flexGrow: 1, flexBasis: 0 },
   centred: { textAlign: 'center' },
   message: { textAlign: 'center', maxWidth: 380 },
   time: { fontVariant: ['tabular-nums'] },
