@@ -18,7 +18,7 @@ import { Screen } from '@/components/Screen';
 import { Silk, SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
-import { TalkPanel } from '@/features/journal';
+import { TalkPanel, TypeBar } from '@/features/journal';
 import { FirstSteps, useFirstSteps, useHomeTour } from '@/features/onboarding';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
@@ -218,7 +218,7 @@ function PhoneHome({ book }: { book: Book }) {
         )}
       </View>
       {/* Right above the mic, so it needs no words on where to tap */}
-      <View>
+      <View style={styles.phoneAsk}>
         <Text role="heading" size="title" weight="medium" style={styles.centred}>
           {t('talk.question')}
         </Text>
@@ -227,6 +227,7 @@ function PhoneHome({ book }: { book: Book }) {
             {t('talk.example')}
           </Text>
         )}
+        <TypeBar book={book} ask onSaid={() => router.push('/session')} />
       </View>
     </ScrollView>
   );
@@ -261,6 +262,7 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   phoneMiddle: { flexGrow: 1, justifyContent: 'center', gap: space.xl },
+  phoneAsk: { gap: space.md },
   phoneBook: { alignItems: 'center', gap: space.lg },
   recap: {
     minHeight: 84,

@@ -3,6 +3,8 @@ import Svg, { Path } from 'react-native-svg';
 /** Drawn on a 24 by 24 grid, from the wireframes. Add new ones here */
 const paths = {
   home: 'M3.5 11L12 3.5l8.5 7.5M5.5 9.5V20.5h13V9.5',
+  keyboard:
+    'M4.500 5.500h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2M6.500 10h.01M10.200 10h.01M13.800 10h.01M17.500 10h.01M8.500 14.500h7',
   journal:
     'M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5zM5 21.5A2.5 2.5 0 0 0 7.5 22H19v-3',
   mic: 'M12 2.5a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0v-6a3 3 0 0 1 3-3zM5 11.5a7 7 0 0 0 14 0M12 18.5V22M8.5 22h7',

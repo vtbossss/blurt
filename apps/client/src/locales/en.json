@@ -109,7 +109,9 @@
     "refusedPhone": "Blurt cannot hear you. Allow the microphone in Settings, then try again.",
     "broken": "The microphone did not start. Check that it is connected, then try again.",
     "openSettings": "Open Settings",
-    "example": "For example: “I did not expect that ending.”"
+    "example": "For example: “I did not expect that ending.”",
+    "notNow": "Not in the mood to talk, or too noisy around you?",
+    "typeInstead": "Type instead"
   },
   "entry": {
     "count_one": "{{count}} entry",
@@ -141,7 +143,11 @@
     "unavailable": "Blurt could not listen to this just now. Your recording is safe here.",
     "other": "Something went wrong. Your recording is safe here.",
     "sayAgain": "Say it again",
-    "delete": "Delete"
+    "delete": "Delete",
+    "saving": "Saving your words",
+    "wordsOffline": "Blurt could not send this. Your words are safe here.",
+    "wordsDailyLimit": "Blurt cannot take more for now. Your words are safe here. Try again after midnight in India.",
+    "wordsOther": "Something went wrong. Your words are safe here."
   },
   "book": {
     "titleOrAuthor": "Title or author",

@@ -7,7 +7,7 @@ import You from '@/app/(tabs)/you';
 import { cardLook } from '@/features/profile/about';
 import { feelingsIn, languagesIn } from '@/features/profile/moods';
 import type { Entry, Mood } from '@/lib/api/types';
-import { addSample, addToShelf, known, removeEntry, saveRecording } from '@/lib/journal';
+import { addSample, addToShelf, known, removeEntry, saveEntry } from '@/lib/journal';
 import { emptyPersisted } from '@/lib/persisted';
 import { addPin, pins } from '@/lib/pins';
 import { queryClient } from '@/lib/queries';
@@ -117,7 +117,7 @@ test('the sample book says nothing about the reader', async () => {
 
 test('a deleted entry takes its pin with it, and no other', async () => {
   const book = await addToShelf(godan);
-  await saveRecording({ bookId: book.id, clientId: 'one' });
+  await saveEntry({ bookId: book.id, clientId: 'one' });
   const entry = known.get().entries[book.id]![0]!;
   await addPin({ text: 'From the entry', book, entryId: entry.id });
   await addPin({ text: 'Typed', book, entryId: null });

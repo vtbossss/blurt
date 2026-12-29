@@ -65,6 +65,11 @@ const styles = StyleSheet.create({
   button: { alignItems: 'center', justifyContent: 'center' },
   bar: { width: BAR_SIZE, height: BAR_SIZE },
   rising: { marginTop: -40, marginHorizontal: space.xs },
-  row: { minHeight: 54, flexDirection: 'row', gap: space.sm },
+  row: {
+    minHeight: 54,
+    paddingHorizontal: space.xl,
+    flexDirection: 'row',
+    gap: space.sm,
+  },
   pressed: { opacity: 0.7 },
 });

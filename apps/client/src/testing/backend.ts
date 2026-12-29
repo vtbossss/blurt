@@ -145,6 +145,10 @@ async function answer(request: Request, call: string): Promise<Response> {
     const client_id = String(form.get('client_id'));
     const same = saved.entries.find((entry) => entry.client_id === client_id);
     if (same) return json(200, same);
+    // Typed words stay as they are, but a form sends each line break as two letters
+    const typed = form.get('text');
+    if (typed != null && form.get('audio') != null) return refuse(422, 'invalid_input');
+    const words = typed == null ? heard.text : String(typed).replaceAll('\r\n', '\n');
     const entry: Entry = {
       id: `entry-${++made}`,
       book_id: inBook,
@@ -152,8 +156,9 @@ async function answer(request: Request, call: string): Promise<Response> {
       chapter: String(form.get('chapter')),
       language: 'en-IN',
       mood: 'neutral',
-      transcript: heard.text,
-      transcript_shown: heard.text,
+      transcript: words,
+      transcript_shown: words,
+      typed: typed != null,
       takeaways: heard.takeaways,
       created_at: new Date().toISOString(),
       recap_available: true,
