@@ -2,7 +2,7 @@
   <img src="docs/images/banner.svg" alt="Blurt. Read in one language. Journal in your own." width="100%">
 </p>
 
-<h3 align="center">Previously on… your book.</h3>
+<h3 align="center">Your book remembers what you felt, and tells you in your own language.</h3>
 
 <p align="center">
   After you read, say what stuck with you. Next time you open the book,<br>
@@ -10,13 +10,46 @@
 </p>
 
 <p align="center">
-  <a href="https://blurt.vtbossss.com"><b>Try Blurt in your browser</b></a><br>
+  <a href="https://justblurt.vercel.app"><b>Try it in your browser</b></a> ·
+  <a href="https://github.com/vtbossss/blurt/releases/latest"><b>Get the Android app</b></a> ·
+  <a href="https://www.youtube.com/watch?v=m4b95RXcuvU"><b>Watch the 2-minute video</b></a><br>
   Free, with no sign-up. It starts with a sample book, so you hear a recap in the first minute.
+</p>
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=m4b95RXcuvU"><img src="https://i.ytimg.com/vi/m4b95RXcuvU/hqdefault.jpg" alt="Watch the Blurt video on YouTube" width="420"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/vtbossss/blurt/actions/workflows/checks.yml"><img src="https://github.com/vtbossss/blurt/actions/workflows/checks.yml/badge.svg?branch=main" alt="Checks on main"></a>
 </p>
+
+## Try it
+
+| | How |
+|---|---|
+| **In your browser** | Open [justblurt.vercel.app](https://justblurt.vercel.app) on a phone or a laptop. Nothing to install |
+| **On Android** | Install the app, in the three steps below |
+| **On your own laptop** | See [Run it](#run-it). You do not need a Sarvam key |
+
+### Install the Android app
+
+You need a phone with Android 7 or newer.
+
+1. On your phone, open the [latest release](https://github.com/vtbossss/blurt/releases/latest) and tap
+   `blurt.apk`. It is about 57 MB, and you do not need a GitHub account.
+2. Open the file. If your phone asks, allow your browser to install apps.
+3. Tap **Install**, then open Blurt.
+
+The app is not in the Play Store yet, so your phone may warn you about it. Your journal in the app and the one in your
+browser are separate.
+
+### Your first two minutes
+
+1. Follow the four short steps, and tap "Where you left off" to hear a recap of the sample book.
+2. Tap "Add a book", and search for one that you know.
+3. Tap the mic, allow the microphone, and say what you felt. In a quiet room, tap "Type instead".
+4. Your words and takeaways are in your Journal. Tap "Where you left off" to hear them back.
 
 ## Hear one now
 
@@ -94,13 +127,15 @@ You are reading an English thriller, and you talk about it in Hinglish.
 
 ## What Sarvam AI does
 
-Take away any one of these three, and there is no Blurt:
-
 | | Its job |
 |---|---|
 | **Saaras v4** | Turns your voice into text, also when you mix languages in one sentence |
 | **Sarvam 105B** | Finds your takeaways and the mood, then writes the recap in your language |
 | **Bulbul v4 Flash** | Speaks it. A tense chapter sounds a little faster, and a sad one a little slower |
+| **Sarvam Prism** | Decides. It helps to choose the takeaways that matter, and checks every post on Globe before anyone sees it: is it rude, private or off topic, and does it give away the story? |
+| **Document AI** | Reads a photo of a book page, to compare it with what you said. Only in the backend for now |
+
+Take away any one of the first three, and there is no Blurt.
 
 <p align="center">
   <picture>
@@ -118,7 +153,7 @@ Some details that took the most work:
 - **Long thoughts.** Longer recordings are cut at pauses, so words stay whole, and the parts are sent
   together.
 - **It is quick.** A new recap takes about 1 to 3 seconds. After that, it is saved, and plays at once.
-- **The takeaways that matter.** If you say a lot, Sarvam Prism helps to choose which ones to keep. Your own words stay in
+- **The takeaways that matter.** If you say a lot, Prism helps to choose which ones to keep. Your own words stay in
   your journal too.
 - **Finding your book.** The search starts from 3 letters, and forgives small mistakes. "the alkemist" still finds
   The Alchemist. The books come from [Open Library](https://openlibrary.org).
@@ -136,6 +171,7 @@ devices.
 - **Mix them.** "Mujhe ending pasand aayi" is fine. Most of us talk like that.
 - **Always want the same one?** Choose your recap's language in Settings, for example Tamil, even if you
   sometimes talk in English. You can go back to Automatic at any time.
+- **The app too.** Its menus and buttons are in the same 11 languages.
 - **Your letters.** Read Indian languages in their own script, or in English letters.
 
 We chose the Hindi and English voices by ear. If you speak one
@@ -154,26 +190,26 @@ data, you cannot get it back.
 
 ## Where we are
 
-We are building Blurt for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026, on the
+We built Blurt for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026, on the
 **Read More Books** track: help people read more, and remember it.
 
-**What works today,** at [blurt.vtbossss.com](https://blurt.vtbossss.com) and in our Android app:
+**What works today,** on the web and in the Android app:
 
-- Four short steps to start, and a sample book to try it with
-- Talk in any of 11 languages, and get your words and takeaways in your journal. You can correct them
-- A recap of last time, and one of the whole book so far
-- The app itself in 11 languages, with several colour themes
+- **Talk or type** in any of 11 languages, and get your words and takeaways in your journal. You can correct them
+- **Recaps** of last time, and of the whole book so far. A woman or a man speaks them, as you like
+- **Any book:** search by title or author, or add it yourself. Add its pages to see how far you are
+- **Globe:** short thoughts about books from readers everywhere. Spoilers are covered until you tap them
+- **Circle:** add real friends with an invite link, and see what each of you reads
+- **Blurt cards:** turn a thought into a picture, and share it anywhere
 - **You:** your name, the phrases you never want to lose, and how your books felt
-- **Circle:** see how reading with friends will work. The friends in it are examples for now
+- Several colour themes, a short tour, and a place to tell us what you think
 
-**Coming next.** The backend is ready for all of these, and the app gets them one by one:
+**Not finished yet:**
 
-- Real friends and circles of up to five people, by an invite link. You see each other's books, and only the thoughts someone
-  chooses to share. A thought that gives away the story stays hidden until you tap it
-- Type instead of talking, for the bus or a quiet room
-- Choose if a woman or a man speaks your recap
-- Tell us what you think, in one tap
-- "Delete my data" also deletes your books and settings, in one go
+- **Reading together in Circle.** The screens for sharing thoughts work with example friends. For real friends,
+  the backend is ready and the app comes next
+- **Check with the book,** also from a photo of a page. The backend is ready, and it has no screen yet
+- An invite link opens in the browser, not in the Android app
 
 **Later:** more sample books, keeping your journal on a new phone, and iPhone.
 
@@ -181,16 +217,22 @@ The full order is in [the plans](docs/plans/README.md).
 
 ## Run it
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/) and [Node](https://nodejs.org).
+You need Git, `make`, [Docker](https://docs.docker.com/get-started/get-docker/) and
+[Node](https://nodejs.org) 22.13 or newer. It takes about 15 minutes, most of it downloads. On Windows, use
+[WSL](https://learn.microsoft.com/windows/wsl/install).
+
 You do **not** need a Sarvam key: on your laptop, a free, pretend Sarvam gives ready-made answers.
 
 ```bash
 git clone https://github.com/vtbossss/blurt.git
 cd blurt
 make doctor   # checks your laptop has what it needs
-make setup    # installs everything
+make setup    # installs everything. It asks for a Sarvam key: press Enter to skip
 make dev      # starts the backend and the app
 ```
+
+Blurt opens in your browser. If it does not, go to [localhost:8081](http://localhost:8081). Press Ctrl+C to stop the
+app, and run `make stop` to stop the backend.
 
 Want the real voices? Run `make config` to add your Sarvam key, then `make api-real`. It uses your
 credits. The key stays on your laptop.
@@ -210,11 +252,13 @@ New here? [Getting started](docs/getting-started.md) explains every step, or
 | [`packages/sample-recaps`](packages/sample-recaps/README.md) | Ready recaps of the sample book, in 11 languages | Sound and JSON |
 | [`docs`](docs) | [Architecture](docs/architecture.md), [API contract](docs/api-contract.md), [plans](docs/plans/README.md), [decisions](docs/decisions) and [Sarvam guide](docs/sarvam/README.md) | |
 
-## Who is building it
+## Who built it
 
-| Who | Builds |
-|---|---|
-| [@vtbossss](https://github.com/vtbossss) | Backend |
-| [@hanzalahwaheed](https://github.com/hanzalahwaheed) | App and design |
+Team **git-gud**, two software engineers:
+
+| Who | Builds | More |
+|---|---|---|
+| [Vaibhav Tiwari](https://github.com/vtbossss) | Backend | [Portfolio](https://vtbossss.com) · [LinkedIn](https://www.linkedin.com/in/vtbossss/) |
+| [Hanzalah Waheed](https://github.com/hanzalahwaheed) | App and design | [Portfolio](https://hanzalahwaheed.com) · [LinkedIn](https://www.linkedin.com/in/hanzalahwaheed) |
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change.
