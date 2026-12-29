@@ -2,12 +2,15 @@ import {
   TourGuideOverlay,
   TourGuideProvider,
   TourTarget,
+  useTourGuide,
   type TourButtonProps,
   type TourGuideConfig,
   type TourProgressProps,
+  type TourStep,
 } from '@wrack/react-native-tour-guide';
 import type { ReactNode } from 'react';
 import {
+  AccessibilityInfo,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -26,16 +29,22 @@ import { Button } from './Button';
 import { roomFor, Text } from './Text';
 
 /** What the tour can point at */
-export type Spot = 'bigMic' | 'recap' | 'journal' | 'circle' | 'you';
+export type Spot = 'bigMic' | 'recap' | 'journal' | 'circle' | 'community' | 'you';
 
-type TourSpotProps = { spot: Spot; style?: StyleProp<ViewStyle>; children: ReactNode };
+export type TourStop = { spot: Spot; title: string; text: string };
+
+export type TourSpotProps = {
+  spot: Spot;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+};
 
 /** Put it around a button, so that the tour can find it. Give it the corners of the button */
 export const TourSpot = ({ spot, ...rest }: TourSpotProps) => (
   <TourTarget id={spot} {...rest} />
 );
 
-/** Goes around the whole app. The tour shows on top of everything in it */
+/** Goes around the whole app. The tour shows on top of everything in it. For the web, see Tour.web.tsx */
 export const TourStage = ({ children }: { children: ReactNode }) => (
   <TourGuideProvider>
     {children}
@@ -70,8 +79,33 @@ const Main = ({ label, onPress }: TourButtonProps) => (
 
 const WIDEST = 340;
 
+/** Starts a tour of these stops */
+export function useTour(): (stops: TourStop[]) => void {
+  const look = useTourLook();
+  const { startTour } = useTourGuide();
+  return (stops) => {
+    const say = (at: number) => {
+      const now = stops[at];
+      if (now) AccessibilityInfo.announceForAccessibility(`${now.title}. ${now.text}`);
+    };
+    const steps = stops.map(({ spot, title, text }, at): TourStep => ({
+      id: spot,
+      targetId: spot,
+      title,
+      description: text,
+      tooltipPosition: 'auto',
+      hideSkipButton: at === stops.length - 1,
+    }));
+    startTour(steps, {
+      ...look,
+      onTourStart: () => say(0),
+      onStepChange: (_, to) => say(to),
+    });
+  };
+}
+
 /** The tour in our colours, fonts and words */
-export function useTourLook(): TourGuideConfig {
+function useTourLook(): TourGuideConfig {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();

@@ -153,7 +153,7 @@ test('"Show me around" starts the tour on Home, and not the first steps', async 
 test.each([
   ['a phone', false],
   ['a laptop', true],
-])('the tour stops at Circle too on %s', async (_, wide) => {
+])('the tour stops at every other page in the menu on %s', async (_, wide) => {
   mockWide = wide;
   mockCalm = false;
   await tourSeen.set(() => true);
@@ -164,7 +164,13 @@ test.each([
   await settle();
   expect(mockStartTour).toHaveBeenCalledTimes(1);
   const [steps] = mockStartTour.mock.calls[0]!;
-  expect(steps.map(({ id }) => id)).toEqual(['bigMic', 'journal', 'circle', 'you']);
+  expect(steps.map(({ id }) => id)).toEqual([
+    'bigMic',
+    'journal',
+    'circle',
+    'community',
+    'you',
+  ]);
 });
 
 test('a mic that led here does not start to record by itself later', async () => {

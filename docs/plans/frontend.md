@@ -270,7 +270,7 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
       in any language, and hear it next time. They need no sound and no microphone to go on
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words on the fourth step, and hear your own recap there
-- [x] 4.17 Then a tour of the real buttons on Home: the mic, the recap, Journal, Circle and You. It can be
+- [x] 4.17 Then a tour of the real buttons on Home: the mic, the recap, Journal, Circle, Community and You. It can be
       skipped, and seen again from Settings
 - [x] 4.12 If they do not speak or the mic is refused, play the ready example
 
@@ -420,6 +420,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 29:** On the web, the tour uses driver.js, and its light slides from one stop to the next. The library
+  before took the light and the box away for a moment at every stop, and then put them back somewhere
+  else. The tour also stops at Community now, and waits until the recap button is on Home. Android and
+  iPhone still use @wrack/react-native-tour-guide, because driver.js works only in a browser.
 - **Dec 29:** The fourth step says "Next time, Blurt gives you a recap" and "Blurt remembers what you
   felt, and tells you in your own language." The frontend lead did not want the book to be the one that
   remembers.

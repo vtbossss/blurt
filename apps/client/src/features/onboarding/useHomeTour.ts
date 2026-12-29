@@ -1,9 +1,7 @@
-import { useTourGuide, type TourStep } from '@wrack/react-native-tour-guide';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo } from 'react-native';
 
-import { useTourLook, type Spot } from '@/components/Tour';
+import { useTour, type Spot, type TourStop } from '@/components/Tour';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { useStage } from '@/lib/stage';
@@ -13,11 +11,16 @@ import { tourSeen } from './tourSeen';
 /** Lets the page settle, so that nothing moves under the light */
 const SETTLE_MS = 500;
 
+type Home = {
+  hasRecap: boolean;
+  /** Something can still appear on Home, and push the buttons away */
+  loading: boolean;
+};
+
 /** Points at the few buttons that matter: right after the first steps, and when they ask again */
-export function useHomeTour({ hasRecap }: { hasRecap: boolean }) {
+export function useHomeTour({ hasRecap, loading }: Home) {
   const { t } = useTranslation();
-  const look = useTourLook();
-  const { startTour, isActive } = useTourGuide();
+  const startTour = useTour();
   const focused = useIsFocused();
   const { mode, start } = useStage();
   const seen = usePersisted(tourSeen);
@@ -29,40 +32,29 @@ export function useHomeTour({ hasRecap }: { hasRecap: boolean }) {
     if (!focused) talking.current = false;
   }, [start, focused]);
 
-  const step = (spot: Spot, title: string, description: string): TourStep => ({
-    id: spot,
-    targetId: spot,
+  const stop = (spot: Spot, title: string, text: string): TourStop => ({
+    spot,
     title,
-    description,
-    tooltipPosition: 'auto',
+    text,
   });
-  const steps = [
-    step('bigMic', t('talk.question'), t('tour.micText')),
-    ...(hasRecap ? [step('recap', t('tour.recap'), t('tour.recapText'))] : []),
-    step('journal', t('tour.journal'), t('tour.journalText')),
-    step('circle', t('tour.circle'), t('tour.circleText')),
-    { ...step('you', t('tour.you'), t('tour.youText')), hideSkipButton: true },
-  ];
-  const say = (at: number) => {
-    const now = steps[at];
-    if (now)
-      AccessibilityInfo.announceForAccessibility(`${now.title}. ${now.description}`);
-  };
-
   const begin = useRef(() => {});
   useEffect(() => {
     begin.current = () => {
       if (talking.current) return;
       void tourSeen.set(() => true);
-      startTour(steps, {
-        ...look,
-        onTourStart: () => say(0),
-        onStepChange: (_, to) => say(to),
-      });
+      startTour([
+        stop('bigMic', t('talk.question'), t('tour.micText')),
+        ...(hasRecap ? [stop('recap', t('tour.recap'), t('tour.recapText'))] : []),
+        // Every other page in the menu, in its order there
+        stop('journal', t('tour.journal'), t('tour.journalText')),
+        stop('circle', t('tour.circle'), t('tour.circleText')),
+        stop('community', t('menu.community'), t('community.popular')),
+        stop('you', t('tour.you'), t('tour.youText')),
+      ]);
     };
   });
 
-  const ready = focused && !seen && !isActive && mode === 'talk' && !start;
+  const ready = focused && !loading && !seen && mode === 'talk' && !start;
   useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(() => begin.current(), SETTLE_MS);
