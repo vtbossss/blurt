@@ -110,7 +110,7 @@ test('settings are one tap away, on their own page', async () => {
 
 test('a card to share starts here, with no journal entry', async () => {
   await open();
-  await fireEvent.press(screen.getByText('Make a card to share'));
+  await fireEvent.press(screen.getByText('Blurt card'));
   expect(mockGoTo).toHaveBeenCalledWith('/share');
 });
 

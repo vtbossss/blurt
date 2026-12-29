@@ -433,7 +433,7 @@ Newest first.
 - **Dec 29:** The fourth step says "Next time, Blurt gives you a recap" and "Blurt remembers what you
   felt, and tells you in your own language." The frontend lead did not want the book to be the one that
   remembers.
-- **Dec 29:** "Make a card to share" on You starts an empty card for any words. In the Share sheet of an
+- **Dec 29:** "Blurt card" on You starts an empty card for any words. In the Share sheet of an
   entry, the card now comes before the circle, because it works with no friends here.
 - **Dec 28:** After the third entry in their own books, a popup asks once how Blurt is so far. It comes in the
   journal, a moment after they see their words, so never over a recording, a recap or the tour. The
