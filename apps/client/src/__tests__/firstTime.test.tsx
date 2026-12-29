@@ -194,7 +194,7 @@ test('someone with their own book sees the steps only when they ask', async () =
   await screen.findByText('Blurt out your thoughts');
   // Nobody has to talk, or listen, to go on
   await tap('Later');
-  await screen.findByText('Next time, Blurt reminds you');
+  await screen.findByText('Next time, Blurt gives you a recap');
   await tap('Got it');
   await screen.findAllByText('Emma');
   expect(firstSteps.get()).toBe('done');
@@ -209,7 +209,7 @@ async function talkAboutEmma() {
   await tap('Next');
   await act(() => say({ uri: 'file:talk', seconds: 5, book_id: book.id }));
   await tap('Later');
-  await screen.findByText('Next time, Blurt reminds you');
+  await screen.findByText('Next time, Blurt gives you a recap');
 }
 const recapsAsked = () => calls.filter((call) => call.endsWith('/recaps')).length;
 
