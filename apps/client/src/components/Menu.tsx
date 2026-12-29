@@ -19,8 +19,17 @@ const tabs = {
   you: { href: '/you', icon: 'you' },
 } as const;
 
+type TabName = keyof typeof tabs;
+
+/** Home is in the middle, because it has the mic */
+export const phoneTabs: TabName[] = ['journal', 'circle', 'home', 'community', 'you'];
+
+/** Where the open page is in the phone menu, from the left. -1 when it is not there */
+export const phoneTabAt = (path: string) =>
+  phoneTabs.findIndex((name) => tabs[name].href === path);
+
 /** Call this inside a TabList, as a function: expo-router looks for the tabs in it */
-export function menuTab(name: keyof typeof tabs) {
+export function menuTab(name: TabName) {
   const { href, icon } = tabs[name];
   return (
     <TabTrigger key={name} name={name} href={href} asChild>
@@ -31,7 +40,7 @@ export function menuTab(name: keyof typeof tabs) {
 
 type MenuTabProps = Omit<TabTriggerSlotProps, 'ref'> & {
   icon: IconName;
-  name: keyof typeof tabs;
+  name: TabName;
 };
 
 function MenuTab({ icon, name, isFocused, ...rest }: MenuTabProps) {
@@ -50,23 +59,13 @@ function MenuTab({ icon, name, isFocused, ...rest }: MenuTabProps) {
       aria-selected={Platform.OS === 'web' ? undefined : isFocused}
       style={[
         wide ? styles.wideTab : styles.phoneTab,
-        isFocused && { backgroundColor: theme.tint },
+        // On a phone, one shape moves between the tabs
+        wide && isFocused && { backgroundColor: theme.tint },
       ]}
     >
-      <Icon name={icon} color={color} size={wide ? 22 : 23} />
-      {wide ? (
+      <Icon name={icon} color={color} size={wide ? 22 : 26} />
+      {wide && (
         <Text weight="semibold" color={color}>
-          {label}
-        </Text>
-      ) : (
-        // A larger phone text size must not push the bar apart
-        <Text
-          weight="semibold"
-          color={color}
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.3}
-          style={styles.phoneLabel}
-        >
           {label}
         </Text>
       )}
@@ -115,12 +114,11 @@ const styles = StyleSheet.create({
   phoneSpot: { flex: 1, minWidth: 0 },
   spot: { borderRadius: radius.md },
   phoneTab: {
-    height: 58,
+    height: 52,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  phoneLabel: { fontSize: 13, lineHeight: 18 },
   wideTab: {
     minHeight: 48,
     paddingHorizontal: space.lg,
