@@ -269,7 +269,7 @@ Items 4.1 to 4.5 were the reading mode, which is dropped.
       in any language, and hear it next time. They need no sound and no microphone to go on
 - [x] 4.9 Tap to talk, and say what stuck
 - [x] 4.10 See your own words on the fourth step, and hear your own recap there
-- [x] 4.17 Then a tour of the real buttons on Home: the mic, the recap, Journal and You. It can be
+- [x] 4.17 Then a tour of the real buttons on Home: the mic, the recap, Journal, Circle and You. It can be
       skipped, and seen again from Settings
 - [x] 4.12 If they do not speak or the mic is refused, play the ready example
 
@@ -439,6 +439,9 @@ Newest first.
   now says that it is from the sample book.
 - **Dec 28:** The folds of the silk sway slowly on the web, like a curtain. They stand still for
   someone who asked their device for less motion, and on Android, which has no folds.
+- **Dec 29:** The tour stops at Circle, between Journal and You. Before, its light passed over Circle
+  without a word. On a phone the light fades there, so that it does not slide over the mic. The text
+  says that the friends are examples for now.
 - **Dec 28:** Four steps show a new person what Blurt is, in place of the first screen and the tour.
   They choose a book and talk inside the steps. For the sample book they see its last entry and
   hear its recap, and nobody asks them to talk about a book they have not read. The names of the

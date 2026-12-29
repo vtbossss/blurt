@@ -42,6 +42,11 @@ export function useHomeTour({ hasRecap }: { hasRecap: boolean }) {
     step(wide ? 'bigMic' : 'mic', t('talk.question'), t('tour.micText')),
     ...(hasRecap ? [step('recap', t('tour.recap'), t('tour.recapText'))] : []),
     step('journal', t('tour.journal'), t('tour.journalText')),
+    {
+      ...step('circle', t('tour.circle'), t('tour.circleText')),
+      // On a phone, the mic is between Journal and Circle. The light must not slide over it
+      ...(!wide && look.motion === 'morph' && { motion: 'fade' as const }),
+    },
     { ...step('you', t('tour.you'), t('tour.youText')), hideSkipButton: true },
   ];
   const say = (at: number) => {
