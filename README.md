@@ -24,6 +24,20 @@
   <a href="https://github.com/vtbossss/blurt/actions/workflows/checks.yml"><img src="https://github.com/vtbossss/blurt/actions/workflows/checks.yml/badge.svg?branch=main" alt="Checks on main"></a>
 </p>
 
+## What it looks like
+
+<table>
+  <tr>
+    <td width="20%" align="center"><img src="docs/images/screen-home.png" alt="Home: your book, your recap and the mic"><br><b>Talk</b></td>
+    <td width="20%" align="center"><img src="docs/images/screen-journal.png" alt="A session in the journal: what someone said in Hinglish, and the three thoughts Blurt kept"><br><b>Kept for you</b></td>
+    <td width="20%" align="center"><img src="docs/images/screen-recap.png" alt="A recap playing in Hinglish, with its words on the screen"><br><b>Hear it back</b></td>
+    <td width="20%" align="center"><img src="docs/images/screen-circle.png" alt="Circle: three friends, and the book each one is reading"><br><b>Circle</b></td>
+    <td width="20%" align="center"><img src="docs/images/screen-globe.png" alt="Globe: short thoughts about books from other readers"><br><b>Globe</b></td>
+  </tr>
+</table>
+
+These are the real screens of the app. The people and their thoughts are made up.
+
 ## Try it
 
 | | How |
@@ -225,6 +239,21 @@ We built Blurt for the Sarvam AI Year-End Hackathon, Dec 25 to 29, 2026, on the
 
 The full order is in [the plans](docs/plans/README.md).
 
+## Where we want to go: read without your phone
+
+A phone is a poor reading partner. You pick it up to save one thought, and ten minutes later you are still on it. So
+we want Blurt to leave the phone. **None of this is built yet. It is our vision.**
+
+- **A bookmark you can talk to.** A thin clip that stays in your book, with one button and a tiny microphone. Press it,
+  say what you felt, and read on. When you come back, press it again to hear where you left off.
+- **On your wrist.** Raise your smartwatch, tap once and talk. Your recap plays in your earphones.
+- **One journal everywhere.** What you say to the bookmark or the watch goes into the same journal as on your phone
+  and laptop. With no internet, it waits, and syncs later.
+- **Only when you press.** A device in your book must never listen by itself.
+
+The first step is one journal on all your devices. Today, each phone or browser has its own. After that, a watch app,
+and then the bookmark.
+
 ## Run it
 
 You need Git, `make`, [Docker](https://docs.docker.com/get-started/get-docker/) and
@@ -272,3 +301,13 @@ Team **git-gud**, two software engineers:
 | [Hanzalah Waheed](https://github.com/hanzalahwaheed) | App and design | [Portfolio](https://hanzalahwaheed.com) · [LinkedIn](https://www.linkedin.com/in/hanzalahwaheed) |
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change.
+
+## Licence
+
+© 2026 Vaibhav Tiwari and Hanzalah Waheed. All rights reserved.
+
+You are welcome to read this code, and to run it on your own laptop to try Blurt or to judge it for the hackathon. For
+anything else, such as using it in your own product, please ask us first.
+
+Blurt also uses open source packages and book data from [Open Library](https://openlibrary.org). Those keep their own
+licences.
