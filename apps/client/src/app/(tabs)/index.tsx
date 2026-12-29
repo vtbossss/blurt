@@ -64,7 +64,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
   const { mode } = useStage();
   const navigation = useNavigation();
   const { height } = useWindowDimensions();
-  useHomeTour({ hasRecap: book.entry_count > 0 });
+  useHomeTour({ hasRecap: book.entry_count > 0, loading: false });
   const others = books.filter(({ id }) => id !== book.id).slice(0, ALSO_READING);
 
   return (
@@ -160,8 +160,9 @@ function PhoneHome({ book }: { book: Book }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const said = Boolean(useEntries(book.id).data?.length);
-  useHomeTour({ hasRecap: said });
+  const entries = useEntries(book.id);
+  const said = Boolean(entries.data?.length);
+  useHomeTour({ hasRecap: said, loading: entries.isPending });
 
   return (
     <ScrollView
