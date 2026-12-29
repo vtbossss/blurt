@@ -2,6 +2,7 @@
  * A small backend in memory, for tests. Import it before anything else: the client keeps the
  * fetch it finds when it loads. It follows docs/api-contract.md and the backend plan.
  */
+import type { Settings } from '@/lib/api/settings';
 import type { Book, BookMatch, Entry, Recap } from '@/lib/api/types';
 
 type Saved = { owner: string; book: Book; entries: Entry[]; recaps: Recap[] };
@@ -27,10 +28,13 @@ export const catalogue: BookMatch[] = [
 /** What Sarvam hears next. A sentence is a takeaway */
 const HEARD = { text: 'He lied. I am sure.', takeaways: ['He lied.', 'I am sure.'] };
 let heard = HEARD;
+const AUTOMATIC: Settings = { language: null, script: null, voice: null };
+let settings = AUTOMATIC;
 
 export const backend = {
   reset: () => {
     heard = HEARD;
+    settings = AUTOMATIC;
     books = [];
     readers = [];
     failures = [];
@@ -54,6 +58,7 @@ export const backend = {
   stopNext: (path: RegExp) => holdIn(stopped, path),
   everything: () => books,
   entries: () => books.flatMap((saved) => saved.entries),
+  settings: () => settings,
 };
 
 function holdIn(list: Held[], path: RegExp) {
@@ -109,6 +114,10 @@ async function answer(request: Request, call: string): Promise<Response> {
     return json(200, catalogue);
   }
 
+  if (path === '/v1/me') {
+    if (method === 'PATCH') settings = { ...settings, ...(await request.json()) };
+    return json(200, settings);
+  }
   if (call === 'GET /v1/books') {
     const lastRead = ({ entries }: Saved) => entries[0]?.created_at ?? '';
     const sorted = [...own].sort((a, b) => lastRead(b).localeCompare(lastRead(a)));

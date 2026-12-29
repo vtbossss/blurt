@@ -191,9 +191,9 @@ export const useChangeSettings = () =>
     },
     onError: (_error, _change, result) =>
       queryClient.setQueryData(['settings'], result?.before),
-    onSuccess: (_settings, { language }) => {
-      // The recap is in this language. It is remade when it is next opened
-      if (language !== undefined) forgetRecap();
+    onSuccess: (_settings, { language, voice }) => {
+      // The recap is in this language and this voice. It is remade when it is next opened
+      if (language !== undefined || voice !== undefined) forgetRecap();
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['settings'] }),
   });
