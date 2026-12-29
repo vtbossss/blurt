@@ -4,6 +4,7 @@ Run it after every change to the recap prompt: `make api-recap-samples`. It uses
 """
 
 import asyncio
+import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -214,6 +215,43 @@ JOURNALS = [
         "About 45 seconds. The start, the end, and parts in between, in order",
         whole_book=True,
     ),
+    Journal(
+        "hi-IN",
+        [
+            entry(
+                "कहानी की शुरुआत first page में Big Bang से हुई।",
+                "Big Bang को Physics से relate किया गया।",
+                "4 major revolutions के बारे में बात की गई।",
+                hours_ago=1,
+            ),
+            entry(
+                "पहले chapter में ज़्यादातर चीज़ें physics और biology के around में थीं।",
+                "बाद में बाकी revolutions के बारे में बताया, जिसने Homo sapiens को shape किया।",
+                hours_ago=1.1,
+            ),
+            entry(
+                "मुझे लगा था ये सिर्फ़ history की book है।",
+                "Author का लिखने का तरीका बहुत आसान है।",
+                hours_ago=1.2,
+            ),
+        ],
+        "One sitting. All of it, from thinking it was a history book to the 4 revolutions",
+        whole_book=True,
+    ),
+    Journal(
+        "en-IN",
+        [
+            entry("Farming made life harder for most people. I did not expect that.", hours_ago=1),
+            entry(
+                "Harari tells about four big revolutions.",
+                "I liked the one about gossip.",
+                hours_ago=1.1,
+            ),
+            entry("The book starts with the Big Bang.", "It was a bit slow.", hours_ago=1.2),
+        ],
+        'One sitting, from the Big Bang to farming. No "last time"',
+        whole_book=True,
+    ),
     # From messy speech to a recap, as in the app
     Journal(
         "en-IN",
@@ -242,11 +280,13 @@ JOURNALS = [
 ]
 
 
-async def main() -> None:
+async def main(only_whole_books: bool = False) -> None:
     gap = timedelta(hours=load_settings().session_gap_hours)
     used = usage.start()
     sarvam = create_sarvam()
     for number, journal in enumerate(JOURNALS, 1):
+        if only_whole_books and not journal.whole_book:
+            continue
         write = whole_book.write if journal.whole_book else recaps.write
         recap = await write(sarvam, journal.entries, journal.language, "latin", gap)
         print(f"\n{number}. {journal.language}  Good if: {journal.look_for}")
@@ -262,4 +302,4 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main(only_whole_books="whole" in sys.argv[1:]))

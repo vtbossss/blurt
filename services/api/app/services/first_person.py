@@ -133,6 +133,30 @@ def still_says_i(text: str, language: str) -> set[str]:
     return NEEDS_SARVAM[language] & set(WORD.findall(text))
 
 
+# English verbs hardly change with the person, so here the rest of the sentence is easy too
+OFTEN = "(still |also |really |never |always |just |only |now )?"
+I_IN_ENGLISH = (
+    (rf"\bI {OFTEN}am\b", r"you \1are"),
+    (rf"\bI {OFTEN}was\b", r"you \1were"),
+    (r"\bI wasn(['\u2019])t\b", r"you weren\1t"),
+    (r"\b([Ww])as I\b", r"\1ere you"),
+    (r"\b([Aa])m I\b", r"\1re you"),
+    (r"\bI(['\u2019])m\b", r"you\1re"),
+    (r"\bI(?=['\u2019](?:ve|ll|d)\b)", "you"),
+    # Not "World War I." or "Elizabeth I,"
+    (r"\bI(?= [a-z])", "you"),
+)
+
+
+def without_i(text: str, language: str) -> str:
+    """The last way out, if Sarvam was asked twice and still said "I"."""
+    if language != "en-IN" or not still_says_i(text, language):
+        return text
+    for said, told in I_IN_ENGLISH:
+        text = re.sub(said, told, text)
+    return re.sub(r"(^|[.?!]\s+)you\b", r"\1You", text)
+
+
 # Any word that says that the note is about the reader too
 ABOUT_THE_READER = {
     "en-IN": re.compile(
@@ -185,3 +209,31 @@ def puts_the_reader_in(note: str, told: str, language: str) -> bool:
     if ABOUT_THE_READER[language].search(note):
         return False
     return bool(TALKS_TO_THE_READER[language].search(YOU_READ[language].sub("", told)))
+
+
+# A second verb about "I", as in "I cried and was angry". Then "you" is not the only change
+ANOTHER_VERB = re.compile(
+    r"(?:\b(?:and|but|or|then|so)|,)\s+(?:\w+\s+)?(?:was|am|wasn['\u2019]t)\b"
+)
+QUOTES = re.compile(r'["\u201c\u201d]')
+HINDI = re.compile(r"[\u0900-\u097f]")
+
+
+def told_to_you(note: str, language: str) -> str | None:
+    """The reader's own note, said to them. Nothing if we are not sure that "I" to "you" is all that
+    has to change. Only for the languages where we know every word that means the reader.
+
+    It is always true. Sarvam sometimes told the next note in its place.
+    """
+    if language not in ABOUT_THE_READER or QUOTES.search(note):
+        # In a quote, "I" is someone in the book
+        return None
+    if language == "hi-IN" and not HINDI.search(note):
+        return None
+    if language == "en-IN" and still_says_i(note, language) and ANOTHER_VERB.search(note):
+        return None
+    told = without_i(to_you(note, language), language).strip()
+    if not told or ABOUT_THE_READER[language].search(told):
+        return None
+    # Someone who corrects a note can leave out the full stop, and the voice needs it
+    return told if told[-1] in ".?!।" else told + ("।" if language == "hi-IN" else ".")

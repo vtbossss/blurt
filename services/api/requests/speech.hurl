@@ -139,7 +139,7 @@ HTTP 200
 jsonpath "$.id" == "{{recap}}"
 
 
-# The whole book. After one reading session, it is the same recap
+# The whole book. After one entry, it says the same
 POST {{address}}/v1/books/{{book}}/recaps
 Authorization: Bearer {{token}}
 { "scope": "whole_book" }

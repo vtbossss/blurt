@@ -301,7 +301,7 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
   - Correcting or deleting an entry deletes the recap. Ask again, and you get a new one.
   - The fake plays 8 seconds of soft notes, for free.
   - `{ "scope": "whole_book" }` gives the reader's journey through the whole book so far, up to about 45
-    seconds. It counts as a new recap too.
+    seconds. It counts as a new recap too. After only one entry, both say the same.
 - Ready recaps of the sample book: [`packages/sample-recaps`](../../packages/sample-recaps/README.md).
   `recaps.json` has the words and seconds in 11 languages, and each has an MP3 of about 400 KB, such as
   `hi-IN.mp3`. All of them together are 4.4 MB, so on the web, load only the one you play.
@@ -398,7 +398,7 @@ nobody needs Python or Postgres on their laptop. The shared rules are in
 | `make api-client` | Generate `packages/api-client` from the API | 0 |
 | `make api-try-audio file=...` | Send one recording to the real Sarvam and print the text. Uses credits | 1 |
 | `make api-samples` | Run the sample transcripts through the real prompts. Uses credits, so it asks first | 2 |
-| `make api-recap-samples` | Write recaps of made-up journals with the real prompt. Uses credits, so it asks first | 3 |
+| `make api-recap-samples` | Write recaps of made-up journals with the real prompt. Uses credits, so it asks first. `only=whole` tries only the whole books | 3 |
 | `make api-sample-words`, `make api-sample-sound` | Write and speak the ready recaps of the sample book. `language=ta-IN` makes one again. Uses credits, so they ask first | 4 |
 | `make dashboard` | Open our private dashboard, with your own numbers or made-up ones. `on=server` for live numbers comes with the rest of 1.13 | 1 |
 | `make deploy` | Put the current `main` on the server. Shows what changes and asks first | 1 |
@@ -707,8 +707,10 @@ says nothing the reader did not say.
 - [x] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
 - [x] 3.9 `whole_book` recap: the reader's journey from the start to now, up to about 45 seconds. Each
       sentence is from another part of the book, so at most 8 parts of a long journal are in it. After
-      only one reading session it is the same as `recent`, and free. Tried with the real Sarvam on 6
-      made-up journals in 4 languages
+      only one reading session, it goes through it entry by entry, from the first words on. Until Dec 29 it was a copy of
+      `recent` then, which has room for only the newest notes, so the start of the book could be missing. After only one
+      entry the two still say the same, and the second is free. Tried with the real Sarvam on 6 made-up journals in 4 languages,
+      and on one long sitting in all 11
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
 - [ ] 3.12 Before a recap is spoken, Sarvam Prism checks that it never says "you" for what someone in the book
       did. In a first try it was right in 10 of 11 languages
