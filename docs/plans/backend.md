@@ -8,7 +8,7 @@
 
 ## Where we are
 
-- **Updated:** Dec 29, 2026
+- **Updated:** Dec 30, 2026
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
@@ -471,6 +471,8 @@ A private dashboard, only for the two leads. It answers eleven questions:
 - **Today's limits** come from the same counts that stop people, so `make server-reset-limits` shows there within a
   minute. The login can only ask for the total of everyone, not for one reader. The rupees do not start again,
   because they are spent.
+- **Only real people:** requests of `make api-try` leave no row, so our tests do not count as guests or errors. What Sarvam
+  charges for them still counts, and so does an error on our side. It cannot tell when one of us opens the real app.
 - **Never in the way:** if saving a row fails, the reader still gets their answer.
 - **Limits:** rupees are our own estimate, and Sarvam's dashboard has the real balance. It does
   not show crashes inside the app.
@@ -1056,6 +1058,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 30:** The dashboard no longer counts our own tests as people. It showed 74 "invalid input" errors for 21 people, and
+  nearly all of them came from `make api-try` on the live server, which sends wrong requests on purpose. About 66 of the 240 new
+  guests were tests too. Tests now leave no rows, and a migration takes away the ones from before.
 - **Dec 30:** The README opens with our logo and name on a see-through background, instead of the big pink banner. The name, the tagline and the first line are the same as in the app.
 - **Dec 30:** Higher daily limits, so that 500 people can try Blurt in a day, with two recaps and two minutes each: 1,000 recaps and 1,000 minutes for
   everyone together. One reader and one internet address keep their old limits, so that more different people get a turn. We have more than

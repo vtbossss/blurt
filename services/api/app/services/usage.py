@@ -46,13 +46,13 @@ async def save(
 
 
 async def save_calls(sessions: Sessions, used: Usage) -> None:
-    """For work that no request waits for."""
+    """For work that no request waits for, and for our own tests."""
     try:
         await usage.add_calls(
             sessions, [SarvamCallRow(reader_id=None, **asdict(call)) for call in used.calls]
         )
     except SQLAlchemyError:
-        logger.warning("Could not save what the background used", exc_info=True)
+        logger.warning("Could not save what the background or a test used", exc_info=True)
 
 
 async def delete_old(sessions: Sessions) -> None:
