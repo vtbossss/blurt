@@ -121,6 +121,9 @@ the frontend lead, on the same day. Link it here.
       title "Kept in" too. Takeaways are shorter now, but some still need two or three lines.
 - [x] A yes to this: a new reading session starts by itself when the last entry for that book
       is more than 3 hours old. No button. The app and the recap group entries the same way.
+- [x] The app says when an entry begins a "New journal", as `new_session`. You asked for the backend's side of it, and we made both on
+      Dec 31, so that the recap of the last time starts there. The app's part is one line in `lib/api/entries.ts`. Please have a look.
+      Sessions that people began before this are still only on their device.
 - [x] A yes to this: nobody picks a language before they speak. Language and script start on
       Automatic. Blurt follows the language they speak, and shows text the way Sarvam writes it.
       Anyone can choose a language or script later in Settings, and go back to Automatic. For
