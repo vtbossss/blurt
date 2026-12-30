@@ -32,6 +32,11 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [x] Recaps (phase 3 of the contract).
 - [x] **The `voice` setting** in `/v1/me`. The frontend lead said yes on Dec 27: a woman's voice
       first, and a man's voice as a choice. We add it to Settings once it is on `main`.
+- [ ] **The sound of the new sample book,** The Adventures of Sherlock Holmes (#83, #84, #99). The frontend lead chose it on Dec 30.
+      The words of its recap are in `packages/sample-recaps/sherlock/recaps.json` in 11 languages, with `seconds: null`, and its two entries
+      are `sherlock.hairSaid` and `sherlock.kneesSaid` in `apps/client/src/locales`. Correct our words where a voice says them badly. An AI
+      wrote them, and no native speaker has read them. Then list the 11 files in `apps/client/src/lib/api/sampleRecaps.ts`, and new
+      people get this book in place of Gandhi's by themselves.
 - [x] `DELETE /v1/me` (5.7). "Delete my data" uses it.
 - [ ] **The chapter.** The frontend lead chose on Dec 27 that the app does not ask for it. The API
       contract says that the app always asks, because circles need it to hide spoilers. Please
@@ -446,6 +451,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 30:** The sample book has a language switch in its session (#85). It changes the entries and the ready recap together, and
+  the app keeps its own language. Sherlock Holmes is ready as the next sample book, with a cover that we drew (#83, #84). Gandhi's
+  book stays until the new one has its sound, because a recap without a voice is a poor first look.
 - **Dec 30:** Keys on the web (#101): Cmd+Enter or Ctrl+Enter saves, `/` opens the search for a book from Home and
   Journal, and Space also plays and pauses a recap. A small key stands beside each button, on a wide screen with a mouse.
 - **Dec 30:** "Check my thoughts" (#187): a line under a new entry that tells an idea, at most once a day, and a button by the recap.

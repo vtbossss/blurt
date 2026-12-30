@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+import { isSherlock } from '@/lib/api/sample';
 import { useTheme } from '@/lib/theme';
 import { useCalm } from '@/lib/useCalm';
 
 type Props = { title: string; url: string | null; width: number };
 
 const DRAWINGS = 4;
+/** Drawn for the sample book alone: a magnifying glass on a keyhole */
+const SHERLOCK = 4;
 
 export const coverHeight = (width: number) => Math.round(width * 1.375);
 
@@ -23,7 +26,7 @@ const drawingFor = (title: string) =>
 export function BookCover({ title, url, width }: Props) {
   const { silk } = useTheme().theme;
   const height = coverHeight(width);
-  const drawing = drawingFor(title);
+  const drawing = isSherlock(title) ? SHERLOCK : drawingFor(title);
   return (
     <View
       aria-hidden
@@ -33,7 +36,7 @@ export function BookCover({ title, url, width }: Props) {
           width,
           height,
           borderRadius: Math.max(6, Math.round(width / 11)),
-          backgroundColor: [silk[1], silk[4], silk[0], silk[3]][drawing],
+          backgroundColor: [silk[1], silk[4], silk[0], silk[3], silk[4]][drawing],
         },
       ]}
     >
@@ -66,6 +69,26 @@ export function BookCover({ title, url, width }: Props) {
             strokeWidth={4}
             strokeLinecap="round"
           />
+        )}
+        {drawing === SHERLOCK && (
+          <>
+            <Path
+              d="M42 48l12 17"
+              stroke={silk[0]}
+              strokeWidth={7}
+              strokeLinecap="round"
+            />
+            <Circle
+              cx={32}
+              cy={34}
+              r={17}
+              fill={silk[1]}
+              stroke={silk[0]}
+              strokeWidth={4}
+            />
+            <Circle cx={32} cy={30} r={4.5} fill={silk[4]} />
+            <Path d="M32 31l-5 13h10z" fill={silk[4]} />
+          </>
         )}
         <Path d="M5 0v88" stroke="#000000" strokeOpacity={0.18} strokeWidth={2} />
       </Svg>

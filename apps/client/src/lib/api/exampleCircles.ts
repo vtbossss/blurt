@@ -1,7 +1,8 @@
 import type { Circle, Friend, Member, SharedBook, Thought } from '@/lib/circles';
 import { t } from '@/lib/i18n';
 
-import { sampleBook } from './sample';
+import { sampleOf } from './sample';
+import { newestSample } from './sampleRecaps';
 
 /**
  * Friends to try the Circle with. They are not people, and the screens say so. All their words
@@ -13,13 +14,18 @@ const DAY_MS = 24 * HOUR_MS;
 
 const drawn = { cover_url: null, catalogue_id: null };
 
+function sampleBook(): SharedBook {
+  const { title, author } = sampleOf(newestSample, 0);
+  return { title, author, ...drawn };
+}
+
 /** In the language of the app, and always in this order */
 export const exampleBooks = (): [
   sample: SharedBook,
   godan: SharedBook,
   malgudi: SharedBook,
 ] => [
-  { ...sampleBook(), ...drawn },
+  sampleBook(),
   { title: t('example.godan'), author: t('example.premchand'), ...drawn },
   { title: t('example.malgudi'), author: t('example.narayan'), ...drawn },
 ];
@@ -102,11 +108,18 @@ export function exampleCircles(since: string, own: SharedBook | null): Circle[] 
       started_by_me: true,
       members: [friend('kabir'), friend('meera')],
       seen_at,
-      thoughts: [
-        said('letter', 'kabir', t('example.letter'), 0),
-        said('father', 'meera', t('example.father'), 1),
-        said('kettle', 'kabir', t('example.kettle'), 4),
-      ],
+      thoughts:
+        newestSample === 'sherlock'
+          ? [
+              said('knees', 'kabir', t('sherlock.friendKnees'), 0),
+              said('money', 'meera', t('sherlock.friendMoney'), 1),
+              said('hair', 'kabir', t('sherlock.friendHair'), 4),
+            ]
+          : [
+              said('letter', 'kabir', t('example.letter'), 0),
+              said('father', 'meera', t('example.father'), 1),
+              said('kettle', 'kabir', t('example.kettle'), 4),
+            ],
     },
   ];
 }

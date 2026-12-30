@@ -15,7 +15,15 @@ import {
   type NewEntry,
 } from '@/lib/api/entries';
 import { hasReader } from '@/lib/api/reader';
-import { isSampleEntry, SAMPLE_ID, sampleBook, sampleEntries } from '@/lib/api/sample';
+import {
+  FIRST_SAMPLE,
+  isSampleEntry,
+  SAMPLE_ID,
+  sampleOf,
+  type SampleName,
+} from '@/lib/api/sample';
+import { currentLanguage, type AppLanguage } from '@/lib/i18n';
+import { newestSample, sampleRecap } from '@/lib/api/sampleRecaps';
 import type { Book, BookMatch, Entry } from '@/lib/api/types';
 import { takeBackEntry } from '@/lib/circles';
 import { persisted } from '@/lib/persisted';
@@ -29,6 +37,10 @@ type Known = {
 };
 
 type Sample = {
+  /** Which book it is. Left out by an older app */
+  name?: SampleName;
+  /** Chosen for this book alone. Left out, it is the language of the app */
+  language?: AppLanguage;
   title: string;
   author: string;
   entries: Entry[];
@@ -139,34 +151,56 @@ export async function addToShelf(match: BookMatch): Promise<Book> {
   return book;
 }
 
+/** Newest first, like every other book */
+function theSample(name: SampleName) {
+  const { entries, ...book } = sampleOf(name, Date.now());
+  return { ...book, entries: entries.reverse() };
+}
+
+/** The language of the sample book, which can be another one than that of the app */
+export const languageOfSample = (book = sample.get()): AppLanguage =>
+  book?.language ?? currentLanguage();
+
+/** The ready recap, of the sample book that they have or would get */
+export const readyRecap = () =>
+  sampleRecap(
+    sample.get()?.name ?? (sample.get() ? FIRST_SAMPLE : newestSample),
+    languageOfSample(),
+  );
+
 /** Puts the sample book on an empty shelf, with its ready-made entries */
 export async function addSample(): Promise<void> {
   await sample.set(
     (old) =>
       old ?? {
-        ...sampleBook(),
-        entries: sampleEntries(Date.now()).reverse(),
+        name: newestSample,
+        ...theSample(newestSample),
         savedAs: null,
         adopted: false,
       },
   );
 }
 
-/** After a change of language. What they said themselves stays as it is */
-export async function translateSample(): Promise<void> {
-  const fresh = new Map(sampleEntries(0).map((entry) => [entry.id, entry]));
-  await sample.set(
-    (old) =>
-      old && {
-        ...old,
-        ...sampleBook(),
-        entries: old.entries.map((entry) => ({
-          ...entry,
-          ...fresh.get(entry.id),
-          created_at: entry.created_at,
-        })),
-      },
-  );
+/**
+ * After a change of the app's language, or with a `language` for this book alone. What they said
+ * themselves stays as it is
+ */
+export async function translateSample(language?: AppLanguage): Promise<void> {
+  await sample.set((old) => {
+    if (!old) return old;
+    const { entries, ...book } = sampleOf(old.name ?? FIRST_SAMPLE, 0, language);
+    const fresh = new Map(entries.map((entry) => [entry.id, entry]));
+    return {
+      ...old,
+      ...book,
+      language,
+      entries: old.entries.map((entry) => ({
+        ...entry,
+        ...fresh.get(entry.id),
+        created_at: entry.created_at,
+      })),
+    };
+  });
 }
 
 /** Sends a kept recording or typed words, and shows the entry at once */

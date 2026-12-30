@@ -21,6 +21,7 @@ import { useIsWide } from '@/lib/useIsWide';
 import { EditEntrySheet } from './EditEntrySheet';
 import { EntryView } from './EntryView';
 import type { Session } from './journalItems';
+import { SampleLanguage } from './SampleLanguage';
 import { UnsentView } from './UnsentView';
 
 type Props = {
@@ -38,6 +39,7 @@ export function SessionView({ book, session, onTalk }: Props) {
   const shown = useRef('');
   const last = session.at(-1);
   const newest = `${last?.kind} ${last?.id}`;
+  const readyMade = session.some(({ id }) => isSampleEntry(id));
   const triedTheSample =
     book.id === SAMPLE_ID &&
     session.some((item) => item.kind === 'entry' && !isSampleEntry(item.id));
@@ -66,6 +68,8 @@ export function SessionView({ book, session, onTalk }: Props) {
 
   return (
     <>
+      {/* Not inside, because a session opens at its end */}
+      {readyMade && <SampleLanguage />}
       <ScrollView
         ref={scroll}
         style={styles.scroll}

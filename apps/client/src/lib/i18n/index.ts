@@ -54,6 +54,9 @@ void i18n.use(initReactI18next).init({
 
 export const t = i18n.t;
 
+/** The texts of one language, whatever the app speaks now */
+export const i18nFor = (language: AppLanguage) => i18n.getFixedT(language);
+
 export const currentLanguage = () => i18n.language as AppLanguage;
 
 /** For dates and times. With 0 to 9, like every other number in the app */

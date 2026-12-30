@@ -345,6 +345,20 @@
     "confessionKept2": "His father cried, and tore up the letter.",
     "confessionKept3": "You cried too."
   },
+  "sherlock": {
+    "title": "The Adventures of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "hairSaid": "Okay, this is mad. A man gets four pounds a week, only because his hair is red! All he does is sit in an office and copy out the encyclopaedia. Who pays for that? I laughed so much. But I am sure it is a trick.",
+    "hairKept1": "A man is paid four pounds a week, only because his hair is red.",
+    "hairKept2": "You laughed, and you are sure it is a trick.",
+    "kneesSaid": "One morning he gets there, and the office is shut. There is only a note on the door. And what does Holmes do? He goes and looks at the shop assistant’s knees. His knees! What can knees tell you? I could not stop thinking about it.",
+    "kneesKept1": "One morning the office was shut, with only a note on the door.",
+    "kneesKept2": "Holmes went and looked at the shop assistant’s knees.",
+    "kneesKept3": "You could not stop thinking about why.",
+    "friendKnees": "I looked at everyone’s knees on the bus today.",
+    "friendMoney": "Nobody pays that much for nothing. I kept waiting for the bad news.",
+    "friendHair": "My hair is black. There go my four pounds a week."
+  },
   "example": {
     "asha": "Asha",
     "kabir": "Kabir",

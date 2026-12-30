@@ -14,11 +14,11 @@ import { Text } from '@/components/Text';
 import { TalkPanel } from '@/features/journal';
 import { AddBook } from '@/features/reading-session';
 import { Spoken } from '@/features/recap';
-import { sampleRecap } from '@/lib/api/sampleRecaps';
+import type { SampleRecap } from '@/lib/api/sampleRecaps';
 import { isSampleEntry } from '@/lib/api/sample';
 import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
-import { addSample, onlySample } from '@/lib/journal';
+import { addSample, onlySample, readyRecap } from '@/lib/journal';
 import { useUnsent } from '@/lib/outbox';
 import { useEntries } from '@/lib/queries';
 import { closeRecap, useStage } from '@/lib/stage';
@@ -342,8 +342,8 @@ type HearProps = {
 
 /** A page that turns into the sample recap when they ask for it */
 function Hear({ onDone, label, children }: HearProps) {
-  const [recap, setRecap] = useState<ReturnType<typeof sampleRecap> | null>(null);
-  if (!recap) return children(() => setRecap(sampleRecap()));
+  const [recap, setRecap] = useState<SampleRecap | null>(null);
+  if (!recap) return children(() => setRecap(readyRecap()));
   return (
     <View style={styles.playing}>
       {label !== undefined && (

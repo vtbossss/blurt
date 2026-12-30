@@ -3,11 +3,10 @@ import { useMemo, useState } from 'react';
 
 import type { EntryChange } from '@/lib/api/entries';
 import { openRecap } from '@/lib/api/recaps';
-import { sampleRecap, type SampleRecap } from '@/lib/api/sampleRecaps';
+import type { SampleRecap } from '@/lib/api/sampleRecaps';
 import { changeSettings, getSettings, type Settings } from '@/lib/api/settings';
 import type { Book, BookMatch, Entry, Recap } from '@/lib/api/types';
 import { currentBookId } from '@/lib/currentBook';
-import { useTranslation } from '@/lib/i18n';
 import {
   addToShelf,
   backendIdOf,
@@ -17,8 +16,10 @@ import {
   fetchEntries,
   hideFromFriends,
   known,
+  languageOfSample,
   onlySample,
   pagesOf,
+  readyRecap,
   removeEntry,
   sample,
   savePlace,
@@ -178,13 +179,15 @@ function afterEntryChanged() {
 
 /** The recap to hear, asked for each time it opens. It then stays, so it never changes midway */
 export function useRecap(book: Book, scope: Recap['scope']) {
-  const { i18n } = useTranslation();
-  // The sample is spoken in the language of the app, until they said something about it
+  const practice = usePersisted(sample);
+  // The sample has a ready one, until they said something about it
   const [ready] = useState(() => onlySample(book.id));
   return useQuery({
-    queryKey: ready ? ['recap', 'ready', i18n.language] : ['recap', book.id, scope],
+    queryKey: ready
+      ? ['recap', 'ready', languageOfSample(practice)]
+      : ['recap', book.id, scope],
     queryFn: async (): Promise<PlayableRecap> =>
-      ready ? sampleRecap() : openRecap(backendIdOf(book.id) ?? book.id, scope),
+      ready ? readyRecap() : openRecap(backendIdOf(book.id) ?? book.id, scope),
     staleTime: Infinity,
     gcTime: 0,
     retry: false,
