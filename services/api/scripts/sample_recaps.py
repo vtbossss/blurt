@@ -15,7 +15,7 @@ from app.clients.sarvam import Sarvam
 from app.core import usage
 from app.core.errors import ApiError
 from app.repositories.tables import Entry
-from app.services import audio, recaps, voices
+from app.services import audio, recaps, speaking
 from app.services.takeaways import LANGUAGES
 from scripts.samples import RUPEES_IN, RUPEES_OUT, create_sarvam
 
@@ -106,7 +106,7 @@ async def speak(sarvam: Sarvam, folder: Folder, only: str | None = None) -> list
             continue
         try:
             # Not the mood's slower voice. We compared both by ear, and this one is more natural
-            sound = await voices.speak(sarvam, recap.text, language, "neutral")
+            sound = await speaking.speak(sarvam, recap.text, language, "neutral")
         except ApiError:
             failed.append(language)
             continue

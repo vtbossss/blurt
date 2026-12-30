@@ -266,8 +266,8 @@ export interface paths {
          *     A new one, with status 201, only if they said something new since the last. That takes a few
          *     seconds. Otherwise the saved one, with status 200, straight away and for free.
          *
-         *     `recent` is about the last time they read, up to about 30 seconds. `whole_book` tells their
-         *     journey so far, up to about 45 seconds.
+         *     `recent` is about the last time they read, up to about 35 seconds. `whole_book` tells their
+         *     journey so far, up to about 55 seconds.
          *
          *     If we cannot make a new one now, such as after the daily limit, this gives the last one.
          */

@@ -526,8 +526,8 @@ needs a new one. Status 201 is a new one, which takes a few seconds. Status 200 
 
 | `scope` | What it tells | Up to about |
 |---|---|---|
-| `recent` | Only the last time they read. In a long session, only the newest thoughts | 30 seconds |
-| `whole_book` | Everything so far, from the first thing they said to the last, as one story. It never says "last time" in the middle. A long journal is told in about 10 sentences | 45 seconds |
+| `recent` | Only the last time they read. In a long session, only the newest thoughts | 35 seconds |
+| `whole_book` | Everything so far, from the first thing they said to the last, as one story. It never says "last time" in the middle. A long journal is told in about 10 sentences | 55 seconds |
 
 - What they say within 3 hours of each other is one session, unless an entry came with `new_session`.
 - After only one entry, both say the same, and the second is free. From two entries on they are two recaps, also

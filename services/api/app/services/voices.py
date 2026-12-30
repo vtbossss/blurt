@@ -63,13 +63,14 @@ LETTERS_PER_SECOND = {
 class Delivery:
     # 1 is the voice's own speed
     pace: float
-    # Higher sounds livelier, but too high can sound odd. 0.6 is Sarvam's own choice
+    # Higher sounds livelier, but too high can sound odd. 0.6 is Sarvam's own choice. A little lower
+    # keeps the sentences of a recap alike, because each is spoken on its own
     expression: float
 
 
-NORMAL = Delivery(pace=1, expression=0.6)
-GENTLE = Delivery(pace=0.93, expression=0.6)
-LIVELY = Delivery(pace=1.05, expression=0.75)
+NORMAL = Delivery(pace=0.97, expression=0.5)
+GENTLE = Delivery(pace=0.92, expression=0.5)
+LIVELY = Delivery(pace=1.02, expression=0.6)
 # Only a little, chosen by ear. The other moods sound normal
 DELIVERIES = {
     "sad": GENTLE,
@@ -86,7 +87,7 @@ def letters_in(seconds: float, language: str, mood: str) -> int:
     we have paid for it.
     """
     pace = DELIVERIES.get(mood, NORMAL).pace
-    return int(seconds * LETTERS_PER_SECOND[language] * min(pace, 1))
+    return int(seconds * LETTERS_PER_SECOND[language] * min(pace / NORMAL.pace, 1))
 
 
 def speaker(language: str, voice: Voice | None = None) -> str:
@@ -119,7 +120,7 @@ def fits(speaker: str | None, voice: Voice) -> bool:
 async def speak(
     sarvam: Sarvam, text: str, language: str, mood: str, voice: Voice | None = None
 ) -> bytes:
-    """The text as an MP3."""
+    """The text as an MP3, in one go. For a recap, see speaking.py."""
     delivery = DELIVERIES.get(mood, NORMAL)
     return await sarvam.speak(
         text,

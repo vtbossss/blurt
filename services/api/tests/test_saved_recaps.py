@@ -176,7 +176,7 @@ def test_a_recap_can_be_opened_and_played(client: TestClient, fake: FakeSarvam, 
     assert "private" in played.headers["cache-control"]
     assert fake.spoken[0]["text"] == recap["text_shown"]
     # The entry was tense, so the voice is livelier
-    assert fake.spoken[0]["pace"] == 1.05
+    assert fake.spoken[0]["pace"] == 1.02
 
 
 def test_replaying_is_free(client: TestClient, fake: FakeSarvam, book: str) -> None:
@@ -440,11 +440,13 @@ def test_the_whole_book_is_another_recap(client: TestClient, fake: FakeSarvam, b
     assert whole.json()["text_shown"] == (
         "At first, in chapter 4, it was slow. Then, it scared you."
     )
-    assert client.get(whole.json()["audio_url"]).content == SOUND
+    # Both sentences, with a breath in between
+    assert whole.json()["seconds"] > 2 * recent["seconds"]
+    assert client.get(whole.json()["audio_url"]).content != SOUND
     # Both are kept, and both are free from now on
     assert open_recap(client, book).json() == recent
     assert open_recap(client, book, "whole_book").status_code == 200
-    assert fake.jobs == ["recap", "voice", "voice"]
+    assert fake.jobs == ["recap", "voice", "voice", "voice"]
     # It counts as one of today's
     assert set(used().values()) == {2}
 
@@ -466,7 +468,7 @@ def test_after_one_sitting_the_whole_book_still_starts_at_the_beginning(
     assert recent["text_shown"].startswith("Last time, ")
     assert open_recap(client, book, "whole_book").json() == whole.json()
     # Their own words were right already, so only the voice costs something
-    assert fake.jobs == ["recap", "voice", "voice"]
+    assert fake.jobs == ["recap", "voice", "voice", "voice"]
 
 
 def test_after_one_entry_the_whole_book_is_the_same_recap_and_free(

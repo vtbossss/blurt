@@ -718,6 +718,9 @@ says nothing the reader did not say.
       who chose English letters get those on screen. If that fails, they see what they hear
 - [x] 3.3 Speak it with Bulbul v4 Flash, as an MP3. The model and the voices are in one list,
       `services/api/app/services/voices.py`, so we can change a voice in one line. Nothing calls it yet
+- [x] 3.14 A breath after each sentence, and a longer one before the next session, for every language and both voices. Each
+      sentence is its own request to Bulbul, because it has no setting for pauses. That costs the same, but our plan allows a limited
+      number of requests a minute (150 on the smallest plan). If one fails, the recap is spoken in one go, as before
 - [ ] 3.4 Choose a woman's and a man's voice for each language, and set speed and expression from
       the mood. Done: Hindi and English, and the mood. Sad, calm and romantic recaps are a little
       slower, and tense, happy and funny ones a little faster and livelier. Left: the other 9 have
@@ -1060,6 +1063,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 31:** The voice stops for a breath (3.14). In English it did not sound like a real person. We measured why: in all 11 languages, for women and
+  men, there were only about 0.3 seconds after a sentence. Now it is about 0.5, and longer before the next session. The backend lead chose it by
+  ear, in English with Aparna, from six versions of one recap. The words are the same, but a recap plays about a fifth longer. The ready recaps of the sample book still have the old sound.
 - **Dec 31:** "Where you left off" plays only the last session (3.1), and the recap of the whole book is one story (3.9). There were
   three mistakes. The backend did not know about "New journal", so it played everything from the same 3 hours: an entry can now carry
   `new_session`, as the frontend asked. The recap of the last time began with a line about the time before. And the one of the whole book
