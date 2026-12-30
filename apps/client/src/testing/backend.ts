@@ -47,6 +47,8 @@ let blurts: Blurt[] | null = null;
 let gone: string[] = [];
 /** What people posted or reported */
 export const posted: unknown[] = [];
+/** Entries that came with "this begins a new session", by `client_id` */
+export const began: string[] = [];
 
 export const backend = {
   reset: () => {
@@ -58,6 +60,7 @@ export const backend = {
     blurts = null;
     gone = [];
     posted.length = 0;
+    began.length = 0;
     books = [];
     readers = [];
     failures = [];
@@ -275,6 +278,7 @@ async function answer(request: Request, call: string): Promise<Response> {
       recap_available: true,
     };
     saved.entries.unshift(entry);
+    if (form.get('new_session') === 'true') began.push(client_id);
     return json(201, entry);
   }
   const recapOf = /^\/v1\/books\/([^/]+)\/recaps$/.exec(path)?.[1];
