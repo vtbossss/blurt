@@ -67,7 +67,8 @@ else
   echo "Speech is left out, because it uses credits. To try it too, add: file=recording.m4a"
 fi
 
-options=(--test --variable "address=$address" --variable "recording=$recording")
+# With this name, the dashboard does not count us as people. See app/api/usage.py
+options=(--test --user-agent blurt-test --variable "address=$address" --variable "recording=$recording")
 [ -z "$SHOW" ] || options+=(--very-verbose --jobs 1)
 run+=(--volume "$requests:/requests:ro" --workdir /requests)
 "${run[@]}" "$HURL" "${options[@]}" "${tries[@]}"

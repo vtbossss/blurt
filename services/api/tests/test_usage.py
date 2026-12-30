@@ -211,6 +211,31 @@ def test_health_checks_and_unknown_addresses_leave_no_rows(client: TestClient) -
     assert requests() == []
 
 
+def test_our_own_tests_are_not_people(client: TestClient) -> None:
+    """The dashboard once said that 21 people had an error, and all of it was `make api-try`."""
+    client.headers["User-Agent"] = "blurt-test"
+    answer(httpx2.Response(200, json=HEARD))
+
+    client.post("/v1/readers")
+    client.get("/v1/books/search", params={"q": ""})
+    assert send(client).status_code == 201
+
+    assert run("SELECT * FROM requests") == []
+    # Sarvam still charged for it
+    [call] = sarvam_calls()
+    assert (call.result, call.reader_id) == ("ok", None)
+
+
+def test_a_crash_in_our_own_tests_is_still_saved(client: TestClient) -> None:
+    client.headers["User-Agent"] = "blurt-test"
+    answer(httpx2.Response(200, json={"a new shape": 1}))
+
+    send(client)
+
+    [request] = requests()
+    assert (request.status, request.reader_id) == (500, None)
+
+
 def test_the_reader_still_gets_an_answer_if_saving_fails(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
