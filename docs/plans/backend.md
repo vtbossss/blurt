@@ -1060,7 +1060,7 @@ Newest first.
 - **Dec 30:** Higher daily limits, so that 500 people can try Blurt in a day, with two recaps and two minutes each: 1,000 recaps and 1,000 minutes for
   everyone together. One reader and one internet address keep their old limits, so that more different people get a turn. We have more than
   2,000 credits, with the backup key. A completely full day costs about ₹830, and ₹2,000 at the very worst, so look at the balance every evening.
-- **Dec 30:** The README has new pictures of the app on a phone and on the web, a chart of how fast search, covers and Globe are, our dashboard (with made-up numbers), and what testers asked for. It also has our vision: Blurt on a bookmark or a watch. Nothing of the vision is built. It also says where to tell us what you think: a link opens that part of Settings.
+- **Dec 30:** The README has new pictures of the app on a phone and on the web, a chart of how fast search, covers and Globe are, our dashboard (with made-up numbers), and what testers asked for. It also has our vision: Blurt on a bookmark or a watch. Nothing of the vision is built. It also says where to tell us what you think: a link opens that part of Settings. And it asks people to pick the best voices in their language, on our listening page.
 - **Dec 30:** The README says how to install the Android app and what to try first, and lists what works in the app now. We submitted Blurt on Dec 29.
 - **Dec 29:** The places in our maps of books get better from the pages that people type (2.16). With few readers it changes nothing yet.
 - **Dec 29:** Blurts are open for everyone, in Globe. The frontend lead asked for it before we submit, and the backend lead looks at the reports once

@@ -303,7 +303,7 @@ We built a private Grafana dashboard that shows how Blurt is doing. The numbers 
 - **The app too.** Its menus and buttons are in the same 11 languages.
 
 We chose the Hindi and English voices by ear. If you speak one of the other languages, please
-[tell us how it sounds](https://github.com/vtbossss/blurt/issues).
+[help us choose its voices](#help-us-choose-the-voices).
 
 ## Your words stay yours
 
@@ -401,6 +401,14 @@ Choose "Love it", "It's okay" or "Not for me", and say what we should change. In
 
 You do not need an account. We read every answer, and delete it after 90 days. We do not save who wrote it, so we cannot
 reply. If you want an answer, [open an issue](https://github.com/vtbossss/blurt/issues).
+
+### Help us choose the voices
+
+Do you speak one of Blurt's 11 languages? It takes about two minutes:
+
+1. Open [Voices for Blurt](https://claude.ai/artifact/GQUvNV6xcmLUZ7DmCotuKZ) and choose your language.
+2. Play the voices, and pick the woman and the man who sound most like a real person.
+3. Tap **Copy my answer**, and paste it into [the feedback box in Blurt](https://justblurt.vercel.app/settings?section=feedback).
 
 ## Team
 
