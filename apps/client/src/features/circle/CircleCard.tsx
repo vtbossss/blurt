@@ -29,7 +29,9 @@ export function CircleCard({ circle, friends, onOpen }: Props) {
   return (
     <Pressable
       role="button"
-      aria-label={[title, circle.book.title, others, news].filter(Boolean).join(', ')}
+      aria-label={[...new Set([title, circle.book.title, others, news])]
+        .filter(Boolean)
+        .join(', ')}
       onPress={onOpen}
       style={({ pressed }) => [
         styles.card,
@@ -43,9 +45,11 @@ export function CircleCard({ circle, friends, onOpen }: Props) {
           <Text size="heading" weight="semibold" numberOfLines={2}>
             {title}
           </Text>
-          <Text size="small" numberOfLines={2}>
-            {circle.book.title}
-          </Text>
+          {title !== circle.book.title && (
+            <Text size="small" numberOfLines={2}>
+              {circle.book.title}
+            </Text>
+          )}
           {others && (
             <Text size="small" color={theme.muted}>
               {others}

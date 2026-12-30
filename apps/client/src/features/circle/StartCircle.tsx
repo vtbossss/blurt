@@ -48,7 +48,11 @@ export function StartCircle({ title, friendId }: Props) {
   const books = [...shelf, ...(theirs ?? [])];
   const [chosen, setChosen] = useState(title);
   const book = books.find((one) => one.title === chosen) ?? books[0];
-  const [ticked, setTicked] = useState(friendId ? [friendId] : []);
+  const [ticked, setTicked] = useState(() => {
+    if (friendId) return [friendId];
+    // With one friend there is nothing to choose
+    return friends.length === 1 ? friends.map(({ id }) => id) : [];
+  });
   // Someone can stop being a friend while this is open
   const picked = ticked.filter((id) => friends.some((friend) => friend.id === id));
   const [name, setName] = useState('');

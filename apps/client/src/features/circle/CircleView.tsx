@@ -94,7 +94,9 @@ export function CircleView({ circle }: { circle: Circle }) {
           <Text role="heading" size={wide ? 'display' : 'title'} weight="medium">
             {titleOf(circle)}
           </Text>
-          <Text color={theme.muted}>{circle.book.title}</Text>
+          {titleOf(circle) !== circle.book.title && (
+            <Text color={theme.muted}>{circle.book.title}</Text>
+          )}
         </View>
       </View>
       <View style={styles.people}>
