@@ -23,6 +23,9 @@ from app.services.words import joined, likeness, plain_words, without_article
 MAX_MATCHES = 10
 # With this many of our own, there is no need to ask Open Library
 ENOUGH = 3
+# As many readers as the popular books in our list have. With fewer, a book may only have the same
+# mistake in its title, so we also look for one that they are more likely to mean
+WELL_READ = 50
 # For everything we ask Open Library, with its second try. Most take 1 to 3 seconds
 WAIT_SECONDS = 5.0
 # Open Library refuses anything shorter
@@ -62,14 +65,16 @@ class BookSearch:
         if len(words) < MIN_LETTERS:
             return []
         plain = plain_words(typed)
-        ours = (
+        begin = (
             await catalogue.find_starting(self._sessions, plain, at_most=LOOK_AT) if plain else []
         )
-        starting = _once(_show(book, plain) for book in _best_first(ours, plain))
-        if len(starting) >= ENOUGH or any(_is_exact(book.title, plain) for book in starting):
+        ours = _best_first(begin, plain)
+        starting = _once(_show(book, plain) for book in ours)
+        enough = len(starting) >= ENOUGH or any(_is_exact(book.title, plain) for book in starting)
+        if enough and max(book.readers for book in starting) >= WELL_READ:
             return starting[:MAX_MATCHES]
-        theirs = await self._ask(words)
-        found = _once([*starting, *await self._with_alike(plain, theirs or [])])
+        theirs = [] if enough else await self._ask(words)
+        found = _once(await self._all_that_fit(plain, ours, theirs or []))
         if not found and theirs is None:
             raise ApiError(
                 503,
@@ -79,8 +84,11 @@ class BookSearch:
             )
         return found[:MAX_MATCHES]
 
-    async def _with_alike(self, plain: str, theirs: list[CatalogueBook]) -> list[CatalogueBook]:
-        """What Open Library found, together with our own books that look like it.
+    async def _all_that_fit(
+        self, plain: str, starting: Sequence[tables.CatalogueBook], theirs: list[CatalogueBook]
+    ) -> list[CatalogueBook]:
+        """Our own books that start like the typed words or look like them, together with what Open
+        Library found.
 
         Those that fit the typed words come first. Open Library also finds words inside a book, and
         those come last.
@@ -89,20 +97,25 @@ class BookSearch:
         kept = await catalogue.find_by_ids(self._sessions, [book.catalogue_id for book in theirs])
         # Open Library's own order counts if two of them fit the same
         in_order = [kept[book.catalogue_id] for book in theirs if book.catalogue_id in kept]
+        begins = {book.catalogue_id for book in starting}
         rows = {book.catalogue_id: book for book in [*in_order, *alike]}
         fits = {number: likeness(plain, book.words) for number, book in rows.items()}
 
         def score(book: tables.CatalogueBook) -> float:
-            # Ten times more readers count as much as one letter in ten
-            return fits[book.catalogue_id] + log(book.readers + 1) / 25
+            return fits[book.catalogue_id] + _known(book)
 
-        fitting = [book for book in rows.values() if fits[book.catalogue_id]]
+        # The typed words are in these, so they come first. But a book that hardly anyone reads can
+        # have the same mistake in its title. Then a far more popular one comes before it
+        to_beat = max((1.1 + _known(book) for book in starting), default=0)
+        fitting = [book for number, book in rows.items() if fits[number] and number not in begins]
+        fitting.sort(key=score, reverse=True)
+        likelier = [book for book in fitting if score(book) > to_beat]
+        best = [*likelier, *starting, *fitting[len(likelier) :]]
         others = [
             _show(kept[book.catalogue_id], plain) if book.catalogue_id in kept else book
             for book in theirs
-            if not fits.get(book.catalogue_id)
+            if not fits.get(book.catalogue_id) and book.catalogue_id not in begins
         ]
-        best = sorted(fitting, key=score, reverse=True)
         return [*(_show(book, plain) for book in best), *others]
 
     async def _ask(self, words: str) -> list[CatalogueBook] | None:
@@ -144,6 +157,11 @@ def _best_first(books: Sequence[tables.CatalogueBook], plain: str) -> list[table
         return log(book.readers + 1) + 3 * max(_starts(title, plain) for title in book.title_words)
 
     return sorted(books, key=fits, reverse=True)
+
+
+def _known(book: tables.CatalogueBook) -> float:
+    """Ten times more readers count as much as one letter in ten."""
+    return log(book.readers + 1) / 25
 
 
 def _starts(title: str, plain: str) -> int:

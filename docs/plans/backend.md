@@ -8,7 +8,7 @@
 
 ## Where we are
 
-- **Updated:** Dec 29, 2026
+- **Updated:** Dec 30, 2026
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
@@ -1062,6 +1062,10 @@ Newest first.
   2,000 credits, with the backup key. A completely full day costs about ₹830, and ₹2,000 at the very worst, so look at the balance every evening.
 - **Dec 30:** The README has new pictures of the app on a phone and on the web, a chart of how fast search, covers and Globe are, our dashboard (with made-up numbers), and what testers asked for. It also has our vision: Blurt on a bookmark or a watch. Nothing of the vision is built.
 - **Dec 30:** The README says how to install the Android app and what to try first, and lists what works in the app now. We submitted Blurt on Dec 29.
+- **Dec 30:** A misspelled search shows the real book first again (2.12). "hary poter" gave a planner for 2022 first, because that planner has
+  the same mistake in its title. We keep what Open Library finds, so such titles got into our list with each search, and could
+  even hide the real book: "pride and predjudice" found Jane Austen only once. Now a far more popular book that looks like the typed
+  words comes first.
 - **Dec 29:** The places in our maps of books get better from the pages that people type (2.16). With few readers it changes nothing yet.
 - **Dec 29:** Blurts are open for everyone, in Globe. The frontend lead asked for it before we submit, and the backend lead looks at the reports once
   a day. The checks, reports and hiding were ready, and the app shows the rules before the first one.
