@@ -142,11 +142,11 @@
       {
         "type": "constant",
         "name": "recaps_a_day",
-        "query": "100",
+        "query": "1000",
         "hide": 2,
         "current": {
-          "text": "100",
-          "value": "100"
+          "text": "1000",
+          "value": "1000"
         }
       },
       {
@@ -162,11 +162,11 @@
       {
         "type": "constant",
         "name": "minutes_a_day",
-        "query": "120",
+        "query": "1000",
         "hide": 2,
         "current": {
-          "text": "120",
-          "value": "120"
+          "text": "1000",
+          "value": "1000"
         }
       },
       {
