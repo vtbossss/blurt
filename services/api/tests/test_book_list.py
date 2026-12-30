@@ -174,6 +174,64 @@ def test_a_small_mistake_is_forgiven(
 
 
 @pytest.mark.usefixtures("shelf")
+@pytest.mark.parametrize("answers", [[], [found(), found()]])
+def test_a_book_with_the_same_mistake_does_not_come_first(
+    client: TestClient, answers: list[httpx2.Response]
+) -> None:
+    """On the live server, "hary poter" once gave a planner for 2022 first."""
+    planner = "Daily Planner 2022 - Hary Poter"
+    open_library_says(found(work(99, planner, "Nobody Known", 1)))
+    client.get("/v1/books/search", params={"q": "planner"})
+    open_library_says(*answers)
+
+    shown = titles(client, "hary poter")
+
+    assert shown[0] == "Harry Potter and the Philosopher's Stone"
+    # Someone may still mean it
+    assert planner in shown
+
+
+@pytest.mark.usefixtures("shelf")
+def test_a_title_with_exactly_the_same_mistake_does_not_hide_the_real_book(
+    client: TestClient,
+) -> None:
+    """Open Library has "Pride and predjudice" too. After the first search, it was in our list, and
+    the next person did not find the real one."""
+    open_library_says(found(work(99, "The Alchmist", "Nobody Known", 2)))
+    client.get("/v1/books/search", params={"q": "nobody"})
+    asked = open_library_says()
+
+    # Paulo Coelho's, the one with the mistake, and then Ben Jonson's, which few people read
+    assert titles(client, "the alchmist") == ["The Alchemist", "The Alchmist", "The Alchemist"]
+    # Our own list is enough for this, so it stays quick
+    assert asked == []
+
+
+@pytest.mark.usefixtures("shelf")
+def test_what_they_typed_comes_before_a_popular_book_that_looks_like_it(client: TestClient) -> None:
+    open_library_says(found(work(99, "Atomik Aztex", "Sesshu Foster", 200)))
+    client.get("/v1/books/search", params={"q": "aztex"})
+    open_library_says(found(), found())
+
+    assert titles(client, "atomik")[:2] == ["Atomik Aztex", "Atomic Habits"]
+
+
+@pytest.mark.usefixtures("shelf")
+def test_the_right_words_come_before_words_that_look_like_them(client: TestClient) -> None:
+    """They typed "cook" and mean it, although "book" looks like it and has more readers."""
+    cookbooks = [work(n, f"Harry Potter Cooking {n}", "Nobody Known", 20) for n in (97, 98)]
+    open_library_says(found(*cookbooks, work(99, "Harry Potter Poster Book", "Warner", 900)))
+    client.get("/v1/books/search", params={"q": "warner"})
+    open_library_says(found(), found())
+
+    assert titles(client, "harry potter cook") == [
+        "Harry Potter Cooking 97",
+        "Harry Potter Cooking 98",
+        "Harry Potter Poster Book",
+    ]
+
+
+@pytest.mark.usefixtures("shelf")
 @pytest.mark.parametrize("typed", ["zzzz nothing", "qwerty", "habits of xylophones"])
 def test_nonsense_finds_nothing(client: TestClient, typed: str) -> None:
     open_library_says(found(), found())
