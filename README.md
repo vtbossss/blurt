@@ -14,7 +14,8 @@
 <p align="center">
   <a href="https://justblurt.vercel.app"><b>Try it in your browser</b></a> ·
   <a href="https://github.com/vtbossss/blurt/releases/latest"><b>Get the Android app</b></a> ·
-  <a href="https://www.youtube.com/watch?v=m4b95RXcuvU"><b>Watch the video</b></a><br>
+  <a href="https://www.youtube.com/watch?v=m4b95RXcuvU"><b>Watch the video</b></a> ·
+  <a href="https://justblurt.vercel.app/settings?section=feedback"><b>Tell us what you think</b></a><br>
   Free, with no sign-up.
 </p>
 
@@ -39,6 +40,7 @@
   <a href="#your-words-stay-yours">Privacy</a> ·
   <a href="#where-we-are">Status</a> ·
   <a href="#run-it-yourself">Run it</a> ·
+  <a href="#tell-us-what-you-think">Feedback</a> ·
   <a href="#team">Team</a>
 </p>
 
@@ -390,6 +392,15 @@ New here? [Getting started](docs/getting-started.md) explains every step, or
 | [`packages/api-client`](packages/api-client/README.md) | Typed calls to the backend, generated from it | TypeScript |
 | [`packages/sample-recaps`](packages/sample-recaps/README.md) | Ready recaps of the sample book, in 11 languages | Sound and JSON |
 | [`docs`](docs) | [Architecture](docs/architecture.md), [API contract](docs/api-contract.md), [plans](docs/plans/README.md), [decisions](docs/decisions) and [Sarvam guide](docs/sarvam/README.md) | |
+
+## Tell us what you think
+
+Tried Blurt? **[Tell us what you think](https://justblurt.vercel.app/settings?section=feedback)**.
+Choose "Love it", "It's okay" or "Not for me", and say what we should change. In the app, it is in Settings, under
+"Tell us what you think".
+
+You do not need an account. We read every answer, and delete it after 90 days. We do not save who wrote it, so we cannot
+reply. If you want an answer, [open an issue](https://github.com/vtbossss/blurt/issues).
 
 ## Team
 
