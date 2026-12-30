@@ -38,6 +38,7 @@ async def add(
     said: bytes | str,
     max_seconds: int,
     script: str | None,
+    new_session: bool = False,
 ) -> tuple[Entry, bool]:
     """Turn a recording, or what they typed, into a saved entry. Says whether it is new.
 
@@ -108,6 +109,7 @@ async def add(
                 takeaways=shown_takeaways,
                 mood=notes.mood,
                 has_idea=notes.has_idea,
+                new_session=new_session,
             )
         except IntegrityError:
             # The reader deleted everything while we were listening, so the book is gone

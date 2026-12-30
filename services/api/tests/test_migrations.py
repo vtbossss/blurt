@@ -67,3 +67,36 @@ def test_only_the_rows_of_our_own_tests_are_forgotten(alembic_config: Config) ->
         ]
         session.execute(text("DELETE FROM requests"))
     engine.dispose()
+
+
+def test_only_recaps_that_can_say_last_time_in_the_middle_are_forgotten(
+    alembic_config: Config,
+) -> None:
+    command.downgrade(alembic_config, "b26f9d4e7c03")
+    engine = create_engine(load_settings().sqlalchemy_url)
+    reader, once, twice = uuid4(), uuid4(), uuid4()
+    with engine.begin() as connection:
+
+        def add(table: str, **values: object) -> None:
+            names, places = ", ".join(values), ", ".join(f":{name}" for name in values)
+            connection.execute(text(f"INSERT INTO {table} ({names}) VALUES ({places})"), values)
+
+        add("readers", id=reader, token_hash=reader.hex)
+        for book, entries in ((once, 1), (twice, 2)):
+            add("books", id=book, reader_id=reader, title="A", author="B", same_book=book.hex)
+            for _ in range(entries):
+                entry = uuid4()
+                words = {"transcript": "a", "transcript_shown": "a", "takeaways": "[]"}
+                names = {"client_id": entry.hex, "chapter": "", "mood": "sad"}
+                add("entries", id=entry, book_id=book, **words, **names)
+            words = {"language": "en-IN", "text_spoken": "a", "text_shown": "a", "voice": "v"}
+            sound = {"audio": b"a", "seconds": 1, "newest_entry_id": entry}
+            add("recaps", id=uuid4(), book_id=book, scope="recent", **words, **sound)
+
+    command.upgrade(alembic_config, "head")
+
+    with engine.begin() as connection:
+        assert connection.scalars(text("SELECT book_id FROM recaps")).all() == [once]
+        assert not any(connection.scalars(text("SELECT new_session FROM entries")))
+        connection.execute(text("DELETE FROM readers WHERE id = :id"), {"id": reader})
+    engine.dispose()
