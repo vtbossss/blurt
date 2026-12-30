@@ -1,13 +1,13 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-    <img src="docs/images/banner-light.svg" alt="Blurt. Read in one language. Journal in your own." width="480">
+    <img src="docs/images/banner-light.svg" alt="Blurt. Blurt out your thoughts." width="480">
   </picture>
 </h1>
 
 <p align="center">
-  <b>Your book remembers what you felt, and tells you in your own language.</b><br>
-  Blurt is a voice journal for readers. After you read, say what stuck with you. Next time you open the book,
+  <b>Blurt remembers what you felt, and tells you in your own language.</b><br>
+  It is a voice journal for readers. After you read, say what stuck with you. Next time you open the book,
   it plays you a short recap, made from <b>your own thoughts</b>.
 </p>
 
