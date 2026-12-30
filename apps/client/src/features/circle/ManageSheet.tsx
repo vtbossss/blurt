@@ -57,6 +57,7 @@ export function ManageSheet({ circle, onLeft, onClose }: Props) {
             onChangeText={setName}
           />
           <Button
+            saves
             label={t('common.save')}
             disabled={!name.trim() || busy}
             onPress={() => save.mutate()}

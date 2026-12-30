@@ -70,6 +70,7 @@ export function TypeFields(props: Props) {
       )}
       <Button
         kind={onSilk ? 'light' : 'solid'}
+        saves
         label={t('common.save')}
         disabled={saving || text.trim() === ''}
         onPress={() => void save()}

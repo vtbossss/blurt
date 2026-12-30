@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   note: {
     alignSelf: 'center',
     minHeight: tapTarget,
-    maxWidth: 340,
+    maxWidth: 520,
     justifyContent: 'center',
     padding: space.xs,
   },

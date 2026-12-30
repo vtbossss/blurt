@@ -8,10 +8,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddBookButton } from '@/components/AddBookButton';
 import { BookCover } from '@/components/BookCover';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
-import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
 import { Notice } from '@/components/Notice';
 import { ProgressLine } from '@/components/ProgressLine';
@@ -102,11 +102,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
                 <BookCover title={other.title} url={other.cover_url} width={54} />
               </Pressable>
             ))}
-            <IconButton
-              icon="plus"
-              label={t('book.add')}
-              onPress={() => router.push('/add-book')}
-            />
+            <AddBookButton />
           </View>
         </View>
       </ScrollView>

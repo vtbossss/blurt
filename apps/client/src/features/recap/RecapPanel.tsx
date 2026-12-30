@@ -5,6 +5,7 @@ import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { FADE, FadingScroll } from '@/components/FadingScroll';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
+import { KeyHint } from '@/components/KeyHint';
 import { RoundButton } from '@/components/RoundButton';
 import { SkeletonLines } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
@@ -16,6 +17,7 @@ import { useRecap, useRecapSound, type PlayableRecap } from '@/lib/queries';
 import { space, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
+import { useShortcut } from '@/lib/useShortcut';
 
 import { NotRight } from './NotRight';
 import { canPlayLater, messageForRecap } from './problems';
@@ -185,6 +187,7 @@ function Words({ recap, book, onTalk, playback, loading = false }: WordsProps) {
   const wide = useIsWide();
   const { position, playing, ended, broken, toggle, replay } = playback;
   const [checking, setChecking] = useState(false);
+  useShortcut('Space', loading ? null : toggle);
   const real = !('sound' in recap);
   const progress = ended ? 1 : Math.min(1, position / recap.seconds);
   const started = position > 0;
@@ -260,20 +263,23 @@ function Words({ recap, book, onTalk, playback, loading = false }: WordsProps) {
           disabled={loading}
           onPress={replay}
         />
-        <RoundButton
-          label={playing ? t('recap.pause') : t('recap.play')}
-          size={80}
-          disabled={loading}
-          aria-busy={loading}
-          onPress={toggle}
-        >
-          <Icon
-            name={playing ? 'pause' : 'play'}
-            size={34}
-            strokeWidth={playing ? 4 : 2.6}
-            color={theme.silk[3]}
-          />
-        </RoundButton>
+        <View style={styles.play}>
+          <RoundButton
+            label={playing ? t('recap.pause') : t('recap.play')}
+            size={80}
+            disabled={loading}
+            aria-busy={loading}
+            onPress={toggle}
+          >
+            <Icon
+              name={playing ? 'pause' : 'play'}
+              size={34}
+              strokeWidth={playing ? 4 : 2.6}
+              color={theme.silk[3]}
+            />
+          </RoundButton>
+          <KeyHint keys="Space" color="#FFFFFF" />
+        </View>
         {onTalk && (
           <GlassButton icon="mic" label={t('recap.talkNow')} iconOnly onPress={onTalk} />
         )}
@@ -298,6 +304,7 @@ function Words({ recap, book, onTalk, playback, loading = false }: WordsProps) {
 }
 
 const styles = StyleSheet.create({
+  play: { alignItems: 'center', gap: space.xs },
   panel: { flex: 1 },
   top: {
     flexDirection: 'row',

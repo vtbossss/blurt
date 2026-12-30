@@ -446,6 +446,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 30:** Keys on the web (#101): Cmd+Enter or Ctrl+Enter saves, `/` opens the search for a book from Home and
+  Journal, and Space also plays and pauses a recap. A small key stands beside each button, on a wide screen with a mouse.
 - **Dec 30:** "Check my thoughts" (#187): a line under a new entry that tells an idea, at most once a day, and a button by the recap.
   The photo (8.1) waits until the backend lead has checked how long Sarvam keeps it. After a recap, "Didn't sound right?"
   with three answers (#108).

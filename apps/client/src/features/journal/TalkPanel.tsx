@@ -1,4 +1,4 @@
-import { useFocusEffect, useIsFocused } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -9,22 +9,22 @@ import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
 import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
-import { nothingSaidYet } from '@/lib/journal';
+import { neverSpoke, nothingSaidYet } from '@/lib/journal';
 import { say } from '@/lib/outbox';
 import { forgetNewSession, startTaken, useStage, wantsNewSession } from '@/lib/stage';
 import { radius, space, squareCorner, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
+import { useShortcut } from '@/lib/useShortcut';
 
 import { TypeInstead } from './TypeInstead';
 import { LEVELS_SHOWN, useRecorder, type Recorded } from './useRecorder';
-import { useSpaceKey } from './useSpaceKey';
 import { VoiceNote } from './VoiceNote';
 
 /** A tap by mistake is not worth sending */
 const SHORTEST_SECONDS = 1;
 /** Below this height, a wide window needs smaller things to fit typing under the mic */
-const LOW = 760;
+const LOW = 800;
 
 type Props = {
   book: Book;
@@ -100,15 +100,9 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
   });
   useFocusEffect(useCallback(() => () => leave.current(), []));
 
-  const focused = useIsFocused();
-  useSpaceKey(
-    !focused || typing
-      ? null
-      : phase === 'recording'
-        ? finish
-        : phase === 'idle'
-          ? begin
-          : null,
+  useShortcut(
+    'Space',
+    typing ? null : phase === 'recording' ? finish : phase === 'idle' ? begin : null,
   );
 
   const stopTalking = () => {
@@ -228,7 +222,8 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
             {message}
           </Text>
         )}
-        {phase === 'idle' && !hint && nothingSaidYet(book) && (
+        {/* On a low screen there is room for this or for the line about their voice */}
+        {phase === 'idle' && !hint && nothingSaidYet(book) && !(low && neverSpoke()) && (
           <Text color="#FFFFFF" style={styles.message}>
             {t('talk.example')}
           </Text>

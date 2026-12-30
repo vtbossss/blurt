@@ -136,6 +136,7 @@ export function StartCircle({ title, friendId }: Props) {
         )}
         {begin.isError && <Text role="alert">{startProblem(begin.error)}</Text>}
         <Button
+          saves
           label={t('circle.begin')}
           disabled={picked.length === 0 || (several && !name.trim()) || begin.isPending}
           onPress={() => begin.mutate(book)}

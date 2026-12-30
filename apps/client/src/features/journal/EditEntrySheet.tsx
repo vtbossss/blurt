@@ -80,7 +80,7 @@ export function EditEntrySheet({ entry, onClose }: Props) {
       {(update.isError || remove.isError) && (
         <Text role="alert">{t('common.failed')}</Text>
       )}
-      <Button label={t('common.save')} disabled={update.isPending} onPress={save} />
+      <Button saves label={t('common.save')} disabled={update.isPending} onPress={save} />
       <Button kind="plain" label={t('entry.delete')} onPress={() => setSure(true)} />
     </Sheet>
   );

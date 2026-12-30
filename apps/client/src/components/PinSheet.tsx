@@ -85,6 +85,7 @@ export function PinSheet({ pin, books = [], entryId, ideas = [], onClose }: Prop
         </>
       )}
       <Button
+        saves
         icon={pin ? undefined : 'pin'}
         label={pin ? t('common.save') : t('profile.pinIt')}
         disabled={!words}
