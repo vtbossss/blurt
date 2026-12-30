@@ -20,7 +20,7 @@ import { Silk, SilkStage } from '@/components/Silk';
 import { TalkButton } from '@/components/TalkButton';
 import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
-import { TalkPanel, TypeInstead } from '@/features/journal';
+import { TalkPanel, TypeInstead, VoiceNote } from '@/features/journal';
 import { FirstSteps, useFirstSteps, useHomeTour } from '@/features/onboarding';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
@@ -240,6 +240,7 @@ function PhoneHome({ book }: { book: Book }) {
           )}
         </View>
         <TalkButton kind="big" onTour onPress={() => startTalking(false)} />
+        <VoiceNote />
         <TypeInstead book={book} kind="sheet" onSaid={() => router.push('/session')} />
       </View>
     </ScrollView>

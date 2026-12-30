@@ -444,6 +444,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 30:** First steps, walked through again as someone new: people can type on the step where they talk, and
+  the tour no longer speaks of example friends. Until the first entry, a small line by the mic says that Sarvam AI
+  turns the voice into words and that we never keep the recording. A tap on it tells more.
 - **Dec 30:** Circles use the backend, so two people see each other's thoughts. A link can now also bring someone into
   a circle. While Circle is open it asks for news every 15 seconds.
 - **Dec 29:** Globe and the Circle pages fill a large screen. Blurts, days, books and friends stand in more

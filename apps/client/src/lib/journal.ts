@@ -92,6 +92,15 @@ export const onlySample = (bookId: string): boolean =>
 export const nothingSaidYet = ({ id, entry_count }: Book): boolean =>
   entry_count === 0 || onlySample(id);
 
+/** True until there is an entry of their own, in any book */
+export function neverSpoke(): boolean {
+  const { books, entries } = known.get();
+  return (
+    (books ?? []).every(({ entry_count }) => entry_count === 0) &&
+    Object.values(entries).every(({ length }) => length === 0)
+  );
+}
+
 /** Someone new has no books, so do not make them wait to hear that */
 export async function openJournal(): Promise<void> {
   if (!(await hasReader())) forgetBooks();

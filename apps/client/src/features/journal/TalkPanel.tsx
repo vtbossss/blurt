@@ -19,6 +19,7 @@ import { useIsWide } from '@/lib/useIsWide';
 import { TypeInstead } from './TypeInstead';
 import { LEVELS_SHOWN, useRecorder, type Recorded } from './useRecorder';
 import { useSpaceKey } from './useSpaceKey';
+import { VoiceNote } from './VoiceNote';
 
 /** A tap by mistake is not worth sending */
 const SHORTEST_SECONDS = 1;
@@ -183,8 +184,8 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
     broken: t('talk.broken'),
   }[phase];
 
-  // A page with a hint stays plain, until the microphone does not work
-  const canType = !hint || phase === 'refused' || phase === 'broken';
+  // A page with a hint has no room to type below the mic
+  const typeHere = wide && !hint;
 
   return (
     <View style={styles.panel}>
@@ -199,9 +200,9 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
         )}
         {top}
       </View>
-      <View style={[styles.middle, wide && low && styles.close]}>
+      <View style={[styles.middle, low && (wide || hint != null) && styles.close]}>
         {/* The other half of the free room is below, where typing unfolds */}
-        {wide && canType && <View style={styles.above} />}
+        {typeHere && <View style={styles.above} />}
         <Text
           role="heading"
           size={wide ? (low ? 'display' : 'hero') : hint ? 'title' : 'display'}
@@ -238,15 +239,14 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
             onPress={() => Linking.openSettings()}
           />
         )}
-        {canType && (
-          <TypeInstead
-            book={book}
-            kind={wide ? 'here' : 'sheet'}
-            onSilk
-            onSaid={onSaid}
-            onOpen={setTyping}
-          />
-        )}
+        {phase === 'idle' && <VoiceNote onSilk />}
+        <TypeInstead
+          book={book}
+          kind={typeHere ? 'here' : 'sheet'}
+          onSilk
+          onSaid={onSaid}
+          onOpen={setTyping}
+        />
       </View>
       {bottom}
     </View>

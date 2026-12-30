@@ -141,7 +141,8 @@
     "broken": "The microphone did not start. Check that it is connected, then try again.",
     "openSettings": "Open Settings",
     "example": "For Example: This really resonated with me...",
-    "typeInstead": "Type instead"
+    "typeInstead": "Type instead",
+    "voice": "Sarvam AI turns your voice into words. We never keep the recording."
   },
   "entry": {
     "count_one": "{{count}} entry",
@@ -381,7 +382,7 @@
     "journal": "Find everything you said",
     "journalText": "Your thoughts are here, book by book. You can correct or delete them.",
     "circle": "Read together",
-    "circleText": "Read the same book with friends, and share only the thoughts you choose. For now, you can try it with example friends.",
+    "circleText": "Read the same book with friends, and share only the thoughts you choose.",
     "you": "This page is about you",
     "youText": "Keep the phrases you love here. The language and the colours are in Settings."
   },
