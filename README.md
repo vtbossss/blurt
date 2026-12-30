@@ -1,5 +1,8 @@
 <h1 align="center">
-  <img src="docs/images/banner.svg" alt="Blurt. Read in one language. Journal in your own." width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+    <img src="docs/images/banner-light.svg" alt="Blurt. Read in one language. Journal in your own." width="480">
+  </picture>
 </h1>
 
 <p align="center">
