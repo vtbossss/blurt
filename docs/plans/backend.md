@@ -1056,7 +1056,7 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
-- **Dec 30:** The README opens with our logo and name on a see-through background, instead of the big pink banner.
+- **Dec 30:** The README opens with our logo and name on a see-through background, instead of the big pink banner. The name, the tagline and the first line are the same as in the app.
 - **Dec 30:** Higher daily limits, so that 500 people can try Blurt in a day, with two recaps and two minutes each: 1,000 recaps and 1,000 minutes for
   everyone together. One reader and one internet address keep their old limits, so that more different people get a turn. We have more than
   2,000 credits, with the backup key. A completely full day costs about ₹830, and ₹2,000 at the very worst, so look at the balance every evening.
