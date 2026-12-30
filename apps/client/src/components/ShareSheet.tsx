@@ -1,25 +1,22 @@
+import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { isSampleEntry } from '@/lib/api/sample';
 import type { Book, Entry } from '@/lib/api/types';
-import {
-  circles,
-  isShared,
-  membersOf,
-  peopleOf,
-  sameBook,
-  shareThoughts,
-  titleOf,
-} from '@/lib/circles';
+import { circles, isShared, nameOf, peopleOf, sameBook, titleOf } from '@/lib/circles';
+import { useFreshFriends } from '@/lib/friends';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { splitForReading } from '@/lib/splitForReading';
 import { useTheme } from '@/lib/theme';
+import { share } from '@/lib/together';
 
 import { Button } from './Button';
 import { Faces } from './Face';
 import { Option, OptionGroup } from './Option';
 import { Sheet } from './Sheet';
+import { SpoilerSheet } from './SpoilerSheet';
 import { Text } from './Text';
 import { Tick } from './Tick';
 
@@ -34,11 +31,13 @@ export const thoughtsOf = ({ transcript_shown }: Entry): string[] => [
 export function ShareSheet({ book, entry, onClose }: Props) {
   const { t } = useTranslation();
   const { circles: all, friends, example } = usePersisted(circles);
-  // Nothing can be shared with a real friend yet, so then there is only the card
-  const onlyCard = friends.length > 0 && !example;
-  const readers = all.filter((circle) => sameBook(circle.book, book));
+  // The ready-made entries are only on this device, so a real friend cannot get them
+  const onlyCard = isSampleEntry(entry.id) && !example;
+  useFreshFriends(!isSampleEntry(entry.id));
+  const readers = onlyCard ? [] : all.filter((circle) => sameBook(circle.book, book));
   const [chosen, setChosen] = useState(readers[0]?.id);
-  const circle = readers.find(({ id }) => id === chosen);
+  // They can arrive while this is open
+  const circle = readers.find(({ id }) => id === chosen) ?? readers[0];
   const thoughts = thoughtsOf(entry);
   const [hidden, setHidden] = useState(false);
 
@@ -48,15 +47,17 @@ export function ShareSheet({ book, entry, onClose }: Props) {
     thoughts.filter((text) => !isOut(text)).slice(0, 1),
   );
   const picked = ticked.filter((text) => !isOut(text));
-  const share = () => {
-    if (!circle) return;
-    void shareThoughts(
-      circle.id,
-      picked.map((text) => ({ text, entryId: entry.id })),
-      hidden,
-    );
-    onClose();
-  };
+  const send = useMutation({
+    mutationFn: (circleId: string) =>
+      share(
+        circleId,
+        picked.map((text) => ({ text, entryId: entry.id })),
+        hidden,
+      ),
+    onSuccess: (spoilers) => {
+      if (spoilers.length === 0) onClose();
+    },
+  });
   const go = (to: Parameters<typeof router.push>[0]) => {
     onClose();
     router.push(to);
@@ -64,6 +65,11 @@ export function ShareSheet({ book, entry, onClose }: Props) {
   const readTogether = () =>
     go({ pathname: '/read-together', params: { title: book.title } });
 
+  if (send.data?.length) {
+    return (
+      <SpoilerSheet circleId={send.variables} spoilers={send.data} onClose={onClose} />
+    );
+  }
   return (
     <Sheet title={t('entry.share')} open onClose={onClose}>
       {/* First, because it works for everyone, also with no friends here */}
@@ -93,14 +99,11 @@ export function ShareSheet({ book, entry, onClose }: Props) {
             {readers.map((one) => (
               <Option
                 key={one.id}
-                label={titleOf(one, friends)}
+                label={titleOf(one)}
                 chosen={one.id === circle.id}
                 onChoose={() => setChosen(one.id)}
               >
-                <Faces
-                  size={32}
-                  names={membersOf(one, friends).map(({ name }) => name)}
-                />
+                <Faces size={32} names={one.members.map(nameOf)} />
               </Option>
             ))}
           </OptionGroup>
@@ -116,11 +119,18 @@ export function ShareSheet({ book, entry, onClose }: Props) {
             ticked={hidden}
             onChange={setHidden}
           />
+          {send.isError && <Text role="alert">{t('common.failed')}</Text>}
           <Button
             icon="share"
-            label={t('share.shareWith', { name: peopleOf(circle, friends) })}
-            disabled={picked.length === 0}
-            onPress={share}
+            label={
+              send.isPending
+                ? t('settings.loading')
+                : circle.members.length > 0
+                  ? t('share.shareWith', { name: peopleOf(circle) })
+                  : t('share.share')
+            }
+            disabled={picked.length === 0 || send.isPending}
+            onPress={() => send.mutate(circle.id)}
           />
         </>
       ) : onlyCard ? null : (

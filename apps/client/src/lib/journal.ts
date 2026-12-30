@@ -4,7 +4,7 @@
  * The backend has the real one. The copy here lets the app open at once, and lets people talk
  * without internet. The sample book is the only one that lives here alone.
  */
-import { addBook, listBooks, setPages } from '@/lib/api/books';
+import { addBook, listBooks, hideBook, setPages } from '@/lib/api/books';
 import { ApiError } from '@/lib/api/client';
 import {
   createEntry,
@@ -200,6 +200,15 @@ export async function changeEntry(id: string, change: EntryChange): Promise<void
 /** How many pages a book has, as we last heard. Null if nobody knows */
 export const pagesOf = (bookId: string): number | null =>
   known.get().books?.find(({ id }) => id === backendIdOf(bookId))?.pages ?? null;
+
+/** Friends no longer see that they read it, or see it again */
+export async function hideFromFriends(bookId: string, hidden: boolean): Promise<void> {
+  const book = await hideBook(backendIdOf(bookId) ?? bookId, hidden);
+  await known.set((all) => ({
+    ...all,
+    books: all.books?.map((one) => (one.id === book.id ? book : one)) ?? null,
+  }));
+}
 
 /** Where they were when they said it. Null takes it away. Leave out `pages` to keep them */
 export async function savePlace(

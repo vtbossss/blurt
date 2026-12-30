@@ -15,6 +15,7 @@ import {
   entriesOf,
   fetchBooks,
   fetchEntries,
+  hideFromFriends,
   known,
   onlySample,
   pagesOf,
@@ -156,6 +157,14 @@ export const useSavePlace = () =>
       await savePlace(entry, page, pages === pagesOf(book.id) ? null : pages);
       await refreshJournal();
       return pagesOf(book.id);
+    },
+  });
+
+export const useHideBook = () =>
+  useMutation({
+    mutationFn: async ({ id, hidden }: { id: string; hidden: boolean }) => {
+      await queryClient.cancelQueries({ queryKey: ['books'] });
+      await hideFromFriends(id, hidden);
     },
   });
 

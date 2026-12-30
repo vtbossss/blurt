@@ -1,7 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
+import { BookCover } from '@/components/BookCover';
 import { Button } from '@/components/Button';
 import { Loading } from '@/components/Loading';
 import { Notice } from '@/components/Notice';
@@ -10,10 +12,14 @@ import { Text } from '@/components/Text';
 import { about } from '@/features/profile/about';
 import { ApiError } from '@/lib/api/client';
 import { openInvite } from '@/lib/api/friends';
-import { joinAs, nameOf } from '@/lib/friends';
+import { nameOf } from '@/lib/circles';
+import { joinAs } from '@/lib/friends';
 import { useTranslation } from '@/lib/i18n';
+import { space, useTheme } from '@/lib/theme';
+import { useIsWide } from '@/lib/useIsWide';
 
 import { NameField } from './NameField';
+import { insteadToCircle } from './openCircle';
 import { problemOf } from './problems';
 
 const goHome = () => router.replace('/');
@@ -21,6 +27,8 @@ const goHome = () => router.replace('/');
 /** What someone sees who opens the link of a friend. Nothing happens until they accept */
 export function JoinInvite({ code }: { code: string }) {
   const { t } = useTranslation();
+  const { theme } = useTheme();
+  const wide = useIsWide();
   const [name, setName] = useState(() => about.get().name);
   const invite = useQuery({
     queryKey: ['invite', code],
@@ -33,9 +41,10 @@ export function JoinInvite({ code }: { code: string }) {
   });
   const join = useMutation({
     mutationFn: (as: string) => joinAs(as, code),
-    onSuccess: (_done, saved) => {
+    onSuccess: (circleId, saved) => {
       void about.set((words) => ({ ...words, name: saved }));
-      router.replace('/circle');
+      if (circleId) insteadToCircle(circleId, wide);
+      else router.replace('/circle');
     },
   });
   const accept = () => {
@@ -63,12 +72,27 @@ export function JoinInvite({ code }: { code: string }) {
   if (invite.data === undefined) {
     return <Loading>{t('settings.loading')}</Loading>;
   }
+  const { from_name, circle_name, book, people } = invite.data;
   return (
     <Screen
-      title={t('circle.joinTitle', { name: nameOf({ name: invite.data }) })}
+      title={t('circle.joinTitle', { name: nameOf({ name: from_name }) })}
       back
       middle
     >
+      {book && (
+        <View style={styles.circle}>
+          <BookCover title={book.title} url={book.cover_url} width={72} />
+          <View style={styles.words}>
+            <Text weight="semibold">{circle_name ?? book.title}</Text>
+            {circle_name !== null && circle_name !== book.title && (
+              <Text size="small">{book.title}</Text>
+            )}
+            <Text size="small" color={theme.muted}>
+              {t('circle.people', { count: people ?? 1 })}
+            </Text>
+          </View>
+        </View>
+      )}
       <Text>{t('circle.inviteText')}</Text>
       <NameField value={name} onChange={setName} onDone={accept} />
       {join.isError && <Text role="alert">{problemOf(join.error)}</Text>}
@@ -81,3 +105,8 @@ export function JoinInvite({ code }: { code: string }) {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  circle: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  words: { flex: 1, minWidth: 0 },
+});

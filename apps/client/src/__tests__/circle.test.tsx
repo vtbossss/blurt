@@ -208,7 +208,10 @@ test('a circle of three needs a name, and the same people get the same circle', 
   expect(started).toMatchObject({
     name: 'Night owls',
     book: godan,
-    member_ids: ['example-kabir', 'example-meera'],
+    members: [
+      { id: 'example-kabir', name: 'Kabir' },
+      { id: 'example-meera', name: 'Meera' },
+    ],
     thoughts: [],
   });
   expect(startCircle(book, ['example-meera', 'example-kabir'], 'Other')).toBe(
@@ -222,9 +225,11 @@ test('leave a circle only after a second question', async () => {
   await show(<Open id="example-group" />);
   await fireEvent.press(screen.getByLabelText('Change this circle'));
   await fireEvent.press(screen.getByText('Remove Meera'));
-  expect(
-    circles.get().circles.find(({ id }) => id === 'example-group')!.member_ids,
-  ).toEqual(['example-kabir']);
+  await waitFor(() =>
+    expect(
+      circles.get().circles.find(({ id }) => id === 'example-group')!.members,
+    ).toEqual([{ id: 'example-kabir', name: 'Kabir' }]),
+  );
   await fireEvent.press(screen.getByText('Leave this circle'));
   expect(circles.get().circles).toHaveLength(2);
   await fireEvent.press(screen.getByText('Leave this circle'));
@@ -264,6 +269,7 @@ test('a week has seven days, and each person once a day', () => {
   const at = (day: number, author_id: string | null) => ({
     id: `${day}`,
     author_id,
+    author_name: author_id,
     text: '',
     hidden: false,
     entry_id: null,
@@ -271,7 +277,7 @@ test('a week has seven days, and each person once a day', () => {
   });
   const thoughts = [at(28, 'a'), at(28, 'a'), at(28, null), at(22, 'b'), at(21, 'a')];
   const week = weekOf(thoughts, now);
-  expect(week.map(({ authors }) => authors)).toEqual([
+  expect(week.map(({ authors }) => authors.map(({ id }) => id))).toEqual([
     ['b'],
     [],
     [],

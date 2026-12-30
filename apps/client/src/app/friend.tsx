@@ -2,8 +2,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { Screen } from '@/components/Screen';
 import { FriendBooks } from '@/features/circle';
-import { circles } from '@/lib/circles';
-import { nameOf } from '@/lib/friends';
+import { circles, nameOf } from '@/lib/circles';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 

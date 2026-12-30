@@ -54,12 +54,12 @@ export function SessionView({ book, session, onTalk }: Props) {
   );
   const pinned = usePersisted(pins);
   const pinOf = (entry: Entry) => pinned.find(({ entryId }) => entryId === entry.id);
-  const { circles: all, friends } = usePersisted(circles);
+  const { circles: all } = usePersisted(circles);
   const writing = session.some((item) => item.kind === 'unsent' && !item.problem);
   const sharedWith = (entry: Entry) =>
     all
       .filter(({ thoughts }) => thoughts.some(({ entry_id }) => entry_id === entry.id))
-      .map((circle) => peopleOf(circle, friends))
+      .map((circle) => peopleOf(circle))
       .join(', ');
 
   return (

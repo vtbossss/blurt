@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
 import { Text } from '@/components/Text';
-import { newIn, sameBook, titleOf, type Circle, type Friend } from '@/lib/circles';
+import { isIn, newIn, sameBook, titleOf, type Circle, type Friend } from '@/lib/circles';
 import { useTranslation } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
 
@@ -14,12 +14,11 @@ type Props = { circle: Circle; friends: Friend[]; onOpen: () => void };
 export function CircleCard({ circle, friends, onOpen }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const title = titleOf(circle, friends);
+  const title = titleOf(circle);
   const fresh = newIn(circle).length;
   const alsoRead = friends.filter(
     ({ id, reading }) =>
-      !circle.member_ids.includes(id) &&
-      reading.some(({ book }) => sameBook(book, circle.book)),
+      !isIn(id, circle) && reading.some(({ book }) => sameBook(book, circle.book)),
   ).length;
   const news =
     fresh > 0
@@ -54,7 +53,7 @@ export function CircleCard({ circle, friends, onOpen }: Props) {
           )}
         </View>
       </View>
-      <Week circle={circle} friends={friends} />
+      <Week circle={circle} />
       <Text
         size="small"
         weight={fresh > 0 ? 'semibold' : 'regular'}

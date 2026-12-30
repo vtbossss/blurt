@@ -1,4 +1,4 @@
-import type { Circle, Friend, SharedBook, Thought } from '@/lib/circles';
+import type { Circle, Friend, Member, SharedBook, Thought } from '@/lib/circles';
 import { t } from '@/lib/i18n';
 
 import { sampleBook } from './sample';
@@ -55,6 +55,15 @@ export function exampleFriends(since: string, own: SharedBook | null): Friend[] 
 
 export function exampleCircles(since: string, own: SharedBook | null): Circle[] {
   const [sample] = exampleBooks();
+  const names: Record<string, string> = {
+    asha: t('example.asha'),
+    kabir: t('example.kabir'),
+    meera: t('example.meera'),
+  };
+  const friend = (who: string): Member => ({
+    id: `${EXAMPLE}-${who}`,
+    name: names[who] ?? '',
+  });
   const said = (
     id: string,
     who: string,
@@ -63,7 +72,8 @@ export function exampleCircles(since: string, own: SharedBook | null): Circle[] 
     hidden = false,
   ): Thought => ({
     id: `${EXAMPLE}-${id}`,
-    author_id: `${EXAMPLE}-${who}`,
+    author_id: friend(who).id,
+    author_name: friend(who).name,
     text,
     hidden,
     entry_id: null,
@@ -75,7 +85,8 @@ export function exampleCircles(since: string, own: SharedBook | null): Circle[] 
       id: `${EXAMPLE}-pair`,
       name: null,
       book: own ?? sample,
-      member_ids: [`${EXAMPLE}-asha`],
+      started_by_me: true,
+      members: [friend('asha')],
       seen_at,
       // These fit any book, because it is the reader's own
       thoughts: [
@@ -88,7 +99,8 @@ export function exampleCircles(since: string, own: SharedBook | null): Circle[] 
       id: `${EXAMPLE}-group`,
       name: t('example.group'),
       book: sample,
-      member_ids: [`${EXAMPLE}-kabir`, `${EXAMPLE}-meera`],
+      started_by_me: true,
+      members: [friend('kabir'), friend('meera')],
       seen_at,
       thoughts: [
         said('letter', 'kabir', t('example.letter'), 0),
