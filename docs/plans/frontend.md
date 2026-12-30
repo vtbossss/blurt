@@ -356,16 +356,18 @@ Works with one user, with no account. Three samples are on the whiteboard.
 
 **"Ask me first"**
 
-- [ ] 7.3 A small button next to the recap. Playing the recap stays the default
-- [ ] 7.4 Hear a question from your own journal, answer by voice, then hear the recap
-- [ ] 7.5 Keep it kind. No scores, and never "wrong"
+- [x] 7.3 A small button next to the recap. Playing the recap stays the default. "Check my thoughts" is below
+      Play, on every recap but the ready one of the sample book
+- [ ] 7.4 Hear a question from your own journal, answer by voice, then hear the recap. Built (#187): they read the
+      question, and answer by voice or by typing. Nobody hears it yet
+- [x] 7.5 Keep it kind. No scores, and never "wrong"
 
 # Phase 8: Pages
 
 **Photo check**, for technical books
 
 - [ ] 8.1 Take a photo of the chapter summary
-- [ ] 8.2 Show what they got and what they missed, as help and not as a grade
+- [x] 8.2 Show what they got and what they missed, as help and not as a grade. For books whose ideas we know (#187)
 
 Items 8.3 to 8.5 were the PDF reader, which is dropped.
 
@@ -444,6 +446,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Dec 30:** "Check my thoughts" (#187): a line under a new entry that tells an idea, at most once a day, and a button by the recap.
+  The photo (8.1) waits until the backend lead has checked how long Sarvam keeps it. After a recap, "Didn't sound right?"
+  with three answers (#108).
 - **Dec 30:** First steps, walked through again as someone new: people can type on the step where they talk, and
   the tour no longer speaks of example friends. Until the first entry, a small line by the mic says that Sarvam AI
   turns the voice into words and that we never keep the recording. A tap on it tells more.

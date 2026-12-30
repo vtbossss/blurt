@@ -61,6 +61,7 @@ jest.mock('expo-router', () => ({
 
 /** A player that plays at once. The real ones are tried in a browser */
 const mockPlayed: unknown[] = [];
+let mockFinish = () => {};
 jest.mock('expo-audio', () => {
   const { useMemo, useSyncExternalStore } = jest.requireActual('react');
   const makePlayer = (sound: unknown) => {
@@ -70,6 +71,7 @@ jest.mock('expo-audio', () => {
       status = { ...status, ...change };
       listeners.forEach((listener) => listener());
     };
+    mockFinish = () => show({ playing: false, currentTime: 8 });
     return {
       play: () => {
         mockPlayed.push(sound);
@@ -241,4 +243,31 @@ describe('the sample book', () => {
     await open(book());
     expect(screen.getByText(/tore up the letter/)).toBeTruthy();
   });
+});
+
+test('after a recap they can say what sounded wrong, once', async () => {
+  const book = await newBook();
+  await talk(book.id);
+  const view = await open(book);
+  expect(screen.queryByText('Didn’t sound right?')).toBeNull();
+  await act(async () => mockFinish());
+  await fireEvent.press(screen.getByText('Didn’t sound right?'));
+  backend.failNext(/feedback$/, 'offline');
+  await fireEvent.press(screen.getByText('Too formal'));
+  await settle();
+  expect(screen.getByText('That did not work. Please try again.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Too formal'));
+  await settle();
+  expect(screen.getByText(/^Thank you/)).toBeTruthy();
+  await view.unmount();
+  await open(book);
+  await act(async () => mockFinish());
+  expect(screen.queryByText('Didn’t sound right?')).toBeNull();
+});
+
+test('nobody can judge the ready recap of the sample', async () => {
+  await addSample();
+  await open(shelfOf(known.get(), sample.get())![0]!);
+  await act(async () => mockFinish());
+  expect(screen.queryByText('Didn’t sound right?')).toBeNull();
 });

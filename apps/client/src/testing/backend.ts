@@ -2,6 +2,7 @@
  * A small backend in memory, for tests. Import it before anything else: the client keeps the
  * fetch it finds when it loads. It follows docs/api-contract.md and the backend plan.
  */
+import type { Check } from '@/lib/api/checks';
 import type { Blurt } from '@/lib/api/blurts';
 import type { Circle } from '@/lib/circles';
 import type { Settings } from '@/lib/api/settings';
@@ -37,6 +38,19 @@ export const catalogue: BookMatch[] = [
 /** What Sarvam hears next. A sentence is a takeaway */
 const HEARD = { text: 'He lied. I am sure.', takeaways: ['He lied.', 'I am sure.'] };
 let heard = HEARD;
+const NOTHING: Check = {
+  kind: 'nothing',
+  got: [],
+  look_again: null,
+  also: [],
+  question: null,
+  about: null,
+  about_entry_id: null,
+  photos_left: 3,
+};
+/** What the book says, and whether the next entries tell an idea of it */
+let check = NOTHING;
+let telling = false;
 const AUTOMATIC: Settings = { language: null, script: null, voice: null };
 let settings = AUTOMATIC;
 /** Newest first. Null while the window is switched off, like on the live server */
@@ -61,6 +75,8 @@ export const posted: unknown[] = [];
 export const backend = {
   reset: () => {
     heard = HEARD;
+    check = NOTHING;
+    telling = false;
     settings = AUTOMATIC;
     friends = [];
     names = {};
@@ -83,6 +99,11 @@ export const backend = {
   },
   hear: (text: string, takeaways: string[]) => {
     heard = { text, takeaways };
+  },
+  /** From now on, entries tell an idea, and a check gives this */
+  tellIdeas: (next: Partial<Check> = {}) => {
+    telling = true;
+    check = { ...NOTHING, ...next };
   },
   /** The next call to this address fails. "offline" gives no answer at all */
   failNext: (path: RegExp, code: string) => void failures.push({ path, code }),
@@ -429,9 +450,16 @@ async function answer(request: Request, call: string): Promise<Response> {
       takeaways: heard.takeaways,
       created_at: new Date().toISOString(),
       recap_available: true,
+      has_idea: telling,
     };
     saved.entries.unshift(entry);
     return json(201, entry);
+  }
+  const checked = /^\/v1\/books\/([^/]+)\/checks$/.exec(path)?.[1];
+  if (checked) {
+    return own.some(({ book }) => book.id === checked)
+      ? json(200, check)
+      : refuse(404, 'not_found');
   }
   const recapOf = /^\/v1\/books\/([^/]+)\/recaps$/.exec(path)?.[1];
   if (recapOf) {
@@ -460,6 +488,11 @@ async function answer(request: Request, call: string): Promise<Response> {
   if (heardOf) {
     const found = own.some(({ recaps }) => recaps.some(({ id }) => id === heardOf));
     return found ? new Response('sound') : refuse(404, 'not_found');
+  }
+  const judged = /^\/v1\/recaps\/([^/]+)\/feedback$/.exec(path)?.[1];
+  if (judged) {
+    const found = own.some(({ recaps }) => recaps.some(({ id }) => id === judged));
+    return found ? json(204, null) : refuse(404, 'not_found');
   }
   const id = /^\/v1\/entries\/([^/]+)$/.exec(path)?.[1];
   const home = own.find(({ entries }) => entries.some((entry) => entry.id === id));

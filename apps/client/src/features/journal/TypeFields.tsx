@@ -19,7 +19,7 @@ const NEARLY_FULL = MAX_TYPED - 300;
 type Props = {
   book: Book;
   /** The words are safe and on their way */
-  onSaid: () => void;
+  onSaid: (text: string) => void;
   height: number;
   onSilk?: boolean;
   /** The words begin a new session */
@@ -45,7 +45,7 @@ export function TypeFields(props: Props) {
     setSaving(true);
     await say({ text: text.trim(), book_id: book.id }, { newSession });
     void setDraft(book.id, '');
-    onSaid();
+    onSaid(text.trim());
   };
 
   return (

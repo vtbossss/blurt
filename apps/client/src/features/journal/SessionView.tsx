@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 
 import { FeedbackPopup } from '@/components/Feedback';
 import { Notice } from '@/components/Notice';
 import { PinSheet } from '@/components/PinSheet';
 import { ShareSheet, thoughtsOf } from '@/components/ShareSheet';
+import { CheckOffer, CheckSheet } from '@/features/check';
 import { isSampleEntry, SAMPLE_ID } from '@/lib/api/sample';
 import type { Book, Entry } from '@/lib/api/types';
 import { circles, peopleOf } from '@/lib/circles';
@@ -42,6 +43,7 @@ export function SessionView({ book, session, onTalk }: Props) {
     session.some((item) => item.kind === 'entry' && !isSampleEntry(item.id));
   const [editing, setEditing] = useState<Entry | null>(null);
   const [pinning, setPinning] = useState<Entry | null>(null);
+  const [checking, setChecking] = useState<Entry | null>(null);
   const [sharing, setSharing] = useState<Entry | null>(null);
   // The recap is about the whole book, up to the last thing they said. So Play is only there
   const entries = useEntries(book.id).data ?? [];
@@ -76,21 +78,25 @@ export function SessionView({ book, session, onTalk }: Props) {
       >
         {session.map((item) =>
           item.kind === 'entry' ? (
-            <EntryView
-              key={item.id}
-              book={book}
-              entry={item}
-              pinned={pinOf(item) !== undefined}
-              onPin={() => setPinning(item)}
-              sharedWith={sharedWith(item)}
-              onShare={() => setSharing(item)}
-              onPlay={
-                item.id === latest?.id && item.recap_available
-                  ? () => openRecap(wide)
-                  : undefined
-              }
-              onEdit={() => setEditing(item)}
-            />
+            <Fragment key={item.id}>
+              <EntryView
+                book={book}
+                entry={item}
+                pinned={pinOf(item) !== undefined}
+                onPin={() => setPinning(item)}
+                sharedWith={sharedWith(item)}
+                onShare={() => setSharing(item)}
+                onPlay={
+                  item.id === latest?.id && item.recap_available
+                    ? () => openRecap(wide)
+                    : undefined
+                }
+                onEdit={() => setEditing(item)}
+              />
+              {item.id === latest?.id && (
+                <CheckOffer entry={item} onOpen={() => setChecking(item)} />
+              )}
+            </Fragment>
           ) : (
             <UnsentView
               key={item.id}
@@ -112,7 +118,18 @@ export function SessionView({ book, session, onTalk }: Props) {
           </Notice>
         )}
       </ScrollView>
-      <FeedbackPopup busy={writing || Boolean(editing ?? sharing ?? pinning)} />
+      <FeedbackPopup
+        busy={writing || Boolean(editing ?? sharing ?? pinning ?? checking)}
+      />
+      {checking && (
+        <CheckSheet
+          key={checking.id}
+          book={book}
+          entryId={checking.id}
+          onTalk={() => onTalk({ newSession: false })}
+          onClose={() => setChecking(null)}
+        />
+      )}
       {editing && (
         <EditEntrySheet
           key={editing.id}

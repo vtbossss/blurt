@@ -221,7 +221,11 @@
     "again": "Play again",
     "play": "Play",
     "pause": "Pause",
-    "talkNow": "Talk now"
+    "talkNow": "Talk now",
+    "wrong": "Didn’t sound right?",
+    "tooFormal": "Too formal",
+    "oddVoice": "Voice sounds odd",
+    "notSaid": "Not what I said"
   },
   "share": {
     "title": "Blurt card",
@@ -420,5 +424,19 @@
     "r4": "People see a made-up name and picture. Your own name and your journal stay private.",
     "r5": "Sarvam AI helps Blurt check each thought before anyone sees it. If it may give away the story, people see it only after a tap.",
     "r6": "If something is wrong, tap the three dots and report it. We look at every report. You can delete your own thoughts at any time."
+  },
+  "check": {
+    "offer": "Want to check this with the book?",
+    "title": "Check my thoughts",
+    "looking": "Looking at what you said",
+    "got": "You got",
+    "again": "One thing to look at again",
+    "also": "The book also says",
+    "nothing": "Nothing to check here yet.",
+    "youSaid": "You said",
+    "now": "And now",
+    "byVoice": "Answer by voice",
+    "skip": "Skip",
+    "thanks": "Thank you. It is in your journal."
   }
 }

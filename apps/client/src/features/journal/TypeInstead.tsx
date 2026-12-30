@@ -23,7 +23,7 @@ type Props = {
    * keyboard would cover it. `icon` does the same from a small button
    */
   kind: 'here' | 'sheet' | 'icon';
-  onSaid: () => void;
+  onSaid: (text: string) => void;
   /** Tells when someone starts and stops typing */
   onOpen?: (open: boolean) => void;
   onSilk?: boolean;
@@ -41,9 +41,9 @@ export function TypeInstead(props: Props) {
     setOpen(next);
     onOpen?.(next);
   };
-  const said = () => {
+  const said = (text: string) => {
     change(false);
-    onSaid();
+    onSaid(text);
   };
   const sheet = open && (
     <TypeSheet
