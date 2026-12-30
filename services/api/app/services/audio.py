@@ -37,10 +37,18 @@ VOICE_RATE = 24_000
 QUIET = 200
 # What to leave around a voice, so no letter is cut off, and how long it fades in and out
 BEFORE, AFTER, FADE = (VOICE_RATE * part // 1000 for part in (20, 40, 10))
+# A hundredth of a second. We look for pauses in steps of this
+TICK = VOICE_RATE // 100
+# Between two words of one sentence it is shorter than this, in ticks
+SHORTEST_BREATH = 9
+# A pause this many ticks from where we expect the end of a sentence must be one tick longer to win
+DISTANCE = 7
 
 logger = logging.getLogger(__name__)
 
 type Sound = array[int]
+# A breath inside a sound: where we expect it, from 0 to 1, and how many seconds it should be
+type Breath = tuple[float, float]
 
 
 def prepare(recording: bytes, max_seconds: int) -> list[Sound]:
@@ -99,12 +107,17 @@ def to_wav(sound: Sound) -> bytes:
     return file.getvalue()
 
 
-def join(sounds: Sequence[bytes], pauses: Sequence[float]) -> bytes:
+def join(
+    sounds: Sequence[bytes], pauses: Sequence[float], breaths: Sequence[Sequence[Breath]] = ()
+) -> bytes:
     """One MP3 of these, equally loud, with exactly these seconds of silence between them.
 
-    This keeps the processor busy, so run it in a thread.
+    `breaths` makes the pauses inside each sound longer. This keeps the processor busy, so run it in
+    a thread.
     """
     voices = [_only_the_voice(_open(sound, rate=VOICE_RATE)) for sound in sounds]
+    if breaths:
+        voices = [_breathe(voice, own) for voice, own in zip(voices, breaths, strict=True)]
     levels = [_loudness(voice) for voice in voices]
     level = sum(levels) / len(levels)
     whole = array("h")
@@ -128,20 +141,67 @@ def join(sounds: Sequence[bytes], pauses: Sequence[float]) -> bytes:
 
 def _only_the_voice(sound: Sound) -> Sound:
     """Without the silence around it."""
-    step = VOICE_RATE // 100
-    loud = [
-        place
-        for place in range(0, len(sound), step)
-        if sum(map(abs, sound[place : place + step])) > QUIET * step
-    ]
+    loud = [place for place in range(0, len(sound), TICK) if _is_loud(sound, place)]
     if not loud:
         return sound
-    voice = sound[max(0, loud[0] - BEFORE) : loud[-1] + step + AFTER]
-    # Without this, it can click where it starts and ends
+    return _faded(sound[max(0, loud[0] - BEFORE) : loud[-1] + TICK + AFTER])
+
+
+def _is_loud(sound: Sound, place: int) -> bool:
+    return sum(map(abs, sound[place : place + TICK])) > QUIET * TICK
+
+
+def _faded(voice: Sound) -> Sound:
+    """Without this, it can click where it starts and ends."""
     for place in range(min(FADE, len(voice))):
         voice[place] = voice[place] * place // FADE
         voice[-1 - place] = voice[-1 - place] * place // FADE
     return voice
+
+
+def _breathe(voice: Sound, breaths: Sequence[Breath]) -> Sound:
+    """The same voice, with a longer pause at the end of each sentence."""
+    found = _find_breaths(voice, [where for where, _ in breaths])
+    whole = array("h")
+    start = 0
+    for (began, ended), (_, wanted) in zip(found, breaths, strict=False):
+        middle = (began + ended) // 2
+        whole.extend(_faded(voice[start:middle]))
+        missing = int(wanted * VOICE_RATE) - (ended - began)
+        whole.extend(array("h", bytes(SAMPLE_BYTES * max(0, missing))))
+        start = middle
+    whole.extend(_faded(voice[start:]))
+    return whole
+
+
+def _find_breaths(voice: Sound, expected: Sequence[float]) -> list[tuple[int, int]]:
+    """Which pauses are the ends of sentences: long ones, near where the letters say, in order.
+    None if there are too few. Then it is better to change nothing.
+    """
+    pauses: list[tuple[int, int]] = []
+    began = None
+    for place in range(0, len(voice), TICK):
+        if not _is_loud(voice, place):
+            began = place if began is None else began
+        else:
+            if began and place - began >= SHORTEST_BREATH * TICK:
+                pauses.append((began, place))
+            began = None
+    # The best choice for the sentences so far, for each pause that could be the last of them
+    best: list[tuple[float, list[tuple[int, int]]]] = [(0, [])]
+    for where in expected:
+        next_best = []
+        for pause in pauses:
+            before = [(score, chosen) for score, chosen in best if not chosen or chosen[-1] < pause]
+            if before:
+                score, chosen = max(before, key=lambda choice: choice[0])
+                away = abs((pause[0] + pause[1]) / 2 - where * len(voice))
+                score += (pause[1] - pause[0] - away / DISTANCE) / TICK
+                next_best.append((score, [*chosen, pause]))
+        best = next_best
+        if not best:
+            return []
+    return max(best, key=lambda choice: choice[0])[1]
 
 
 def _loudness(voice: Sound) -> float:
