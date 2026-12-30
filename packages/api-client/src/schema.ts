@@ -213,6 +213,9 @@ export interface paths {
          *     `client_id` is the app's own random name for it. Sending the same one again gives
          *     back the same entry with status 200, so trying again is always safe.
          *
+         *     `new_session` is for "New journal": this entry then begins a reading session of its own, also
+         *     right after the last one.
+         *
          *     If only the takeaways fail, the entry is still saved, with an empty list.
          */
         post: operations["add_entry_v1_books__book_id__entries_post"];
@@ -882,6 +885,8 @@ export interface components {
              * @default
              */
             chapter: string;
+            /** New Session */
+            new_session?: boolean;
         };
         /** Body_check_with_a_photo_v1_books__book_id__checks_photo_post */
         Body_check_with_a_photo_v1_books__book_id__checks_photo_post: {

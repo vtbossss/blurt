@@ -8,7 +8,7 @@
 
 ## Where we are
 
-- **Updated:** Dec 30, 2026
+- **Updated:** Dec 31, 2026
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
@@ -705,9 +705,10 @@ says nothing the reader did not say.
     they said a lot, the newest thoughts that fit are told. A little said makes a short
     recap. Up to about 30 seconds (3.5)
   - Ends on a question the reader asked, with their guess, if there is one
-  - Mostly the last reading session, with one line about earlier ones. A session is all the
+  - Only the last reading session. Until Dec 31 it also had one line about the one before, and then
+    people thought that it was the recap of the whole book. A session is all the
     entries for a book with no gap of more than 3 hours between them, so several short
-    recordings count as one. Make the gap a setting
+    recordings count as one. "New journal" in the app begins one at any time. The gap is a setting
   - Matches the reader's tone and the mood: a thrilling chapter gets a thrilling recap
   - Uses only their journal. No outside facts, no spoilers
   - Never says "you" for what someone in the book did. In English and Hindi our code checks each
@@ -735,7 +736,8 @@ says nothing the reader did not say.
       `make server-reset-limits` starts today's counts again
 - [x] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
 - [x] 3.9 `whole_book` recap: the reader's journey from the start to now, up to about 45 seconds. Each
-      sentence is from another part of the book, so at most 8 parts of a long journal are in it. After
+      sentence tells one note, mostly in their own words, so about 10 notes of a long journal are in it. It is one story from the
+      first session to the newest, and never says "last time" in the middle. After
       only one reading session, it goes through it entry by entry, from the first words on. Until Dec 29 it was a copy of
       `recent` then, which has room for only the newest notes, so the start of the book could be missing. After only one
       entry the two still say the same, and the second is free. Tried with the real Sarvam on 6 made-up journals in 4 languages,
@@ -1058,6 +1060,11 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 31:** "Where you left off" plays only the last session (3.1), and the recap of the whole book is one story (3.9). There were
+  three mistakes. The backend did not know about "New journal", so it played everything from the same 3 hours: an entry can now carry
+  `new_session`, as the frontend asked. The recap of the last time began with a line about the time before. And the one of the whole book
+  said "Last time" in the middle. It now tells note by note, like the other one, which is also cheaper. Tried with the real Sarvam on
+  5 made-up journals about well-known books, in English, Hindi and Tamil. Saved recaps of books with more than one entry are made again.
 - **Dec 30:** The dashboard no longer counts our own tests as people. It showed 74 "invalid input" errors for 21 people, and
   nearly all of them came from `make api-try` on the live server, which sends wrong requests on purpose. About 66 of the 240 new
   guests were tests too. Tests now leave no rows, and a migration takes away the ones from before.

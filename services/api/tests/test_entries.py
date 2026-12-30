@@ -142,11 +142,14 @@ def speak(
     audio: bytes | None = None,
     client_id: str | None = None,
     chapter: str | None = "4",
+    new_session: bool | None = None,
     headers: dict[str, str] | None = None,
 ) -> httpx2.Response:
     data = {"client_id": client_id or str(uuid4())}
     if chapter is not None:
         data["chapter"] = chapter
+    if new_session is not None:
+        data["new_session"] = str(new_session).lower()
     return client.post(
         f"/v1/books/{book}/entries",
         files={"audio": ("My diary.m4a", recording() if audio is None else audio, "audio/x-m4a")},
@@ -533,6 +536,22 @@ def test_a_wrong_correction_is_refused(
     assert error(response) == (422, "invalid_input")
     assert response.json()["error"]["message"] == f"Something is missing or wrong: {field}."
     assert client.get(f"/v1/books/{book}/entries").json() == [entry]
+
+
+def test_an_entry_can_begin_a_session_of_its_own(client: TestClient, book: str) -> None:
+    FakeSarvam(heard(), heard(), heard(), heard())
+    speak(client, book)
+    first = speak(client, book, new_session=True).json()
+    speak(client, book, new_session=False)
+    speak(client, book)
+    begins = "SELECT new_session FROM entries WHERE book_id = :book ORDER BY created_at"
+
+    assert [row.new_session for row in run(begins, book=book)] == [False, True, False, False]
+
+    client.delete(f"/v1/entries/{first['id']}")
+
+    # The next one of that session now begins it
+    assert [row.new_session for row in run(begins, book=book)] == [False, True, False]
 
 
 def test_an_entry_can_be_deleted(client: TestClient, book: str) -> None:

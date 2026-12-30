@@ -46,7 +46,7 @@ we agree on them.
 | 2 | `GET /v1/covers/{number}.jpg` | Nothing, also no token | The picture, or a redirect to Open Library |
 | 2 | `GET /v1/books` | Nothing | Books, last read first |
 | 2 | `POST /v1/books` | `title`, optional `author`, `cover_url` and `catalogue_id` | Book |
-| 2 | `POST /v1/books/{id}/entries` | `audio` or `text`, `chapter`, `client_id` | Entry |
+| 2 | `POST /v1/books/{id}/entries` | `audio` or `text`, `chapter`, `client_id`, optional `new_session` | Entry |
 | 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
 | 2 | `PATCH /v1/entries/{id}` | Any of `takeaways`, `chapter`, `page`, `percent` | Entry |
 | 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
@@ -177,6 +177,9 @@ we agree on them.
   for it. If the app sends none and the reader says one, such as "I finished chapter 4", we save "4". Circles hide spoilers in another way: see `hidden` in [shared thoughts](#shared-thoughts).
 - `client_id` is a random ID the app makes for each recording or typed entry. If a weak connection
   makes the app send it twice, the backend saves it once.
+- `new_session` is `true` for the first entry after "New journal". It then begins a reading session of its own, also
+  minutes after the last one, so the recap of the last time starts there. Leave it out for all others. If that
+  entry is deleted, the next one of its session takes its place.
 - `text` is for people who type instead of speaking: 1 to 3,000 letters, with line breaks if they like.
   Send it in the same form, in place of `audio`. Both or neither gives `invalid_input`. Everything else is as
   for a recording, also the daily limit: each typed entry counts as 10 seconds of speech.
@@ -523,10 +526,10 @@ needs a new one. Status 201 is a new one, which takes a few seconds. Status 200 
 
 | `scope` | What it tells | Up to about |
 |---|---|---|
-| `recent` | The last time they read, and one thing from the time before. In a long session, only the newest thoughts | 30 seconds |
-| `whole_book` | Everything so far, from the first thing they said to the last. A long journal is told in 8 parts at most | 45 seconds |
+| `recent` | Only the last time they read. In a long session, only the newest thoughts | 30 seconds |
+| `whole_book` | Everything so far, from the first thing they said to the last, as one story. It never says "last time" in the middle. A long journal is told in about 10 sentences | 45 seconds |
 
-- What they say within 3 hours of each other is one session.
+- What they say within 3 hours of each other is one session, unless an entry came with `new_session`.
 - After only one entry, both say the same, and the second is free. From two entries on they are two recaps, also
   when both are from the same session.
 - Each new one counts for the daily limit. Over it, or if Sarvam is down, the last one plays. Only if there is none,

@@ -8,6 +8,7 @@ from app.api.reader import CurrentReader
 from app.api.recording import read_recording
 from app.core.errors import ApiError
 from app.schemas.entries import Chapter, ClientId, EntryChange, EntryResponse, Typed
+from app.schemas.new_fields import without_default
 from app.services import entries
 
 router = APIRouter(prefix="/v1")
@@ -28,12 +29,16 @@ async def add_entry(
     audio: UploadFile | None = None,
     text: Annotated[Typed | None, Form()] = None,
     chapter: Annotated[Chapter, Form()] = "",
+    new_session: Annotated[bool, Form(json_schema_extra=without_default)] = False,
 ) -> EntryResponse:
     """Turn a recording, or `text` that someone typed, into a journal entry. Send one of the two.
     A recording itself is not saved.
 
     `client_id` is the app's own random name for it. Sending the same one again gives
     back the same entry with status 200, so trying again is always safe.
+
+    `new_session` is for "New journal": this entry then begins a reading session of its own, also
+    right after the last one.
 
     If only the takeaways fail, the entry is still saved, with an empty list.
     """
@@ -58,6 +63,7 @@ async def add_entry(
         said=said,
         max_seconds=state.max_recording_seconds,
         script=reader.script,
+        new_session=new_session,
     )
     if not is_new:
         response.status_code = status.HTTP_200_OK

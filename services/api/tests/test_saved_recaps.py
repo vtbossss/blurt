@@ -78,7 +78,7 @@ class FakeSarvam:
             return chat({"texts_in_roman_script": ["Pichli baar, aapko darr laga."]})
         told = {name: "you were scared." for name in wanted["schema"]["properties"]}
         # Each part is about something else
-        other = [name for name in told if name.startswith(("part_2", "earlier"))]
+        other = [name for name in told if name.startswith("note_2")]
         return chat(told | dict.fromkeys(other, "it ended well."))
 
 
@@ -113,15 +113,23 @@ def add_book(client: TestClient, title: str = "Godan") -> str:
     return book_id
 
 
-def say(book: str, *takeaways: str, language: str | None = "en-IN", hours_ago: float = 0) -> str:
+def say(
+    book: str,
+    *takeaways: str,
+    language: str | None = "en-IN",
+    hours_ago: float = 0,
+    new_session: bool = False,
+) -> str:
     """Save an entry straight away, without a recording."""
     entry_id = str(uuid4())
     run(
         "INSERT INTO entries (id, book_id, client_id, chapter, language, transcript,"
-        " transcript_shown, takeaways, mood, created_at)"
+        " transcript_shown, takeaways, mood, new_session, created_at)"
         " VALUES (:id, :book, :client, '4', :language, 'words', 'words',"
-        " CAST(:takeaways AS jsonb), 'tense', clock_timestamp() - :ago * interval '1 hour')",
+        " CAST(:takeaways AS jsonb), 'tense', :new_session,"
+        " clock_timestamp() - :ago * interval '1 hour')",
         ago=hours_ago,
+        new_session=new_session,
         id=entry_id,
         client=entry_id,
         book=book,
@@ -399,6 +407,27 @@ def test_others_cannot_open_or_play_it(client: TestClient, fake: FakeSarvam, boo
     assert error(open_recap(client, book)) == (401, "unauthorized")
 
 
+def test_after_a_new_journal_last_time_is_only_that_one(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    say(book, "It was slow.", hours_ago=0.5)
+    first = say(book, "He lied.", hours_ago=0.2, new_session=True)
+    say(book, "It scared me.", "She left.", hours_ago=0.1)
+
+    recent = open_recap(client, book).json()["text_shown"]
+    whole = open_recap(client, book, "whole_book").json()["text_shown"]
+
+    assert "slow" not in recent
+    assert recent.startswith("Last time, ")
+    assert whole == "At first, in chapter 4, it was slow. Then, he lied. It scared you. She left."
+
+    # The rest of that session must not move into the one before it
+    client.delete(f"/v1/entries/{first}")
+    run("DELETE FROM recap_use")
+
+    assert "slow" not in open_recap(client, book).json()["text_shown"]
+
+
 def test_the_whole_book_is_another_recap(client: TestClient, fake: FakeSarvam, book: str) -> None:
     say(book, "It was slow.", hours_ago=50)
     say(book, "It scared me.")
@@ -409,13 +438,13 @@ def test_the_whole_book_is_another_recap(client: TestClient, fake: FakeSarvam, b
     assert whole.status_code == 201
     assert whole.json()["scope"] == "whole_book"
     assert whole.json()["text_shown"] == (
-        "At first, in chapter 4, you were scared. Last time, in chapter 4, it ended well."
+        "At first, in chapter 4, it was slow. Then, it scared you."
     )
     assert client.get(whole.json()["audio_url"]).content == SOUND
     # Both are kept, and both are free from now on
     assert open_recap(client, book).json() == recent
     assert open_recap(client, book, "whole_book").status_code == 200
-    assert fake.jobs == ["recap", "voice"] * 2
+    assert fake.jobs == ["recap", "voice", "voice"]
     # It counts as one of today's
     assert set(used().values()) == {2}
 
