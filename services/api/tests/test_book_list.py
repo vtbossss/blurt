@@ -408,8 +408,8 @@ def test_the_popular_books_are_filled_in(monkeypatch: pytest.MonkeyPatch) -> Non
     done, asked = refresh()
 
     assert done
-    assert len(asked) == 40 + 13 + 5 * 10
-    assert asked[0] == ("readinglog_count:[50 TO *]", "1")
+    assert len(asked) == 40 + 59 + 5 * 10
+    assert asked[0] == ("readinglog_count:[20 TO *]", "1")
     assert ("language:ori", "4") in asked
     assert run("SELECT count(*) FROM catalogue")[0][0] == len(asked)
     [saved] = run("SELECT * FROM refreshes")
@@ -568,7 +568,8 @@ def test_it_refreshes_as_often_as_we_choose(
     monkeypatch: pytest.MonkeyPatch, days: int, last: timedelta | None, refreshed: bool
 ) -> None:
     if last:
-        run("INSERT INTO refreshes VALUES ('popular books', :at)", at=datetime.now(UTC) - last)
+        done_at = datetime.now(UTC) - last
+        run("INSERT INTO refreshes VALUES (:name, :at)", name=book_list.NAME, at=done_at)
     done = 0
 
     async def count(*_: object) -> bool:

@@ -235,7 +235,7 @@ backend's API, so the two cannot drift apart. More in [Architecture](docs/archit
 
 | Part | What we do |
 |---|---|
-| **Search** | Look in our own list of about 39,000 books first. Open Library is only the backup |
+| **Search** | Look in our own list of about 85,000 books first. Open Library is only the backup |
 | **Covers** | Keep a copy on our server. A search starts to fetch its covers before the app asks for them |
 | **After you speak** | Ask Sarvam AI several questions at the same time, not one after the other. The server usually answers in 0.6 seconds |
 | **Recaps** | Save each one with its sound, and make a new one only after you say something new. A new one usually takes 1.2 seconds, and a saved one plays at once |
@@ -248,7 +248,7 @@ The live times are medians from our own dashboard, Dec 27 to 29, 2026. They incl
 
 ```mermaid
 flowchart TD
-    typed["You type<br/>harrypotter"] --> own[("Our own list<br/>39,000 books")]
+    typed["You type<br/>harrypotter"] --> own[("Our own list<br/>85,000 books")]
     own -- "good match, 0.03 s" --> found["Your results"]
     own -- "no good match" --> open["Open Library<br/>1 to 5 s, once"]
     open -- "kept for everyone" --> own

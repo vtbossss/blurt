@@ -90,9 +90,26 @@ config() {
     ask_for_key SARVAM_API_KEY "your Sarvam key"
     ask_for_key SARVAM_BACKUP_KEY "a backup Sarvam key from another account"
     config_backup_link
+    config_open_library_email
   fi
   [ -n "$(get SARVAM_API_KEY)" ] ||
     echo "There is no Sarvam key yet, so speech will not work. To add it: make server-setup"
+}
+
+# Only Open Library sees it. It is not a secret, but this repo is public, so it is only in here
+config_open_library_email() {
+  local email
+  if [ -n "$(get OPEN_LIBRARY_EMAIL)" ]; then
+    printf 'Open Library knows an email address of ours. Type a new one, or press Enter to keep it: '
+  else
+    printf 'Type an email address for Open Library, which makes searches faster, or press Enter to skip: '
+  fi
+  read -r email
+  [ -n "$email" ] || return 0
+  [[ $email =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] ||
+    stop "That does not look like an email address, so nothing was saved. Try again."
+  put OPEN_LIBRARY_EMAIL "$email"
+  echo "Saved it. The backend uses it after the next deploy"
 }
 
 # Where copies of our backups go. It can only add files, but it is still a secret

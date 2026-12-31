@@ -5,9 +5,11 @@ from collections.abc import Callable, Iterator
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
+from starlette.types import Message
 
 from app.clients import open_library
-from app.clients.open_library import OpenLibrary
+from app.clients.open_library import CatalogueBook, Gone, OpenLibrary
+from app.core.settings import load_settings
 from app.main import app
 from app.services import book_search
 from app.services.book_search import BookSearch
@@ -172,11 +174,33 @@ def test_at_most_10_matches(client: TestClient) -> None:
     assert len(search(client)) == 10
 
 
-def test_a_half_typed_word_is_tried_once_more(client: TestClient) -> None:
-    sent = answer_with(found(), found(work("Atomic Habits", "James Clear")))
+def test_a_half_typed_word_needs_only_one_turn(client: TestClient) -> None:
+    sent = answer_with(found(work("Atomic Habits", "James Clear")))
 
     assert [match["title"] for match in search(client, "atomic hab")] == ["Atomic Habits"]
-    assert [request.url.params["q"] for request in sent] == ["atomic hab", "atomic hab*"]
+    assert [request.url.params["q"] for request in sent] == ["atomic (hab OR hab*)"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "asked"),
+    [
+        ("godan", ["godan", "godan*"]),
+        # Only with the star, Open Library misses this book
+        ("sleeping on jupiter", ["sleeping on (jupiter OR jupiter*)"]),
+        # With a star after so few letters, Open Library takes more than 8 seconds
+        ("harry p", ["harry p", "harry"]),
+        ("man", ["man"]),
+        ("it e", ["it e"]),
+        ("fahrenheit 451", ["fahrenheit 451"]),
+    ],
+)
+def test_what_we_ask_when_nothing_is_found(
+    client: TestClient, typed: str, asked: list[str]
+) -> None:
+    sent = answer_with(*[found()] * len(asked))
+
+    assert search(client, typed) == []
+    assert [request.url.params["q"] for request in sent] == asked
 
 
 def test_a_found_book_needs_no_second_try(client: TestClient) -> None:
@@ -191,12 +215,14 @@ def test_a_found_book_needs_no_second_try(client: TestClient) -> None:
     ("typed", "asked"),
     [
         ("What If?", "what if"),
-        ("title:Godan", "title godan"),
-        ("Godan -Premchand", "godan premchand"),
+        ("title:Godan", "title (godan OR godan*)"),
+        ("Godan -Premchand", "godan (premchand OR premchand*)"),
+        # With a star, Open Library finds other books, or none
         ("Catch-22", "catch-22"),
-        ("C++ Primer", "c++ primer"),
-        ("  Raag   Darbari ", "raag darbari"),
-        ("गुनाहों का देवता", "गुनाहों का देवता"),
+        ("1984", "1984"),
+        ("C++ Primer", "c++ (primer OR primer*)"),
+        ("  Raag   Darbari ", "raag (darbari OR darbari*)"),
+        ("गुनाहों का देवता", "गुनाहों का (देवता OR देवता*)"),
     ],
 )
 def test_only_the_words_count(client: TestClient, typed: str, asked: str) -> None:
@@ -336,6 +362,116 @@ def test_searches_take_turns(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert times[1] - times[0] >= 0.09
     assert times[2] - times[1] >= 0.09
+
+
+def test_a_search_that_nobody_waits_for_gives_its_turn_away(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Someone types a book that we do not have. Each pause starts a search, and the app hangs up on
+    the one before. All of them stood in the line, so the newest one waited until it gave up."""
+    monkeypatch.setattr(open_library, "SECONDS_BETWEEN", 0.1)
+    monkeypatch.setattr(book_search, "WAIT_SECONDS", 0.5)
+    run("DELETE FROM catalogue")
+    typed = [f"zorba{'x' * more}" for more in range(8)]
+    sent: list[str] = []
+    newest = ""
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        words = request.url.params["q"]
+        sent.append(words)
+        # Found only with the second question, which is one more turn
+        return found(work("Zorba")) if words.endswith("*") else found()
+
+    def gone_from(words: str) -> Gone:
+        async def gone() -> bool:
+            return words != newest
+
+        return gone
+
+    async def type_it() -> list[list[CatalogueBook]]:
+        nonlocal newest
+        searches = []
+        for words in typed:
+            newest = words
+            searches.append(asyncio.create_task(books.search(words, gone_from(words))))
+            await asyncio.sleep(0.05)
+        return await asyncio.gather(*searches)
+
+    with TestClient(app) as client:
+        books = BookSearch(OpenLibrary(httpx2.MockTransport(handler)), app.state.sessions)
+        assert client.portal
+        answers = client.portal.call(type_it)
+
+    assert [book.title for book in answers[-1]] == ["Zorba"]
+    assert sent[-2:] == [typed[-1], f"{typed[-1]}*"]
+    assert len(sent) < len(typed)
+
+
+def test_the_server_notices_when_the_app_hangs_up(client: TestClient) -> None:
+    sent = answer_with(found(work()))
+    scope = {
+        "type": "http",
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/v1/books/search",
+        "query_string": b"q=godan",
+        "headers": [(b"authorization", client.headers["Authorization"].encode())],
+        "client": ("testclient", 50000),
+        "server": ("testserver", 80),
+    }
+
+    async def hung_up() -> Message:
+        return {"type": "http.disconnect"}
+
+    async def nobody_listens(_: Message) -> None:
+        pass
+
+    assert client.portal
+    client.portal.call(app, scope, hung_up, nobody_listens)
+
+    assert sent == []
+    assert [book["title"] for book in search(client)] == ["Godan"]
+
+
+@pytest.mark.parametrize(
+    ("email", "name", "wait"),
+    [("", "Blurt", 0.2), ("a@example.org", "Blurt (a@example.org)", 0.05)],
+)
+def test_open_library_allows_more_when_it_can_write_to_us(
+    monkeypatch: pytest.MonkeyPatch, email: str, name: str, wait: float
+) -> None:
+    monkeypatch.setattr(open_library, "SECONDS_BETWEEN", 0.2)
+    monkeypatch.setattr(open_library, "SECONDS_BETWEEN_WITH_EMAIL", 0.05)
+    times: list[float] = []
+    names: list[str] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        times.append(asyncio.get_running_loop().time())
+        names.append(request.headers["User-Agent"])
+        return found(work())
+
+    async def search_twice() -> None:
+        library = OpenLibrary(httpx2.MockTransport(handler), email=email)
+        await asyncio.gather(library.search("godan"), library.search("godan"))
+        await library.close()
+
+    asyncio.run(search_twice())
+
+    assert names == [name, name]
+    assert wait * 0.9 <= times[1] - times[0] < wait + 0.1
+
+
+@pytest.mark.parametrize("wrong", ["secret", "secret@home", "a@example.org)\r\nX: secret", "@"])
+def test_a_wrong_email_is_refused_and_never_shown(
+    monkeypatch: pytest.MonkeyPatch, wrong: str
+) -> None:
+    monkeypatch.setenv("OPEN_LIBRARY_EMAIL", wrong)
+
+    with pytest.raises(RuntimeError, match="OPEN_LIBRARY_EMAIL") as error:
+        load_settings()
+
+    assert "secret" not in str(error.value)
 
 
 @pytest.mark.parametrize("answer", [found(work()), httpx2.ConnectError("secret diary")])
