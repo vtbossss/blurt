@@ -1069,6 +1069,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Jan 1:** After each deploy, the live server deletes our old versions and keeps the last three of the backend and of the web app (5.4).
+  Before, every deploy left one there for good. The disk is far from full, with 165 of 193 GB free, but nobody has to think of it now.
+  What is left from building them can still grow, and we have not measured it.
 - **Jan 1:** A search no longer shows books with words that are far off, if another book has the typed ones (2.12). "reverse centaurs" also gave
   "Reverse Engineering", because its author, the "Central Computer" agency, counted as "centaurs" with a mistake. In a try with 482 right
   titles from our list, each search now shows 2.3 other books and not 3.1. For 1,240 titles with one or two wrong letters, the right book
