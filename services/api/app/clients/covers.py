@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 import httpx2
 
-from app.clients.open_library import COVER_URL, HEADERS
+from app.clients.open_library import COVER_URL, HEADERS, STAY_CONNECTED_SECONDS
 
 # It sends us on to the Internet Archive, which keeps the pictures. Nowhere else
 HOSTS = ("openlibrary.org", "archive.org")
@@ -25,7 +25,13 @@ class CoverFailed(Exception):
 
 class CoverClient:
     def __init__(self, transport: httpx2.AsyncBaseTransport | None = None) -> None:
-        self._http = httpx2.AsyncClient(headers=HEADERS, timeout=TIMEOUT, transport=transport)
+        # Each picture comes through three servers, and connecting takes longer than the answer
+        self._http = httpx2.AsyncClient(
+            headers=HEADERS,
+            timeout=TIMEOUT,
+            limits=httpx2.Limits(keepalive_expiry=STAY_CONNECTED_SECONDS),
+            transport=transport,
+        )
 
     async def close(self) -> None:
         await self._http.aclose()

@@ -1083,6 +1083,8 @@ Newest first.
     it. A single word is still asked in two turns, and after one or two letters, as in "harry p", we leave the star out, because it
     then needs more than 8 seconds.
   - We stay connected for 5 minutes. Connecting takes half a second, and nearly every new person waited for that.
+    For covers that nobody has looked at yet too (5.19): with ten at once, the last one came after 3.7 seconds on average, and not 6.5.
+    A usual one still takes 2.7, and before 3.2. Most of that is on their side.
   - Open Library allows three searches a second instead of one if it knows an email address of ours. `make server-setup` asks for it, and it is
     only in the settings on the server. In a replay with five people typing at once, all of them gave up before. Now they have their book in 2.5
     seconds at most, and in 5 without the address.
