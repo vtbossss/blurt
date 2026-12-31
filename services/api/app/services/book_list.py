@@ -17,7 +17,8 @@ from app.services.words import joined, plain_words
 
 # About 80 MB. Every daily backup has all of it, and must stay small
 MAX_BOOKS = 200_000
-NAME = "popular books"
+# With another name, the live backend gets all of them again right after the next deploy
+NAME = "books with 20 readers"
 
 
 @dataclass(frozen=True)
@@ -30,12 +31,12 @@ class Pages:
 
 
 # The most read ones, with the English title of those that were first written in another language.
-# At least 50 people there have each of them on a list: about 22,000
-POPULAR = "readinglog_count:[50 TO *]"
+# At least 20 people there have each of them on a list: about 69,000
+POPULAR = "readinglog_count:[20 TO *]"
 INDIAN = ("hin", "ben", "tam", "tel", "mar", "mal", "kan", "guj", "pan", "ori")
 WANTED = [
     Pages(POPULAR, 1, 40, translated=True),
-    Pages(POPULAR, 11, 23, translated=False),
+    Pages(POPULAR, 11, 69, translated=False),
     *(Pages(f"language:{language}", 1, 4, translated=True) for language in INDIAN),
     *(Pages(f"language:{language}", 2, 2, translated=False) for language in INDIAN),
 ]
@@ -90,7 +91,7 @@ def _in_words(book: NewBook) -> tuple[list[str], str]:
 async def refresh(
     open_library: OpenLibrary, sessions: Sessions, picked: Sequence[str] = ()
 ) -> bool:
-    """Get the popular books again, and first those that we picked ourselves. It takes about 20
+    """Get the popular books again, and first those that we picked ourselves. It takes about 30
     minutes, and searches go on meanwhile. Says whether it got nearly all of them."""
     ours = " OR ".join(f"key:{catalogue_id}" for catalogue_id in picked)
     all_wanted = [Pages(ours, 1, 1, translated=True), *WANTED] if ours else WANTED

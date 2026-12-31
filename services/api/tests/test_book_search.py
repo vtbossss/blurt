@@ -111,7 +111,7 @@ def test_a_search_gives_matches(client: TestClient) -> None:
             "catalogue_id": "/works/OL2W",
         },
     ]
-    assert str(sent[0].url).startswith("https://openlibrary.org/search.json?q=godan&")
+    assert str(sent[0].url).startswith("https://openlibrary.org/search.json?q=godan%2A&")
 
 
 def test_open_library_learns_nothing_about_the_reader(client: TestClient) -> None:
@@ -173,11 +173,31 @@ def test_at_most_10_matches(client: TestClient) -> None:
     assert len(search(client)) == 10
 
 
-def test_a_half_typed_word_is_tried_once_more(client: TestClient) -> None:
-    sent = answer_with(found(), found(work("Atomic Habits", "James Clear")))
+def test_a_half_typed_word_needs_only_one_turn(client: TestClient) -> None:
+    sent = answer_with(found(work("Atomic Habits", "James Clear")))
 
     assert [match["title"] for match in search(client, "atomic hab")] == ["Atomic Habits"]
-    assert [request.url.params["q"] for request in sent] == ["atomic hab", "atomic hab*"]
+    assert [request.url.params["q"] for request in sent] == ["atomic hab*"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "asked"),
+    [
+        ("godan", ["godan*", "godan"]),
+        # With a star after so few letters, Open Library takes more than 8 seconds
+        ("harry p", ["harry p", "harry"]),
+        ("man", ["man"]),
+        ("it e", ["it e"]),
+        ("fahrenheit 451", ["fahrenheit 451"]),
+    ],
+)
+def test_what_we_ask_when_nothing_is_found(
+    client: TestClient, typed: str, asked: list[str]
+) -> None:
+    sent = answer_with(*[found()] * len(asked))
+
+    assert search(client, typed) == []
+    assert [request.url.params["q"] for request in sent] == asked
 
 
 def test_a_found_book_needs_no_second_try(client: TestClient) -> None:
@@ -192,12 +212,14 @@ def test_a_found_book_needs_no_second_try(client: TestClient) -> None:
     ("typed", "asked"),
     [
         ("What If?", "what if"),
-        ("title:Godan", "title godan"),
-        ("Godan -Premchand", "godan premchand"),
+        ("title:Godan", "title godan*"),
+        ("Godan -Premchand", "godan premchand*"),
+        # These are finished. With a star, Open Library finds other books, or none
         ("Catch-22", "catch-22"),
-        ("C++ Primer", "c++ primer"),
-        ("  Raag   Darbari ", "raag darbari"),
-        ("गुनाहों का देवता", "गुनाहों का देवता"),
+        ("1984", "1984"),
+        ("C++ Primer", "c++ primer*"),
+        ("  Raag   Darbari ", "raag darbari*"),
+        ("गुनाहों का देवता", "गुनाहों का देवता*"),
     ],
 )
 def test_only_the_words_count(client: TestClient, typed: str, asked: str) -> None:
@@ -316,7 +338,12 @@ def test_only_so_many_searches_are_remembered(
     for typed in ("first", "second", "third", "third", "first"):
         search(client, typed)
 
-    assert [request.url.params["q"] for request in sent] == ["first", "second", "third", "first"]
+    assert [request.url.params["q"] for request in sent] == [
+        "first*",
+        "second*",
+        "third*",
+        "first*",
+    ]
 
 
 def test_searches_take_turns(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -354,8 +381,8 @@ def test_a_search_that_nobody_waits_for_gives_its_turn_away(
     def handler(request: httpx2.Request) -> httpx2.Response:
         words = request.url.params["q"]
         sent.append(words)
-        # An unfinished word needs the second try, which is one more turn
-        return found(work("Zorba")) if words.endswith("*") else found()
+        # Found only with the second question, which is one more turn
+        return found() if words.endswith("*") else found(work("Zorba"))
 
     def gone_from(words: str) -> Gone:
         async def gone() -> bool:
@@ -378,7 +405,7 @@ def test_a_search_that_nobody_waits_for_gives_its_turn_away(
         answers = client.portal.call(type_it)
 
     assert [book.title for book in answers[-1]] == ["Zorba"]
-    assert sent[-2:] == [typed[-1], f"{typed[-1]}*"]
+    assert sent[-2:] == [f"{typed[-1]}*", typed[-1]]
     assert len(sent) < len(typed)
 
 

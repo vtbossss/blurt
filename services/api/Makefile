@@ -238,6 +238,6 @@ db-migration: ## Create a database change: make db-migration name=add_books
 db-shell: ## Look inside your local database
 	@$(COMPOSE) exec postgres psql -U blurt blurt
 
-db-fill-books: ## Get about 39,000 books for the search on your laptop. Free, takes about 20 minutes
+db-fill-books: ## Get about 85,000 books for the search on your laptop. Free, takes about 30 minutes
 	@$(QUIET) build --quiet api
 	@$(QUIET) run --rm api python -m app.fill_books

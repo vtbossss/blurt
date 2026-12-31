@@ -11,6 +11,7 @@ from collections import OrderedDict
 from collections.abc import Iterable, Sequence
 from math import log
 from time import monotonic
+from unicodedata import category
 
 from app.clients.open_library import (
     CatalogueBook,
@@ -29,8 +30,8 @@ from app.services.words import joined, likeness, plain_words, without_article
 MAX_MATCHES = 10
 # With this many of our own, there is no need to ask Open Library
 ENOUGH = 3
-# As many readers as the popular books in our list have. With fewer, a book may only have the same
-# mistake in its title, so we also look for one that they are more likely to mean
+# With fewer readers, a book may only have the same mistake in its title, so we also look for one
+# that they are more likely to mean
 WELL_READ = 50
 # For everything we ask Open Library, with its second try. Most take 1 to 3 seconds
 WAIT_SECONDS = 5.0
@@ -139,10 +140,10 @@ class BookSearch:
             return remembered[1]
         try:
             async with asyncio.timeout(WAIT_SECONDS):
-                found = await self._open_library.search(words, gone)
-                if not _once(found):
-                    # People search while they type, so the last word may be unfinished
-                    found = await self._open_library.search(f"{words}*", gone)
+                for way in _ways_to_ask(words):
+                    found = await self._open_library.search(way, gone)
+                    if _once(found):
+                        break
         except TimeoutError:
             logger.warning("Open Library was too slow")
             return None
@@ -159,6 +160,24 @@ class BookSearch:
         self._remembered.move_to_end(words)
         if len(self._remembered) > REMEMBER_AT_MOST:
             self._remembered.popitem(last=False)
+
+
+def _ways_to_ask(words: str) -> list[str]:
+    """The best one first, because each is a turn that everyone else waits for.
+
+    People search while they type, so the last word may be unfinished, which the star says. It finds
+    finished words too. But "1984*" and "catch-22*" find other books, or none, and Open Library
+    needs more than 8 seconds for something as short as "harry p*".
+    """
+    *before, last = words.split()
+    # Letters, with the vowel signs of Indian languages
+    only_letters = all(category(letter)[0] in "LM" for letter in last)
+    if only_letters and len(last) >= MIN_LETTERS and len(words) > MIN_LETTERS:
+        return [f"{words}*", words]
+    without_it = " ".join(before)
+    if len(last) < MIN_LETTERS <= len(without_it):
+        return [words, without_it]
+    return [words]
 
 
 def _is_exact(title: str, plain: str) -> bool:
