@@ -165,19 +165,21 @@ class BookSearch:
 def _ways_to_ask(words: str) -> list[str]:
     """The best one first, because each is a turn that everyone else waits for.
 
-    People search while they type, so the last word may be unfinished, which the star says. It finds
-    finished words too. But "1984*" and "catch-22*" find other books, or none, and Open Library
-    needs more than 8 seconds for something as short as "harry p*".
+    People search while they type, so the last word may be unfinished, which the star says. Only
+    with a star, "sleeping on jupiter*" misses that book, so we ask for the exact word as well.
     """
     *before, last = words.split()
-    # Letters, with the vowel signs of Indian languages
-    only_letters = all(category(letter)[0] in "LM" for letter in last)
-    if only_letters and len(last) >= MIN_LETTERS and len(words) > MIN_LETTERS:
-        return [f"{words}*", words]
-    without_it = " ".join(before)
-    if len(last) < MIN_LETTERS <= len(without_it):
-        return [words, without_it]
-    return [words]
+    others = " ".join(before)
+    if len(last) < MIN_LETTERS:
+        # With a star after "harry p", Open Library needs more than 8 seconds
+        return [words, others] if len(others) >= MIN_LETTERS else [words]
+    # Letters, with the vowel signs of Indian languages. "1984*" and "catch-22*" find other books
+    if not all(category(letter)[0] in "LM" for letter in last):
+        return [words]
+    if others:
+        return [f"{others} ({last} OR {last}*)"]
+    # Many books have a word that starts like this one, so it can take long
+    return [last, f"{last}*"] if len(last) > MIN_LETTERS else [last]
 
 
 def _is_exact(title: str, plain: str) -> bool:

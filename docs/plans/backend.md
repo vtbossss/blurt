@@ -1078,8 +1078,10 @@ Newest first.
   - Our own list starts with about 85,000 books instead of 39,000: all that at least 20 people there have on a list, and not only 50.
     With 90,000 books, our list still answers in about 14 ms. We get them every 30 days and not every 7, because Open Library asks apps not to
     fetch a lot at once. That is about a third of the pages a month. For many more books, we should use its monthly files instead.
-  - We ask for an unfinished word at once. Before, we first asked for the exact words, so a half typed title took two turns. After one or
-    two letters, as in "harry p", we leave the star out, because Open Library then needs more than 8 seconds.
+  - We ask for the exact last word and an unfinished one together, as in "zorba the (gree OR gree*)". Before, those were two questions, so a
+    half typed title took two turns. Not only with the star: then Open Library misses "Sleeping on Jupiter", which we saw when we tried
+    it. A single word is still asked in two turns, and after one or two letters, as in "harry p", we leave the star out, because it
+    then needs more than 8 seconds.
   - We stay connected for 5 minutes. Connecting takes half a second, and nearly every new person waited for that.
   - Open Library allows three searches a second instead of one if it knows an email address of ours. `make server-setup` asks for it, and it is
     only in the settings on the server. In a replay with five people typing at once, all of them gave up before. Now they have their book in 2.5
