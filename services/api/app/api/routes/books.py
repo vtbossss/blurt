@@ -24,7 +24,7 @@ async def search_books(
     """
     book_search: BookSearch = request.app.state.book_search
     covers: Covers = request.app.state.covers
-    found = await book_search.search(q)
+    found = await book_search.search(q, request.is_disconnected)
     covers.get_ready(book.cover_url for book in found)
     return [BookMatch.model_validate(book) for book in found]
 

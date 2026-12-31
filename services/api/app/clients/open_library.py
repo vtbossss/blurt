@@ -5,6 +5,7 @@ logs or repeats what someone searched for.
 """
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from time import monotonic
 
@@ -27,9 +28,16 @@ TRANSLATED_ON_A_PAGE = 250
 # It allows one search a second from apps that send no email address
 SECONDS_BETWEEN = 1.0
 
+# If the person who searched has stopped waiting
+type Gone = Callable[[], Awaitable[bool]]
+
 
 class OpenLibraryFailed(Exception):
     """No useful answer. Holds only the kind of problem, never the search."""
+
+
+class NobodyWaits(Exception):
+    """The person who searched has gone, so we did not ask."""
 
 
 @dataclass(frozen=True)
@@ -78,9 +86,9 @@ class OpenLibrary:
     async def close(self) -> None:
         await self._http.aclose()
 
-    async def search(self, words: str) -> list[CatalogueBook]:
+    async def search(self, words: str, gone: Gone | None = None) -> list[CatalogueBook]:
         """Find books, best match first. The caller decides how long to wait."""
-        return await self._get({"q": words, "fields": FIELDS, "limit": HOW_MANY})
+        return await self._get({"q": words, "fields": FIELDS, "limit": HOW_MANY}, gone)
 
     async def popular(self, among: str, page: int, *, translated: bool) -> list[CatalogueBook]:
         """Many books at once, the most read first. `among` is in Open Library's own words.
@@ -97,8 +105,10 @@ class OpenLibrary:
             params | {"limit": TRANSLATED_ON_A_PAGE, "lang": "en", "fields": fields}
         )
 
-    async def _get(self, params: dict[str, str | int]) -> list[CatalogueBook]:
-        await self._wait_for_turn()
+    async def _get(
+        self, params: dict[str, str | int], gone: Gone | None = None
+    ) -> list[CatalogueBook]:
+        await self._wait_for_turn(gone)
         try:
             response = await self._http.get("/search.json", params=params, timeout=None)
         except httpx2.HTTPError as error:
@@ -113,9 +123,13 @@ class OpenLibrary:
             raise OpenLibraryFailed("an answer in another shape")
         return [book for item in found if (book := _read(item))]
 
-    async def _wait_for_turn(self) -> None:
+    async def _wait_for_turn(self, gone: Gone | None) -> None:
         async with self._turn:
             await asyncio.sleep(max(0, self._next_turn - monotonic()))
+            # Only now, because most people who go do so while they wait. The next one in the line
+            # gets this turn
+            if gone and await gone():
+                raise NobodyWaits
             self._next_turn = monotonic() + SECONDS_BETWEEN
 
 

@@ -5,9 +5,10 @@ from collections.abc import Callable, Iterator
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
+from starlette.types import Message
 
 from app.clients import open_library
-from app.clients.open_library import OpenLibrary
+from app.clients.open_library import CatalogueBook, Gone, OpenLibrary
 from app.main import app
 from app.services import book_search
 from app.services.book_search import BookSearch
@@ -336,6 +337,76 @@ def test_searches_take_turns(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert times[1] - times[0] >= 0.09
     assert times[2] - times[1] >= 0.09
+
+
+def test_a_search_that_nobody_waits_for_gives_its_turn_away(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Someone types a book that we do not have. Each pause starts a search, and the app hangs up on
+    the one before. All of them stood in the line, so the newest one waited until it gave up."""
+    monkeypatch.setattr(open_library, "SECONDS_BETWEEN", 0.1)
+    monkeypatch.setattr(book_search, "WAIT_SECONDS", 0.5)
+    run("DELETE FROM catalogue")
+    typed = [f"zorba{'x' * more}" for more in range(8)]
+    sent: list[str] = []
+    newest = ""
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        words = request.url.params["q"]
+        sent.append(words)
+        # An unfinished word needs the second try, which is one more turn
+        return found(work("Zorba")) if words.endswith("*") else found()
+
+    def gone_from(words: str) -> Gone:
+        async def gone() -> bool:
+            return words != newest
+
+        return gone
+
+    async def type_it() -> list[list[CatalogueBook]]:
+        nonlocal newest
+        searches = []
+        for words in typed:
+            newest = words
+            searches.append(asyncio.create_task(books.search(words, gone_from(words))))
+            await asyncio.sleep(0.05)
+        return await asyncio.gather(*searches)
+
+    with TestClient(app) as client:
+        books = BookSearch(OpenLibrary(httpx2.MockTransport(handler)), app.state.sessions)
+        assert client.portal
+        answers = client.portal.call(type_it)
+
+    assert [book.title for book in answers[-1]] == ["Zorba"]
+    assert sent[-2:] == [typed[-1], f"{typed[-1]}*"]
+    assert len(sent) < len(typed)
+
+
+def test_the_server_notices_when_the_app_hangs_up(client: TestClient) -> None:
+    sent = answer_with(found(work()))
+    scope = {
+        "type": "http",
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/v1/books/search",
+        "query_string": b"q=godan",
+        "headers": [(b"authorization", client.headers["Authorization"].encode())],
+        "client": ("testclient", 50000),
+        "server": ("testserver", 80),
+    }
+
+    async def hung_up() -> Message:
+        return {"type": "http.disconnect"}
+
+    async def nobody_listens(_: Message) -> None:
+        pass
+
+    assert client.portal
+    client.portal.call(app, scope, hung_up, nobody_listens)
+
+    assert sent == []
+    assert [book["title"] for book in search(client)] == ["Godan"]
 
 
 @pytest.mark.parametrize("answer", [found(work()), httpx2.ConnectError("secret diary")])

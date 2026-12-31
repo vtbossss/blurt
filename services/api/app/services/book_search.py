@@ -12,7 +12,13 @@ from collections.abc import Iterable, Sequence
 from math import log
 from time import monotonic
 
-from app.clients.open_library import CatalogueBook, OpenLibrary, OpenLibraryFailed
+from app.clients.open_library import (
+    CatalogueBook,
+    Gone,
+    NobodyWaits,
+    OpenLibrary,
+    OpenLibraryFailed,
+)
 from app.core.errors import ApiError
 from app.repositories import catalogue, tables
 from app.repositories.database import Sessions
@@ -59,8 +65,13 @@ class BookSearch:
     async def close(self) -> None:
         await self._open_library.close()
 
-    async def search(self, typed: str) -> list[CatalogueBook]:
-        """The best matches, or none if nobody knows the book."""
+    async def search(self, typed: str, gone: Gone | None = None) -> list[CatalogueBook]:
+        """The best matches, or none if nobody knows the book.
+
+        People search while they type, and the app hangs up on a search when the next one starts.
+        `gone` tells us so. Then we do not ask Open Library, because everyone waits in one line for
+        it, and the newest search would be the last one in it.
+        """
         words = " ".join(SPECIAL.sub(" ", typed).lower().split())
         if len(words) < MIN_LETTERS:
             return []
@@ -73,7 +84,10 @@ class BookSearch:
         enough = len(starting) >= ENOUGH or any(_is_exact(book.title, plain) for book in starting)
         if enough and max(book.readers for book in starting) >= WELL_READ:
             return starting[:MAX_MATCHES]
-        theirs = [] if enough else await self._ask(words)
+        try:
+            theirs = [] if enough else await self._ask(words, gone)
+        except NobodyWaits:
+            return []
         found = _once(await self._all_that_fit(plain, ours, theirs or []))
         if not found and theirs is None:
             raise ApiError(
@@ -118,17 +132,17 @@ class BookSearch:
         ]
         return [*(_show(book, plain) for book in best), *others]
 
-    async def _ask(self, words: str) -> list[CatalogueBook] | None:
+    async def _ask(self, words: str, gone: Gone | None) -> list[CatalogueBook] | None:
         """What Open Library has, or nothing if it is slow, down or answers with nonsense."""
         remembered = self._remembered.get(words)
         if remembered and monotonic() < remembered[0]:
             return remembered[1]
         try:
             async with asyncio.timeout(WAIT_SECONDS):
-                found = await self._open_library.search(words)
+                found = await self._open_library.search(words, gone)
                 if not _once(found):
                     # People search while they type, so the last word may be unfinished
-                    found = await self._open_library.search(f"{words}*")
+                    found = await self._open_library.search(f"{words}*", gone)
         except TimeoutError:
             logger.warning("Open Library was too slow")
             return None

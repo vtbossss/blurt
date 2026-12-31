@@ -659,7 +659,7 @@ under the right book.
     by itself after a deploy, in about 20 minutes, and again every `BOOK_LIST_REFRESH_DAYS`, which is 7. On a
     laptop that is off, and `make db-fill-books` does it
   - Open Library is the backup. We ask it only without a good match of our own, and keep what it finds for everyone.
-    We never save what someone typed, or who searched
+    We never save what someone typed, or who searched. When the app hangs up on a search, because the person types on, it loses its turn
   - Each book has all the titles we know. Open Library lists The Alchemist only as "O Alquimista", and Harry Potter also
     as "हैरी पॉटर". We search in all of them, and show the one that fits what they typed
   - Small mistakes are forgiven, each book shows once, also by "Premchand" and "Munshi Premchand", and popular ones come
@@ -1069,6 +1069,10 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Dec 31:** Book search no longer lets old searches hold up the new one (2.12). One reader waited 4 to 5 seconds, five times in a row, for
+  a book that we do not have. Open Library allows one search a second for all our readers, so they wait in one line. The app starts a
+  search at each pause while someone types, and hangs up on the one before, but our backend still asked for all of them. The
+  newest one came last, and gave up after 5 seconds. Now a search loses its turn when nobody waits for it any more.
 - **Dec 31:** The voice stops for a breath (3.14). In English it did not sound like a real person. We measured why: in all 11 languages, for women and
   men, there were only about 0.3 seconds after a sentence. Now it is about 0.5, and longer before the next session. The backend lead chose it by
   ear, in English with Aparna, from six versions of one recap. The Hindi woman still sounded slightly unnatural that way, so she now speaks each session as one piece (chosen from six again). The words are the same, but a recap plays about a fifth longer. The ready recaps of the sample book still have the old sound.
