@@ -232,6 +232,26 @@ def test_the_right_words_come_before_words_that_look_like_them(client: TestClien
 
 
 @pytest.mark.usefixtures("shelf")
+@pytest.mark.parametrize("ours", [True, False])
+def test_far_off_words_do_not_count_when_a_book_has_the_typed_ones(
+    client: TestClient, ours: bool
+) -> None:
+    """On the live server, "reverse centaurs" also gave a book by the "Central Computer" agency."""
+    right = work(98, "The Reverse Centaur\u2019s Guide to Life After AI", "Cory Doctorow", 20)
+    wrong = work(99, "Reverse Engineering", "Central Computer Agency", 1)
+    open_library_says(found(wrong, *([right] if ours else [])))
+    client.get("/v1/books/search", params={"q": "computer"})
+    # The word is in a chapter of this one, so only Open Library knows why it fits
+    chapter = work(97, "Enshittification", "Cory Doctorow", 53)
+    open_library_says(found(right, chapter))
+
+    assert titles(client, "reverse centaurs") == [
+        "The Reverse Centaur\u2019s Guide to Life After AI",
+        "Enshittification",
+    ]
+
+
+@pytest.mark.usefixtures("shelf")
 @pytest.mark.parametrize("typed", ["zzzz nothing", "qwerty", "habits of xylophones"])
 def test_nonsense_finds_nothing(client: TestClient, typed: str) -> None:
     open_library_says(found(), found())

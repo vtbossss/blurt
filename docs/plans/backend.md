@@ -1069,6 +1069,11 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Jan 1:** A search no longer shows books with words that are far off, if another book has the typed ones (2.12). "reverse centaurs" also gave
+  "Reverse Engineering", because its author, the "Central Computer" agency, counted as "centaurs" with a mistake. In a try with 482 right
+  titles from our list, each search now shows 2.3 other books and not 3.1. For 1,240 titles with one or two wrong letters, the right book
+  comes up as often as before. With a whole other word in a title of two words, such as "astronomer" for "astronaut", it came up in 86 of 100
+  searches, and before in 93.
 - **Dec 31:** Book search no longer lets old searches hold up the new one (2.12). One reader waited 4 to 5 seconds, five times in a row, for
   a book that we do not have. Open Library allows one search a second for all our readers, so they wait in one line. The app starts a
   search at each pause while someone types, and hangs up on the one before, but our backend still asked for all of them. The
