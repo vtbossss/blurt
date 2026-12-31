@@ -67,8 +67,14 @@ class Settings(BaseSettings):
     covers_folder: str = ""
     covers_url: str = ""
 
-    # How often we get the popular books from Open Library again, for our own list. 0 never does
-    book_list_refresh_days: int = Field(default=7, ge=0)
+    # Open Library allows three searches a second instead of one if it can write to us. Only it sees
+    # this. Empty means that we do not say
+    open_library_email: str = Field(
+        default="", pattern=r"^([A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+)?$"
+    )
+    # How often we get the popular books from Open Library again, for our own list. 0 never does.
+    # Not often, because it asks apps not to fetch a lot at once. Searches add new books anyway
+    book_list_refresh_days: int = Field(default=30, ge=0)
 
     # The window with everyone's blurts. Off, unless a place switches it on: laptops in the top
     # compose.yaml, and the live server in deploy/compose.yaml

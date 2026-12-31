@@ -14,7 +14,8 @@ from pydantic import BaseModel, ValidationError
 
 BASE_URL = "https://openlibrary.org"
 COVER_URL = "https://covers.openlibrary.org/b/id/{}-M.jpg"
-# It asks apps to say who they are. Never put anything about a reader or about us here
+# It asks apps to say who they are. Never put anything about a reader here. Our email address is
+# only in the settings, because this repo is public
 HEADERS = {"User-Agent": "Blurt"}
 FIELDS = "key,title,author_name,cover_i,edition_count,readinglog_count,number_of_pages_median"
 # Less is a leaflet or a mistake, and nothing has more
@@ -25,8 +26,12 @@ HOW_MANY = 30
 BOOKS_ON_A_PAGE = 1000
 # With their other titles. On bigger pages, it leaves most of those out
 TRANSLATED_ON_A_PAGE = 250
-# It allows one search a second from apps that send no email address
+# It allows one search a second, and three from apps that send an email address
 SECONDS_BETWEEN = 1.0
+SECONDS_BETWEEN_WITH_EMAIL = 0.35
+# Connecting takes half a second, so the next person uses the same connection. Without this, it
+# would close after 5 seconds
+STAY_CONNECTED_SECONDS = 5 * 60.0
 
 # If the person who searched has stopped waiting
 type Gone = Callable[[], Awaitable[bool]]
@@ -78,8 +83,16 @@ class _Work(BaseModel):
 
 
 class OpenLibrary:
-    def __init__(self, transport: httpx2.AsyncBaseTransport | None = None) -> None:
-        self._http = httpx2.AsyncClient(base_url=BASE_URL, headers=HEADERS, transport=transport)
+    def __init__(
+        self, transport: httpx2.AsyncBaseTransport | None = None, *, email: str = ""
+    ) -> None:
+        self._seconds_between = SECONDS_BETWEEN_WITH_EMAIL if email else SECONDS_BETWEEN
+        self._http = httpx2.AsyncClient(
+            base_url=BASE_URL,
+            headers={"User-Agent": f"Blurt ({email})"} if email else HEADERS,
+            limits=httpx2.Limits(keepalive_expiry=STAY_CONNECTED_SECONDS),
+            transport=transport,
+        )
         self._turn = asyncio.Lock()
         self._next_turn = 0.0
 
@@ -130,7 +143,7 @@ class OpenLibrary:
             # gets this turn
             if gone and await gone():
                 raise NobodyWaits
-            self._next_turn = monotonic() + SECONDS_BETWEEN
+            self._next_turn = monotonic() + self._seconds_between
 
 
 def _read(item: object) -> CatalogueBook | None:

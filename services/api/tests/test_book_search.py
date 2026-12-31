@@ -9,6 +9,7 @@ from starlette.types import Message
 
 from app.clients import open_library
 from app.clients.open_library import CatalogueBook, Gone, OpenLibrary
+from app.core.settings import load_settings
 from app.main import app
 from app.services import book_search
 from app.services.book_search import BookSearch
@@ -434,6 +435,46 @@ def test_the_server_notices_when_the_app_hangs_up(client: TestClient) -> None:
 
     assert sent == []
     assert [book["title"] for book in search(client)] == ["Godan"]
+
+
+@pytest.mark.parametrize(
+    ("email", "name", "wait"),
+    [("", "Blurt", 0.2), ("a@example.org", "Blurt (a@example.org)", 0.05)],
+)
+def test_open_library_allows_more_when_it_can_write_to_us(
+    monkeypatch: pytest.MonkeyPatch, email: str, name: str, wait: float
+) -> None:
+    monkeypatch.setattr(open_library, "SECONDS_BETWEEN", 0.2)
+    monkeypatch.setattr(open_library, "SECONDS_BETWEEN_WITH_EMAIL", 0.05)
+    times: list[float] = []
+    names: list[str] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        times.append(asyncio.get_running_loop().time())
+        names.append(request.headers["User-Agent"])
+        return found(work())
+
+    async def search_twice() -> None:
+        library = OpenLibrary(httpx2.MockTransport(handler), email=email)
+        await asyncio.gather(library.search("godan"), library.search("godan"))
+        await library.close()
+
+    asyncio.run(search_twice())
+
+    assert names == [name, name]
+    assert wait * 0.9 <= times[1] - times[0] < wait + 0.1
+
+
+@pytest.mark.parametrize("wrong", ["secret", "secret@home", "a@example.org)\r\nX: secret", "@"])
+def test_a_wrong_email_is_refused_and_never_shown(
+    monkeypatch: pytest.MonkeyPatch, wrong: str
+) -> None:
+    monkeypatch.setenv("OPEN_LIBRARY_EMAIL", wrong)
+
+    with pytest.raises(RuntimeError, match="OPEN_LIBRARY_EMAIL") as error:
+        load_settings()
+
+    assert "secret" not in str(error.value)
 
 
 @pytest.mark.parametrize("answer", [found(work()), httpx2.ConnectError("secret diary")])
