@@ -25,7 +25,14 @@ from app.repositories import catalogue, tables
 from app.repositories.database import Sessions
 from app.schemas.books import MAX_LETTERS
 from app.services import book_list
-from app.services.words import joined, likeness, plain_words, without_article
+from app.services.words import (
+    ALIKE,
+    NEARLY_THE_SAME,
+    joined,
+    likeness,
+    plain_words,
+    without_article,
+)
 
 MAX_MATCHES = 10
 # With this many of our own, there is no need to ask Open Library
@@ -114,7 +121,11 @@ class BookSearch:
         in_order = [kept[book.catalogue_id] for book in theirs if book.catalogue_id in kept]
         begins = {book.catalogue_id for book in starting}
         rows = {book.catalogue_id: book for book in [*in_order, *alike]}
-        fits = {number: likeness(plain, book.words) for number, book in rows.items()}
+        # If a book has the typed words, they are hardly a mistake. Then "centaurs" is not "central"
+        typed = set(plain.split())
+        there = bool(starting) or any(typed <= set(book.words.split()) for book in rows.values())
+        least = NEARLY_THE_SAME if there else ALIKE
+        fits = {number: likeness(plain, book.words, least) for number, book in rows.items()}
 
         def score(book: tables.CatalogueBook) -> float:
             return fits[book.catalogue_id] + _known(book)
