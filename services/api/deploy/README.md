@@ -34,6 +34,10 @@ changes are not undone, so see the rules below.
 start, people keep the last one. It warns you if `main` has backend changes that are not online yet.
 **If a change needs both, use `make deploy`.** It changes nothing if the web app does not build.
 
+**Old versions:** after a deploy that worked, the server deletes old versions of the part it deployed. It keeps the last
+three, and always the one that is running and the one that `make undo-app` goes back to. It never touches the
+other apps' images.
+
 **Before you deploy:** only from `main`, only after GitHub's checks pass, and not in the last hours
 before a deadline unless something is broken. Only the backend lead deploys the backend. AI agents ask
 every time.
