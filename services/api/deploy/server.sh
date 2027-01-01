@@ -92,6 +92,7 @@ config() {
   if [ -t 0 ]; then
     ask_for_key SARVAM_API_KEY "your Sarvam key"
     ask_for_key SARVAM_BACKUP_KEY "a backup Sarvam key from another account"
+    ask_for_key RESEND_API_KEY "your Resend key, for login codes"
     config_backup_link
     config_open_library_email
   fi

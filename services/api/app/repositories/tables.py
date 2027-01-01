@@ -62,6 +62,21 @@ class Token(Base):
     )
 
 
+class Email(Base):
+    """How someone finds their journal again on another device. Guests have none."""
+
+    __tablename__ = "emails"
+
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), primary_key=True
+    )
+    # As they typed it
+    address: Mapped[str] = mapped_column(String(254))
+    # The same for every way to write it, so one inbox has one journal. See services/inbox.py
+    inbox: Mapped[str] = mapped_column(String(254), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Book(Base):
     """A book in one reader's journal. Two readers of the same book each have their own row."""
 

@@ -174,6 +174,119 @@
         ]
       }
     },
+    "/v1/me/login": {
+      "get": {
+        "summary": "Get Login",
+        "description": "Which email this journal has. `null` for a guest.",
+        "operationId": "get_login_v1_me_login_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Log In",
+        "description": "Check the code. A new email is added to this journal. If the email has a journal already,\nthis device opens that one from now on, with the same token.\n\nThe same call again gives the same answer, for as long as the code works.",
+        "operationId": "log_in_v1_me_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedInResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/me/login/code": {
+      "post": {
+        "summary": "Send Code",
+        "description": "Email a code that works for 10 minutes, once, and only on this device.\n\nThe answer is the same for every email, whether it has a journal or not.",
+        "operationId": "send_code_v1_me_login_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
     "/v1/me/profile": {
       "get": {
         "summary": "Get Profile",
@@ -2246,6 +2359,22 @@
         ],
         "title": "AcceptedResponse"
       },
+      "AppLanguage": {
+        "type": "string",
+        "enum": [
+          "bn",
+          "en",
+          "gu",
+          "hi",
+          "kn",
+          "ml",
+          "mr",
+          "or",
+          "pa",
+          "ta",
+          "te"
+        ]
+      },
       "BlurtResponse": {
         "properties": {
           "id": {
@@ -2765,6 +2894,25 @@
         "title": "CircleResponse",
         "description": "`members` leaves out the reader who asks. `name` is `null` for a circle of two."
       },
+      "CodeRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "language": {
+            "$ref": "#/components/schemas/AppLanguage",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "CodeRequest"
+      },
       "EntryChange": {
         "properties": {
           "takeaways": {
@@ -2981,6 +3129,8 @@
               "blurt_rude",
               "blurt_private",
               "blurt_off_topic",
+              "code_wrong",
+              "email_unavailable",
               "sarvam_unavailable",
               "search_unavailable",
               "server_error"
@@ -3185,6 +3335,93 @@
         "title": "InviteResponse",
         "description": "Who the invite is from. The rest is `null` if it is not to a circle. `circle_name` is also\n`null` for a circle of two."
       },
+      "LoggedInResponse": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "joined": {
+            "type": "boolean",
+            "title": "Joined"
+          },
+          "moved_books": {
+            "items": {
+              "$ref": "#/components/schemas/MovedBook"
+            },
+            "type": "array",
+            "title": "Moved Books"
+          },
+          "needs_yes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NeedsYes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "joined",
+          "moved_books",
+          "needs_yes"
+        ],
+        "title": "LoggedInResponse",
+        "description": "`joined` if this device now opens a journal that the email had already.\n\nWith `needs_yes`, nothing has changed: both journals have something, so ask the reader first."
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "LoginRequest"
+      },
+      "LoginResponse": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "LoginResponse",
+        "description": "`email` is shortened, such as `as…@example.com`. `null` for a guest."
+      },
       "MemberResponse": {
         "properties": {
           "id": {
@@ -3203,6 +3440,41 @@
           "name"
         ],
         "title": "MemberResponse"
+      },
+      "MovedBook": {
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "uuid",
+            "title": "From"
+          },
+          "to": {
+            "type": "string",
+            "format": "uuid",
+            "title": "To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "MovedBook",
+        "description": "A book that was in both journals. Its entries now have the ID in `to`."
+      },
+      "NeedsYes": {
+        "properties": {
+          "books": {
+            "type": "integer",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "books"
+        ],
+        "title": "NeedsYes",
+        "description": "How many books would join the journal of the email."
       },
       "NewBlurt": {
         "properties": {

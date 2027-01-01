@@ -62,6 +62,20 @@ class Settings(BaseSettings):
     recordings_per_minute_per_address: int = Field(default=30, gt=0)
     recordings_at_once_per_address: int = Field(default=10, gt=0)
 
+    # Login with an email and a code. Off, unless a place switches it on, like `blurts_open`
+    login_open: bool = False
+    # Laptops use the fake, which sends nothing. Its code is always the same
+    mail_mode: Literal["fake", "real"] = "real"
+    # Hidden if it is ever printed. Empty until someone adds it with `make server-setup`
+    resend_api_key: SecretStr = SecretStr("")
+    mail_from: str = "Blurt <login@blurt.vtbossss.com>"
+    # Resend's free plan sends 100 emails a day, and 3,000 a month. With 90, we never reach either
+    daily_codes: int = Field(default=90, ge=0)
+    daily_codes_per_email: int = Field(default=5, ge=0)
+    daily_codes_per_device: int = Field(default=5, ge=0)
+    daily_codes_per_address: int = Field(default=10, ge=0)
+    seconds_between_codes: int = Field(default=60, ge=0)
+
     # Where we keep copies of covers, and where phones reach them. Empty means that phones get them
     # from Open Library, which is much slower
     covers_folder: str = ""

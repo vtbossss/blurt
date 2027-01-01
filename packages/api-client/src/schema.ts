@@ -76,6 +76,55 @@ export interface paths {
         patch: operations["change_settings_v1_me_patch"];
         trace?: never;
     };
+    "/v1/me/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Login
+         * @description Which email this journal has. `null` for a guest.
+         */
+        get: operations["get_login_v1_me_login_get"];
+        put?: never;
+        /**
+         * Log In
+         * @description Check the code. A new email is added to this journal. If the email has a journal already,
+         *     this device opens that one from now on, with the same token.
+         *
+         *     The same call again gives the same answer, for as long as the code works.
+         */
+        post: operations["log_in_v1_me_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Code
+         * @description Email a code that works for 10 minutes, once, and only on this device.
+         *
+         *     The answer is the same for every email, whether it has a journal or not.
+         */
+        post: operations["send_code_v1_me_login_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/profile": {
         parameters: {
             query?: never;
@@ -838,6 +887,8 @@ export interface components {
             /** Circle Id */
             circle_id: string | null;
         };
+        /** @enum {string} */
+        AppLanguage: "bn" | "en" | "gu" | "hi" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
         /**
          * BlurtResponse
          * @description One thought about a book. `name` and `picture` are made up, and `mine` is all it says about
@@ -1038,6 +1089,13 @@ export interface components {
             /** Thoughts */
             thoughts: components["schemas"]["ThoughtResponse"][];
         };
+        /** CodeRequest */
+        CodeRequest: {
+            /** Email */
+            email: string;
+            /** @default en */
+            language: components["schemas"]["AppLanguage"];
+        };
         /**
          * EntryChange
          * @description Leave one out to keep it. `takeaways` replaces the whole list, so it can also be empty.
@@ -1113,7 +1171,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "photo_too_large" | "photo_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "blurt_rude" | "blurt_private" | "blurt_off_topic" | "sarvam_unavailable" | "search_unavailable" | "server_error";
+            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "photo_too_large" | "photo_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "blurt_rude" | "blurt_private" | "blurt_off_topic" | "code_wrong" | "email_unavailable" | "sarvam_unavailable" | "search_unavailable" | "server_error";
             /** Message */
             message: string;
             /** Retry */
@@ -1188,6 +1246,36 @@ export interface components {
             /** People */
             people: number | null;
         };
+        /**
+         * LoggedInResponse
+         * @description `joined` if this device now opens a journal that the email had already.
+         *
+         *     With `needs_yes`, nothing has changed: both journals have something, so ask the reader first.
+         */
+        LoggedInResponse: {
+            /** Email */
+            email: string | null;
+            /** Joined */
+            joined: boolean;
+            /** Moved Books */
+            moved_books: components["schemas"]["MovedBook"][];
+            needs_yes: components["schemas"]["NeedsYes"] | null;
+        };
+        /** LoginRequest */
+        LoginRequest: {
+            /** Email */
+            email: string;
+            /** Code */
+            code: string;
+        };
+        /**
+         * LoginResponse
+         * @description `email` is shortened, such as `as…@example.com`. `null` for a guest.
+         */
+        LoginResponse: {
+            /** Email */
+            email: string | null;
+        };
         /** MemberResponse */
         MemberResponse: {
             /**
@@ -1197,6 +1285,30 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * MovedBook
+         * @description A book that was in both journals. Its entries now have the ID in `to`.
+         */
+        MovedBook: {
+            /**
+             * From
+             * Format: uuid
+             */
+            from: string;
+            /**
+             * To
+             * Format: uuid
+             */
+            to: string;
+        };
+        /**
+         * NeedsYes
+         * @description How many books would join the journal of the email.
+         */
+        NeedsYes: {
+            /** Books */
+            books: number;
         };
         /**
          * NewBlurt
@@ -1718,6 +1830,99 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SettingsResponse"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_login_v1_me_login_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    log_in_v1_me_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoggedInResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_code_v1_me_login_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

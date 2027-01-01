@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: log in with an email and a code (10.18). It opens in a later deploy than the table for tokens (10.14).
+  Next: join two journals after a yes (10.16), and then log out (10.17). Login opens after both.
   Also the reports of Blurts once a day (10.23), and the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
   10.21, 10.22, 10.23, 10.24, 10.25, 2.14, 2.15, 2.16
@@ -347,6 +347,12 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
   - After others have left, `members` can be empty, and `name` can still be `null`.
   - The fake Sarvam hides a thought with "ending", "died" or "मर", so you can try both.
   - The rules are in the [API contract](../api-contract.md#circles).
+- **Login with an email,** on `main` and on your laptop, but closed on the live server: `GET /v1/me/login`, `POST /v1/me/login/code` and
+  `POST /v1/me/login`, in the shapes of [pull request 214](https://github.com/vtbossss/blurt/pull/214).
+  - On a laptop, no email is sent, and the code is always `123456`. `000000` shows you `code_wrong`.
+  - A second code within a minute gives status 429 with `Retry-After`. The language is the app's own code, such as `hi`.
+  - If both journals have something, the answer is `needs_yes`. Sending `join` changes nothing yet, and neither call for logging
+    out is there.
 - `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
   body, and the token stops working at once. If the first answer is lost, the second gives
   `unauthorized`, which means it is done.
@@ -494,6 +500,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `voice`, `created_at` |
 | `tokens` | `token_hash`, `reader_id`. One for each device. `readers` keeps the first one too, until login opens |
+| `emails` | `reader_id`, `address` (as they typed it), `inbox` (the same for every way to write it), `created_at`. Guests have no row |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `pages` (only if they said it), `last_read_at`, `created_at` |
 | `catalogue` | `catalogue_id`, `title`, `other_titles`, `author`, `cover_url`, `readers`, `editions`, `pages`, and the words we search in. Nothing about our readers |
 | `refreshes` | When we last got the popular books |
@@ -958,17 +965,20 @@ six changes that we asked for there.
       working, and the old column stays until login opens
 - 10.15 is gone. It was about passkeys
 - [ ] 10.16 If both journals have something, the app asks first, because nobody can undo it. After a yes, everything of the guest
-      moves, or nothing does: books, entries, pins, friends, circles and blurts. The same book becomes one. Settings and the profile take only
-      what is empty. After a no, they stay a guest there
+      moves, or nothing does: books, entries, pins, friends, circles and blurts. The same book becomes one. Settings and the
+      profile take only what is empty, also from a guest who has nothing else. After a no, they stay a guest there.
+      Until this is built, the answer is only `needs_yes`
 - [ ] 10.17 Log out on this device, and on all others, for a lost phone. First copy the tokens that are only in the old
       column, look only in `tokens`, and drop that column. Otherwise a token would still work after logging out.
       `DELETE /v1/me` (5.7) also deletes the email
-- [ ] 10.18 The email and the code. It works for 10 minutes, one time, with 5 tries, and only on the device that asked for it
+- [x] 10.18 The email and the code. It works for 10 minutes, one time, with 5 tries, and only on the device that asked for it.
+      Closed on the live server until 10.16 and 10.17 work, and we have a Resend account
   - [Resend](https://resend.com/pricing) sends it. Its free plan stops at 100 a day and 3,000 a month, and does not charge for more. It needs a few DNS
     records for our address, and its key in `make server-setup`
   - Limits, each one a setting: 1 minute between two codes, and each day 5 for one email, 5 from one device, 10 from one internet address and
     90 for everyone
   - One inbox, one journal. Capitals never matter. For Gmail, dots and anything after a `+` do not matter either. In other addresses they can, so we leave them
+  - We only keep a code in memory, so the email of someone who does not finish is never saved. After a deploy, they ask for a new one
   - The same answer for every email, so nobody can find out who uses Blurt. The email is never in a log, and the app gets only a short
     form of it. We save it as it is, and use it only for login, never for news
 
@@ -1069,6 +1079,12 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Jan 2:** Login with an email and a code works on a laptop (10.18), and is closed on the live server. A new email is added to the guest's
+  journal. If it has a journal already, an empty guest opens that one, with the same token. If the guest has something too, we only
+  say so, because joining them is the next step. We tried it with a fake that sends nothing. Left: a Resend account, its DNS records, and
+  a real email to Gmail and Outlook. No native speaker has read the emails in the 10 Indian languages.
+- **Jan 2:** The table for tokens is on the live server (10.14). It had 221 readers and 221 tokens, and a guest from before still had its
+  book.
 - **Jan 2:** Tokens have their own table (10.14), so one journal can later open on several devices. Everyone's token is copied, and
   the one on their phone stays the same. The old column stays too, and we look in both: someone can start while we update the live server,
   and if we go back a version, nobody loses their journal.
