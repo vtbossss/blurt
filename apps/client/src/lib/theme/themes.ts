@@ -7,6 +7,8 @@ export type Theme = {
   name: string;
   dark: boolean;
   silk: readonly [string, string, string, string, string];
+  /** The large voice surface is polished, with still reflections, and not folds of silk */
+  glossy?: boolean;
   background: string;
   card: string;
   ink: string;
@@ -82,6 +84,20 @@ export const themes = {
     accent: '#1A57DF',
     onAccent: '#FFFFFF',
     tint: '#DDEBFC',
+  },
+  neutral: {
+    name: 'Black and White',
+    dark: false,
+    silk: ['#ECECEF', '#A6A6AD', '#4B4B52', '#1C1C1F', '#060607'],
+    glossy: true,
+    background: '#FFFFFF',
+    card: '#FFFFFF',
+    ink: '#111113',
+    muted: '#5E5E64',
+    line: '#E3E3E6',
+    accent: '#151517',
+    onAccent: '#FFFFFF',
+    tint: '#F2F2F3',
   },
 } as const satisfies Record<string, Theme>;
 

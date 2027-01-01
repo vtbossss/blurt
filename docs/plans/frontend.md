@@ -116,7 +116,7 @@ The frontend lead still has to confirm these:
   popular books. Circle is for friends, Globe is for everyone. While the backend has blurts switched off, only the
   popular books show. The name is in the texts under `menu.globe`.
 - **Font:** Fredoka. It has no Indian letters, so each Indian script uses its Baloo font.
-- **Colours:** Fever Silk, with Blue Dream as one of the extra themes. The silk always means
+- **Colours:** Fever Silk, with Blue Dream, and Black and White, among the extra themes. The silk always means
   voice. Soft light behind the You page is for the reader.
 - **Buttons are flat.** No shadow or edge under them.
 
@@ -444,6 +444,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Jan 1:** A new theme, Black and White: white pages, grey covers and a shiny black voice panel. Its
+  reflections are drawn as SVG and stand still, so Android shows them too. Fever Silk stays the default.
 - **Dec 29:** Globe and the Circle pages fill a large screen. Blurts, days, books and friends stand in more
   columns when there is room, so no line gets too long. Phones look the same as before.
 - **Dec 29:** "What are you reading?" has a "Next" button too, which goes on with the sample book
