@@ -4,11 +4,14 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
 from app.core.settings import load_settings
+from app.main import app
 from app.repositories.tables import Reader, RequestRow
+from app.services.readers import hash_secret
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -99,4 +102,58 @@ def test_only_recaps_that_can_say_last_time_in_the_middle_are_forgotten(
         assert connection.scalars(text("SELECT book_id FROM recaps")).all() == [once]
         assert not any(connection.scalars(text("SELECT new_session FROM entries")))
         connection.execute(text("DELETE FROM readers WHERE id = :id"), {"id": reader})
+    engine.dispose()
+
+
+def test_everyone_keeps_their_journal_when_tokens_move(alembic_config: Config) -> None:
+    """The token stays the same on their phone, and must still open the same journal."""
+    command.downgrade(alembic_config, "e4a17c60d92b")
+    engine = create_engine(load_settings().sqlalchemy_url)
+
+    def start(token: str) -> None:
+        """What the version before this one does for a new guest who adds a book."""
+        reader = uuid4()
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO readers (id, token_hash) VALUES (:id, :token_hash)"),
+                {"id": reader, "token_hash": hash_secret(token)},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO books (id, reader_id, title, author, same_book)"
+                    " VALUES (:id, :reader, :title, 'Someone', 'same')"
+                ),
+                {"id": uuid4(), "reader": reader, "title": f"The book of {token}"},
+            )
+
+    def count(table: str) -> int:
+        with engine.connect() as connection:
+            return int(connection.scalar(text(f"SELECT count(*) FROM {table}")) or 0)
+
+    people = ["asha", "ravi"]
+    for token in people:
+        start(token)
+
+    command.upgrade(alembic_config, "head")
+
+    assert count("tokens") == count("readers")
+    # The old version still runs for a few seconds. It knows nothing about the new table
+    start("late")
+    with TestClient(app) as client:
+        for token in [*people, "late"]:
+            me = {"Authorization": f"Bearer {token}"}
+            [book] = client.get("/v1/books", headers=me).json()
+            assert book["title"] == f"The book of {token}"
+            assert client.delete("/v1/me", headers=me).status_code == 204
+
+    # Going back a version loses nobody
+    with TestClient(app) as client:
+        new = client.post("/v1/readers").json()
+    command.downgrade(alembic_config, "e4a17c60d92b")
+    with engine.connect() as connection:
+        saved = connection.scalar(
+            text("SELECT token_hash FROM readers WHERE id = :id"), {"id": new["reader_id"]}
+        )
+    assert saved == hash_secret(new["token"])
+    command.upgrade(alembic_config, "head")
     engine.dispose()
