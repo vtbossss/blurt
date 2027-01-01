@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: join two journals after a yes (10.16), and then log out (10.17). Login opens after both.
+  Next: log out on this device, and on all others (10.17). After that, a Resend account, and login can open.
   Also the reports of Blurts once a day (10.23), and the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
   10.21, 10.22, 10.23, 10.24, 10.25, 2.14, 2.15, 2.16
@@ -351,8 +351,9 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
   `POST /v1/me/login`, in the shapes of [pull request 214](https://github.com/vtbossss/blurt/pull/214).
   - On a laptop, no email is sent, and the code is always `123456`. `000000` shows you `code_wrong`.
   - A second code within a minute gives status 429 with `Retry-After`. The language is the app's own code, such as `hi`.
-  - If both journals have something, the answer is `needs_yes`. Sending `join` changes nothing yet, and neither call for logging
-    out is there.
+  - If both journals have something, the answer is `needs_yes`, and nothing changes. Send the same email and code again with
+    `"join": true` after their yes. `moved_books` then says which books were in both. An entry with an old ID gives `not_found`.
+  - The two calls for logging out are not there yet.
 - `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
   body, and the token stops working at once. If the first answer is lost, the second gives
   `unauthorized`, which means it is done.
@@ -964,10 +965,10 @@ six changes that we asked for there.
 - [x] 10.14 Database: tokens get their own table, so one journal can open on several devices. Everyone's token keeps
       working, and the old column stays until login opens
 - 10.15 is gone. It was about passkeys
-- [ ] 10.16 If both journals have something, the app asks first, because nobody can undo it. After a yes, everything of the guest
+- [x] 10.16 If both journals have something, the app asks first, because nobody can undo it. After a yes, everything of the guest
       moves, or nothing does: books, entries, pins, friends, circles and blurts. The same book becomes one. Settings and the
       profile take only what is empty, also from a guest who has nothing else. After a no, they stay a guest there.
-      Until this is built, the answer is only `needs_yes`
+      A limit, such as 50 friends, never takes anything away: they only cannot add more
 - [ ] 10.17 Log out on this device, and on all others, for a lost phone. First copy the tokens that are only in the old
       column, look only in `tokens`, and drop that column. Otherwise a token would still work after logging out.
       `DELETE /v1/me` (5.7) also deletes the email
@@ -1079,6 +1080,10 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Jan 2:** Two journals become one after a yes (10.16). Everything of the guest moves in one step, or nothing. A book, a circle or a friend
+  that is in both is there once. Only the recaps of a book that got entries from both are made again. An entry that is being saved at that moment comes
+  too, and one that comes later is refused with `not_found`, so that the app sends it with the new ID. A recap that was being made meanwhile is not
+  saved, because it would miss entries. Closed on the live server, like the rest of login.
 - **Jan 2:** Login with an email and a code works on a laptop (10.18), and is closed on the live server. A new email is added to the guest's
   journal. If it has a journal already, an empty guest opens that one, with the same token. If the guest has something too, we only
   say so, because joining them is the next step. We tried it with a fake that sends nothing. Left: a Resend account, its DNS records, and

@@ -71,7 +71,52 @@ HTTP 200
 jsonpath "$.joined" == true
 
 
-# Deleting everything stops both devices
+# A third device has a book already, so nothing changes without a yes
+POST {{address}}/v1/readers
+HTTP 201
+[Captures]
+tablet: jsonpath "$.token" redact
+
+
+POST {{address}}/v1/books
+Authorization: Bearer {{tablet}}
+{ "title": "A book from before", "author": "Someone" }
+HTTP 201
+
+
+POST {{address}}/v1/me/login/code
+Authorization: Bearer {{tablet}}
+{ "email": "{{name}}@example.com" }
+HTTP 204
+
+
+POST {{address}}/v1/me/login
+Authorization: Bearer {{tablet}}
+{ "email": "{{name}}@example.com", "code": "123456" }
+HTTP 200
+[Asserts]
+jsonpath "$.joined" == false
+jsonpath "$.needs_yes.books" == 1
+
+
+# After the yes, the phone has the book too
+POST {{address}}/v1/me/login
+Authorization: Bearer {{tablet}}
+{ "email": "{{name}}@example.com", "code": "123456", "join": true }
+HTTP 200
+[Asserts]
+jsonpath "$.joined" == true
+jsonpath "$.needs_yes" == null
+
+
+GET {{address}}/v1/books
+Authorization: Bearer {{phone}}
+HTTP 200
+[Asserts]
+jsonpath "$[0].title" == "A book from before"
+
+
+# Deleting everything stops every device
 DELETE {{address}}/v1/me
 Authorization: Bearer {{laptop}}
 HTTP 204

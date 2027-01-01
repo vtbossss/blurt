@@ -209,7 +209,7 @@
       },
       "post": {
         "summary": "Log In",
-        "description": "Check the code. A new email is added to this journal. If the email has a journal already,\nthis device opens that one from now on, with the same token.\n\nThe same call again gives the same answer, for as long as the code works.",
+        "description": "Check the code. A new email is added to this journal. If the email has a journal already,\nthis device opens that one from now on, with the same token.\n\nIf both have something, the answer is `needs_yes`, and nothing changes. After the reader's yes,\nsend the same again with `join`. Everything here then moves to the journal of the email, for\ngood.\n\nThe same call again gives the same answer, for as long as the code works.",
         "operationId": "log_in_v1_me_login_post",
         "requestBody": {
           "content": {
@@ -3392,6 +3392,11 @@
             "type": "string",
             "pattern": "^[0-9]{6}$",
             "title": "Code"
+          },
+          "join": {
+            "type": "boolean",
+            "title": "Join",
+            "default": false
           }
         },
         "type": "object",

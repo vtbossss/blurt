@@ -94,6 +94,10 @@ export interface paths {
          * @description Check the code. A new email is added to this journal. If the email has a journal already,
          *     this device opens that one from now on, with the same token.
          *
+         *     If both have something, the answer is `needs_yes`, and nothing changes. After the reader's yes,
+         *     send the same again with `join`. Everything here then moves to the journal of the email, for
+         *     good.
+         *
          *     The same call again gives the same answer, for as long as the code works.
          */
         post: operations["log_in_v1_me_login_post"];
@@ -1267,6 +1271,11 @@ export interface components {
             email: string;
             /** Code */
             code: string;
+            /**
+             * Join
+             * @default false
+             */
+            join: boolean;
         };
         /**
          * LoginResponse

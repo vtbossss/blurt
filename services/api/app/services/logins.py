@@ -8,19 +8,23 @@ import hmac
 import logging
 from dataclasses import dataclass, field
 from time import monotonic
+from uuid import UUID
 
 from app.clients.mail import Mail, MailFailed
 from app.core import usage
 from app.core.errors import ApiError, not_found
 from app.repositories import logins
 from app.repositories.database import Sessions
+from app.repositories.joining import MovedBook
 from app.repositories.logins import TwoJournals
 from app.repositories.tables import Reader
 from app.services import inbox
+from app.services.blurts import Window
 from app.services.limits import CodeLimits
 from app.services.login_email import AppLanguage, write
 from app.services.readers import KnownReaders
 from app.services.recordings import Recordings
+from app.services.saved_recaps import RecapMaker
 
 CODE_MINUTES = 10
 TRIES = 5
@@ -36,6 +40,8 @@ class LoggedIn:
     joined: bool = False
     # How many books the guest has, if both journals have something
     books_to_join: int | None = None
+    # Books that were in both, after the journals joined
+    moved_books: list[MovedBook] = field(default_factory=list)
 
 
 @dataclass
@@ -47,6 +53,23 @@ class _Code:
     # So that the same call again gives the same answer, because the first one can get lost
     answer: LoggedIn | None = None
     turn: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+
+@dataclass(frozen=True)
+class Memory:
+    """What we remember about readers outside Postgres. It must say the same after a guest joined
+    another journal."""
+
+    known: KnownReaders
+    recordings: Recordings
+    window: Window
+    recap_maker: RecapMaker
+
+    async def join(self, guest_id: UUID, owner_id: UUID, blurt_name: int | None) -> None:
+        self.known.forget(guest_id)
+        self.recordings.forget_reader(guest_id)
+        self.recap_maker.look_again()
+        await self.window.join_reader(guest_id, owner_id, blurt_name)
 
 
 class Codes:
@@ -115,13 +138,13 @@ async def send_code(
 async def log_in(
     sessions: Sessions,
     codes: Codes,
-    known: KnownReaders,
-    recordings: Recordings,
+    memory: Memory,
     reader: Reader,
     device: str,
     *,
     email: str,
     digits: str,
+    join: bool,
 ) -> LoggedIn:
     to = inbox.read(email)
     code = codes.find(device)
@@ -133,7 +156,7 @@ async def log_in(
             code.tries -= 1
             raise _wrong()
         if code.answer is None:
-            answer = await _open(sessions, known, recordings, reader, device, to)
+            answer = await _open(sessions, memory, reader, device, to, join=join)
             if answer.books_to_join is not None:
                 # The same code works again, with their yes
                 return answer
@@ -142,15 +165,10 @@ async def log_in(
 
 
 async def _open(
-    sessions: Sessions,
-    known: KnownReaders,
-    recordings: Recordings,
-    reader: Reader,
-    device: str,
-    to: inbox.Inbox,
+    sessions: Sessions, memory: Memory, reader: Reader, device: str, to: inbox.Inbox, *, join: bool
 ) -> LoggedIn:
     opened = await logins.open_journal(
-        sessions, reader.id, device, address=to.address, inbox=to.name
+        sessions, reader.id, device, address=to.address, inbox=to.name, join=join
     )
     if opened == "gone":
         raise not_found()
@@ -160,11 +178,11 @@ async def _open(
         return LoggedIn(email=None, books_to_join=opened.books)
     joined = opened.reader_id != reader.id
     if joined:
-        # The guest is gone, and what we remember about this token is not true any more
-        known.forget(reader.id)
-        recordings.forget_reader(reader.id)
+        await memory.join(reader.id, opened.reader_id, opened.blurt_name)
         usage.current().reader_id = opened.reader_id
-    return LoggedIn(email=inbox.shorten(opened.address), joined=joined)
+    return LoggedIn(
+        email=inbox.shorten(opened.address), joined=joined, moved_books=opened.moved_books
+    )
 
 
 def _wrong() -> ApiError:

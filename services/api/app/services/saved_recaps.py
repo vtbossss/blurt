@@ -87,6 +87,10 @@ class RecapMaker:
                 logger.info("Playing the last recap, because of %s", problem.code)
                 return saved, False
 
+    def look_again(self) -> None:
+        """After two journals became one. A book can have older entries now that we did not see."""
+        self._nothing.clear()
+
     async def _make(
         self,
         reader: Reader,
