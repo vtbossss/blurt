@@ -15,7 +15,7 @@ from app.core.errors import ApiError, not_found
 from app.repositories import books, entries, recaps
 from app.repositories.database import Sessions
 from app.repositories.tables import Entry, Reader, Recap
-from app.services import audio, voices, whole_book
+from app.services import audio, speaking, voices, whole_book
 from app.services import recaps as writing
 from app.services.limits import RecapLimits, count_recap
 from app.services.recordings import Turns
@@ -27,8 +27,9 @@ WRITERS = {"recent": writing.write, "whole_book": whole_book.write}
 SECONDS = {"recent": writing.LONGEST_SECONDS, "whole_book": whole_book.LONGEST_SECONDS}
 # Far longer than any recap. It only stops us from reading a broken file forever
 LONGEST_SECONDS = 120
-# How far over its usual length a recap can be before we want to know
-A_LITTLE_OVER = 1.2
+# How far over its usual length a recap can be before we want to know. The pauses between its
+# sentences come on top of that length, and are about a fifth of it
+A_LITTLE_OVER = 1.4
 REMEMBER_AT_MOST = 1000
 
 logger = logging.getLogger(__name__)
@@ -108,7 +109,7 @@ class RecapMaker:
                 if len(self._nothing) > REMEMBER_AT_MOST:
                     self._nothing.popitem(last=False)
                 raise _nothing_to_recap()
-            sound = await voices.speak(self.sarvam, words.spoken, language, words.mood, wanted)
+            sound = await speaking.speak(self.sarvam, words.spoken, language, words.mood, wanted)
         seconds = await asyncio.to_thread(audio.length, sound, LONGEST_SECONDS)
         if seconds > SECONDS[scope] * A_LITTLE_OVER:
             # Speaking it again would cost as much again. If we see this often, lower the
@@ -137,7 +138,9 @@ class RecapMaker:
         wanted = voices.wanted(reader.voice)
         mood = saved.mood or "neutral"
         async with self._count(reader, address):
-            sound = await voices.speak(self.sarvam, saved.text_spoken, saved.language, mood, wanted)
+            sound = await speaking.speak(
+                self.sarvam, saved.text_spoken, saved.language, mood, wanted
+            )
         recap = Recap(
             id=uuid4(),
             book_id=saved.book_id,

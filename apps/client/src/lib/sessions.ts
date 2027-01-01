@@ -4,8 +4,8 @@ import { persisted } from '@/lib/persisted';
 export const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
 
 /**
- * The `client_id` of each entry that began a session because someone asked for a new one. Only this
- * device knows it: the backend sees nothing but the time between entries.
+ * The `client_id` of each entry that began a session because someone asked for a new one. The backend
+ * hears it with the entry, for its recaps, but does not send it back.
  */
 export const sessionStarts = persisted<string[]>('session-starts', []);
 

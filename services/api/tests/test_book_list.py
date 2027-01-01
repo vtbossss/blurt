@@ -174,6 +174,84 @@ def test_a_small_mistake_is_forgiven(
 
 
 @pytest.mark.usefixtures("shelf")
+@pytest.mark.parametrize("answers", [[], [found(), found()]])
+def test_a_book_with_the_same_mistake_does_not_come_first(
+    client: TestClient, answers: list[httpx2.Response]
+) -> None:
+    """On the live server, "hary poter" once gave a planner for 2022 first."""
+    planner = "Daily Planner 2022 - Hary Poter"
+    open_library_says(found(work(99, planner, "Nobody Known", 1)))
+    client.get("/v1/books/search", params={"q": "planner"})
+    open_library_says(*answers)
+
+    shown = titles(client, "hary poter")
+
+    assert shown[0] == "Harry Potter and the Philosopher's Stone"
+    # Someone may still mean it
+    assert planner in shown
+
+
+@pytest.mark.usefixtures("shelf")
+def test_a_title_with_exactly_the_same_mistake_does_not_hide_the_real_book(
+    client: TestClient,
+) -> None:
+    """Open Library has "Pride and predjudice" too. After the first search, it was in our list, and
+    the next person did not find the real one."""
+    open_library_says(found(work(99, "The Alchmist", "Nobody Known", 2)))
+    client.get("/v1/books/search", params={"q": "nobody"})
+    asked = open_library_says()
+
+    # Paulo Coelho's, the one with the mistake, and then Ben Jonson's, which few people read
+    assert titles(client, "the alchmist") == ["The Alchemist", "The Alchmist", "The Alchemist"]
+    # Our own list is enough for this, so it stays quick
+    assert asked == []
+
+
+@pytest.mark.usefixtures("shelf")
+def test_what_they_typed_comes_before_a_popular_book_that_looks_like_it(client: TestClient) -> None:
+    open_library_says(found(work(99, "Atomik Aztex", "Sesshu Foster", 200)))
+    client.get("/v1/books/search", params={"q": "aztex"})
+    open_library_says(found(), found())
+
+    assert titles(client, "atomik")[:2] == ["Atomik Aztex", "Atomic Habits"]
+
+
+@pytest.mark.usefixtures("shelf")
+def test_the_right_words_come_before_words_that_look_like_them(client: TestClient) -> None:
+    """They typed "cook" and mean it, although "book" looks like it and has more readers."""
+    cookbooks = [work(n, f"Harry Potter Cooking {n}", "Nobody Known", 20) for n in (97, 98)]
+    open_library_says(found(*cookbooks, work(99, "Harry Potter Poster Book", "Warner", 900)))
+    client.get("/v1/books/search", params={"q": "warner"})
+    open_library_says(found(), found())
+
+    assert titles(client, "harry potter cook") == [
+        "Harry Potter Cooking 97",
+        "Harry Potter Cooking 98",
+        "Harry Potter Poster Book",
+    ]
+
+
+@pytest.mark.usefixtures("shelf")
+@pytest.mark.parametrize("ours", [True, False])
+def test_far_off_words_do_not_count_when_a_book_has_the_typed_ones(
+    client: TestClient, ours: bool
+) -> None:
+    """On the live server, "reverse centaurs" also gave a book by the "Central Computer" agency."""
+    right = work(98, "The Reverse Centaur\u2019s Guide to Life After AI", "Cory Doctorow", 20)
+    wrong = work(99, "Reverse Engineering", "Central Computer Agency", 1)
+    open_library_says(found(wrong, *([right] if ours else [])))
+    client.get("/v1/books/search", params={"q": "computer"})
+    # The word is in a chapter of this one, so only Open Library knows why it fits
+    chapter = work(97, "Enshittification", "Cory Doctorow", 53)
+    open_library_says(found(right, chapter))
+
+    assert titles(client, "reverse centaurs") == [
+        "The Reverse Centaur\u2019s Guide to Life After AI",
+        "Enshittification",
+    ]
+
+
+@pytest.mark.usefixtures("shelf")
 @pytest.mark.parametrize("typed", ["zzzz nothing", "qwerty", "habits of xylophones"])
 def test_nonsense_finds_nothing(client: TestClient, typed: str) -> None:
     open_library_says(found(), found())
@@ -350,8 +428,8 @@ def test_the_popular_books_are_filled_in(monkeypatch: pytest.MonkeyPatch) -> Non
     done, asked = refresh()
 
     assert done
-    assert len(asked) == 40 + 13 + 5 * 10
-    assert asked[0] == ("readinglog_count:[50 TO *]", "1")
+    assert len(asked) == 40 + 59 + 5 * 10
+    assert asked[0] == ("readinglog_count:[20 TO *]", "1")
     assert ("language:ori", "4") in asked
     assert run("SELECT count(*) FROM catalogue")[0][0] == len(asked)
     [saved] = run("SELECT * FROM refreshes")
@@ -510,7 +588,8 @@ def test_it_refreshes_as_often_as_we_choose(
     monkeypatch: pytest.MonkeyPatch, days: int, last: timedelta | None, refreshed: bool
 ) -> None:
     if last:
-        run("INSERT INTO refreshes VALUES ('popular books', :at)", at=datetime.now(UTC) - last)
+        done_at = datetime.now(UTC) - last
+        run("INSERT INTO refreshes VALUES (:name, :at)", name=book_list.NAME, at=done_at)
     done = 0
 
     async def count(*_: object) -> bool:

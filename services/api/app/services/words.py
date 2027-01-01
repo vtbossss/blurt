@@ -11,6 +11,8 @@ APOSTROPHES = re.compile("['\u2018\u2019\u02bc`]")
 ARTICLES = {"the", "a", "an"}
 # Two words can be the same with a mistake, such as "astronomers" and "astronauts"
 ALIKE = 0.65
+# One wrong letter in four, such as "dine" and "dune". Not "centaurs" and "central"
+NEARLY_THE_SAME = 0.75
 # But then the other words must fit better. Alone, "aarachar" is not "sachar"
 ALIKE_TOGETHER = 0.8
 
@@ -34,15 +36,15 @@ def without_article(words: str) -> str:
     return rest if first in ARTICLES and rest else words
 
 
-def likeness(typed: str, words: str) -> float:
+def likeness(typed: str, words: str, least: float = ALIKE) -> float:
     """How well the typed words fit, from 0 to 1. 0 if one of them is not there at all, so that
-    "zzzz nothing" does not find every book with "nothing" in it."""
+    "zzzz nothing" does not find every book with "nothing" in it. `least` is for a single word."""
     there = set(words.split())
     fits = [
         max((SequenceMatcher(None, word, other).ratio() for other in there), default=0)
         for word in typed.split()
     ]
-    if not fits or min(fits) < ALIKE:
+    if not fits or min(fits) < least:
         return 0
     together = sum(fits) / len(fits)
     return together if together >= ALIKE_TOGETHER else 0

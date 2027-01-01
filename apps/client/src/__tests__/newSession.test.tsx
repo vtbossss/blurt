@@ -1,11 +1,11 @@
-import { backend } from '@/testing/backend';
+import { backend, began } from '@/testing/backend';
 
-import { act, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { sessionsOf } from '@/features/journal';
 import type { Book } from '@/lib/api/types';
 import { addToShelf, known, openJournal, removeEntry } from '@/lib/journal';
-import { say } from '@/lib/outbox';
+import { say, send, useUnsent } from '@/lib/outbox';
 import { emptyPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
 import { sessionStarts } from '@/lib/sessions';
@@ -67,6 +67,28 @@ test('a new session begins on request, and what comes next stays in it', async (
     ['Three.', 'Four.'],
     ['One.', 'Two.'],
   ]);
+});
+
+test('the backend hears where a new session begins, for its recaps', async () => {
+  await write('One.');
+  await write('Two.', true);
+  await write('Three.');
+  expect(began).toEqual([
+    entries().find((e) => e.transcript_shown === 'Two.')!.client_id,
+  ]);
+});
+
+test('it hears that too when the first try had no internet', async () => {
+  const { result } = await renderHook(() => useUnsent(book.id));
+  backend.failNext(/entries$/, 'offline');
+  await act(() => say({ text: 'One.', book_id: book.id }, { newSession: true }));
+  await waitFor(() => expect(result.current[0]?.problem).toBe('offline'));
+  expect(began).toEqual([]);
+
+  const { id } = result.current[0]!;
+  await act(() => send(id));
+
+  expect(began).toEqual([id]);
 });
 
 test('deleting the first entry keeps the rest of the session together', async () => {

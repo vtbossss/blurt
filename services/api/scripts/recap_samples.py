@@ -26,6 +26,7 @@ def entry(
     hours_ago: float = 1,
     words: str = "",
     language: str | None = None,
+    new_session: bool = False,
 ) -> Entry:
     return Entry(
         takeaways=list(takeaways),
@@ -33,6 +34,7 @@ def entry(
         chapter=chapter,
         transcript=words,
         language=language,
+        new_session=new_session,
         created_at=NOW - timedelta(hours=hours_ago),
     )
 
@@ -72,7 +74,7 @@ JOURNALS = [
             ),
             entry("शुरुआत थोड़ी slow थी।", chapter="1", hours_ago=40),
         ],
-        "About 30 seconds. Starts with the slow beginning, and ends on the neighbour",
+        "About 30 seconds. Only the last session: not the slow beginning. Ends on the neighbour",
     ),
     Journal(
         "en-IN",
@@ -251,6 +253,34 @@ JOURNALS = [
         ],
         'One sitting, from the Big Bang to farming. No "last time"',
         whole_book=True,
+    ),
+    # Someone who tapped "New journal" after each chapter
+    *(
+        Journal(
+            "en-IN",
+            [
+                entry(
+                    "This chapter was about making it obvious.",
+                    "I kept my guitar in the cupboard for two years.",
+                    "I took my guitar out today and put it next to the sofa.",
+                    hours_ago=0.3,
+                    new_session=True,
+                ),
+                entry(
+                    "Don't say I want to run, say I am a runner.",
+                    "Maybe I should just say I'm a reader.",
+                    hours_ago=1.2,
+                    new_session=True,
+                ),
+                entry("I do not fully buy the maths, but I like the idea.", hours_ago=2),
+            ],
+            look_for,
+            whole_book=whole,
+        )
+        for whole, look_for in (
+            (False, "Only the guitar"),
+            (True, 'The maths, then the runner, then the guitar. No "last time"'),
+        )
     ),
     # From messy speech to a recap, as in the app
     Journal(

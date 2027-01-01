@@ -3,6 +3,7 @@
 # Never prints a key or password.
 #   server.sh config | deploy | deploy-api | deploy-app | version | app-version | logs | status | db | reset-limits [reader] | reports | ideas
 #   server.sh check-up | dashboard-address | nightly | backup | test-restore | undo-app | recent-logs | let-in name | keep-out name
+#   server.sh delete-old-versions api|web
 set -euo pipefail
 # At night, the server's timer looks for commands in fewer places than your login does
 PATH=$PATH:/usr/local/bin:/usr/bin:/bin:/snap/bin
@@ -18,6 +19,8 @@ DOOR=/usr/local/bin/blurt-door
 VISITOR=blurt-app
 KEYS=/var/lib/blurt-door/.ssh/authorized_keys
 KEEP_BACKUPS_DAYS=14
+# Of the backend and of the web app each
+KEEP_VERSIONS=3
 # Oracle keeps 10 GB for free. 14 copies of this size are 7 GB, so we never pay
 LARGEST_COPY_MB=500
 # Every day at this time on the server's clock. If that is UTC, it is 3 AM in India
@@ -90,9 +93,26 @@ config() {
     ask_for_key SARVAM_API_KEY "your Sarvam key"
     ask_for_key SARVAM_BACKUP_KEY "a backup Sarvam key from another account"
     config_backup_link
+    config_open_library_email
   fi
   [ -n "$(get SARVAM_API_KEY)" ] ||
     echo "There is no Sarvam key yet, so speech will not work. To add it: make server-setup"
+}
+
+# Only Open Library sees it. It is not a secret, but this repo is public, so it is only in here
+config_open_library_email() {
+  local email
+  if [ -n "$(get OPEN_LIBRARY_EMAIL)" ]; then
+    printf 'Open Library knows an email address of ours. Type a new one, or press Enter to keep it: '
+  else
+    printf 'Type an email address for Open Library, which makes searches faster, or press Enter to skip: '
+  fi
+  read -r email
+  [ -n "$email" ] || return 0
+  [[ $email =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] ||
+    stop "That does not look like an email address, so nothing was saved. Try again."
+  put OPEN_LIBRARY_EMAIL "$email"
+  echo "Saved it. The backend uses it after the next deploy"
 }
 
 # Where copies of our backups go. It can only add files, but it is still a secret
@@ -324,6 +344,36 @@ running() { # api or web
 version() { running api; }
 app_version() { running web; }
 
+# Every deploy builds a version, and nothing else deletes them. Other apps share this server, so never
+# use `docker image prune` here: it could delete theirs. This only touches our own, by name, and never
+# "live", the one that is running, or the one that undo-app goes back to
+delete_old_versions() { # api or web
+  local image=blurt-$1 now before="" tags old tag deleted=""
+  now=$(running "$1")
+  # If Docker cannot say what is running, we cannot know what to keep
+  [ -n "$now" ] || return 1
+  [ "$1" != web ] || before=$(cat "$APP_BEFORE" 2> /dev/null) || true
+  tags=$(docker image ls --format '{{.Tag}}' "$image") || return 1
+  # Only names that a deploy makes up. The newest first. Without a change in the code, two of them can
+  # be the same image, which counts once
+  old=$(for tag in $tags; do
+    [[ $tag =~ ^[0-9a-f]{7,40}(-dirty)?$ ]] || continue
+    docker image inspect --format "{{.Created}} {{.Id}} $tag" "$image:$tag" || true
+  done | sort -r | awk -v keep="$KEEP_VERSIONS" -v now="$now" -v before="$before" '
+    !($2 in place) { place[$2] = ++images }
+    place[$2] > keep && $3 != now && $3 != before { print $3 }') || return 1
+  for tag in $old; do
+    # Never with --force, so Docker refuses if a container still needs it
+    if docker image rm "$image:$tag" > /dev/null; then deleted="$deleted $tag"; fi
+  done
+  [ -z "$deleted" ] || echo "Deleted old versions of $image, and kept the last $KEEP_VERSIONS:$deleted"
+}
+
+# The new version already works, so this never stops a deploy
+clean_up() { # api or web
+  delete_old_versions "$1" || echo "Could not delete old versions of blurt-$1. The next deploy tries again"
+}
+
 # Both deploys need this first. Sets TAG
 get_ready() {
   [ -f "$ENV_FILE" ] || stop "The server has no settings yet. Run this first: make server-setup"
@@ -370,6 +420,7 @@ deploy_api() {
   schedule
   start_dashboard
   echo "Version $TAG of the backend is running."
+  clean_up api
   [ -n "$(get SARVAM_API_KEY)" ] ||
     echo "There is no Sarvam key yet, so speech will not work. To add it: make server-setup"
 }
@@ -402,6 +453,7 @@ deploy_app() {
   # For undo-app. The same version again is nothing to go back to
   if [ -n "$before" ] && [ "$before" != "$TAG" ]; then echo "$before" > "$APP_BEFORE"; fi
   echo "Version $TAG of the web app is running."
+  clean_up web
 }
 
 APP_BEFORE=$ROOT/.git/blurt-app-before
@@ -549,8 +601,11 @@ case "${1:-}" in
   recent-logs) recent_logs ;;
   let-in) let_in "${2:-}" ;;
   keep-out) keep_out "${2:-}" ;;
+  delete-old-versions)
+    case "${2:-}" in api | web) delete_old_versions "$2" ;; *) stop "Say which: api or web" ;; esac
+    ;;
   reset-limits) reset_limits "${2:-}" ;;
   reports) reports ;;
   ideas) ideas ;;
-  *) stop "Use: server.sh config, deploy, deploy-api, deploy-app, version, app-version, logs, status, db, reset-limits, reports, ideas, backup, test-restore, undo-app, recent-logs, let-in, keep-out, check-up or dashboard-address" ;;
+  *) stop "Use: server.sh config, deploy, deploy-api, deploy-app, version, app-version, logs, status, db, reset-limits, reports, ideas, backup, test-restore, undo-app, recent-logs, let-in, keep-out, check-up, dashboard-address or delete-old-versions" ;;
 esac

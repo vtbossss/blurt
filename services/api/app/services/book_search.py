@@ -11,18 +11,35 @@ from collections import OrderedDict
 from collections.abc import Iterable, Sequence
 from math import log
 from time import monotonic
+from unicodedata import category
 
-from app.clients.open_library import CatalogueBook, OpenLibrary, OpenLibraryFailed
+from app.clients.open_library import (
+    CatalogueBook,
+    Gone,
+    NobodyWaits,
+    OpenLibrary,
+    OpenLibraryFailed,
+)
 from app.core.errors import ApiError
 from app.repositories import catalogue, tables
 from app.repositories.database import Sessions
 from app.schemas.books import MAX_LETTERS
 from app.services import book_list
-from app.services.words import joined, likeness, plain_words, without_article
+from app.services.words import (
+    ALIKE,
+    NEARLY_THE_SAME,
+    joined,
+    likeness,
+    plain_words,
+    without_article,
+)
 
 MAX_MATCHES = 10
 # With this many of our own, there is no need to ask Open Library
 ENOUGH = 3
+# With fewer readers, a book may only have the same mistake in its title, so we also look for one
+# that they are more likely to mean
+WELL_READ = 50
 # For everything we ask Open Library, with its second try. Most take 1 to 3 seconds
 WAIT_SECONDS = 5.0
 # Open Library refuses anything shorter
@@ -56,20 +73,30 @@ class BookSearch:
     async def close(self) -> None:
         await self._open_library.close()
 
-    async def search(self, typed: str) -> list[CatalogueBook]:
-        """The best matches, or none if nobody knows the book."""
+    async def search(self, typed: str, gone: Gone | None = None) -> list[CatalogueBook]:
+        """The best matches, or none if nobody knows the book.
+
+        People search while they type, and the app hangs up on a search when the next one starts.
+        `gone` tells us so. Then we do not ask Open Library, because everyone waits in one line for
+        it, and the newest search would be the last one in it.
+        """
         words = " ".join(SPECIAL.sub(" ", typed).lower().split())
         if len(words) < MIN_LETTERS:
             return []
         plain = plain_words(typed)
-        ours = (
+        begin = (
             await catalogue.find_starting(self._sessions, plain, at_most=LOOK_AT) if plain else []
         )
-        starting = _once(_show(book, plain) for book in _best_first(ours, plain))
-        if len(starting) >= ENOUGH or any(_is_exact(book.title, plain) for book in starting):
+        ours = _best_first(begin, plain)
+        starting = _once(_show(book, plain) for book in ours)
+        enough = len(starting) >= ENOUGH or any(_is_exact(book.title, plain) for book in starting)
+        if enough and max(book.readers for book in starting) >= WELL_READ:
             return starting[:MAX_MATCHES]
-        theirs = await self._ask(words)
-        found = _once([*starting, *await self._with_alike(plain, theirs or [])])
+        try:
+            theirs = [] if enough else await self._ask(words, gone)
+        except NobodyWaits:
+            return []
+        found = _once(await self._all_that_fit(plain, ours, theirs or []))
         if not found and theirs is None:
             raise ApiError(
                 503,
@@ -79,8 +106,11 @@ class BookSearch:
             )
         return found[:MAX_MATCHES]
 
-    async def _with_alike(self, plain: str, theirs: list[CatalogueBook]) -> list[CatalogueBook]:
-        """What Open Library found, together with our own books that look like it.
+    async def _all_that_fit(
+        self, plain: str, starting: Sequence[tables.CatalogueBook], theirs: list[CatalogueBook]
+    ) -> list[CatalogueBook]:
+        """Our own books that start like the typed words or look like them, together with what Open
+        Library found.
 
         Those that fit the typed words come first. Open Library also finds words inside a book, and
         those come last.
@@ -89,33 +119,42 @@ class BookSearch:
         kept = await catalogue.find_by_ids(self._sessions, [book.catalogue_id for book in theirs])
         # Open Library's own order counts if two of them fit the same
         in_order = [kept[book.catalogue_id] for book in theirs if book.catalogue_id in kept]
+        begins = {book.catalogue_id for book in starting}
         rows = {book.catalogue_id: book for book in [*in_order, *alike]}
-        fits = {number: likeness(plain, book.words) for number, book in rows.items()}
+        # If a book has the typed words, they are hardly a mistake. Then "centaurs" is not "central"
+        typed = set(plain.split())
+        there = bool(starting) or any(typed <= set(book.words.split()) for book in rows.values())
+        least = NEARLY_THE_SAME if there else ALIKE
+        fits = {number: likeness(plain, book.words, least) for number, book in rows.items()}
 
         def score(book: tables.CatalogueBook) -> float:
-            # Ten times more readers count as much as one letter in ten
-            return fits[book.catalogue_id] + log(book.readers + 1) / 25
+            return fits[book.catalogue_id] + _known(book)
 
-        fitting = [book for book in rows.values() if fits[book.catalogue_id]]
+        # The typed words are in these, so they come first. But a book that hardly anyone reads can
+        # have the same mistake in its title. Then a far more popular one comes before it
+        to_beat = max((1.1 + _known(book) for book in starting), default=0)
+        fitting = [book for number, book in rows.items() if fits[number] and number not in begins]
+        fitting.sort(key=score, reverse=True)
+        likelier = [book for book in fitting if score(book) > to_beat]
+        best = [*likelier, *starting, *fitting[len(likelier) :]]
         others = [
             _show(kept[book.catalogue_id], plain) if book.catalogue_id in kept else book
             for book in theirs
-            if not fits.get(book.catalogue_id)
+            if not fits.get(book.catalogue_id) and book.catalogue_id not in begins
         ]
-        best = sorted(fitting, key=score, reverse=True)
         return [*(_show(book, plain) for book in best), *others]
 
-    async def _ask(self, words: str) -> list[CatalogueBook] | None:
+    async def _ask(self, words: str, gone: Gone | None) -> list[CatalogueBook] | None:
         """What Open Library has, or nothing if it is slow, down or answers with nonsense."""
         remembered = self._remembered.get(words)
         if remembered and monotonic() < remembered[0]:
             return remembered[1]
         try:
             async with asyncio.timeout(WAIT_SECONDS):
-                found = await self._open_library.search(words)
-                if not _once(found):
-                    # People search while they type, so the last word may be unfinished
-                    found = await self._open_library.search(f"{words}*")
+                for way in _ways_to_ask(words):
+                    found = await self._open_library.search(way, gone)
+                    if _once(found):
+                        break
         except TimeoutError:
             logger.warning("Open Library was too slow")
             return None
@@ -134,6 +173,26 @@ class BookSearch:
             self._remembered.popitem(last=False)
 
 
+def _ways_to_ask(words: str) -> list[str]:
+    """The best one first, because each is a turn that everyone else waits for.
+
+    People search while they type, so the last word may be unfinished, which the star says. Only
+    with a star, "sleeping on jupiter*" misses that book, so we ask for the exact word as well.
+    """
+    *before, last = words.split()
+    others = " ".join(before)
+    if len(last) < MIN_LETTERS:
+        # With a star after "harry p", Open Library needs more than 8 seconds
+        return [words, others] if len(others) >= MIN_LETTERS else [words]
+    # Letters, with the vowel signs of Indian languages. "1984*" and "catch-22*" find other books
+    if not all(category(letter)[0] in "LM" for letter in last):
+        return [words]
+    if others:
+        return [f"{others} ({last} OR {last}*)"]
+    # Many books have a word that starts like this one, so it can take long
+    return [last, f"{last}*"] if len(last) > MIN_LETTERS else [last]
+
+
 def _is_exact(title: str, plain: str) -> bool:
     return without_article(plain_words(title)) == without_article(plain)
 
@@ -144,6 +203,11 @@ def _best_first(books: Sequence[tables.CatalogueBook], plain: str) -> list[table
         return log(book.readers + 1) + 3 * max(_starts(title, plain) for title in book.title_words)
 
     return sorted(books, key=fits, reverse=True)
+
+
+def _known(book: tables.CatalogueBook) -> float:
+    """Ten times more readers count as much as one letter in ten."""
+    return log(book.readers + 1) / 25
 
 
 def _starts(title: str, plain: str) -> int:

@@ -188,11 +188,11 @@ test.each([
   await addToShelf(emma);
   await openHome();
   await screen.findAllByText('Emma');
-  await fireEvent.press(screen.getByRole('button', { name: 'Add a book' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Add another book' }));
   expect(router.push).toHaveBeenCalledWith('/add-book');
 });
 
-test('with more books, a laptop still says "Add a book" and shows the others', async () => {
+test('with more books, a laptop still says "Add another book" and shows the others', async () => {
   mockWide = true;
   await tourSeen.set(() => true);
   await addToShelf({ ...emma, title: 'Ikigai', author: 'Héctor García' });
@@ -201,7 +201,7 @@ test('with more books, a laptop still says "Add a book" and shows the others', a
   await screen.findAllByText('Emma');
   expect(screen.getByText('Also reading')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Ikigai' })).toBeTruthy();
-  expect(screen.getByText('Add a book')).toBeTruthy();
+  expect(screen.getByText('Add another book')).toBeTruthy();
 });
 
 test('a mic that led here does not start to record by itself later', async () => {

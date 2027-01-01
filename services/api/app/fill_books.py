@@ -14,9 +14,10 @@ from app.services import book_list, popular_books
 
 async def main() -> None:
     set_up_logs()
-    engine = create_engine(load_settings().sqlalchemy_url)
-    open_library = OpenLibrary()
-    print("Getting about 39,000 books from Open Library. This takes about 20 minutes.")
+    settings = load_settings()
+    engine = create_engine(settings.sqlalchemy_url)
+    open_library = OpenLibrary(email=settings.open_library_email)
+    print("Getting about 85,000 books from Open Library. This takes about 30 minutes.")
     try:
         done = await book_list.refresh(
             open_library, create_sessions(engine), popular_books.PICKED_IDS

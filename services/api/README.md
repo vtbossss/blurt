@@ -58,8 +58,10 @@ api/
   `RECORDINGS_AT_ONCE_PER_ADDRESS` is 10. Over that, the answer is status 429 with `server_error`, which
   the app already offers to try again. Also counted in memory.
 - The search looks in our own list of books first, and asks Open Library only for a book that we do not have.
-  `BOOK_LIST_REFRESH_DAYS` says how often the popular ones are brought up to date. It is 7, and 0 on a laptop,
+  `BOOK_LIST_REFRESH_DAYS` says how often the popular ones are brought up to date. It is 30, and 0 on a laptop,
   where `make db-fill-books` does it. Never save or log what someone typed.
+- `OPEN_LIBRARY_EMAIL` goes to Open Library with each search. It then allows three searches a second for all our readers
+  together, and not one. `make server-setup` asks for it. Never put the address in this repo.
 - We keep a copy of each cover that people look at, in `COVERS_FOLDER`, and `COVERS_URL` is where phones reach them. Both
   are empty on a laptop, so covers come from Open Library there. Never collect covers in advance, because
   [Open Library](https://openlibrary.org/dev/docs/api/covers) does not allow it. The database always holds Open Library's address.

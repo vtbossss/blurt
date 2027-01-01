@@ -9,7 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddBookButton } from '@/components/AddBookButton';
-import { BookCover } from '@/components/BookCover';
+import { BookCover, coverHeight } from '@/components/BookCover';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { Loading } from '@/components/Loading';
@@ -86,8 +86,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             </Text>
             {book.author !== '' && <Text color={theme.muted}>{book.author}</Text>}
           </View>
-          {/* On its own line under the book, because the side is too narrow beside three covers */}
-          <AddBookButton kind="soft" />
+          <AddBookButton kind="words" />
         </View>
         {others.length > 0 && (
           <View style={styles.also}>
@@ -150,6 +149,8 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
 
 /** On a lower phone the cover makes room for the mic */
 const ROOM_FOR_COVER = 600;
+/** How much of the + is on the cover. The rest hangs over its corner, above the progress line */
+const ON_COVER = { across: 28, down: 38 };
 
 /**
  * One book, and two things to do: hear what they said last time, and talk. The mic is the largest
@@ -162,6 +163,7 @@ function PhoneHome({ book }: { book: Book }) {
   const { height } = useWindowDimensions();
   const entries = useEntries(book.id);
   const cover = Math.round(Math.min(150, Math.max(72, height * 0.2 - 62)));
+  const hasCover = height >= ROOM_FOR_COVER;
   const said = Boolean(entries.data?.length);
   useHomeTour({ hasRecap: said, loading: entries.isPending });
 
@@ -171,41 +173,57 @@ function PhoneHome({ book }: { book: Book }) {
       contentContainerStyle={[styles.phone, { paddingTop: insets.top + space.xl }]}
     >
       <View style={styles.phoneMiddle}>
-        <Pressable
-          role="button"
-          aria-label={`${book.title}. ${t('menu.journal')}`}
-          onPress={() => router.navigate('/journal')}
-          style={({ pressed }) => [styles.phoneBook, pressed && styles.pressed]}
-        >
-          <View style={styles.cover}>
-            {height >= ROOM_FOR_COVER && (
-              <BookCover title={book.title} url={book.cover_url} width={cover} />
-            )}
-            <ProgressLine book={book} width={cover} />
-          </View>
-          <View>
-            <Text
-              size="small"
-              weight="semibold"
-              color={theme.accent}
-              style={styles.centred}
+        <View>
+          <Pressable
+            role="button"
+            aria-label={`${book.title}. ${t('menu.journal')}`}
+            onPress={() => router.navigate('/journal')}
+            style={({ pressed }) => [styles.phoneBook, pressed && styles.pressed]}
+          >
+            <View style={styles.cover}>
+              {hasCover && (
+                <BookCover title={book.title} url={book.cover_url} width={cover} />
+              )}
+              <ProgressLine book={book} width={cover} />
+            </View>
+            <View>
+              <Text
+                size="small"
+                weight="semibold"
+                color={theme.accent}
+                style={styles.centred}
+              >
+                {t('home.currentlyReading')}
+              </Text>
+              <Text
+                role="heading"
+                size="heading"
+                weight="medium"
+                numberOfLines={2}
+                style={styles.centred}
+              >
+                {book.title}
+              </Text>
+            </View>
+          </Pressable>
+          {/* Takes no room of its own, so that it never pushes the mic down */}
+          {hasCover ? (
+            <View
+              style={[
+                styles.onCover,
+                {
+                  top: coverHeight(cover) - ON_COVER.down,
+                  marginLeft: cover / 2 - ON_COVER.across,
+                },
+              ]}
             >
-              {t('home.currentlyReading')}
-            </Text>
-            <Text
-              role="heading"
-              size="heading"
-              weight="medium"
-              numberOfLines={2}
-              style={styles.centred}
-            >
-              {book.title}
-            </Text>
-          </View>
-        </Pressable>
-        {/* Quiet, so that the mic stays the largest thing */}
-        <View style={styles.phoneAdd}>
-          <AddBookButton kind="plain" />
+              <AddBookButton kind="badge" />
+            </View>
+          ) : (
+            <View style={styles.corner}>
+              <AddBookButton />
+            </View>
+          )}
         </View>
         {said && (
           <TourSpot spot="recap" style={styles.recapSilk}>
@@ -282,8 +300,8 @@ const styles = StyleSheet.create({
   phoneMiddle: { flexGrow: 1, justifyContent: 'center', gap: space.xl },
   phoneAsk: { gap: space.md },
   phoneBook: { alignItems: 'center', gap: space.lg },
-  // Close to the title it belongs to
-  phoneAdd: { alignItems: 'center', marginTop: -space.lg },
+  onCover: { position: 'absolute', left: '50%' },
+  corner: { position: 'absolute', top: -space.lg, right: -space.sm },
   recap: {
     minHeight: 84,
     padding: space.lg,
