@@ -134,11 +134,14 @@ def test_everyone_keeps_their_journal_when_tokens_move(alembic_config: Config) -
     for token in people:
         start(token)
 
+    command.upgrade(alembic_config, "c7d31f0a8e54")
+    # The old version still runs for a few seconds. It knows nothing about the new table
+    start("late")
     command.upgrade(alembic_config, "head")
 
     assert count("tokens") == count("readers")
-    # The old version still runs for a few seconds. It knows nothing about the new table
-    start("late")
+    # Only one place says who can come in, or someone could not log out
+    assert count("readers WHERE token_hash IS NOT NULL") == 0
     with TestClient(app) as client:
         for token in [*people, "late"]:
             me = {"Authorization": f"Bearer {token}"}
@@ -146,9 +149,14 @@ def test_everyone_keeps_their_journal_when_tokens_move(alembic_config: Config) -
             assert book["title"] == f"The book of {token}"
             assert client.delete("/v1/me", headers=me).status_code == 204
 
-    # Going back a version loses nobody
+    # Going back loses nobody, and lets nobody in who logged out everywhere
     with TestClient(app) as client:
         new = client.post("/v1/readers").json()
+        gone = client.post("/v1/readers").json()
+    with engine.begin() as connection:
+        connection.execute(
+            text("DELETE FROM tokens WHERE reader_id = :id"), {"id": gone["reader_id"]}
+        )
     command.downgrade(alembic_config, "e4a17c60d92b")
     with engine.connect() as connection:
         saved = connection.scalar(
@@ -156,4 +164,8 @@ def test_everyone_keeps_their_journal_when_tokens_move(alembic_config: Config) -
         )
     assert saved == hash_secret(new["token"])
     command.upgrade(alembic_config, "head")
+    with TestClient(app) as client:
+        for person, status in ((new, 200), (gone, 401)):
+            me = {"Authorization": f"Bearer {person['token']}"}
+            assert client.get("/v1/me", headers=me).status_code == status
     engine.dispose()

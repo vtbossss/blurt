@@ -446,6 +446,8 @@ def test_while_it_is_closed_nobody_sees_it(
         client.get(LOGIN, headers=phone),
         ask(client, phone, email),
         enter(client, phone, email),
+        client.delete(LOGIN, headers=phone),
+        client.delete(f"{LOGIN}/others", headers=phone),
     ):
         assert problem(response) == (404, "not_found")
     for name in ("LOGIN_OPEN", "MAIL_MODE"):
@@ -468,6 +470,68 @@ def test_deleting_everything_frees_the_email(client: TestClient) -> None:
         assert connection.scalar(query, {"email": email}) == 0
     engine.dispose()
     assert log_in(client, device(client), email)["joined"] is False
+
+
+def test_logging_out_stops_only_this_device(client: TestClient) -> None:
+    phone, laptop, email = device(client), device(client), someone()
+    add_book(client, phone)
+    log_in(client, phone, email)
+    log_in(client, laptop, email)
+    # Asked every few seconds, so we remember for a while who this is
+    assert client.get("/v1/blurts", headers=phone).status_code == 200
+
+    assert client.delete(LOGIN, headers=phone).status_code == 204
+
+    for path in ("/v1/me", "/v1/books", "/v1/blurts", LOGIN):
+        assert problem(client.get(path, headers=phone)) == (401, "unauthorized")
+    # The first answer can get lost. Then this says that it is done
+    assert problem(client.delete(LOGIN, headers=phone)) == (401, "unauthorized")
+    assert titles(client, laptop) == ["Godan"]
+
+
+def test_the_journal_waits_when_nobody_is_logged_in(client: TestClient) -> None:
+    phone, email = device(client), someone()
+    add_book(client, phone)
+    log_in(client, phone, email)
+    client.delete(LOGIN, headers=phone)
+
+    new_phone = device(client)
+
+    assert titles(client, new_phone) == []
+    assert log_in(client, new_phone, email)["joined"] is True
+    assert titles(client, new_phone) == ["Godan"]
+
+
+def test_a_lost_phone_stops_at_once(client: TestClient) -> None:
+    lost, laptop, tablet, email = *(device(client) for _ in range(3)), someone()
+    stranger = device(client)
+    log_in(client, stranger, someone())
+    for one in (lost, laptop, tablet):
+        log_in(client, one, email)
+        assert client.get("/v1/blurts", headers=one).status_code == 200
+
+    assert client.delete(f"{LOGIN}/others", headers=laptop).status_code == 204
+
+    for one in (lost, tablet):
+        for path in ("/v1/me", "/v1/blurts"):
+            assert client.get(path, headers=one).status_code == 401
+        # Nor does it come back with the code from before
+        assert enter(client, one, email).status_code == 401
+    # Twice is fine, and it is only about this journal
+    assert client.delete(f"{LOGIN}/others", headers=laptop).status_code == 204
+    for one in (laptop, stranger):
+        for path in ("/v1/me", "/v1/blurts"):
+            assert client.get(path, headers=one).status_code == 200
+
+
+def test_a_guest_cannot_lose_their_journal_by_logging_out(client: TestClient) -> None:
+    phone = device(client)
+    add_book(client, phone)
+
+    for path in (LOGIN, f"{LOGIN}/others"):
+        assert problem(client.delete(path, headers=phone)) == (422, "invalid_input")
+
+    assert titles(client, phone) == ["Godan"]
 
 
 def test_an_email_is_never_in_our_logs(

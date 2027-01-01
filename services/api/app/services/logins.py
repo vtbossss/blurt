@@ -164,6 +164,32 @@ async def log_in(
         return code.answer
 
 
+async def log_out(
+    sessions: Sessions, known: KnownReaders, codes: Codes, reader: Reader, device: str
+) -> None:
+    """Only this device. The journal opens again with the same email."""
+    await _only_with_an_email(sessions, reader)
+    await logins.log_out(sessions, device)
+    known.forget_token(device)
+    codes.forget(device)
+
+
+async def log_out_others(
+    sessions: Sessions, known: KnownReaders, reader: Reader, device: str
+) -> None:
+    """For a lost phone. Every other token of this journal stops at once."""
+    await _only_with_an_email(sessions, reader)
+    await logins.log_out_others(sessions, reader.id, device)
+    # This one too, but it is found again the next time
+    known.forget(reader.id)
+
+
+async def _only_with_an_email(sessions: Sessions, reader: Reader) -> None:
+    """A guest who logs out could never open their journal again."""
+    if await logins.find_address(sessions, reader.id) is None:
+        raise ApiError(422, "invalid_input", "Add an email first, or your journal would be lost.")
+
+
 async def _open(
     sessions: Sessions, memory: Memory, reader: Reader, device: str, to: inbox.Inbox, *, join: bool
 ) -> LoggedIn:

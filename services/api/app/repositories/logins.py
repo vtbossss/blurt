@@ -103,6 +103,18 @@ async def open_journal(
         # Someone took or deleted that email at this moment, so look again
 
 
+async def log_out(sessions: Sessions, token_hash: str) -> None:
+    """This device opens nothing any more. The journal stays, and so do the others."""
+    async with sessions.begin() as session:
+        await session.execute(delete(Token).where(Token.token_hash == token_hash))
+
+
+async def log_out_others(sessions: Sessions, reader_id: UUID, token_hash: str) -> None:
+    others = delete(Token).where(Token.reader_id == reader_id, Token.token_hash != token_hash)
+    async with sessions.begin() as session:
+        await session.execute(others)
+
+
 async def _has_something(session: AsyncSession, guest_id: UUID) -> bool:
     any_of = (select(theirs).where(theirs == guest_id).exists() for theirs in THEIRS)
     return bool(await session.scalar(select(or_(*any_of))))
