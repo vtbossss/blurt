@@ -6,8 +6,9 @@ import { Field } from '@/components/Field';
 import { Text } from '@/components/Text';
 import { sendCode } from '@/lib/api/login';
 import { currentLanguage, useTranslation } from '@/lib/i18n';
-import { codeSentTo, forgetCode, openWithCode } from '@/lib/login';
+import { codeSentTo, forgetCode, openWithCode, useWaitForCode } from '@/lib/login';
 import { useTheme } from '@/lib/theme';
+import { clock } from '@/lib/time';
 
 import { problemOf } from './problems';
 
@@ -31,6 +32,7 @@ export function CodeStep({ email, onJoined }: Props) {
       return codeSentTo(email);
     },
   });
+  const wait = useWaitForCode();
   const busy = open.isPending || again.isPending;
   const error = again.error ?? open.error;
 
@@ -66,8 +68,8 @@ export function CodeStep({ email, onJoined }: Props) {
       </Text>
       <Button
         kind="soft"
-        label={t('login.again')}
-        disabled={busy}
+        label={wait > 0 ? `${t('login.again')} · ${clock(wait)}` : t('login.again')}
+        disabled={busy || wait > 0}
         onPress={() => again.mutate()}
       />
       <Button

@@ -3,6 +3,7 @@
  * another device. The rules are in docs/api-contract.md, under "Login".
  */
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import { profileState } from '@/lib/about';
 import { endLogin, getLogin, logIn, type LoggedIn, type Login } from '@/lib/api/login';
@@ -29,8 +30,15 @@ const login = persisted<Login | null>('login', null);
 /** Who got a code. People leave for their email, and a phone may close Blurt meanwhile */
 const waiting = persisted<{ email: string; until: number } | null>('login-code', null);
 
-export const codeSentTo = (email: string) =>
-  waiting.set(() => ({ email, until: Date.now() + CODE_MS }));
+/** When the last code went out. It stays after they choose another email, because the wait does too */
+const lastCodeAt = persisted('login-code-at', 0);
+/** The backend sends one code a minute */
+const BETWEEN_CODES_MS = 60 * 1000;
+
+export async function codeSentTo(email: string): Promise<void> {
+  void lastCodeAt.set(() => Date.now());
+  await waiting.set(() => ({ email, until: Date.now() + CODE_MS }));
+}
 export const forgetCode = () => waiting.set(() => null);
 
 /** The email that a code is on its way to. Null if there is none, or if it is too old */
@@ -39,6 +47,26 @@ export function useCodeSentTo(): string | null {
   // Read once for each drawing is enough: the backend refuses an old code anyway
   // eslint-disable-next-line react-hooks/purity
   return sent && sent.until > Date.now() ? sent.email : null;
+}
+
+const secondsFrom = (sentAt: number) =>
+  Math.max(0, Math.ceil((sentAt + BETWEEN_CODES_MS - Date.now()) / 1000));
+
+/** Seconds until they can ask for another code. 0 means now */
+export function useWaitForCode(): number {
+  const sentAt = usePersisted(lastCodeAt);
+  const [left, setLeft] = useState(() => secondsFrom(sentAt));
+  useEffect(() => {
+    const count = () => {
+      const now = secondsFrom(sentAt);
+      setLeft(now);
+      if (now === 0) clearInterval(timer);
+    };
+    const timer = setInterval(count, 1000);
+    count();
+    return () => clearInterval(timer);
+  }, [sentAt]);
+  return left;
 }
 
 /** `data` is null while there is nothing to log in to, and then no screen offers it */

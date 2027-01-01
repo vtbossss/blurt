@@ -6,8 +6,9 @@ import { Text } from '@/components/Text';
 import { sendCode } from '@/lib/api/login';
 import { entriesSaid } from '@/lib/feedback';
 import { currentLanguage, useTranslation } from '@/lib/i18n';
-import { codeSentTo } from '@/lib/login';
+import { codeSentTo, useWaitForCode } from '@/lib/login';
 import { useTheme } from '@/lib/theme';
+import { clock } from '@/lib/time';
 
 import { problemOf } from './problems';
 
@@ -24,7 +25,9 @@ export function EmailStep({ email, onChange }: Props) {
     mutationFn: () => sendCode(address, currentLanguage()),
     onSuccess: () => codeSentTo(address),
   });
-  const ready = LOOKS_RIGHT.test(address) && !isPending;
+  const wait = useWaitForCode();
+  const ready = LOOKS_RIGHT.test(address) && !isPending && wait === 0;
+  const label = wait > 0 ? `${t('login.send')} · ${clock(wait)}` : t('login.send');
   const send = () => {
     if (ready) mutate();
   };
@@ -51,7 +54,7 @@ export function EmailStep({ email, onChange }: Props) {
       </Text>
       {error && <Text role="alert">{problemOf(error)}</Text>}
       <Button
-        label={isPending ? t('settings.loading') : t('login.send')}
+        label={isPending ? t('settings.loading') : label}
         disabled={!ready}
         onPress={send}
       />

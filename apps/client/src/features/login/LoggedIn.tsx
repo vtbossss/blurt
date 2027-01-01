@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
+import { endOtherLogins } from '@/lib/api/login';
 import { useTranslation } from '@/lib/i18n';
 import { logOut, StillUnsent } from '@/lib/login';
 import { siteUrl } from '@/lib/site';
@@ -19,6 +20,7 @@ export function LoggedIn({ email, onOut }: { email: string; onOut: () => void })
     mutationFn: logOut,
     onSuccess: onOut,
   });
+  const others = useMutation({ mutationFn: endOtherLogins });
   const close = () => {
     setAsking(false);
     reset();
@@ -34,7 +36,18 @@ export function LoggedIn({ email, onOut }: { email: string; onOut: () => void })
       </Text>
       <View style={styles.start}>
         <Button kind="soft" label={t('login.out')} onPress={() => setAsking(true)} />
+        {others.isSuccess ? (
+          <Text role="status">{t('login.othersDone')}</Text>
+        ) : (
+          <Button
+            kind="soft"
+            label={others.isPending ? t('settings.loading') : t('login.others')}
+            disabled={others.isPending}
+            onPress={() => others.mutate()}
+          />
+        )}
       </View>
+      {others.isError && <Notice>{t('common.failed')}</Notice>}
       <Sheet title={t('login.outTitle')} open={asking} onClose={close}>
         <Text>{t('login.outText')}</Text>
         {error && (
@@ -54,5 +67,5 @@ export function LoggedIn({ email, onOut }: { email: string; onOut: () => void })
 }
 
 const styles = StyleSheet.create({
-  start: { alignItems: 'flex-start', paddingTop: space.sm },
+  start: { alignItems: 'flex-start', paddingTop: space.sm, gap: space.md },
 });

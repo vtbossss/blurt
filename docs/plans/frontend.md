@@ -30,9 +30,8 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 ## Need from the other side
 
 - [ ] **Login with an email and a 6-digit code** ([issue 215](https://github.com/vtbossss/blurt/issues/215)). The frontend lead chose on Jan 1 that everyone starts as a guest,
-      and can add an email later to open the same journal on another device. The shapes and rules that we
-      propose are in the [API contract](../api-contract.md#login). Please say yes, or change them. This would put your
-      10.18 (email) before 10.15 (passkeys). Your 10.14, 10.16 and 10.17 fit as they are.
+      and can add an email later to open the same journal on another device. Agreed on Jan 1, and in the
+      [API contract](../api-contract.md#login). Open on our side: do we ask before two journals join?
 - [ ] **`new_session` in each entry that we get back.** The app sends it, but another device cannot know where
       someone began a new session, so it shows two sessions within 3 hours as one.
 - [x] The API agreed and moved into the [API contract](../api-contract.md).

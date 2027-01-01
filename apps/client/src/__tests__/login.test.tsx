@@ -198,6 +198,26 @@ test('Blurt can close while they look for the email', async () => {
   expect(await screen.findByLabelText('Your email')).toBeTruthy();
 });
 
+test('another code has to wait for a minute, also for another email', async () => {
+  backend.login();
+  await show(<LoginScreen />);
+  await typeEmail();
+  expect(screen.getByRole('button', { name: /^Send a new code · / })).toBeDisabled();
+  await fireEvent.press(screen.getByText('Use another email'));
+  const send = await screen.findByRole('button', { name: /^Send me a code · / });
+  expect(send).toBeDisabled();
+});
+
+test('a lost phone can be logged out from here', async () => {
+  backend.login(EMAIL, 'Nirmala');
+  await show(<LoginScreen />);
+  await typeEmail();
+  await typeCode();
+  await fireEvent.press(await screen.findByText('Log out on all other devices'));
+  await screen.findByText('Only this device is logged in now.');
+  expect(backend.devices()).toBe(1);
+});
+
 describe('log out', () => {
   const open = async () => {
     backend.login();

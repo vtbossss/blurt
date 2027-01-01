@@ -12,7 +12,7 @@ export type LoggedIn = {
   moved_books: { from: string; to: string }[];
 };
 
-type Path = '/v1/me/login' | '/v1/me/login/code';
+type Path = '/v1/me/login' | '/v1/me/login/code' | '/v1/me/login/others';
 
 /**
  * The backend does not have these yet, so the generated client does not know them. Once it does,
@@ -48,12 +48,21 @@ export const sendCode = (email: string, language: string): Promise<void> =>
     doneOf(request('POST', '/v1/me/login/code', headers, { email, language })),
   );
 
-/** The token of this device stays the same. From now on it opens the journal of this email */
+/**
+ * The token of this device stays the same. From now on it opens the journal of this email. With
+ * `join`, what was said here moves there too, and the backend does not ask first
+ */
 export const logIn = (email: string, code: string): Promise<LoggedIn> =>
   asReader((headers) =>
-    answerOf(request<LoggedIn>('POST', '/v1/me/login', headers, { email, code })),
+    answerOf(
+      request<LoggedIn>('POST', '/v1/me/login', headers, { email, code, join: true }),
+    ),
   );
 
 /** Only the token of this device stops working. The journal stays, also on other devices */
 export const endLogin = (): Promise<void> =>
   endReader((headers) => doneOf(request('DELETE', '/v1/me/login', headers)));
+
+/** For a lost phone: every other device starts again as a guest */
+export const endOtherLogins = (): Promise<void> =>
+  asReader((headers) => doneOf(request('DELETE', '/v1/me/login/others', headers)));

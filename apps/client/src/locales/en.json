@@ -304,7 +304,7 @@
   },
   "login": {
     "title": "Keep your journal safe",
-    "why": "Log in with your email. Then your journal opens on every device, and you do not lose it with this one.",
+    "why": "Log in with your email. Then your journal opens on every device, and you do not lose it with this one. Journaling works the same without it.",
     "ask": "Open it on any device",
     "open": "Log in",
     "mine": "Your login",
@@ -328,7 +328,10 @@
     "outTitle": "Log out on this device?",
     "outText": "Your journal, your pinned phrases and your card stay safe, and come back when you log in again. Words that you typed and did not save are deleted.",
     "unsent": "Something you said is not saved yet. Open your journal, then send it or delete it first.",
-    "deleteToo": "It also deletes your journal on your other devices."
+    "deleteToo": "It also deletes your journal on your other devices.",
+    "others": "Log out on all other devices",
+    "othersDone": "Only this device is logged in now.",
+    "mail": "If you log in, our mail service, Resend, keeps each email that we send you for 30 days, also after you delete your journal."
   },
   "feedback": {
     "title": "How is Blurt so far?",

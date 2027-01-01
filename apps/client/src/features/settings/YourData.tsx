@@ -13,7 +13,8 @@ import { space, useTheme } from '@/lib/theme';
 export function YourData({ onDeleted }: { onDeleted: () => void }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const loggedIn = Boolean(useLogin().data?.email);
+  const login = useLogin().data;
+  const loggedIn = Boolean(login?.email);
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -36,6 +37,7 @@ export function YourData({ onDeleted }: { onDeleted: () => void }) {
     <>
       <Text color={theme.muted}>{t('settings.dataText')}</Text>
       {!loggedIn && <Text color={theme.muted}>{t('settings.onlyThisDevice')}</Text>}
+      {login && <Text color={theme.muted}>{t('login.mail')}</Text>}
       <View style={styles.start}>
         <Button
           kind="soft"

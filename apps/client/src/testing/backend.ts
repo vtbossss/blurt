@@ -120,6 +120,8 @@ export const backend = {
     void friends.push([invites[code]!, someone(name)]),
   /** What others see */
   names: () => Object.values(names),
+  /** How many tokens still work */
+  devices: () => readers.length,
   /** Newest first */
   pins: () => pinned,
   /** What they said about themselves on another device */
@@ -195,6 +197,10 @@ async function answerLogin(request: Request, call: string, owner: string, token:
     return json(200, { email: mine ? shorten(mine) : null });
   if (call === 'DELETE /v1/me/login') {
     readers = readers.filter((reader) => reader !== token);
+    return json(204, null);
+  }
+  if (call === 'DELETE /v1/me/login/others') {
+    readers = readers.filter((one) => one === token || (opens[one] ?? one) !== owner);
     return json(204, null);
   }
   const { email, code } = (await request.json()) as { email: string; code: string };
