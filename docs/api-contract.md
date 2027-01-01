@@ -56,6 +56,10 @@ we agree on them.
 | 8 | `POST /v1/books/{id}/checks` | Optional `entry_id` | [Check](#check-with-the-book) |
 | 8 | `POST /v1/books/{id}/checks/photo` | `photo`, optional `language` | [Check](#check-with-the-book) |
 | 5 | `DELETE /v1/me` | Nothing | Nothing |
+| 10, proposed | `GET /v1/me/login` | Nothing | `email`, shortened, or `null` for a guest |
+| 10, proposed | `POST /v1/me/login/code` | `email`, `language` of the app, such as `hi` | Nothing. Sends the email |
+| 10, proposed | `POST /v1/me/login` | `email`, `code` | `email`, `joined`, `moved_books` |
+| 10, proposed | `DELETE /v1/me/login` | Nothing | Nothing. This device is logged out |
 | 5 | `POST /v1/feedback` | `feeling`, `words`, or both | Nothing |
 | 9 | `GET /v1/me/profile` | Nothing | Profile |
 | 9 | `PATCH /v1/me/profile` | Any of `name`, `line`, `card_colours`, `card_picture` | Profile |
@@ -216,6 +220,8 @@ we agree on them.
 | `blurt_off_topic` | It is clearly not about a book, such as an advert | Say so, and keep the text |
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
 | `search_unavailable` | We do not have this book, and Open Library is slow or down | Say so, and offer to add the book by hand |
+| `code_wrong` (proposed) | The login code is wrong, used or older than 10 minutes | Say so, and offer a new code |
+| `email_unavailable` (proposed) | The mail service failed | Say so, and keep them as a guest |
 | `server_error` | The backend itself broke | Offer to try again |
 
 ## You
@@ -387,6 +393,35 @@ It is not a stream. While the window is on the screen, the app asks what is new.
   knows. `gone` has the ones to take off the screen at once.
 - People cannot report or hide their own: that gives `invalid_input`. Offer to delete it.
 - A blurt that is no longer there gives `not_found`. Then take it off the screen.
+
+## Login
+
+**Proposed by the frontend on Jan 1, 2027. The backend lead has not agreed yet.** The app is built on these
+shapes. Until `GET /v1/me/login` exists, it gets `not_found`, and then the app shows no login anywhere.
+
+Everyone starts as a guest and keeps every feature. An email is a way back to the same journal, also on another
+device. There is no password, and no separate sign-up: the same two calls do both.
+
+```json
+{ "email": "as…@example.com", "joined": true, "moved_books": [ { "from": "b7", "to": "b1" } ] }
+```
+
+- **The code** has 6 digits and works for 10 minutes, one time, only for that email. The newest one counts.
+  After 5 wrong tries it stops working. Limit the codes for each email, for each internet address and for
+  everyone. Over that, the answer is `daily_limit`.
+- **`POST /v1/me/login/code` gives the same answer for every email,** so nobody can find out who uses Blurt.
+- **The token of the device does not change.** A new email is added to this guest, with `joined: false`. If the
+  email has a journal already, this token opens that journal from now on, with `joined: true`. So one journal has
+  many tokens, and a lost answer cannot lock anyone out.
+- **When two journals join, nothing is lost.** Everything of the guest moves: books, entries, pins, friends, circles
+  and blurts. Settings and the profile stay as they are in the journal of the email, and take only what is empty
+  there. IDs stay the same. Only a book that is in both keeps one ID, and `moved_books` says which.
+  All of it happens, or none of it.
+- **The same call again,** with the same token and code within the 10 minutes, gives the same answer. The first one can get lost.
+- An entry with the old ID of a moved book gives `not_found`. The app then sends it again with the new one.
+- A device that is logged in cannot add another email: `invalid_input`. It logs out first.
+- `DELETE /v1/me/login` stops only this token. `DELETE /v1/me` also deletes the email and every token.
+- The app tells people that we use the email only to log them in. So no news or feedback to it.
 
 ## Deleting everything
 

@@ -12,6 +12,8 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 ## Where we are
 
 - **Updated:** Jan 1, 2027
+- **Waits for the backend:** login with an email and a code. The screens are built, and stay hidden until
+  `GET /v1/me/login` exists
 - **Working on:** phases 1 to 6 are built, recaps with sound too. They work in Chrome with the
   real backend and the fake Sarvam. Nobody has tried them on an Android phone or in Safari
 - **Real today:** the reader's token and settings, book search, books, and entries with
@@ -27,6 +29,10 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 
 ## Need from the other side
 
+- [ ] **Login with an email and a 6-digit code.** The frontend lead chose on Jan 1 that everyone starts as a guest,
+      and can add an email later to open the same journal on another device. The shapes and rules that we
+      propose are in the [API contract](../api-contract.md#login). Please say yes, or change them. This would put your
+      10.18 (email) before 10.15 (passkeys). Your 10.14, 10.16 and 10.17 fit as they are.
 - [x] The API agreed and moved into the [API contract](../api-contract.md).
 - [x] CORS (0.14), `POST /v1/readers` (0.12), `POST /v1/transcripts` (1.8) and Node 22.
 - [x] Books and entries, with `client_id` in each entry.
@@ -387,8 +393,12 @@ Build in this order, together with the backend.
 
 **Accounts**
 
-- [ ] 10.1 Sign in, only when someone wants a circle. Everything else works without it
-- [ ] 10.2 Bring the journal on this phone into the account
+- [ ] 10.1 Login with an email and a code, never on the first screens. In Settings, at `/login`, and once as a small
+      question on Home: after 3 entries, and not on the first day. Built, and tried only with a stand-in backend
+- [ ] 10.2 Bring the journal on this phone into the one of the email, also recordings that still wait. Built, tried in
+      the same way
+- [ ] 10.20 Save the pinned phrases, the line and the card with the backend. Today they stay on one device, so a
+      second device does not show them, and logging out deletes them. The app says so
 - [ ] 10.3 Anonymous profile: a made-up name and picture
 
 **Reading circle**, 2 to 5 friends
@@ -444,6 +454,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Jan 1:** Login with an email and a code, for people who start as guests. No password and no sign-up. Two
+  journals with the same email become one. Logging out waits until everything they said is saved. The phone app now also
+  asks for news when someone comes back to it, so an entry from a laptop shows up.
 - **Jan 1:** Home says "+ Add another book" in words (#200). On a laptop it stands under the book, and the other books
   are below it. On a phone a small + is on the corner of the cover, so
   the mic does not move down. A phone too low for a cover has a small + in the corner.

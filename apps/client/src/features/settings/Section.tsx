@@ -1,4 +1,5 @@
 import { FeedbackForm } from '@/components/Feedback';
+import { LoginPanel } from '@/features/login';
 
 import { AppLanguage } from './AppLanguage';
 import { LetterSettings } from './LetterSettings';
@@ -7,9 +8,17 @@ import type { SectionId } from './sections';
 import { ThemeSetting } from './ThemeSetting';
 import { YourData } from './YourData';
 
+type Props = {
+  id: SectionId;
+  /** This device has another journal now, or an empty one */
+  onNewStart: () => void;
+};
+
 /** What one part of Settings holds. Its title is on the page around it */
-export function Section({ id, onDeleted }: { id: SectionId; onDeleted: () => void }) {
+export function Section({ id, onNewStart }: Props) {
   switch (id) {
+    case 'login':
+      return <LoginPanel onOtherJournal={onNewStart} />;
     case 'app-language':
       return <AppLanguage />;
     case 'recap':
@@ -21,6 +30,6 @@ export function Section({ id, onDeleted }: { id: SectionId; onDeleted: () => voi
     case 'feedback':
       return <FeedbackForm />;
     case 'data':
-      return <YourData onDeleted={onDeleted} />;
+      return <YourData onDeleted={onNewStart} />;
   }
 }

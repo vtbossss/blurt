@@ -21,7 +21,7 @@ export function askForFeedbackSoon(): void {
 }
 
 /** In all their books. What they said about the sample book does not count */
-function entriesSaid(): number {
+export function entriesSaid(): number {
   const { books, entries } = known.get();
   const practice = sample.get();
   const practiceId = practice?.adopted ? null : practice?.savedAs;

@@ -9,7 +9,6 @@ import {
   Credits,
   isSectionId,
   Section,
-  sectionIds,
   SectionList,
   useSections,
   type SectionId,
@@ -38,17 +37,17 @@ export default function Settings() {
   const { section } = useLocalSearchParams();
   const sections = useSections();
   const { book } = useCurrentBook();
-  const asked = isSectionId(section) ? section : undefined;
+  const asked = isSectionId(section) && !sections[section].hidden ? section : undefined;
 
   if (!wide && asked) {
     return (
       <Screen key={asked} title={sections[asked].title} back>
-        <Section id={asked} onDeleted={goHome} />
+        <Section id={asked} onNewStart={goHome} />
       </Screen>
     );
   }
 
-  const open = wide ? (asked ?? sectionIds[0]) : undefined;
+  const open = wide ? (asked ?? 'app-language') : undefined;
   // Beside the list nothing is left behind, so Back leaves Settings at once
   const onOpen = (id: SectionId) =>
     wide
@@ -76,7 +75,7 @@ export default function Settings() {
             <Text role="heading" aria-level={2} size="heading" weight="medium">
               {sections[open].title}
             </Text>
-            <Section key={open} id={open} onDeleted={goHome} />
+            <Section key={open} id={open} onNewStart={goHome} />
           </View>
         </View>
       ) : (

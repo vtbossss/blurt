@@ -21,6 +21,11 @@ export async function deleteMyData(): Promise<void> {
     void refreshJournal();
     throw error;
   }
+  await cleanDevice();
+}
+
+/** Takes everything of this person off this device. The next call starts as a new guest */
+export async function cleanDevice(): Promise<void> {
   await queryClient.cancelQueries();
   await keepOnly([]);
   forgetSounds();

@@ -1,5 +1,12 @@
-import { QueryClient, useMutation, useQueries, useQuery } from '@tanstack/react-query';
+import {
+  focusManager,
+  QueryClient,
+  useMutation,
+  useQueries,
+  useQuery,
+} from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import type { EntryChange } from '@/lib/api/entries';
 import { openRecap } from '@/lib/api/recaps';
@@ -36,6 +43,15 @@ export const queryClient = new QueryClient({
     mutations: { networkMode: 'always' },
   },
 });
+
+/**
+ * Someone who talked on their laptop sees it when they come back to the phone. A browser tells us
+ * by itself when they return.
+ */
+export function refreshOnReturn(): void {
+  if (Platform.OS === 'web') return;
+  AppState.addEventListener('change', (now) => focusManager.setFocused(now === 'active'));
+}
 
 /** Call after anything in a journal changes. Books hold counts */
 export const refreshJournal = () =>
