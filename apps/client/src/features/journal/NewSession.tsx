@@ -8,12 +8,19 @@ import { startTalking } from '@/lib/stage';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
+import { TalkStrip, TooShort } from './TalkStrip';
 import { TypeInstead } from './TypeInstead';
+import type { Talking } from './useTalking';
 
-type Props = { book: Book; onSaid: () => void };
+type Props = {
+  book: Book;
+  onSaid: () => void;
+  /** Records right here. Without it, the mic opens the talk screen */
+  talk?: Talking;
+};
 
 /** An empty session, like a new chat. Nothing is saved until they say or type something */
-export function NewSession({ book, onSaid }: Props) {
+export function NewSession({ book, onSaid, talk }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
@@ -27,13 +34,28 @@ export function NewSession({ book, onSaid }: Props) {
           {t('talk.example')}
         </Text>
       </View>
-      <TalkButton kind="big" onPress={() => startTalking(wide, { newSession: true })} />
-      <TypeInstead
-        book={book}
-        kind={wide ? 'here' : 'sheet'}
-        newSession
-        onSaid={onSaid}
-      />
+      {talk?.on ? (
+        <TalkStrip talk={talk} />
+      ) : (
+        <TalkButton
+          kind="big"
+          onPress={() =>
+            talk
+              ? talk.begin({ newSession: true })
+              : startTalking(wide, { newSession: true })
+          }
+        />
+      )}
+      {talk?.tooShort && <TooShort />}
+      {!talk?.recording && (
+        <TypeInstead
+          book={book}
+          kind={wide ? 'here' : 'sheet'}
+          newSession
+          onOpen={talk?.typing}
+          onSaid={onSaid}
+        />
+      )}
     </ScrollView>
   );
 }

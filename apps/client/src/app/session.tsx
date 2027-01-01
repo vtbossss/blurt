@@ -15,7 +15,7 @@ import {
 } from '@/features/journal';
 import { goBack } from '@/lib/goBack';
 import { useTranslation } from '@/lib/i18n';
-import { startTalking } from '@/lib/stage';
+import { openRecap, startTalking } from '@/lib/stage';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -70,6 +70,7 @@ export default function SessionScreen() {
             book={book}
             session={open}
             onTalk={(options) => startTalking(false, options)}
+            onRecap={() => openRecap(false)}
           />
           <View
             style={[

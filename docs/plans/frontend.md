@@ -11,7 +11,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 
 ## Where we are
 
-- **Updated:** Jan 1, 2027
+- **Updated:** Jan 2, 2027
 - **Working on:** phases 1 to 6 are built, recaps with sound too. They work in Chrome with the
   real backend and the fake Sarvam. Nobody has tried them on an Android phone or in Safari
 - **Real today:** the reader's token and settings, book search, books, and entries with
@@ -444,6 +444,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Jan 2:** On a laptop, nothing in Journal leads to Home any more (#218, #219). Every mic there turns into a
+  small recorder in its own place. The recap plays in place of the open session, and Close brings that
+  session back. Opening another page, session or book while talking keeps what was said, and stops the
+  recap. Phones work as before.
 - **Jan 1:** Home says "+ Add another book" in words (#200). On a laptop it stands under the book, and the other books
   are below it. On a phone a small + is on the corner of the cover, so
   the mic does not move down. A phone too low for a cover has a small + in the corner.
