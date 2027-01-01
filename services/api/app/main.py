@@ -16,6 +16,7 @@ from app.api.routes import (
     feedback,
     friends,
     health,
+    login,
     pins,
     profile,
     readers,
@@ -25,6 +26,7 @@ from app.api.speed import LimitSpeed, Speed
 from app.api.usage import RecordUsage
 from app.clients.covers import CoverClient
 from app.clients.fake_sarvam import create_fake_sarvam
+from app.clients.mail import FakeMail, Mail
 from app.clients.open_library import OpenLibrary
 from app.clients.sarvam import Sarvam
 from app.clients.wikipedia import Wikipedia
@@ -42,12 +44,14 @@ from app.services.idea_lists import IdeaWriter
 from app.services.limits import (
     BlurtLimits,
     CheckLimits,
+    CodeLimits,
     NewGuests,
     PhotoLimits,
     RecapLimits,
     SpeechLimits,
     SpoilerChecks,
 )
+from app.services.logins import Codes
 from app.services.readers import KnownReaders
 from app.services.recap_feedback import FeedbackBox
 from app.services.recordings import Recordings
@@ -101,6 +105,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.window = Window(app.state.sessions)
     app.state.blurt_limits = BlurtLimits()
     app.state.check_limits = CheckLimits()
+    app.state.login_open = settings.login_open
+    app.state.mail = (
+        FakeMail()
+        if settings.mail_mode == "fake"
+        else Mail(settings.resend_api_key.get_secret_value(), settings.mail_from)
+    )
+    app.state.login_codes = Codes()
+    app.state.code_limits = CodeLimits(
+        each_email=settings.daily_codes_per_email,
+        each_device=settings.daily_codes_per_device,
+        each_address=settings.daily_codes_per_address,
+        everyone=settings.daily_codes,
+        seconds_between=settings.seconds_between_codes,
+    )
     wikipedia = Wikipedia()
     app.state.idea_writer = IdeaWriter(
         app.state.sarvam, wikipedia, app.state.sessions, each_day=settings.daily_idea_lists
@@ -131,6 +149,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await task
     await app.state.idea_writer.close()
     await wikipedia.close()
+    await app.state.mail.close()
     await app.state.sarvam.close()
     await app.state.book_search.close()
     await app.state.covers.close()
@@ -162,6 +181,7 @@ app.add_middleware(
 )
 app.include_router(health.router)
 app.include_router(readers.router)
+app.include_router(login.router)
 app.include_router(profile.router)
 app.include_router(books.router)
 app.include_router(entries.router)

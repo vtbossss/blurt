@@ -10,12 +10,14 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, timezone
 from ipaddress import IPv6Address, ip_address, ip_network
+from math import ceil
+from time import monotonic
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core import usage
-from app.core.errors import ApiError
+from app.core.errors import ApiError, too_soon
 from app.repositories import daily_use
 from app.repositories.database import Sessions
 from app.repositories.tables import PhotoUse, RecapUse, SpeechUse
@@ -297,6 +299,51 @@ class BlurtLimits:
             self._day = today()
             for counts in (self._posts, self._checks, self._reports):
                 counts.clear()
+
+
+class CodeLimits:
+    """Counts the login codes that we email today. Only in memory, like the guests. If that starts
+    again during a day, Resend still stops us, and never charges."""
+
+    def __init__(
+        self,
+        *,
+        each_email: int,
+        each_device: int,
+        each_address: int,
+        everyone: int,
+        seconds_between: int,
+    ) -> None:
+        self._limits = each_device, each_email, each_address, everyone
+        self._seconds_between = seconds_between
+        self._day = today()
+        self._counts: Counter[str] = Counter()
+        # When each device may ask again
+        self._next: dict[str, float] = {}
+
+    def take(self, device: str, inbox: str, address: str) -> None:
+        now = monotonic()
+        self._next = {who: at for who, at in self._next.items() if at > now}
+        if device in self._next:
+            raise too_soon(ceil(self._next[device] - now))
+        if self._day != today():
+            self._day = today()
+            self._counts.clear()
+        names = self._names(device, inbox, address)
+        if any(self._counts[who] >= limit for who, limit in zip(names, self._limits, strict=True)):
+            if self._counts[EVERYONE] >= self._limits[-1]:
+                logger.warning("Everyone together reached today's limit for login codes")
+            raise _over("That was too many tries. Your journal is safe here. Try again tomorrow.")
+        self._counts.update(names)
+        self._next[device] = now + self._seconds_between
+
+    def give_back(self, device: str, inbox: str, address: str) -> None:
+        """The email was not sent."""
+        self._counts.subtract(self._names(device, inbox, address))
+        self._next.pop(device, None)
+
+    def _names(self, device: str, inbox: str, address: str) -> tuple[str, ...]:
+        return f"device {device}", f"email {inbox}", f"address {place(address)}", EVERYONE
 
 
 class CheckLimits:
