@@ -66,6 +66,9 @@ class KnownReaders:
             self._known.popitem(last=False)
         return reader.id
 
+    def forget_token(self, token_hash: str) -> None:
+        self._known.pop(token_hash, None)
+
     def forget(self, reader_id: UUID) -> None:
         for token_hash in [one for one, (who, _) in self._known.items() if who == reader_id]:
             del self._known[token_hash]

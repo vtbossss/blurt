@@ -33,7 +33,7 @@ You can combine them, such as `make api-try on=live file=me.m4a show=yes`.
 | [`you.hurl`](you.hurl) | The reader's name and card, and the phrases they pin |
 | [`friends.hurl`](friends.hurl) | Two guests become friends with a link, hide a book, start a circle, and stop being friends |
 | [`blurts.hurl`](blurts.hurl) | Someone posts a blurt, another person sees it, and it is deleted. Only on your laptop, because everyone could read it |
-| [`login.hurl`](login.hurl) | A guest adds an email with a code, a second device opens the same journal, and a third one joins it after a yes. Only on your laptop, where nothing is sent and the code is always 123456 |
+| [`login.hurl`](login.hurl) | A guest adds an email with a code, a second device opens the same journal, and a third one joins it after a yes. Then they log out. Only on your laptop, where nothing is sent and the code is always 123456 |
 | [`speech.hurl`](speech.hurl) | A recording becomes an entry in a book. Then the entry is changed and deleted |
 
 **New endpoint?** Add its request to one of these files. A test fails until you do. To colour the

@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: log out on this device, and on all others (10.17). After that, a Resend account, and login can open.
+  Next: open login (10.28), with a Resend account, its DNS records and real emails to try it.
   Also the reports of Blurts once a day (10.23), and the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
   10.21, 10.22, 10.23, 10.24, 10.25, 2.14, 2.15, 2.16
@@ -353,7 +353,8 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
   - A second code within a minute gives status 429 with `Retry-After`. The language is the app's own code, such as `hi`.
   - If both journals have something, the answer is `needs_yes`, and nothing changes. Send the same email and code again with
     `"join": true` after their yes. `moved_books` then says which books were in both. An entry with an old ID gives `not_found`.
-  - The two calls for logging out are not there yet.
+  - `DELETE /v1/me/login` logs out this device, and `DELETE /v1/me/login/others` every other one. Their tokens then give `unauthorized`.
+    So the second answer to the first call can be `unauthorized` too, which means that it is done. A guest gets `invalid_input`.
 - `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
   body, and the token stops working at once. If the first answer is lost, the second gives
   `unauthorized`, which means it is done.
@@ -499,8 +500,8 @@ rest: numbers we do not record now are lost, but charts can come any time.
 
 | Table | Columns |
 |---|---|
-| `readers` | `id`, `token_hash`, `language`, `script`, `voice`, `created_at` |
-| `tokens` | `token_hash`, `reader_id`. One for each device. `readers` keeps the first one too, until login opens |
+| `readers` | `id`, `language`, `script`, `voice`, `created_at`. Also `token_hash`, which is always empty and goes in a later update |
+| `tokens` | `token_hash`, `reader_id`. One for each device |
 | `emails` | `reader_id`, `address` (as they typed it), `inbox` (the same for every way to write it), `created_at`. Guests have no row |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `pages` (only if they said it), `last_read_at`, `created_at` |
 | `catalogue` | `catalogue_id`, `title`, `other_titles`, `author`, `cover_url`, `readers`, `editions`, `pages`, and the words we search in. Nothing about our readers |
@@ -969,11 +970,13 @@ six changes that we asked for there.
       moves, or nothing does: books, entries, pins, friends, circles and blurts. The same book becomes one. Settings and the
       profile take only what is empty, also from a guest who has nothing else. After a no, they stay a guest there.
       A limit, such as 50 friends, never takes anything away: they only cannot add more
-- [ ] 10.17 Log out on this device, and on all others, for a lost phone. First copy the tokens that are only in the old
-      column, look only in `tokens`, and drop that column. Otherwise a token would still work after logging out.
-      `DELETE /v1/me` (5.7) also deletes the email
+- [x] 10.17 Log out on this device, and on all others, for a lost phone. The tokens that were only in the old
+      column are copied, and we look only in `tokens`. Otherwise a token would still work after logging out. A guest without an email
+      cannot log out, because they could never open their journal again. `DELETE /v1/me` (5.7) also deletes the email
+- [ ] 10.28 Open login: a Resend account and its DNS records, real emails to Gmail and Outlook, the app side (#214), and then
+      `LOGIN_OPEN`. A later update drops the empty column `token_hash` of `readers`
 - [x] 10.18 The email and the code. It works for 10 minutes, one time, with 5 tries, and only on the device that asked for it.
-      Closed on the live server until 10.16 and 10.17 work, and we have a Resend account
+      Closed on the live server until 10.28
   - [Resend](https://resend.com/pricing) sends it. Its free plan stops at 100 a day and 3,000 a month, and does not charge for more. It needs a few DNS
     records for our address, and its key in `make server-setup`
   - Limits, each one a setting: 1 minute between two codes, and each day 5 for one email, 5 from one device, 10 from one internet address and
@@ -1080,6 +1083,9 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Jan 2:** People can log out on one device, or on all others when they lose a phone (10.17). From now on only the table `tokens` says who can
+  come in, and the old column is empty. We practised the deploy with the version that is live now: everyone kept their journal, also after going back.
+  Our side of login is complete, and still closed on the live server.
 - **Jan 2:** Two journals become one after a yes (10.16). Everything of the guest moves in one step, or nothing. A book, a circle or a friend
   that is in both is there once. Only the recaps of a book that got entries from both are made again. An entry that is being saved at that moment comes
   too, and one that comes later is refused with `not_found`, so that the app sends it with the new ID. A recap that was being made meanwhile is not

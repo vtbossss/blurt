@@ -101,7 +101,14 @@ export interface paths {
          *     The same call again gives the same answer, for as long as the code works.
          */
         post: operations["log_in_v1_me_login_post"];
-        delete?: never;
+        /**
+         * Log Out
+         * @description Log out on this device. Its token stops working at once, and the app starts as a new guest.
+         *
+         *     The journal stays, and opens again with the same email. If the first answer gets lost, the
+         *     second gives `unauthorized`, which means that it is done.
+         */
+        delete: operations["log_out_v1_me_login_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -124,6 +131,26 @@ export interface paths {
          */
         post: operations["send_code_v1_me_login_code_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/login/others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Log Out Others
+         * @description Log out everywhere else, such as on a lost phone. This device stays logged in.
+         */
+        delete: operations["log_out_others_v1_me_login_others_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1913,6 +1940,33 @@ export interface operations {
             };
         };
     };
+    log_out_v1_me_login_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     send_code_v1_me_login_code_post: {
         parameters: {
             query?: never;
@@ -1925,6 +1979,33 @@ export interface operations {
                 "application/json": components["schemas"]["CodeRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    log_out_others_v1_me_login_others_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

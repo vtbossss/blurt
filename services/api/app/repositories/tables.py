@@ -40,8 +40,9 @@ class Reader(Base):
     __tablename__ = "readers"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    # Of the token they started with. It is in `tokens` too, and this copy goes when login opens
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    # Not used any more, and always empty. See `Token`. The version before needs the column, so it
+    # goes in a later update
+    token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     # Empty means automatic: follow the language the reader speaks
     language: Mapped[str | None]
     script: Mapped[str | None]

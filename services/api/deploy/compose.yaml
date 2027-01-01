@@ -76,7 +76,7 @@ services:
       # The window with everyone's blurts, in Globe. To close it at once: put BLURTS_OPEN=false in the
       # settings file on the server, and run `make deploy-api`
       BLURTS_OPEN: ${BLURTS_OPEN:-true}
-      # Login with an email. Closed until logging out and joining two journals work
+      # Login with an email. Closed until we have a Resend account and have tried real emails
       LOGIN_OPEN: ${LOGIN_OPEN:-false}
       # Never the fake, because its code is always the same
       MAIL_MODE: real

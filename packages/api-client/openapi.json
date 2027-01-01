@@ -248,6 +248,31 @@
             "Reader token": []
           }
         ]
+      },
+      "delete": {
+        "summary": "Log Out",
+        "description": "Log out on this device. Its token stops working at once, and the app starts as a new guest.\n\nThe journal stays, and opens again with the same email. If the first answer gets lost, the\nsecond gives `unauthorized`, which means that it is done.",
+        "operationId": "log_out_v1_me_login_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
       }
     },
     "/v1/me/login/code": {
@@ -265,6 +290,33 @@
           },
           "required": true
         },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/me/login/others": {
+      "delete": {
+        "summary": "Log Out Others",
+        "description": "Log out everywhere else, such as on a lost phone. This device stays logged in.",
+        "operationId": "log_out_others_v1_me_login_others_delete",
         "responses": {
           "204": {
             "description": "Successful Response"

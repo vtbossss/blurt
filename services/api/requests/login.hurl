@@ -116,8 +116,8 @@ HTTP 200
 jsonpath "$[0].title" == "A book from before"
 
 
-# Deleting everything stops every device
-DELETE {{address}}/v1/me
+# The phone is lost
+DELETE {{address}}/v1/me/login/others
 Authorization: Bearer {{laptop}}
 HTTP 204
 
@@ -125,3 +125,47 @@ HTTP 204
 GET {{address}}/v1/me
 Authorization: Bearer {{phone}}
 HTTP 401
+
+
+# Logging out keeps the journal
+DELETE {{address}}/v1/me/login
+Authorization: Bearer {{laptop}}
+HTTP 204
+
+
+GET {{address}}/v1/me
+Authorization: Bearer {{laptop}}
+HTTP 401
+
+
+# It opens again with the same email
+POST {{address}}/v1/readers
+HTTP 201
+[Captures]
+new_phone: jsonpath "$.token" redact
+
+
+POST {{address}}/v1/me/login/code
+Authorization: Bearer {{new_phone}}
+{ "email": "{{name}}@example.com" }
+HTTP 204
+
+
+POST {{address}}/v1/me/login
+Authorization: Bearer {{new_phone}}
+{ "email": "{{name}}@example.com", "code": "123456" }
+HTTP 200
+[Asserts]
+jsonpath "$.joined" == true
+
+
+GET {{address}}/v1/books
+Authorization: Bearer {{new_phone}}
+HTTP 200
+[Asserts]
+jsonpath "$[0].title" == "A book from before"
+
+
+DELETE {{address}}/v1/me
+Authorization: Bearer {{new_phone}}
+HTTP 204

@@ -83,3 +83,21 @@ async def log_in(
         moved_books=[MovedBook(from_=book.old, to=book.new) for book in done.moved_books],
         needs_yes=None if waits is None else NeedsYes(books=waits),
     )
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+async def log_out(request: Request, reader: CurrentReader, device: Device) -> None:
+    """Log out on this device. Its token stops working at once, and the app starts as a new guest.
+
+    The journal stays, and opens again with the same email. If the first answer gets lost, the
+    second gives `unauthorized`, which means that it is done.
+    """
+    state = request.app.state
+    await logins.log_out(state.sessions, state.known_readers, state.login_codes, reader, device)
+
+
+@router.delete("/others", status_code=status.HTTP_204_NO_CONTENT)
+async def log_out_others(request: Request, reader: CurrentReader, device: Device) -> None:
+    """Log out everywhere else, such as on a lost phone. This device stays logged in."""
+    state = request.app.state
+    await logins.log_out_others(state.sessions, state.known_readers, reader, device)
