@@ -486,6 +486,175 @@ def test_after_one_entry_the_whole_book_is_the_same_recap_and_free(
     assert fake.jobs == ["recap", "voice"]
 
 
+def open_session(client: TestClient, book: str, entry: str) -> httpx2.Response:
+    wanted = {"scope": "session", "entry_id": entry}
+    response: httpx2.Response = client.post(f"/v1/books/{book}/recaps", json=wanted)
+    return response
+
+
+def test_an_old_session_has_a_recap_of_its_own(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    first = say(book, "It was slow.", hours_ago=50)
+    last = say(book, "He lied.", hours_ago=49)
+    say(book, "She left.", hours_ago=0.2)
+    recent = open_recap(client, book).json()
+
+    recap = open_session(client, book, first)
+
+    assert recap.status_code == 201
+    assert recap.json()["scope"] == "session"
+    # Not "last time", because that was another one
+    assert recap.json()["text_shown"] == "That time, in chapter 4, it was slow. Then, he lied."
+    # Any entry of that session gives the same one, and it is free from now on
+    again = open_session(client, book, last)
+    assert (again.status_code, again.json()) == (200, recap.json())
+    assert open_recap(client, book).json() == recent
+
+
+def test_each_session_keeps_its_recap_when_they_say_more(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    one = say(book, "It was slow.", hours_ago=50)
+    two = say(book, "He lied.", hours_ago=20)
+    say(book, "She left.", hours_ago=0.3)
+    first, second = open_session(client, book, one), open_session(client, book, two)
+    run("DELETE FROM recap_use")
+
+    say(book, "It scared me.", new_session=True)
+
+    assert first.json()["text_shown"] != second.json()["text_shown"]
+    for entry, recap in ((one, first), (two, second)):
+        again = open_session(client, book, entry)
+        assert (again.status_code, again.json()) == (200, recap.json())
+    assert used() == {}
+
+
+def test_a_long_session_is_told_from_its_start(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    """The recap of the last time has room for only the newest notes."""
+    say(book, "It was slow.", hours_ago=50)
+    first = say(book, "He lied.", hours_ago=1, new_session=True)
+    for note in ("She left.", "It rained.", "They met.", "He ran.", "She sang.", "It ended."):
+        say(book, note, hours_ago=0.5)
+
+    told = open_session(client, book, first).json()["text_shown"]
+
+    assert told.startswith("That time, in chapter 4, he lied. Then, she left.")
+    assert told.endswith("it ended.")
+    assert "slow" not in told
+
+
+def test_after_new_journal_it_is_only_that_one(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    before = say(book, "It was slow.", hours_ago=0.5)
+    say(book, "He lied.", hours_ago=0.2, new_session=True)
+
+    told = open_session(client, book, before).json()["text_shown"]
+
+    assert told == "That time, in chapter 4, it was slow."
+
+
+def test_a_session_that_another_recap_tells_already_is_free(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    entry = say(book, "It was slow.", hours_ago=50)
+    whole = open_recap(client, book, "whole_book").json()
+    # The only session is the whole book
+    assert open_session(client, book, entry).json() == whole
+
+    newest = say(book, "It scared me.")
+    recent = open_recap(client, book).json()
+    spoken = len(fake.spoken)
+    # They said only one thing last time
+    again = open_session(client, book, newest)
+    assert (again.status_code, again.json()) == (200, recent)
+    assert len(fake.spoken) == spoken
+
+
+def test_a_session_never_plays_the_recap_of_another_one(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    say(book, "It was slow.", hours_ago=50)
+    say(book, "He lied.", hours_ago=20)
+    recent = open_recap(client, book).json()
+    newest = say(book, "It scared me.")
+    fake.voice = httpx2.Response(500)
+    run("DELETE FROM recap_use")
+
+    # For "where you left off", the last one is better than silence
+    assert open_recap(client, book).json() == recent
+    run("DELETE FROM recap_use")
+    assert error(open_session(client, book, newest)) == (503, "sarvam_unavailable")
+
+
+def test_another_voice_speaks_only_that_session_again(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    one = say(book, "It was slow.", hours_ago=50)
+    two = say(book, "He lied.", hours_ago=20)
+    say(book, "She left.")
+    first, second = open_session(client, book, one).json(), open_session(client, book, two).json()
+    run("DELETE FROM recap_use")
+    client.patch("/v1/me", json={"voice": "man"})
+
+    again = open_session(client, book, one)
+
+    assert again.status_code == 201
+    assert again.json()["text_shown"] == first["text_shown"]
+    assert error(client.get(first["audio_url"])) == (404, "not_found")
+    assert client.get(second["audio_url"]).status_code == 200
+
+
+def test_deleting_an_entry_deletes_the_recaps_of_sessions(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    entry = say(book, "A secret.", hours_ago=50)
+    say(book, "She left.")
+    recap = open_session(client, book, entry).json()
+
+    client.delete(f"/v1/entries/{entry}")
+
+    assert error(client.get(recap["audio_url"])) == (404, "not_found")
+    assert error(open_session(client, book, entry)) == (404, "not_found")
+
+
+def test_a_session_with_nothing_about_the_book(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    entry = say(book, hours_ago=50)
+    say(book, "She left.")
+
+    assert error(open_session(client, book, entry)) == (422, "nothing_to_recap")
+    assert fake.jobs == []
+
+
+def test_a_session_is_only_found_in_their_own_book(
+    client: TestClient, fake: FakeSarvam, book: str
+) -> None:
+    entry = say(book, "A secret.", hours_ago=50)
+    other = add_book(client, "Emma")
+    say(other, "She left.")
+
+    assert error(open_session(client, other, entry)) == (404, "not_found")
+    assert error(open_session(client, other, str(uuid4()))) == (404, "not_found")
+    client.headers.update(new_reader(client))
+    assert error(open_session(client, book, entry)) == (404, "not_found")
+
+
+@pytest.mark.parametrize(
+    "wanted",
+    [{"scope": "session"}, {"scope": "recent", "entry_id": str(uuid4())}, {"entry_id": "x"}],
+)
+def test_the_session_must_be_named_and_only_then(
+    client: TestClient, book: str, wanted: dict[str, str]
+) -> None:
+    response = client.post(f"/v1/books/{book}/recaps", json=wanted)
+    assert error(response) == (422, "invalid_input")
+
+
 def test_deleting_an_entry_deletes_both_recaps(
     client: TestClient, fake: FakeSarvam, book: str
 ) -> None:

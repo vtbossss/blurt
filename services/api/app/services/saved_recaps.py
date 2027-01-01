@@ -22,9 +22,17 @@ from app.services.recordings import Turns
 from app.services.script import letters_for
 from app.services.takeaways import LANGUAGES
 
-type Scope = Literal["recent", "whole_book"]
-WRITERS = {"recent": writing.write, "whole_book": whole_book.write}
-SECONDS = {"recent": writing.LONGEST_SECONDS, "whole_book": whole_book.LONGEST_SECONDS}
+type Scope = Literal["recent", "whole_book", "session"]
+WRITERS = {
+    "recent": writing.write,
+    "whole_book": whole_book.write,
+    "session": whole_book.write_session,
+}
+SECONDS = {
+    "recent": writing.LONGEST_SECONDS,
+    "whole_book": whole_book.LONGEST_SECONDS,
+    "session": whole_book.LONGEST_SECONDS,
+}
 # Far longer than any recap. It only stops us from reading a broken file forever
 LONGEST_SECONDS = 120
 # How far over its usual length a recap can be before we want to know. The pauses between its
@@ -48,18 +56,49 @@ class RecapMaker:
     _nothing: OrderedDict[tuple[UUID, Scope], None] = field(default_factory=OrderedDict)
 
     async def open(
-        self, reader: Reader, address: str, book_id: UUID, scope: Scope
+        self,
+        reader: Reader,
+        address: str,
+        book_id: UUID,
+        scope: Scope,
+        entry_id: UUID | None = None,
     ) -> tuple[Recap, bool]:
         """The recap to play. Says whether it is new.
 
-        If we cannot make a new one now, the last one is better than silence.
+        `entry_id` is any entry of the session they want to hear, for the recap of one session.
         """
         if await books.find(self.sessions, reader.id, book_id) is None:
             raise not_found()
+        if entry_id is None:
+            return await self._open(reader, address, book_id, scope)
+        journal = await entries.find_all(self.sessions, book_id)
+        session = self._session_with(journal, entry_id)
+        # If another recap tells the same, do not pay for it twice
+        if len(session) == len(journal):
+            return await self._open(reader, address, book_id, "whole_book")
+        if session[0].id == journal[0].id and _times_noted(session) == 1:
+            return await self._open(reader, address, book_id, "recent", only_about=session)
+        return await self._open(reader, address, book_id, "session", session[-1].id)
+
+    async def _open(
+        self,
+        reader: Reader,
+        address: str,
+        book_id: UUID,
+        scope: Scope,
+        first_entry_id: UUID | None = None,
+        *,
+        only_about: Sequence[Entry] | None = None,
+    ) -> tuple[Recap, bool]:
+        """If we cannot make a new one now, the last one is better than silence. But not if it is
+        about other entries than `only_about`.
+        """
         # If the app asks twice, the second one waits and finds the saved recap
-        async with self._turns.take((book_id, scope)):
-            saved = await recaps.find(self.sessions, book_id, scope)
+        async with self._turns.take((book_id, scope, first_entry_id)):
+            saved = await recaps.find(self.sessions, book_id, scope, first_entry_id)
             journal = await entries.find_all(self.sessions, book_id)
+            if first_entry_id:
+                journal = self._session_with(journal, first_entry_id)
             if not journal:
                 raise _nothing_to_recap()
             language = _language(reader, journal)
@@ -72,7 +111,7 @@ class RecapMaker:
             try:
                 if scope == "whole_book" and self._said_once(journal):
                     # Both recaps would tell the same, so do not pay for it twice
-                    recent, _ = await self.open(reader, address, book_id, "recent")
+                    recent, _ = await self._open(reader, address, book_id, "recent")
                     if saved and up_to_date and not voices.fits(recent.voice, wanted):
                         # It could not change its voice now, so a copy would change nothing
                         return saved, False
@@ -80,9 +119,12 @@ class RecapMaker:
                 if saved and up_to_date:
                     # They only chose another voice, so do not pay to write it again
                     return await self._say_again(reader, address, saved, journal), True
-                return await self._make(reader, address, book_id, journal, language, scope), True
+                new = await self._make(
+                    reader, address, book_id, journal, language, scope, first_entry_id
+                )
+                return new, True
             except ApiError as problem:
-                if saved is None:
+                if saved is None or not _is_about(saved, only_about):
                     raise
                 logger.info("Playing the last recap, because of %s", problem.code)
                 return saved, False
@@ -95,6 +137,7 @@ class RecapMaker:
         journal: Sequence[Entry],
         language: str,
         scope: Scope,
+        first_entry_id: UUID | None,
     ) -> Recap:
         newest = journal[0].id
         if (newest, scope) in self._nothing:
@@ -127,6 +170,7 @@ class RecapMaker:
             voice=voices.speaker(language, wanted),
             mood=words.mood,
             newest_entry_id=newest,
+            first_entry_id=first_entry_id,
         )
         return await self._save(recap, journal)
 
@@ -153,6 +197,7 @@ class RecapMaker:
             voice=voices.speaker(saved.language, wanted),
             mood=saved.mood,
             newest_entry_id=saved.newest_entry_id,
+            first_entry_id=saved.first_entry_id,
         )
         return await self._save(recap, journal)
 
@@ -165,7 +210,14 @@ class RecapMaker:
     def _said_once(self, journal: Sequence[Entry]) -> bool:
         """With two entries, the recap of the last time can already leave out the first."""
         one_sitting = len(writing.sessions(journal, self.gap)) == 1
-        return one_sitting and sum(1 for entry in journal if entry.takeaways) <= 1
+        return one_sitting and _times_noted(journal) <= 1
+
+    def _session_with(self, journal: Sequence[Entry], entry_id: UUID) -> Sequence[Entry]:
+        """The entries of the session that this one is in, newest first."""
+        for session in writing.sessions(journal, self.gap):
+            if any(entry.id == entry_id for entry in session):
+                return session
+        raise not_found()
 
     async def _copy(self, recent: Recap, journal: Sequence[Entry]) -> Recap:
         """The same recap, for the whole book."""
@@ -198,6 +250,15 @@ async def find_audio(sessions: Sessions, reader_id: UUID, recap_id: UUID) -> byt
     if sound is None:
         raise not_found()
     return sound
+
+
+def _times_noted(journal: Sequence[Entry]) -> int:
+    """How many entries say something about the book."""
+    return sum(1 for entry in journal if entry.takeaways)
+
+
+def _is_about(recap: Recap, session: Sequence[Entry] | None) -> bool:
+    return session is None or any(entry.id == recap.newest_entry_id for entry in session)
 
 
 def _language(reader: Reader, journal: Sequence[Entry]) -> str:

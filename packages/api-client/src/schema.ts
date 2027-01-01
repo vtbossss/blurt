@@ -316,7 +316,9 @@ export interface paths {
          *     seconds. Otherwise the saved one, with status 200, straight away and for free.
          *
          *     `recent` is about the last time they read, up to about 35 seconds. `whole_book` tells their
-         *     journey so far, up to about 55 seconds.
+         *     journey so far, up to about 55 seconds. `session` tells the one session that `entry_id` is in,
+         *     up to about 55 seconds too. If another recap tells the same already, you get that one, with its
+         *     own `scope`.
          *
          *     If we cannot make a new one now, such as after the daily limit, this gives the last one.
          */
@@ -1533,11 +1535,16 @@ export interface components {
              * @default recent
              * @enum {string}
              */
-            scope: "recent" | "whole_book";
+            scope: "recent" | "whole_book" | "session";
+            /**
+             * Entry Id
+             * @description Any entry of the session to hear. Only with `session`
+             */
+            entry_id?: string | null;
         };
         /**
          * RecapResponse
-         * @description What the reader said last time, or in the whole book so far, to hear before they read on.
+         * @description What the reader said last time, in one session, or in the whole book so far.
          */
         RecapResponse: {
             /**
@@ -1554,7 +1561,7 @@ export interface components {
              * Scope
              * @enum {string}
              */
-            scope: "recent" | "whole_book";
+            scope: "recent" | "whole_book" | "session";
             /**
              * Language
              * @enum {string}

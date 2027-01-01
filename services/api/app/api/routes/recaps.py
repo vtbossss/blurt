@@ -32,12 +32,14 @@ async def open_recap(
     seconds. Otherwise the saved one, with status 200, straight away and for free.
 
     `recent` is about the last time they read, up to about 35 seconds. `whole_book` tells their
-    journey so far, up to about 55 seconds.
+    journey so far, up to about 55 seconds. `session` tells the one session that `entry_id` is in,
+    up to about 55 seconds too. If another recap tells the same already, you get that one, with its
+    own `scope`.
 
     If we cannot make a new one now, such as after the daily limit, this gives the last one.
     """
     maker: RecapMaker = request.app.state.recap_maker
-    recap, is_new = await maker.open(reader, address, book_id, wanted.scope)
+    recap, is_new = await maker.open(reader, address, book_id, wanted.scope, wanted.entry_id)
     if not is_new:
         response.status_code = status.HTTP_200_OK
     return RecapResponse.model_validate(recap)

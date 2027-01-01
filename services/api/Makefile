@@ -81,7 +81,7 @@ api-samples: ## Try our prompts on made-up samples. Uses credits, so it asks fir
 	@$(QUIET) build api
 	@$(QUIET) run --rm --no-deps --env SARVAM_MODE=real api python -m scripts.samples $(only)
 
-api-recap-samples: ## Write recaps of made-up journals. Uses credits, so it asks first. [only=whole]
+api-recap-samples: ## Write recaps of made-up journals. Uses credits, so it asks first. [only=whole or session]
 	@read -r -p "This sends $(if $(only),4,about 25) made-up journals to the REAL Sarvam, for less than 1 rupee. Go on? [y/N] " answer; \
 		[ "$$answer" = y ] || { echo "Nothing was sent."; exit 1; }
 	@$(QUIET) build api
