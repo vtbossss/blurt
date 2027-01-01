@@ -57,7 +57,18 @@ def new_guest(client: TestClient) -> Guest:
     return Guest(new["reader_id"], {"Authorization": f"Bearer {new['token']}"})
 
 
-def fill_a_journal(client: TestClient, guest: Guest) -> list[str]:
+def log_in(client: TestClient, guest: Guest) -> None:
+    """With an email of their own."""
+    app.state.code_limits = CodeLimits(
+        each_email=1, each_device=1, each_address=1, everyone=1, seconds_between=0
+    )
+    login = {"email": f"{guest.id}@example.com"}
+    client.post("/v1/me/login/code", headers=guest.headers, json=login)
+    logged_in = client.post("/v1/me/login", headers=guest.headers, json=login | {"code": FAKE_CODE})
+    assert logged_in.status_code == 200
+
+
+def fill_a_journal(client: TestClient, guest: Guest, *, logs_in: bool = True) -> list[str]:
     """Use every part of Blurt once, with the free fake. Returns the IDs of what was saved."""
     client.patch("/v1/me", headers=guest.headers, json={"language": "hi-IN"})
     entry = speak(client, recording(), guest.headers).json()
@@ -68,13 +79,8 @@ def fill_a_journal(client: TestClient, guest: Guest) -> list[str]:
         for scope in ("recent", "whole_book")
     ]
     client.patch("/v1/me/profile", headers=guest.headers, json={"name": "Hana"})
-    app.state.code_limits = CodeLimits(
-        each_email=1, each_device=1, each_address=1, everyone=1, seconds_between=0
-    )
-    login = {"email": f"{guest.id}@example.com"}
-    client.post("/v1/me/login/code", headers=guest.headers, json=login)
-    logged_in = client.post("/v1/me/login", headers=guest.headers, json=login | {"code": FAKE_CODE})
-    assert logged_in.status_code == 200
+    if logs_in:
+        log_in(client, guest)
     pins = [
         client.post(
             "/v1/pins", headers=guest.headers, json={"client_id": "a", "text": "A wish."} | about

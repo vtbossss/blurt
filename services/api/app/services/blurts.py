@@ -5,7 +5,7 @@ import logging
 import secrets
 from collections import OrderedDict, defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from math import ceil
 from time import monotonic
@@ -327,6 +327,38 @@ class Window:
                     self._changed[blurt_id] = self._change
             self._reported.pop(reader_id, None)
             self._hidden_people.pop(reader_id, None)
+
+    async def join_reader(self, guest_id: UUID, owner_id: UUID, name: int | None) -> None:
+        """After a guest joined their other journal. Postgres has moved everything already."""
+        async with self._lock:
+            self._change += 1
+            for blurt_id, blurt in self._blurts.items():
+                if blurt.author_id == guest_id and name is not None:
+                    self._blurts[blurt_id] = replace(blurt, author_id=owner_id, author_name=name)
+                    self._changed[blurt_id] = self._change
+                felt = self._felt.get(blurt_id)
+                if felt and guest_id in felt:
+                    felt.remove(guest_id)
+                    felt.add(owner_id)
+                    self._changed[blurt_id] = self._change
+                # Nobody feels their own
+                if felt and owner_id in felt and self._blurts[blurt_id].author_id == owner_id:
+                    felt.remove(owner_id)
+                    self._changed[blurt_id] = self._change
+            if guest_id in self._reported:
+                self._reported[owner_id] |= self._reported.pop(guest_id)
+            if owner_id in self._reported:
+                # Nor do they report it, so they see it again
+                own = {one.id for one in self._blurts.values() if one.author_id == owner_id}
+                self._reported[owner_id] -= own
+            if guest_id in self._hidden_people:
+                self._hidden_people[owner_id] |= self._hidden_people.pop(guest_id)
+            for hidden in self._hidden_people.values():
+                if guest_id in hidden:
+                    hidden.remove(guest_id)
+                    hidden.add(owner_id)
+            if owner_id in self._hidden_people:
+                self._hidden_people[owner_id].discard(owner_id)
 
     def _seen_by(self, reader_id: UUID) -> list[SavedBlurt]:
         """Newest first, without what they reported or hid."""

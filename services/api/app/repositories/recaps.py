@@ -52,12 +52,21 @@ async def replace(sessions: Sessions, recap: Recap, made_from: Sequence[Entry]) 
     """Save a recap in place of the book's last one.
 
     Saves nothing if an entry it was made from has changed or gone since. The reader may have
-    deleted it for a reason, and its words are in this recap.
+    deleted it for a reason, and its words are in this recap. The same if older ones came in from
+    another journal, because they would never be told.
     """
     entries = {entry.id: (entry.edited_at, entry.chapter) for entry in made_from}
     async with sessions.begin() as session:
-        # Locked until the end, so nobody can delete one just before we save
-        query = select(Entry.id, Entry.edited_at, Entry.chapter).where(Entry.id.in_(entries))
+        # First the book and then its entries, like everyone who changes both
+        book = select(Book.id).where(Book.id == recap.book_id)
+        if await session.scalar(book.with_for_update(read=True, key_share=True)) is None:
+            return False
+        # Locked until the end, so nobody can delete one just before we save. One that is newer does
+        # not matter: the next recap tells it
+        newest = max(entry.created_at for entry in made_from)
+        query = select(Entry.id, Entry.edited_at, Entry.chapter).where(
+            Entry.book_id == recap.book_id, Entry.created_at <= newest
+        )
         rows = await session.execute(query.with_for_update())
         now = {row.id: (row.edited_at, row.chapter) for row in rows}
         if now != entries:

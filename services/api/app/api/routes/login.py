@@ -8,9 +8,11 @@ from app.schemas.login import (
     LoggedInResponse,
     LoginRequest,
     LoginResponse,
+    MovedBook,
     NeedsYes,
 )
 from app.services import logins
+from app.services.logins import Memory
 
 
 async def _only_if_open(request: Request) -> None:
@@ -57,23 +59,27 @@ async def log_in(
     """Check the code. A new email is added to this journal. If the email has a journal already,
     this device opens that one from now on, with the same token.
 
+    If both have something, the answer is `needs_yes`, and nothing changes. After the reader's yes,
+    send the same again with `join`. Everything here then moves to the journal of the email, for
+    good.
+
     The same call again gives the same answer, for as long as the code works.
     """
     state = request.app.state
     done = await logins.log_in(
         state.sessions,
         state.login_codes,
-        state.known_readers,
-        state.recordings,
+        Memory(state.known_readers, state.recordings, state.window, state.recap_maker),
         reader,
         device,
         email=login.email,
         digits=login.code,
+        join=login.join,
     )
     waits = done.books_to_join
     return LoggedInResponse(
         email=done.email,
         joined=done.joined,
-        moved_books=[],
+        moved_books=[MovedBook(from_=book.old, to=book.new) for book in done.moved_books],
         needs_yes=None if waits is None else NeedsYes(books=waits),
     )

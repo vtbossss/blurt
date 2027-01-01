@@ -24,6 +24,8 @@ class CodeRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: Email
     code: Annotated[str, Field(pattern=r"^[0-9]{6}$")]
+    # Their yes, after `needs_yes`. Nobody can undo it
+    join: bool = False
 
 
 class MovedBook(BaseModel):
