@@ -86,7 +86,8 @@ const typeEmail = async () => {
 };
 const typeCode = async (code = CODE) =>
   fireEvent.changeText(await screen.findByLabelText('6-digit code'), code);
-const sayYes = async () => fireEvent.press(await screen.findByText('Yes, add to my journal'));
+const sayYes = async () =>
+  fireEvent.press(await screen.findByText('Yes, add to my journal'));
 
 beforeEach(async () => {
   mockParams = {};
