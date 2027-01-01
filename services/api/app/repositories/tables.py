@@ -160,6 +160,8 @@ class Entry(Base):
     mood: Mapped[str]
     # If they told something that the book teaches, so the app can offer to check it
     has_idea: Mapped[bool] = mapped_column(server_default=false())
+    # They tapped "New journal", so it begins a session, also minutes after the last one
+    new_session: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Empty until the reader corrects the takeaways
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

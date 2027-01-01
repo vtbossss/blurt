@@ -5,6 +5,7 @@ logs or repeats what someone searched for.
 """
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from time import monotonic
 
@@ -13,7 +14,8 @@ from pydantic import BaseModel, ValidationError
 
 BASE_URL = "https://openlibrary.org"
 COVER_URL = "https://covers.openlibrary.org/b/id/{}-M.jpg"
-# It asks apps to say who they are. Never put anything about a reader or about us here
+# It asks apps to say who they are. Never put anything about a reader here. Our email address is
+# only in the settings, because this repo is public
 HEADERS = {"User-Agent": "Blurt"}
 FIELDS = "key,title,author_name,cover_i,edition_count,readinglog_count,number_of_pages_median"
 # Less is a leaflet or a mistake, and nothing has more
@@ -24,12 +26,23 @@ HOW_MANY = 30
 BOOKS_ON_A_PAGE = 1000
 # With their other titles. On bigger pages, it leaves most of those out
 TRANSLATED_ON_A_PAGE = 250
-# It allows one search a second from apps that send no email address
+# It allows one search a second, and three from apps that send an email address
 SECONDS_BETWEEN = 1.0
+SECONDS_BETWEEN_WITH_EMAIL = 0.35
+# Connecting takes half a second, so the next person uses the same connection. Without this, it
+# would close after 5 seconds
+STAY_CONNECTED_SECONDS = 5 * 60.0
+
+# If the person who searched has stopped waiting
+type Gone = Callable[[], Awaitable[bool]]
 
 
 class OpenLibraryFailed(Exception):
     """No useful answer. Holds only the kind of problem, never the search."""
+
+
+class NobodyWaits(Exception):
+    """The person who searched has gone, so we did not ask."""
 
 
 @dataclass(frozen=True)
@@ -70,17 +83,25 @@ class _Work(BaseModel):
 
 
 class OpenLibrary:
-    def __init__(self, transport: httpx2.AsyncBaseTransport | None = None) -> None:
-        self._http = httpx2.AsyncClient(base_url=BASE_URL, headers=HEADERS, transport=transport)
+    def __init__(
+        self, transport: httpx2.AsyncBaseTransport | None = None, *, email: str = ""
+    ) -> None:
+        self._seconds_between = SECONDS_BETWEEN_WITH_EMAIL if email else SECONDS_BETWEEN
+        self._http = httpx2.AsyncClient(
+            base_url=BASE_URL,
+            headers={"User-Agent": f"Blurt ({email})"} if email else HEADERS,
+            limits=httpx2.Limits(keepalive_expiry=STAY_CONNECTED_SECONDS),
+            transport=transport,
+        )
         self._turn = asyncio.Lock()
         self._next_turn = 0.0
 
     async def close(self) -> None:
         await self._http.aclose()
 
-    async def search(self, words: str) -> list[CatalogueBook]:
+    async def search(self, words: str, gone: Gone | None = None) -> list[CatalogueBook]:
         """Find books, best match first. The caller decides how long to wait."""
-        return await self._get({"q": words, "fields": FIELDS, "limit": HOW_MANY})
+        return await self._get({"q": words, "fields": FIELDS, "limit": HOW_MANY}, gone)
 
     async def popular(self, among: str, page: int, *, translated: bool) -> list[CatalogueBook]:
         """Many books at once, the most read first. `among` is in Open Library's own words.
@@ -97,8 +118,10 @@ class OpenLibrary:
             params | {"limit": TRANSLATED_ON_A_PAGE, "lang": "en", "fields": fields}
         )
 
-    async def _get(self, params: dict[str, str | int]) -> list[CatalogueBook]:
-        await self._wait_for_turn()
+    async def _get(
+        self, params: dict[str, str | int], gone: Gone | None = None
+    ) -> list[CatalogueBook]:
+        await self._wait_for_turn(gone)
         try:
             response = await self._http.get("/search.json", params=params, timeout=None)
         except httpx2.HTTPError as error:
@@ -113,10 +136,14 @@ class OpenLibrary:
             raise OpenLibraryFailed("an answer in another shape")
         return [book for item in found if (book := _read(item))]
 
-    async def _wait_for_turn(self) -> None:
+    async def _wait_for_turn(self, gone: Gone | None) -> None:
         async with self._turn:
             await asyncio.sleep(max(0, self._next_turn - monotonic()))
-            self._next_turn = monotonic() + SECONDS_BETWEEN
+            # Only now, because most people who go do so while they wait. The next one in the line
+            # gets this turn
+            if gone and await gone():
+                raise NobodyWaits
+            self._next_turn = monotonic() + self._seconds_between
 
 
 def _read(item: object) -> CatalogueBook | None:

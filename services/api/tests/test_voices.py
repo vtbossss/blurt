@@ -68,8 +68,8 @@ def test_a_recap_becomes_an_mp3() -> None:
         "language_code": "hi-IN",
         "model": voices.MODEL,
         "speaker": "roopa_hi_companion",
-        "pace": 1,
-        "temperature": 0.6,
+        "pace": 0.97,
+        "temperature": 0.5,
         "output_audio_codec": "mp3",
         "speech_sample_rate": 24000,
     }
@@ -109,9 +109,9 @@ def test_the_mood_changes_the_voice_a_little() -> None:
         _, [sent], _ = speak(MP3, mood=mood)
         delivery[mood] = (sent["pace"], sent["temperature"])
 
-    assert delivery["sad"] == delivery["calm"] == delivery["romantic"] == (0.93, 0.6)
-    assert delivery["tense"] == delivery["happy"] == delivery["funny"] == (1.05, 0.75)
-    assert delivery["neutral"] == delivery["curious"] == (1, 0.6)
+    assert delivery["sad"] == delivery["calm"] == delivery["romantic"] == (0.92, 0.5)
+    assert delivery["tense"] == delivery["happy"] == delivery["funny"] == (1.02, 0.6)
+    assert delivery["neutral"] == delivery["curious"] == (0.97, 0.5)
 
 
 def test_a_slower_voice_gets_fewer_letters() -> None:

@@ -53,7 +53,8 @@ SHORT_FORM = re.compile(r"(?:^|\s)(?:Dr|Mr|Mrs|Ms|St|[A-Z]|डॉ)\.$")
 # These start with a small letter after "Last time,". A name does not
 NO_CAPITAL = (
     *("You ", "Your ", "The ", "A ", "An ", "It ", "He ", "She ", "They ", "His ", "Her "),
-    *("Their ", "There ", "This ", "These ", "In ", "At ", "Everyone "),
+    *("Their ", "There ", "This ", "These ", "In ", "At ", "Everyone ", "Nobody ", "Someone "),
+    *("Something ", "Nothing ", "If ", "When ", "Maybe ", "Don't "),
 )
 # "I wonder if she comes back" can well become a question
 WONDERS = re.compile(r"\b(?:if|whether|wonder\w*|why|what|how|who|when|where)\b", re.IGNORECASE)
@@ -61,10 +62,10 @@ WONDERS = re.compile(r"\b(?:if|whether|wonder\w*|why|what|how|who|when|where)\b"
 OWN_SCRIPT = re.compile(r"[\u0900-\u0963\u0966-\u0d7f]")
 # How much of a note must be in the recap, or it is lost
 HALF = 0.5
+# Two sentences with this much in common say the same
+MOSTLY = 0.7
 # With less of the note than this, a sentence tells something else
 A_LITTLE = 0.25
-# About how long one sentence about an earlier session is, in letters
-EARLIER_LETTERS = 80
 SHORTER = "\nThe recap must be short. Use at most 12 words in each sentence."
 NOT_I = (
     "\nYour last try had {wrong} in it. That is wrong. It was the reader who said these notes, so "
@@ -84,103 +85,103 @@ class Openings:
     English. None of them says if the reader is a man or a woman.
     """
 
-    earlier: str
     last_time: str
     chapter: str
     question: str
-    # Only for the whole book
+    # Only for the whole book. Two for what comes next, or a long journey says "then" each time
     start: str
     then: str
+    after_that: str
 
 
 OPENINGS = {
     "bn-IN": Openings(
-        "আগে",
         "গতবার",
         "chapter {}-এ",
         "আর আপনার মনে একটা প্রশ্ন রয়ে গেল",
         "শুরুতে",
         "তারপর",
+        "এরপর",
     ),
     "en-IN": Openings(
-        "Earlier",
         "Last time",
         "in chapter {}",
         "And you were left with a question",
         "At first",
         "Then",
+        "After that",
     ),
     "gu-IN": Openings(
-        "પહેલાં",
         "ગયા વખતે",
         "chapter {} માં",
         "અને તમારા મનમાં એક સવાલ રહી ગયો",
         "શરૂઆતમાં",
         "પછી",
+        "એ પછી",
     ),
     "hi-IN": Openings(
-        "पहले",
         "पिछली बार",
         "chapter {} में",
         "और आपके मन में एक सवाल रह गया",
         "शुरुआत में",
         "फिर",
+        "उसके बाद",
     ),
     "kn-IN": Openings(
-        "ಮೊದಲು",
         "ಕಳೆದ ಸಲ",
         "chapter {}ರಲ್ಲಿ",
         "ಮತ್ತೆ ನಿಮ್ಮ ಮನಸ್ಸಲ್ಲಿ ಒಂದು ಪ್ರಶ್ನೆ ಉಳೀತು",
         "ಮೊದಮೊದಲು",
         "ಆಮೇಲೆ",
+        "ಅದಾದ ಮೇಲೆ",
     ),
     "ml-IN": Openings(
-        "നേരത്തെ",
         "കഴിഞ്ഞ തവണ",
         "chapter {}-ൽ",
         "പിന്നെ നിങ്ങളുടെ മനസ്സിൽ ഒരു ചോദ്യം ബാക്കിയായി",
         "തുടക്കത്തിൽ",
         "പിന്നെ",
+        "അതിനു ശേഷം",
     ),
     "mr-IN": Openings(
-        "आधी",
         "मागच्या वेळी",
         "chapter {} मध्ये",
         "आणि तुमच्या मनात एक प्रश्न राहिला",
         "सुरुवातीला",
         "नंतर",
+        "त्यानंतर",
     ),
     "od-IN": Openings(
-        "ଆଗରୁ",
         "ଗତଥର",
         "chapter {}ରେ",
         "ଆଉ ଆପଣଙ୍କ ମନରେ ଗୋଟିଏ ପ୍ରଶ୍ନ ରହିଗଲା",
         "ଆରମ୍ଭରେ",
         "ତାପରେ",
+        "ଏହା ପରେ",
     ),
     "pa-IN": Openings(
-        "ਪਹਿਲਾਂ",
         "ਪਿਛਲੀ ਵਾਰ",
         "chapter {} ਵਿੱਚ",
         "ਅਤੇ ਤੁਹਾਡੇ ਮਨ ਵਿੱਚ ਇੱਕ ਸਵਾਲ ਰਹਿ ਗਿਆ",
         "ਸ਼ੁਰੂ ਵਿੱਚ",
         "ਫਿਰ",
+        "ਉਸ ਤੋਂ ਬਾਅਦ",
     ),
     "ta-IN": Openings(
-        "முன்னாடி",
         "போன தடவை",
         "chapter {}-ல",
         "உங்க மனசுல ஒரு கேள்வி இருந்தது",
         "ஆரம்பத்துல",
         "அப்புறம்",
+        "அதுக்கு அப்புறம்",
     ),
     "te-IN": Openings(
-        "ముందు",
         "పోయినసారి",
         "chapter {}లో",
         "మీ మనసులో ఒక ప్రశ్న మిగిలిపోయింది",
         "మొదట్లో",
         "తర్వాత",
+        "ఆ తర్వాత",
     ),
 }
 # How the recap should sound. Sarvam does not see the mood itself, or it says "you felt sad"
@@ -219,10 +220,14 @@ class Recap:
 
 
 def sessions(entries: Sequence[Entry], gap: timedelta) -> list[list[Entry]]:
-    """Entries grouped by when the reader sat down to read. Newest first, like the entries."""
+    """Entries grouped by when the reader sat down to read. Newest first, like the entries.
+
+    A new one begins after a long gap, or because they asked for a new journal.
+    """
     grouped: list[list[Entry]] = []
     for entry in entries:
-        if grouped and grouped[-1][-1].created_at - entry.created_at <= gap:
+        later = grouped[-1][-1] if grouped else None
+        if later and not later.new_session and later.created_at - entry.created_at <= gap:
             grouped[-1].append(entry)
         else:
             grouped.append([entry])
@@ -232,38 +237,34 @@ def sessions(entries: Sequence[Entry], gap: timedelta) -> list[list[Entry]]:
 async def write(
     sarvam: Sarvam, entries: Sequence[Entry], language: str, script: str | None, gap: timedelta
 ) -> Recap | None:
-    """A recap of the book's entries, newest first. Nothing if none of them is about the book."""
-    # Older sessions than these two had their own recap
-    noted = [await notes_from(sarvam, session) for session in sessions(entries, gap)[:2]]
-    noted = [notes for notes in noted if notes.said]
-    if not noted:
-        return None
-    spoken = await _write(sarvam, noted, language)
-    [shown] = await show(sarvam, [spoken], script)
-    return Recap(spoken, shown, mood=noted[0].mood)
+    """A recap of the last session, from the entries of a book, newest first. Nothing if there is
+    nothing about the book.
+    """
+    # If they only talked about other things last time, the session before that is the last one
+    for session in sessions(entries, gap)[:2]:
+        last = await notes_from(sarvam, session)
+        if last.said:
+            spoken = await _write(sarvam, last, language)
+            [shown] = await show(sarvam, [spoken], script)
+            return Recap(spoken, shown, mood=last.mood)
+    return None
 
 
-async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
-    """The words to speak, in their own script. The newest session's notes come first."""
-    last, *before = noted
+async def _write(sarvam: Sarvam, last: Notes, language: str) -> str:
+    """The words to speak, in their own script."""
     spoken, opening = LANGUAGES[language], OPENINGS[language]
     said, question = open_question(last.said)
-    earlier = before[0].said if before else []
 
     last_time = opening.last_time
     # Only a number fits these words in every language, not "Prologue" or "Pages 4-10"
     if last.chapter.isdecimal():
         last_time += f", {opening.chapter.format(last.chapter)}"
     openings = {"note_1": last_time}
-    if earlier:
-        openings["earlier"] = opening.earlier
     if question:
         openings["question"] = opening.question
 
     longest = letters_in(LONGEST_SECONDS, language, last.mood)
     taken = sum(len(words) for words in openings.values()) + len(question or "")
-    if earlier:
-        taken += EARLIER_LETTERS
 
     async def ask(letters: int, more: str) -> str | None:
         notes = newest_that_fit(said, letters)
@@ -271,8 +272,6 @@ async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
         # made up others to fill it, or lost the last ones
         told = [sentence for note in notes for sentence in split(note)]
         text = f"Write in {spoken}. Tone: {TONES.get(last.mood, 'plain and friendly')}.\n"
-        if earlier:
-            text += f"\nNotes for earlier:\n{lines(earlier)}\n"
         text += f"\nNotes from last time:\n{lines(in_one_language(told, language))}\n"
         if question:
             text += f"\nNote for question:\n{lines(in_one_language([question], language))}\n"
@@ -287,8 +286,7 @@ async def _write(sarvam: Sarvam, noted: list[Notes], language: str) -> str:
         text += "\n\nOpening words:\n"
         text += "\n".join(f"{name}: {words}," for name, words in openings.items())
 
-        room = {"earlier": 1} if earlier else {}
-        room |= {f"note_{number}": 1 for number in range(1, len(told) + 1)}
+        room = {f"note_{number}": 1 for number in range(1, len(told) + 1)}
         if question:
             room["question"] = sentences(question)
         others = {
@@ -418,14 +416,21 @@ def asks_something_new(note: str, told: str) -> bool:
 
 def repeats(recap: str, language: str) -> bool:
     """Now and then Sarvam puts everything in the first parts, and then says it again."""
-    return bool(told_twice(split(recap), language))
+    told = split(recap)
+    nearly_the_same = any(
+        min(len(one.split()), len(other.split())) > 5
+        and min(_alike(one, other), _alike(other, one)) >= MOSTLY
+        for place, one in enumerate(told)
+        for other in told[:place]
+    )
+    return nearly_the_same or bool(told_twice(told, language))
 
 
 def told_twice(told: Sequence[str], language: str) -> list[tuple[int, int]]:
     """The places of a sentence and of another one that says all of it too."""
     # Our own words go first, or "Then, he left" would not be in "You thought he left"
     openings = OPENINGS[language]
-    ours = [openings.earlier, openings.last_time, openings.start, openings.then]
+    ours = [openings.last_time, openings.start, openings.then, openings.after_that]
     opening = re.compile(rf"^(?:{'|'.join(map(re.escape, ours))})\s*,\s*", re.IGNORECASE)
     plain = [opening.sub("", sentence).rstrip(".?!। ").casefold() for sentence in told]
     # Someone may well say "She left" twice in other words, so only look at whole sentences
@@ -461,6 +466,9 @@ def tell_each_once(
         # Two sentences can change places. Then "you hoped" is right, but for the other note. Put
         # back at the wrong one, the recap said the title of the book twice, and the hope was gone
         note = max((told[place], *told), key=lambda note: _alike(note, words))
+        if _alike(note, words) < HALF:
+            # Nearly any note has a word like "very". That does not make it about that one
+            note = told[place]
         if place not in others and puts_the_reader_in(note, words, language):
             # The reader's own note is always true, and needs no change if it is not about them
             mended[place] = note
@@ -511,7 +519,11 @@ def after(opening: str, words: str) -> str:
     for piece in pieces:
         words = words.removeprefix(piece).lstrip(" ,:")
         # Their own note can start with it too, and then it said "Then, then she left"
-        words = re.sub(rf"^{re.escape(piece)}[\s,]+", "", words, flags=re.IGNORECASE)
+        # And it can write "chapter" in the language's own script
+        start = re.escape(piece).replace("chapter", r"\S+")
+        words = re.sub(rf"^{start}[\s,]+", "", words, flags=re.IGNORECASE)
+    # The end of "और आपके मन में एक सवाल रह गया था," when only the first part is our opening
+    words = re.sub(r"^(?:था|थी)\s*,\s*", "", words)
     # Now and then it says the chapter again in the middle. Python does not count Indian vowel signs
     # as letters, so look for what comes after the word instead of where it ends
     if "chapter" in pieces[-1]:

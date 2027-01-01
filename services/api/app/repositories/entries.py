@@ -35,6 +35,7 @@ async def add(
     takeaways: list[str],
     mood: str,
     has_idea: bool,
+    new_session: bool,
 ) -> tuple[Entry, bool]:
     """Save an entry, or find the one from the same recording. Says whether it is new.
 
@@ -57,6 +58,7 @@ async def add(
             takeaways=takeaways,
             mood=mood,
             has_idea=has_idea,
+            new_session=new_session,
         )
         .on_conflict_do_nothing(index_elements=[Entry.book_id, Entry.client_id])
         .returning(Entry)
@@ -110,13 +112,26 @@ async def change(
 
 async def remove(sessions: Sessions, reader_id: UUID, entry_id: UUID) -> bool:
     """Says whether there was one. False if it belongs to someone else."""
-    query = delete(Entry).where(*_own(reader_id, entry_id)).returning(Entry.book_id)
+    query = delete(Entry).where(*_own(reader_id, entry_id)).returning(Entry)
     async with sessions.begin() as session:
-        book_id = await session.scalar(query)
-        if book_id:
-            # Its words may be in the recap, so that goes too
-            await session.execute(delete(Recap).where(Recap.book_id == book_id))
-        return book_id is not None
+        entry = await session.scalar(query)
+        if entry is None:
+            return False
+        if entry.new_session:
+            # The rest of that session must not move into the one before it
+            next_one = (
+                select(Entry.id)
+                .where(Entry.book_id == entry.book_id, Entry.created_at > entry.created_at)
+                .order_by(Entry.created_at)
+                .limit(1)
+                .scalar_subquery()
+            )
+            await session.execute(
+                update(Entry).where(Entry.id == next_one).values(new_session=True)
+            )
+        # Its words may be in the recap, so that goes too
+        await session.execute(delete(Recap).where(Recap.book_id == entry.book_id))
+        return True
 
 
 def _own(reader_id: UUID, entry_id: UUID) -> tuple[ColumnElement[bool], ...]:

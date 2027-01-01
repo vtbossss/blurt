@@ -1,4 +1,5 @@
 import { attachRecording } from '@/lib/recordings';
+import { sessionStarts } from '@/lib/sessions';
 
 import { answerOf, api, doneOf } from './client';
 import { asReader } from './reader';
@@ -24,6 +25,8 @@ export const createEntry = ({ bookId, clientId, text }: NewEntry): Promise<Entry
     const form = new FormData();
     form.append('client_id', clientId);
     form.append('chapter', NO_CHAPTER);
+    // Then the recap of the last time starts here too. Kept on the disk, so a later try says it as well
+    if (sessionStarts.get().includes(clientId)) form.append('new_session', 'true');
     if (text === undefined) await attachRecording(form, 'audio', clientId);
     else form.append('text', text);
     return answerOf(

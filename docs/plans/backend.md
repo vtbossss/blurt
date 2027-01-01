@@ -8,7 +8,7 @@
 
 ## Where we are
 
-- **Updated:** Dec 29, 2026
+- **Updated:** Dec 31, 2026
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
@@ -121,6 +121,9 @@ the frontend lead, on the same day. Link it here.
       title "Kept in" too. Takeaways are shorter now, but some still need two or three lines.
 - [x] A yes to this: a new reading session starts by itself when the last entry for that book
       is more than 3 hours old. No button. The app and the recap group entries the same way.
+- [x] The app says when an entry begins a "New journal", as `new_session`. You asked for the backend's side of it, and we made both on
+      Dec 31, so that the recap of the last time starts there. The app's part is one line in `lib/api/entries.ts`. Please have a look.
+      Sessions that people began before this are still only on their device.
 - [x] A yes to this: nobody picks a language before they speak. Language and script start on
       Automatic. Blurt follows the language they speak, and shows text the way Sarvam writes it.
       Anyone can choose a language or script later in Settings, and go back to Automatic. For
@@ -471,6 +474,8 @@ A private dashboard, only for the two leads. It answers eleven questions:
 - **Today's limits** come from the same counts that stop people, so `make server-reset-limits` shows there within a
   minute. The login can only ask for the total of everyone, not for one reader. The rupees do not start again,
   because they are spent.
+- **Only real people:** requests of `make api-try` leave no row, so our tests do not count as guests or errors. What Sarvam
+  charges for them still counts, and so does an error on our side. It cannot tell when one of us opens the real app.
 - **Never in the way:** if saving a row fails, the reader still gets their answer.
 - **Limits:** rupees are our own estimate, and Sarvam's dashboard has the real balance. It does
   not show crashes inside the app.
@@ -650,11 +655,11 @@ under the right book.
       Only what they say themselves, and never a guess. The app does not ask for it
 - [x] 2.12 Our own list of books, which grows with each search. We look there first, and it answers in a few
       milliseconds, also from 3 letters. It is our half of [issue 123](https://github.com/vtbossss/blurt/issues/123)
-  - It starts with about 39,000 books: the popular ones, and those in our Indian languages. The live backend gets them
-    by itself after a deploy, in about 20 minutes, and again every `BOOK_LIST_REFRESH_DAYS`, which is 7. On a
+  - It starts with about 85,000 books: the popular ones, and those in our Indian languages. The live backend gets them
+    by itself after a deploy, in about 30 minutes, and again every `BOOK_LIST_REFRESH_DAYS`, which is 30. On a
     laptop that is off, and `make db-fill-books` does it
   - Open Library is the backup. We ask it only without a good match of our own, and keep what it finds for everyone.
-    We never save what someone typed, or who searched
+    We never save what someone typed, or who searched. When the app hangs up on a search, because the person types on, it loses its turn
   - Each book has all the titles we know. Open Library lists The Alchemist only as "O Alquimista", and Harry Potter also
     as "हैरी पॉटर". We search in all of them, and show the one that fits what they typed
   - Small mistakes are forgiven, each book shows once, also by "Premchand" and "Munshi Premchand", and popular ones come
@@ -703,9 +708,10 @@ says nothing the reader did not say.
     they said a lot, the newest thoughts that fit are told. A little said makes a short
     recap. Up to about 30 seconds (3.5)
   - Ends on a question the reader asked, with their guess, if there is one
-  - Mostly the last reading session, with one line about earlier ones. A session is all the
+  - Only the last reading session. Until Dec 31 it also had one line about the one before, and then
+    people thought that it was the recap of the whole book. A session is all the
     entries for a book with no gap of more than 3 hours between them, so several short
-    recordings count as one. Make the gap a setting
+    recordings count as one. "New journal" in the app begins one at any time. The gap is a setting
   - Matches the reader's tone and the mood: a thrilling chapter gets a thrilling recap
   - Uses only their journal. No outside facts, no spoilers
   - Never says "you" for what someone in the book did. In English and Hindi our code checks each
@@ -715,6 +721,12 @@ says nothing the reader did not say.
       who chose English letters get those on screen. If that fails, they see what they hear
 - [x] 3.3 Speak it with Bulbul v4 Flash, as an MP3. The model and the voices are in one list,
       `services/api/app/services/voices.py`, so we can change a voice in one line. Nothing calls it yet
+- [x] 3.14 A breath after each sentence, and a longer one before the next session, for every language and both voices. Each
+      sentence is its own request to Bulbul, because it has no setting for pauses. That costs the same, but our plan allows a limited
+      number of requests a minute (150 on the smallest plan). If one fails, the recap is spoken in one go, as before.
+      The Hindi woman speaks each session as one piece instead, and we make her own pauses longer, to between 0.34 and 0.58 seconds. That keeps the melody
+      from one sentence to the next, and needs fewer requests. To let another voice do it, add it to `SPEAK_WHOLE_SESSIONS` in
+      `services/api/app/services/speaking.py`, and listen first
 - [ ] 3.4 Choose a woman's and a man's voice for each language, and set speed and expression from
       the mood. Done: Hindi and English, and the mood. Sad, calm and romantic recaps are a little
       slower, and tense, happy and funny ones a little faster and livelier. Left: the other 9 have
@@ -733,7 +745,8 @@ says nothing the reader did not say.
       `make server-reset-limits` starts today's counts again
 - [x] 3.8 `GET /v1/recaps/{id}/audio`, only for its owner
 - [x] 3.9 `whole_book` recap: the reader's journey from the start to now, up to about 45 seconds. Each
-      sentence is from another part of the book, so at most 8 parts of a long journal are in it. After
+      sentence tells one note, mostly in their own words, so about 10 notes of a long journal are in it. It is one story from the
+      first session to the newest, and never says "last time" in the middle. After
       only one reading session, it goes through it entry by entry, from the first words on. Until Dec 29 it was a copy of
       `recent` then, which has room for only the newest notes, so the start of the book could be missing. After only one
       entry the two still say the same, and the second is free. Tried with the real Sarvam on 6 made-up journals in 4 languages,
@@ -1056,11 +1069,54 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Jan 1:** After each deploy, the live server deletes our old versions and keeps the last three of the backend and of the web app (5.4).
+  Before, every deploy left one there for good. The disk is far from full, with 165 of 193 GB free, but nobody has to think of it now.
+  What is left from building them can still grow, and we have not measured it.
+- **Jan 1:** A search no longer shows books with words that are far off, if another book has the typed ones (2.12). "reverse centaurs" also gave
+  "Reverse Engineering", because its author, the "Central Computer" agency, counted as "centaurs" with a mistake. In a try with 482 right
+  titles from our list, each search now shows 2.3 other books and not 3.1. For 1,240 titles with one or two wrong letters, the right book
+  comes up as often as before. With a whole other word in a title of two words, such as "astronomer" for "astronaut", it came up in 86 of 100
+  searches, and before in 93.
+- **Dec 31:** Book search no longer lets old searches hold up the new one (2.12). One reader waited 4 to 5 seconds, five times in a row, for
+  a book that we do not have. Open Library allows one search a second for all our readers, so they wait in one line. The app starts a
+  search at each pause while someone types, and hangs up on the one before, but our backend still asked for all of them. The
+  newest one came last, and gave up after 5 seconds. Now a search loses its turn when nobody waits for it any more.
+  Tried through Caddy, the way a browser does it.
+- **Dec 31:** Fewer searches need Open Library, and those that do take less time (2.12).
+  - Our own list starts with about 85,000 books instead of 39,000: all that at least 20 people there have on a list, and not only 50.
+    With 90,000 books, our list still answers in about 14 ms. We get them every 30 days and not every 7, because Open Library asks apps not to
+    fetch a lot at once. That is about a third of the pages a month. For many more books, we should use its monthly files instead.
+  - We ask for the exact last word and an unfinished one together, as in "zorba the (gree OR gree*)". Before, those were two questions, so a
+    half typed title took two turns. Not only with the star: then Open Library misses "Sleeping on Jupiter", which we saw when we tried
+    it. A single word is still asked in two turns, and after one or two letters, as in "harry p", we leave the star out, because it
+    then needs more than 8 seconds.
+  - We stay connected for 5 minutes. Connecting takes half a second, and nearly every new person waited for that.
+    For covers that nobody has looked at yet too (5.19): with ten at once, the last one came after 3.7 seconds on average, and not 6.5.
+    A usual one still takes 2.7, and before 3.2. Most of that is on their side.
+  - Open Library allows three searches a second instead of one if it knows an email address of ours. `make server-setup` asks for it, and it is
+    only in the settings on the server. In a replay with five people typing at once, all of them gave up before. Now they have their book in 2.5
+    seconds at most, and in 5 without the address.
+- **Dec 31:** The voice stops for a breath (3.14). In English it did not sound like a real person. We measured why: in all 11 languages, for women and
+  men, there were only about 0.3 seconds after a sentence. Now it is about 0.5, and longer before the next session. The backend lead chose it by
+  ear, in English with Aparna, from six versions of one recap. The Hindi woman still sounded slightly unnatural that way, so she now speaks each session as one piece (chosen from six again). The words are the same, but a recap plays about a fifth longer. The ready recaps of the sample book still have the old sound.
+- **Dec 31:** "Where you left off" plays only the last session (3.1), and the recap of the whole book is one story (3.9). There were
+  three mistakes. The backend did not know about "New journal", so it played everything from the same 3 hours: an entry can now carry
+  `new_session`, as the frontend asked. The recap of the last time began with a line about the time before. And the one of the whole book
+  said "Last time" in the middle. It now tells note by note, like the other one, which is also cheaper. Tried with the real Sarvam on
+  5 made-up journals about well-known books, in English, Hindi and Tamil. Saved recaps of books with more than one entry are made again.
+- **Dec 30:** The dashboard no longer counts our own tests as people. It showed 74 "invalid input" errors for 21 people, and
+  nearly all of them came from `make api-try` on the live server, which sends wrong requests on purpose. About 66 of the 240 new
+  guests were tests too. Tests now leave no rows, and a migration takes away the ones from before.
+- **Dec 30:** The README opens with our logo and name on a see-through background, instead of the big pink banner. The name, the tagline and the first line are the same as in the app.
 - **Dec 30:** Higher daily limits, so that 500 people can try Blurt in a day, with two recaps and two minutes each: 1,000 recaps and 1,000 minutes for
   everyone together. One reader and one internet address keep their old limits, so that more different people get a turn. We have more than
   2,000 credits, with the backup key. A completely full day costs about ₹830, and ₹2,000 at the very worst, so look at the balance every evening.
-- **Dec 30:** The README has new pictures of the app on a phone and on the web, a chart of how fast search, covers and Globe are, our dashboard (with made-up numbers), and what testers asked for. It also has our vision: Blurt on a bookmark or a watch. Nothing of the vision is built.
+- **Dec 30:** The README has new pictures of the app on a phone and on the web, a chart of how fast search, covers and Globe are, our dashboard (with made-up numbers), and what testers asked for. It also has our vision: Blurt on a bookmark or a watch. Nothing of the vision is built. It also says where to tell us what you think: a link opens that part of Settings. And it asks people to pick the best voices in their language, on our listening page.
 - **Dec 30:** The README says how to install the Android app and what to try first, and lists what works in the app now. We submitted Blurt on Dec 29.
+- **Dec 30:** A misspelled search shows the real book first again (2.12). "hary poter" gave a planner for 2022 first, because that planner has
+  the same mistake in its title. We keep what Open Library finds, so such titles got into our list with each search, and could
+  even hide the real book: "pride and predjudice" found Jane Austen only once. Now a far more popular book that looks like the typed
+  words comes first.
 - **Dec 29:** The places in our maps of books get better from the pages that people type (2.16). With few readers it changes nothing yet.
 - **Dec 29:** Blurts are open for everyone, in Globe. The frontend lead asked for it before we submit, and the backend lead looks at the reports once
   a day. The checks, reports and hiding were ready, and the app shows the rules before the first one.

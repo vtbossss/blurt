@@ -110,7 +110,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         each_address=settings.daily_photos_per_address,
         everyone=settings.daily_photos,
     )
-    open_library = OpenLibrary()
+    open_library = OpenLibrary(email=settings.open_library_email)
     app.state.book_search = BookSearch(open_library, app.state.sessions)
     await usage.delete_old(app.state.sessions)
     background = [

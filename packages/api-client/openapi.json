@@ -488,7 +488,7 @@
     "/v1/books/{book_id}/entries": {
       "post": {
         "summary": "Add Entry",
-        "description": "Turn a recording, or `text` that someone typed, into a journal entry. Send one of the two.\nA recording itself is not saved.\n\n`client_id` is the app's own random name for it. Sending the same one again gives\nback the same entry with status 200, so trying again is always safe.\n\nIf only the takeaways fail, the entry is still saved, with an empty list.",
+        "description": "Turn a recording, or `text` that someone typed, into a journal entry. Send one of the two.\nA recording itself is not saved.\n\n`client_id` is the app's own random name for it. Sending the same one again gives\nback the same entry with status 200, so trying again is always safe.\n\n`new_session` is for \"New journal\": this entry then begins a reading session of its own, also\nright after the last one.\n\nIf only the takeaways fail, the entry is still saved, with an empty list.",
         "operationId": "add_entry_v1_books__book_id__entries_post",
         "security": [
           {
@@ -695,7 +695,7 @@
     "/v1/books/{book_id}/recaps": {
       "post": {
         "summary": "Open Recap",
-        "description": "Get the recap to play when someone opens their book.\n\nA new one, with status 201, only if they said something new since the last. That takes a few\nseconds. Otherwise the saved one, with status 200, straight away and for free.\n\n`recent` is about the last time they read, up to about 30 seconds. `whole_book` tells their\njourney so far, up to about 45 seconds.\n\nIf we cannot make a new one now, such as after the daily limit, this gives the last one.",
+        "description": "Get the recap to play when someone opens their book.\n\nA new one, with status 201, only if they said something new since the last. That takes a few\nseconds. Otherwise the saved one, with status 200, straight away and for free.\n\n`recent` is about the last time they read, up to about 35 seconds. `whole_book` tells their\njourney so far, up to about 55 seconds.\n\nIf we cannot make a new one now, such as after the daily limit, this gives the last one.",
         "operationId": "open_recap_v1_books__book_id__recaps_post",
         "security": [
           {
@@ -2354,6 +2354,10 @@
             "maxLength": 100,
             "title": "Chapter",
             "default": ""
+          },
+          "new_session": {
+            "type": "boolean",
+            "title": "New Session"
           }
         },
         "type": "object",

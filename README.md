@@ -1,17 +1,21 @@
 <h1 align="center">
-  <img src="docs/images/banner.svg" alt="Blurt. Read in one language. Journal in your own." width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+    <img src="docs/images/banner-light.svg" alt="Blurt. Blurt out your thoughts." width="480">
+  </picture>
 </h1>
 
 <p align="center">
-  <b>Your book remembers what you felt, and tells you in your own language.</b><br>
-  Blurt is a voice journal for readers. After you read, say what stuck with you. Next time you open the book,
+  <b>Blurt remembers what you felt, and tells you in your own language.</b><br>
+  It is a voice journal for readers. After you read, say what stuck with you. Next time you open the book,
   it plays you a short recap, made from <b>your own thoughts</b>.
 </p>
 
 <p align="center">
   <a href="https://justblurt.vercel.app"><b>Try it in your browser</b></a> ·
   <a href="https://github.com/vtbossss/blurt/releases/latest"><b>Get the Android app</b></a> ·
-  <a href="https://www.youtube.com/watch?v=m4b95RXcuvU"><b>Watch the video</b></a><br>
+  <a href="https://www.youtube.com/watch?v=m4b95RXcuvU"><b>Watch the video</b></a> ·
+  <a href="https://justblurt.vercel.app/settings?section=feedback"><b>Tell us what you think</b></a><br>
   Free, with no sign-up.
 </p>
 
@@ -36,6 +40,7 @@
   <a href="#your-words-stay-yours">Privacy</a> ·
   <a href="#where-we-are">Status</a> ·
   <a href="#run-it-yourself">Run it</a> ·
+  <a href="#tell-us-what-you-think">Feedback</a> ·
   <a href="#team">Team</a>
 </p>
 
@@ -230,7 +235,7 @@ backend's API, so the two cannot drift apart. More in [Architecture](docs/archit
 
 | Part | What we do |
 |---|---|
-| **Search** | Look in our own list of about 39,000 books first. Open Library is only the backup |
+| **Search** | Look in our own list of about 85,000 books first. Open Library is only the backup |
 | **Covers** | Keep a copy on our server. A search starts to fetch its covers before the app asks for them |
 | **After you speak** | Ask Sarvam AI several questions at the same time, not one after the other. The server usually answers in 0.6 seconds |
 | **Recaps** | Save each one with its sound, and make a new one only after you say something new. A new one usually takes 1.2 seconds, and a saved one plays at once |
@@ -243,7 +248,7 @@ The live times are medians from our own dashboard, Dec 27 to 29, 2026. They incl
 
 ```mermaid
 flowchart TD
-    typed["You type<br/>harrypotter"] --> own[("Our own list<br/>39,000 books")]
+    typed["You type<br/>harrypotter"] --> own[("Our own list<br/>85,000 books")]
     own -- "good match, 0.03 s" --> found["Your results"]
     own -- "no good match" --> open["Open Library<br/>1 to 5 s, once"]
     open -- "kept for everyone" --> own
@@ -298,7 +303,7 @@ We built a private Grafana dashboard that shows how Blurt is doing. The numbers 
 - **The app too.** Its menus and buttons are in the same 11 languages.
 
 We chose the Hindi and English voices by ear. If you speak one of the other languages, please
-[tell us how it sounds](https://github.com/vtbossss/blurt/issues).
+[help us choose its voices](#help-us-choose-the-voices).
 
 ## Your words stay yours
 
@@ -387,6 +392,23 @@ New here? [Getting started](docs/getting-started.md) explains every step, or
 | [`packages/api-client`](packages/api-client/README.md) | Typed calls to the backend, generated from it | TypeScript |
 | [`packages/sample-recaps`](packages/sample-recaps/README.md) | Ready recaps of the sample book, in 11 languages | Sound and JSON |
 | [`docs`](docs) | [Architecture](docs/architecture.md), [API contract](docs/api-contract.md), [plans](docs/plans/README.md), [decisions](docs/decisions) and [Sarvam guide](docs/sarvam/README.md) | |
+
+## Tell us what you think
+
+Tried Blurt? **[Tell us what you think](https://justblurt.vercel.app/settings?section=feedback)**.
+Choose "Love it", "It's okay" or "Not for me", and say what we should change. In the app, it is in Settings, under
+"Tell us what you think".
+
+You do not need an account. We read every answer, and delete it after 90 days. We do not save who wrote it, so we cannot
+reply. If you want an answer, [open an issue](https://github.com/vtbossss/blurt/issues).
+
+### Help us choose the voices
+
+Do you speak one of Blurt's 11 languages? It takes about two minutes:
+
+1. Open [Voices for Blurt](https://claude.ai/artifact/GQUvNV6xcmLUZ7DmCotuKZ) and choose your language.
+2. Play the voices, and pick the woman and the man who sound most like a real person.
+3. Tap **Copy my answer**, and paste it into [the feedback box in Blurt](https://justblurt.vercel.app/settings?section=feedback).
 
 ## Team
 

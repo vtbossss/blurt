@@ -7,9 +7,9 @@ from datetime import timedelta
 from app.clients.sarvam import Sarvam
 from app.repositories.tables import Entry
 from app.schemas.text import on_one_line
-from app.services.first_person import still_says_i, to_you, told_to_you, without_i
-from app.services.recaps import INSTRUCTIONS as ONE_SITTING
+from app.services.first_person import told_to_you
 from app.services.recaps import (
+    INSTRUCTIONS,
     MOST_WORDS,
     OPENINGS,
     SHORTER,
@@ -17,35 +17,32 @@ from app.services.recaps import (
     Notes,
     Openings,
     Recap,
-    about_another_note,
     after,
     ask_for_parts,
     best_of_two,
     in_one_language,
     lines,
     mixes_languages,
+    once,
     only_chapter,
     open_question,
-    read_instructions,
     sentences,
     sessions,
     split,
+    tell_each_once,
 )
 from app.services.script import show
 from app.services.takeaways import LANGUAGES
 from app.services.voices import letters_in
 
-INSTRUCTIONS = read_instructions("recap_parts_whole_book.md")
 LONGEST_SECONDS = 45
 # How many parts to use at first, and if that comes out too long
-MOST_PARTS, FEWER_PARTS = 8, 6
-# In each part, so a long journal does not cost more and more
-MOST_NOTES = 10
+MOST_PARTS, FEWER_PARTS = 10, 7
 
 
 @dataclass(frozen=True)
 class Part:
-    notes: list[str]
+    note: str
     # Empty if it goes on from the part before
     opening: str
 
@@ -54,59 +51,24 @@ async def write(
     sarvam: Sarvam, entries: Sequence[Entry], language: str, script: str | None, gap: timedelta
 ) -> Recap | None:
     """A recap of everything in the book, newest entry first. Nothing if there are no takeaways."""
-    sittings = sessions(entries, gap)[::-1]
-    write_words = _write
-    if len(sittings) == 1:
+    steps = sessions(entries, gap)[::-1]
+    if len(steps) == 1:
         # Then each time they spoke is a step of the journey, or most of it would be lost
-        sittings = [[entry] for entry in reversed(sittings[0])]
-        write_words = _write_one_sitting
-    journey = [notes for sitting in sittings if (notes := _notes(sitting)).said]
+        steps = [[entry] for entry in reversed(steps[0])]
+    journey = [notes for step in steps if (notes := _notes(step)).said]
     if not journey:
         return None
-    spoken = await write_words(sarvam, journey, language)
+    spoken = await _write(sarvam, journey, language)
     [shown] = await show(sarvam, [spoken], script)
     return Recap(spoken, shown, mood=journey[-1].mood)
 
 
 async def _write(sarvam: Sarvam, journey: list[Notes], language: str) -> str:
-    spoken, opening = LANGUAGES[language], OPENINGS[language]
-    newest = journey[-1]
-    said, question = open_question(newest.said)
-    journey = [*journey[:-1], Notes(said, newest.chapter, newest.mood)]
+    """One sentence for each note, with the same rules as for the last time.
 
-    async def ask(most_parts: int, more: str) -> str | None:
-        parts = _parts(journey, opening, most_parts)
-        room = {f"part_{number}": 1 for number in range(1, len(parts) + 1)}
-        text = f"Write in {spoken}. Tone: {TONES.get(newest.mood, 'plain and friendly')}.\n"
-        for name, part in zip(room, parts, strict=True):
-            start = f" Opening words: {part.opening}," if part.opening else ""
-            text += f"\nNotes for {name}.{start}\n{lines(part.notes)}\n"
-        openings = [part.opening for part in parts]
-        if question:
-            text += (
-                f"\nNote for question. Opening words: {opening.question},\n{lines([question])}\n"
-            )
-            room["question"] = sentences(question)
-            openings.append(opening.question)
-        text += '\nTalk to the reader as "you". Never say "I" or "my".'
-        written = await ask_for_parts(sarvam, INSTRUCTIONS, text + more, room, spoken)
-        if written is None:
-            return None
-        return " ".join(
-            after(start, words) if start else words
-            for start, words in zip(openings, written, strict=True)
-        )
-
-    return await best_of_two(
-        language,
-        letters_in(LONGEST_SECONDS, language, newest.mood),
-        lambda more: ask(MOST_PARTS, more),
-        lambda more: ask(FEWER_PARTS, SHORTER + more),
-    )
-
-
-async def _write_one_sitting(sarvam: Sarvam, journey: list[Notes], language: str) -> str:
-    """The same rules as for the last time, because it was. But this one starts at the beginning."""
+    Asked to choose from the notes of each session itself, Sarvam lost who "he" was, and wrote "you
+    thought" before facts.
+    """
     spoken, opening = LANGUAGES[language], OPENINGS[language]
     newest = journey[-1]
     said, question = open_question(newest.said)
@@ -114,8 +76,8 @@ async def _write_one_sitting(sarvam: Sarvam, journey: list[Notes], language: str
     everything = " ".join(filter(None, (notes.words for notes in journey)))[-MOST_WORDS:]
 
     async def ask(most_parts: int, more: str) -> str | None:
-        parts = _parts_of_one_sitting(journey, opening, most_parts)
-        told = [part.notes[0] for part in parts]
+        parts = _parts(journey, opening, most_parts)
+        told = [part.note for part in parts]
         openings = [part.opening for part in parts]
         if question:
             told.append(question)
@@ -126,48 +88,46 @@ async def _write_one_sitting(sarvam: Sarvam, journey: list[Notes], language: str
             for place, note in enumerate(told)
         ]
         # Often their own notes need nothing more. Then there is nothing to ask, or to get wrong
-        written = [words for words in ready if words]
-        if len(written) < len(told):
-            answer = await ask_sarvam(told, openings, ready, others, more)
+        if left := [place for place, words in enumerate(ready) if not words]:
+            answer = await ask_sarvam(told, openings, left, others, more)
             if answer is None:
                 return None
-            written = [mine or words for mine, words in zip(ready, answer, strict=True)]
-            for place in about_another_note(told, written, language) - others:
-                own = without_i(to_you(told[place], language), language)
-                if not still_says_i(own, language):
-                    written[place] = own
+            for place, words in zip(left, answer, strict=True):
+                ready[place] = words
+        written = tell_each_once(told, [words or "" for words in ready], language, others)
         return " ".join(
-            after(start, words) if start else words
+            after(start, words) if start else _going_on(words, opening)
             for start, words in zip(openings, written, strict=True)
         )
 
     async def ask_sarvam(
-        told: list[str], openings: list[str], ready: list[str | None], others: set[int], more: str
+        told: list[str], openings: list[str], left: list[int], others: set[int], more: str
     ) -> list[str] | None:
-        names = [f"note_{number}" for number in range(1, len(told) + 1)]
+        """Only for the notes that are left. With all of them, it copied some as they were."""
+        # The question is always the last one
+        asks = question is not None and left[-1] == len(told) - 1
+        names = [f"note_{number}" for number in range(1, len(left) + 1)]
         room = dict.fromkeys(names, 1)
-        notes = in_one_language(told, language)
+        notes = in_one_language([told[place] for place in left], language)
         text = f"Write in {spoken}. Tone: {TONES.get(newest.mood, 'plain and friendly')}.\n"
-        if question:
+        if question and asks:
+            del room[names[-1]]
             names[-1] = "question"
-            del room[f"note_{len(told)}"]
             room["question"] = sentences(question)
-            text += f"\nNotes from last time:\n{lines(notes[:-1])}\n"
+        if plain := notes[:-1] if asks else notes:
+            text += f"\nNotes from last time:\n{lines(plain)}\n"
+        if asks:
             text += f"\nNote for question:\n{lines(notes[-1:])}\n"
-        else:
-            text += f"\nNotes from last time:\n{lines(notes)}\n"
         if everything:
             text += f"\nEverything they said, so you know who is who:\n{everything}\n"
         text += '\nTalk to the reader as "you". Never say "I" or "my".'
-        text += "\n\nOpening words:\n"
-        text += "\n".join(
-            f"{name}: {words}," for name, words in zip(names, openings, strict=True) if words
-        )
-        other_names = {names[place] for place in others}
-        can_miss = {name for name, mine in zip(names, ready, strict=True) if mine}
-        return await ask_for_parts(
-            sarvam, ONE_SITTING, text + more, room, spoken, other_names, can_miss
-        )
+        starts = [
+            f"{name}: {openings[at]}," for name, at in zip(names, left, strict=True) if openings[at]
+        ]
+        if starts:
+            text += "\n\nOpening words:\n" + "\n".join(starts)
+        other_names = {name for name, at in zip(names, left, strict=True) if at in others}
+        return await ask_for_parts(sarvam, INSTRUCTIONS, text + more, room, spoken, other_names)
 
     return await best_of_two(
         language,
@@ -190,51 +150,49 @@ def _notes(session: Sequence[Entry]) -> Notes:
 
 
 def _parts(journey: list[Notes], opening: Openings, most: int) -> list[Part]:
-    """What each sentence is made from, spread over the whole journey."""
-    stops = _spread(journey, most)
-    parts = []
-    for place, stop in enumerate(stops):
-        if 0 < place == len(stops) - 1:
-            words = ", ".join(filter(None, [opening.last_time, _chapter(stop, opening)]))
-        else:
-            words = _start(stops, place, opening)
-        notes = stop.said[:MOST_NOTES]
-        # In a short journey there is room for two sentences about each part of it
-        if len(stops) * 2 <= most and len(notes) > 1:
-            half = len(notes) // 2
-            parts += [Part(notes[:half], words), Part(notes[half:], "")]
-        else:
-            parts.append(Part(notes, words))
+    """One sentence for each note, so nothing is left out until there are too many."""
+    said = [
+        (place, number, note)
+        for place, step in enumerate(journey)
+        for number, note in enumerate(said for note in step.said for said in split(note))
+    ]
+    # The first notes of a step say who it is about. Without them, "She said nothing" says little
+    kept = {len(said) - 1}
+    for turn in range(max(number for _, number, _ in said) + 1):
+        rest = [at for at, (_, number, _) in enumerate(said) if number == turn and at not in kept]
+        if room := most - len(kept):
+            kept.update(_spread(rest, room))
+    parts: list[Part] = []
+    stops: list[int] = []
+    for place, _, note in (said[at] for at in sorted(kept)):
+        goes_on = place in stops
+        if not goes_on:
+            stops.append(place)
+        words = "" if goes_on else _start([journey[stop] for stop in stops], opening)
+        parts.append(Part(note, words))
     return parts
 
 
-def _parts_of_one_sitting(journey: list[Notes], opening: Openings, most: int) -> list[Part]:
-    """One sentence for each note, so nothing is left out until there are too many.
+def _going_on(words: str, opening: Openings) -> str:
+    """Without a "Then," of Sarvam's own. Ours say where the next session begins."""
+    for start in (opening.start, opening.then, opening.after_that, opening.last_time):
+        if words.startswith(f"{start},"):
+            return once(start, words)
+    return words
 
-    None of them was "last time", because it was all the same time.
+
+def _start(stops: list[Notes], opening: Openings) -> str:
+    """How the newest of these stops begins. Never with "last time": here it is all one story, and
+    that breaks it.
     """
-    parts = [
-        (number, Part([note], _start(journey, place, opening) if number == 0 else ""))
-        for place, stop in enumerate(journey)
-        for number, note in enumerate(said for note in stop.said for said in split(note))
-    ]
-    # The first notes of an entry say who it is about. Without them, "She said nothing" says little
-    kept = {len(parts) - 1}
-    for turn in range(max(number for number, _ in parts) + 1):
-        rest = [at for at, (number, _) in enumerate(parts) if number == turn and at not in kept]
-        if room := most - len(kept):
-            kept.update(_spread(rest, room))
-    return [parts[at][1] for at in sorted(kept)]
-
-
-def _start(stops: list[Notes], place: int, opening: Openings) -> str:
-    chapter = _chapter(stops[place], opening)
-    if place == 0:
+    chapter = _chapter(stops[-1], opening)
+    if len(stops) == 1:
         return ", ".join(filter(None, [opening.start, chapter]))
-    if chapter and stops[place].chapter != stops[place - 1].chapter:
+    if chapter and stops[-1].chapter != stops[-2].chapter:
         # "In chapter 5". Only English has capital letters
         return chapter[0].upper() + chapter[1:] if chapter.startswith("in ") else chapter
-    return opening.then
+    # In turns, or a long journey says "then" each time
+    return opening.after_that if len(stops) % 2 else opening.then
 
 
 def _chapter(stop: Notes, opening: Openings) -> str:

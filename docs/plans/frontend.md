@@ -11,7 +11,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 
 ## Where we are
 
-- **Updated:** Dec 30, 2026
+- **Updated:** Jan 1, 2027
 - **Working on:** phases 1 to 6 are built, recaps with sound too. They work in Chrome with the
   real backend and the fake Sarvam. Nobody has tried them on an Android phone or in Safari
 - **Real today:** the reader's token and settings, book search, books, and entries with
@@ -120,7 +120,7 @@ The frontend lead still has to confirm these:
   popular books. Circle is for friends, Globe is for everyone. While the backend has blurts switched off, only the
   popular books show. The name is in the texts under `menu.globe`.
 - **Font:** Fredoka. It has no Indian letters, so each Indian script uses its Baloo font.
-- **Colours:** Fever Silk, with Blue Dream as one of the extra themes. The silk always means
+- **Colours:** Fever Silk, with Blue Dream, and Black and White, among the extra themes. The silk always means
   voice. Soft light behind the You page is for the reader.
 - **Buttons are flat.** No shadow or edge under them.
 
@@ -451,6 +451,11 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Jan 1:** Home says "+ Add another book" in words (#200). On a laptop it stands under the book, and the other books
+  are below it. On a phone a small + is on the corner of the cover, so
+  the mic does not move down. A phone too low for a cover has a small + in the corner.
+- **Jan 1:** A new theme, Black and White: white pages, grey covers and a shiny black voice panel. Its
+  reflections are drawn as SVG and stand still, so Android shows them too. Fever Silk stays the default.
 - **Dec 30:** The sample book has a language switch in its session (#85). It changes the entries and the ready recap together, and
   the app keeps its own language. Sherlock Holmes is ready as the next sample book, with a cover that we drew (#83, #84). Gandhi's
   book stays until the new one has its sound, because a recap without a voice is a poor first look.

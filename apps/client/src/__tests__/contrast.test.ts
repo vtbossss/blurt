@@ -35,16 +35,18 @@ const cases = themeIds.flatMap((id) =>
 );
 
 test.each(cases)('%s: %s is readable on %s', (_name, words, surface, id) => {
-  const theme = themes[id];
+  const theme: Theme = themes[id];
   expect(contrast(theme[words] as string, theme[surface] as string)).toBeGreaterThan(
     READABLE,
   );
 });
 
 test.each(themeIds)('%s: white is readable on the middle and end of the silk', (id) => {
-  const { silk } = themes[id];
+  const { silk, glossy }: Theme = themes[id];
   expect(contrast('#FFFFFF', silk[3])).toBeGreaterThan(READABLE);
   expect(contrast('#FFFFFF', silk[4])).toBeGreaterThan(READABLE);
+  // A glossy button starts with this one
+  if (glossy) expect(contrast('#FFFFFF', silk[2])).toBeGreaterThan(READABLE);
 });
 
 test.each(themeIds)('%s: shared cards are readable', (id) => {

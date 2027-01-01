@@ -213,6 +213,9 @@ export interface paths {
          *     `client_id` is the app's own random name for it. Sending the same one again gives
          *     back the same entry with status 200, so trying again is always safe.
          *
+         *     `new_session` is for "New journal": this entry then begins a reading session of its own, also
+         *     right after the last one.
+         *
          *     If only the takeaways fail, the entry is still saved, with an empty list.
          */
         post: operations["add_entry_v1_books__book_id__entries_post"];
@@ -263,8 +266,8 @@ export interface paths {
          *     A new one, with status 201, only if they said something new since the last. That takes a few
          *     seconds. Otherwise the saved one, with status 200, straight away and for free.
          *
-         *     `recent` is about the last time they read, up to about 30 seconds. `whole_book` tells their
-         *     journey so far, up to about 45 seconds.
+         *     `recent` is about the last time they read, up to about 35 seconds. `whole_book` tells their
+         *     journey so far, up to about 55 seconds.
          *
          *     If we cannot make a new one now, such as after the daily limit, this gives the last one.
          */
@@ -882,6 +885,8 @@ export interface components {
              * @default
              */
             chapter: string;
+            /** New Session */
+            new_session?: boolean;
         };
         /** Body_check_with_a_photo_v1_books__book_id__checks_photo_post */
         Body_check_with_a_photo_v1_books__book_id__checks_photo_post: {
