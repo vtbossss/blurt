@@ -21,6 +21,7 @@ import {
 } from '@/lib/theme';
 import { loadFontsFor } from '@/lib/theme/fonts';
 import { splitByScript } from '@/lib/theme/scripts';
+import { hasUnsavedYou, syncYou } from '@/lib/you';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -49,6 +50,7 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
       void openOutbox().then(sendWhenOnline);
       refreshOnReturn();
+      if (hasUnsavedYou()) syncYou().catch(() => {});
     });
     // Get it early, so the first recording does not wait. If it fails, the next call tries
     getReaderToken().catch(() => {});

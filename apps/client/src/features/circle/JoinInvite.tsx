@@ -7,7 +7,7 @@ import { Loading } from '@/components/Loading';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { about } from '@/features/profile/about';
+import { about } from '@/lib/about';
 import { ApiError } from '@/lib/api/client';
 import { openInvite } from '@/lib/api/friends';
 import { joinAs, nameOf } from '@/lib/friends';

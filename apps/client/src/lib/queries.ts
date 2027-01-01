@@ -32,6 +32,7 @@ import {
 } from '@/lib/journal';
 import { usePersisted } from '@/lib/persisted';
 import { forgetSounds, loadSound } from '@/lib/sounds';
+import { syncYou } from '@/lib/you';
 
 /** A real recap, or the ready one of the sample book */
 export type PlayableRecap = Recap | SampleRecap;
@@ -208,6 +209,10 @@ export const useRecapSound = (recap: PlayableRecap) =>
     // Play is the button to try again
     retry: false,
   });
+
+/** Keeps the You page up to date while it is open. It shows the copy on the device meanwhile */
+export const useFreshYou = () =>
+  useQuery({ queryKey: ['you'], queryFn: () => syncYou().then(nothing), retry: false });
 
 export const useSettings = () =>
   useQuery({ queryKey: ['settings'], queryFn: getSettings });

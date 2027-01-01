@@ -4,6 +4,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
+import { profileState } from '@/lib/about';
 import { endLogin, getLogin, logIn, type LoggedIn, type Login } from '@/lib/api/login';
 import { SAMPLE_ID } from '@/lib/api/sample';
 import { currentBookId } from '@/lib/currentBook';
@@ -16,6 +17,7 @@ import { persisted, usePersisted } from '@/lib/persisted';
 import { pins } from '@/lib/pins';
 import { queryClient } from '@/lib/queries';
 import { nearDay } from '@/lib/time';
+import { hasUnsavedPins, syncYou, youSettled } from '@/lib/you';
 
 const KEY = ['login'];
 /** How long a code works */
@@ -56,12 +58,14 @@ export function useLogin() {
 
 /** Gives true if this email had a journal already, and that one is open now */
 export async function openWithCode(email: string, code: string): Promise<boolean> {
+  await youSettled();
   const answer = await logIn(email, code);
   // An answer from before this must not bring the guest back
   await queryClient.cancelQueries();
   if (answer.joined) await openOtherJournal(answer.moved_books);
   await login.set(() => ({ email: answer.email }));
   await forgetCode();
+  syncYou().catch(() => {});
   return answer.joined;
 }
 
@@ -83,6 +87,8 @@ async function openOtherJournal(moved: LoggedIn['moved_books']): Promise<void> {
   void drafts.set((all) =>
     Object.fromEntries(Object.entries(all).map(([id, text]) => [newIdOf(id), text])),
   );
+  // Their card from the other device wins over the one from here
+  void profileState.set(() => 'new');
   // They know Blurt, so open what they read last
   void currentBookId.set(() => null);
   void feedbackAsk.set(() => 'done');
@@ -105,6 +111,8 @@ export class StillUnsent extends Error {}
 
 export async function logOut(): Promise<void> {
   if (hasUnsent()) throw new StillUnsent();
+  await syncYou();
+  if (hasUnsavedPins()) throw new StillUnsent();
   await endLogin();
   await cleanDevice();
 }

@@ -5,6 +5,7 @@
 import type { Blurt } from '@/lib/api/blurts';
 import type { Settings } from '@/lib/api/settings';
 import type { Book, BookMatch, Entry, Recap } from '@/lib/api/types';
+import type { NewPin, Profile, SavedPin } from '@/lib/api/you';
 
 type Saved = {
   owner: string;
@@ -51,6 +52,8 @@ let settings = AUTOMATIC;
 let friends: [string, string][] = [];
 let names: Record<string, string> = {};
 let invites: Record<string, string> = {};
+let profiles: Record<string, Profile> = {};
+let pinned: (SavedPin & { owner: string })[] = [];
 let blurts: Blurt[] | null = null;
 let gone: string[] = [];
 /** What people posted or reported */
@@ -68,6 +71,8 @@ export const backend = {
     friends = [];
     names = {};
     invites = {};
+    profiles = {};
+    pinned = [];
     blurts = null;
     gone = [];
     posted.length = 0;
@@ -115,6 +120,14 @@ export const backend = {
     void friends.push([invites[code]!, someone(name)]),
   /** What others see */
   names: () => Object.values(names),
+  /** Newest first */
+  pins: () => pinned,
+  /** What they said about themselves on another device */
+  profile: (email: string, own: Partial<Profile>) => {
+    const owner = logins![email]!;
+    profiles[owner] = { ...profileOf(owner), ...own };
+  },
+  profiles: () => Object.values(profiles),
   everything: () => books,
   entries: () => books.flatMap((saved) => saved.entries),
   settings: () => settings,
@@ -132,6 +145,45 @@ function addBookOf(owner: string, match: BookMatch): Saved {
   const saved = { owner, book, entries: [], recaps: [] };
   books.unshift(saved);
   return saved;
+}
+
+const profileOf = (owner: string): Profile =>
+  profiles[owner] ?? { name: '', line: '', card_colours: null, card_picture: 'books' };
+
+async function answerPins(request: Request, method: string, path: string, owner: string) {
+  if (method === 'GET')
+    return json(
+      200,
+      pinned.filter((pin) => pin.owner === owner),
+    );
+  if (method === 'POST') {
+    const pin = (await request.json()) as NewPin;
+    const same = pinned.find((one) => one.client_id === pin.client_id);
+    if (same) return json(200, same);
+    const book = books.find((one) => one.owner === owner && one.book.id === pin.book_id);
+    if (pin.book_id && !book) return refuse(404, 'not_found');
+    const saved = {
+      owner,
+      id: `pin-${++made}`,
+      client_id: pin.client_id,
+      text: pin.text,
+      book_id: pin.book_id ?? null,
+      book_title: pin.book_title ?? null,
+      book_author: pin.book_author ?? null,
+      entry_id: pin.entry_id ?? null,
+      created_at: new Date().toISOString(),
+    };
+    pinned.unshift(saved);
+    return json(201, saved);
+  }
+  const pin = pinned.find(({ id }) => id === path.split('/').at(-1));
+  if (pin?.owner !== owner) return refuse(404, 'not_found');
+  if (method === 'PATCH') {
+    Object.assign(pin, await request.json());
+    return json(200, pin);
+  }
+  pinned = pinned.filter((one) => one !== pin);
+  return json(204, null);
 }
 
 const shorten = (email: string) => email.replace(/^(..)[^@]*/, '$1…');
@@ -166,6 +218,7 @@ async function answerLogin(request: Request, call: string, owner: string, token:
     books = books.filter((one) => one !== saved);
     answer.moved_books.push({ from: saved.book.id, to: same.book.id });
   }
+  for (const pin of pinned) if (pin.owner === owner) pin.owner = other;
   opens[token] = other;
   return json(200, { ...answer, joined: true });
 }
@@ -280,10 +333,12 @@ async function answer(request: Request, call: string): Promise<Response> {
 
   if (/^\/v1\/(friends|invites)/.test(path)) return answerFriends(request, call, owner);
   if (call === 'PATCH /v1/me/profile') {
-    const { name } = (await request.json()) as { name: string };
-    names[owner] = name;
-    return json(200, { name, line: '', card_colours: null, card_picture: 'books' });
+    profiles[owner] = { ...profileOf(owner), ...(await request.json()) };
+    names[owner] = profiles[owner]!.name;
+    return json(200, profiles[owner]);
   }
+  if (call === 'GET /v1/me/profile') return json(200, profileOf(owner));
+  if (path.startsWith('/v1/pins')) return answerPins(request, method, path, owner);
   if (path === '/v1/me') {
     if (method === 'PATCH') settings = { ...settings, ...(await request.json()) };
     return json(200, settings);

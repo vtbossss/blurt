@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 
 import { ShareSheet } from '@/components/ShareSheet';
 import { CircleHome, FriendBooks, JoinInvite, StartCircle } from '@/features/circle';
-import { about } from '@/features/profile/about';
+import { about } from '@/lib/about';
 import { addExamples, circles } from '@/lib/circles';
 import { addToShelf, known, saveEntry } from '@/lib/journal';
 import { emptyPersisted } from '@/lib/persisted';
