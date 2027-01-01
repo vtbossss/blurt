@@ -4,11 +4,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { ShareSheet } from '@/components/ShareSheet';
-import { CircleHome, FriendBooks, JoinInvite, StartCircle } from '@/features/circle';
+import { CircleHome, FriendBooks, JoinInvite } from '@/features/circle';
 import { about } from '@/features/profile/about';
 import { addExamples, circles } from '@/lib/circles';
-import { addToShelf, known, saveEntry } from '@/lib/journal';
 import { emptyPersisted } from '@/lib/persisted';
 import { queryClient } from '@/lib/queries';
 import { ThemeProvider } from '@/lib/theme';
@@ -122,8 +120,7 @@ test('accept a link, and a real friend takes the place of the examples', async (
   await screen.unmount();
   await show(<CircleHome />);
   expect(screen.getByText('Kabir')).toBeTruthy();
-  // These circles would stay on this device, and Kabir would never see them
-  expect(screen.queryByText('Read together')).toBeNull();
+  expect(screen.getByText('Read together')).toBeTruthy();
 });
 
 test('not now changes nothing', async () => {
@@ -173,28 +170,9 @@ test('the examples stay while there is no real friend', async () => {
   expect(screen.getByText('You and Asha')).toBeTruthy();
 });
 
-test('nothing offers to share with a real friend yet, only to make a card', async () => {
-  await makeFriend();
-  const book = await addToShelf({
-    title: 'Godan',
-    author: 'Premchand',
-    cover_url: null,
-    catalogue_id: '/works/OL1W',
-  });
-  await saveEntry({ bookId: book.id, clientId: 'one' });
-  const entry = known.get().entries[book.id]![0]!;
-  await show(<ShareSheet book={book} entry={entry} onClose={() => {}} />);
-  expect(screen.getByText('Blurt card')).toBeTruthy();
-  expect(screen.queryByText('Read together')).toBeNull();
-  await screen.unmount();
-  await show(<StartCircle />);
-  expect(screen.queryByText('Kabir')).toBeNull();
-});
-
 test('stop being friends, after a second question', async () => {
   await makeFriend();
   await show(<FriendBooks friend={circles.get().friends[0]!} />);
-  expect(screen.queryByText('Read together')).toBeNull();
   await fireEvent.press(screen.getByText('Remove Kabir'));
   expect(circles.get().friends).toHaveLength(1);
   await fireEvent.press(screen.getAllByText('Remove Kabir').at(-1)!);

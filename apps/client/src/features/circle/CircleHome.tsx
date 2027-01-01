@@ -19,17 +19,14 @@ import { EmptyCircle } from './EmptyCircle';
 import { FriendCard } from './FriendCard';
 import { InviteSheet } from './InviteSheet';
 import { openCircle } from './openCircle';
+import { SeenBooks } from './SeenBooks';
 
 /** From here, the circles and the friends stand beside each other */
 const BESIDE_FROM = 1600;
 /** From here, the covers of friends are larger */
 const LARGE_FROM = 2200;
 
-/**
- * Who they read with, and what their friends read now. Reading together works only with the
- * example friends: the circles of the backend are not connected yet, so a real friend would
- * never see one.
- */
+/** Who they read with, and what their friends read now */
 export function CircleHome() {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -40,8 +37,11 @@ export function CircleHome() {
   const { book, books } = useCurrentBook();
   const shelf = books.data ?? [];
   const [inviting, setInviting] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   useFreshFriends(useIsFocused());
-  const nobody = friends.length === 0;
+  // Someone can stop being a friend, and still be in a circle
+  const nobody = friends.length + all.length === 0;
+  const beside = width >= BESIDE_FROM;
   const start = () => router.push('/read-together');
   const edge = wide ? space.xxl : space.xl;
 
@@ -94,30 +94,31 @@ export function CircleHome() {
                 />
               </View>
             )}
-            <View style={example && width >= BESIDE_FROM ? styles.beside : styles.below}>
-              {example && (
-                <View style={[styles.part, width >= BESIDE_FROM && styles.circles]}>
-                  <Text role="heading" size="heading" weight="medium">
-                    {t('circle.together')}
-                  </Text>
-                  <View style={styles.cards}>
-                    {all.map((circle) => (
-                      <CircleCard
-                        key={circle.id}
-                        circle={circle}
-                        friends={friends}
-                        onOpen={() => openCircle(circle.id, wide)}
-                      />
-                    ))}
-                  </View>
+            <View style={beside ? styles.beside : styles.below}>
+              <View style={[styles.part, beside && styles.circles]}>
+                <Text role="heading" size="heading" weight="medium">
+                  {t('circle.together')}
+                </Text>
+                {all.length === 0 && (
+                  <Text color={theme.muted}>{t('circle.emptyText')}</Text>
+                )}
+                <View style={styles.cards}>
+                  {all.map((circle) => (
+                    <CircleCard
+                      key={circle.id}
+                      circle={circle}
+                      friends={friends}
+                      onOpen={() => openCircle(circle.id, wide)}
+                    />
+                  ))}
+                </View>
+                {friends.length > 0 && (
                   <View style={styles.start}>
                     <Button icon="plus" label={t('circle.start')} onPress={start} />
                   </View>
-                </View>
-              )}
-              <View
-                style={[styles.part, example && width >= BESIDE_FROM && styles.friends]}
-              >
+                )}
+              </View>
+              <View style={[styles.part, beside && styles.friends]}>
                 <Text role="heading" size="heading" weight="medium">
                   {t('circle.friends')}
                 </Text>
@@ -139,11 +140,22 @@ export function CircleHome() {
                     />
                   ))}
                 </View>
+                {!example && (
+                  <View style={styles.start}>
+                    <Button
+                      kind="soft"
+                      icon="eye"
+                      label={t('circle.theySee')}
+                      onPress={() => setChoosing(true)}
+                    />
+                  </View>
+                )}
               </View>
             </View>
           </>
         )}
       </View>
+      {choosing && <SeenBooks onClose={() => setChoosing(false)} />}
       {inviting && <InviteSheet onClose={() => setInviting(false)} />}
     </ScrollView>
   );

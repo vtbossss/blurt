@@ -2,7 +2,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { Face } from '@/components/Face';
 import { Text } from '@/components/Text';
-import type { Circle, Friend } from '@/lib/circles';
+import type { Circle } from '@/lib/circles';
+import { nameOf } from '@/lib/circles';
 import { dateLocale, useTranslation } from '@/lib/i18n';
 import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
@@ -14,10 +15,10 @@ const DOT = 8;
 /** More would make one day much taller than the others */
 const MOST_FACES = 3;
 
-type Props = { circle: Pick<Circle, 'thoughts'>; friends: Friend[] };
+type Props = { circle: Pick<Circle, 'thoughts'> };
 
 /** Who shared on each of the last 7 days. The thoughts themselves say it to screen readers */
-export function Week({ circle, friends }: Props) {
+export function Week({ circle }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   // The short names of the days are too long for a phone in some languages
@@ -29,16 +30,9 @@ export function Week({ circle, friends }: Props) {
         const today = index === week.length - 1;
         return (
           <View key={day.toDateString()} style={styles.day}>
-            {authors.slice(0, MOST_FACES).map((id, at) => (
+            {authors.slice(0, MOST_FACES).map(({ id, name }, at) => (
               <View key={id ?? 'me'} style={at > 0 && styles.above}>
-                <Face
-                  size={FACE}
-                  name={
-                    id === null
-                      ? undefined
-                      : (friends.find((friend) => friend.id === id)?.name ?? '')
-                  }
-                />
+                <Face size={FACE} name={id === null ? undefined : nameOf({ name })} />
               </View>
             ))}
             {authors.length === 0 && (

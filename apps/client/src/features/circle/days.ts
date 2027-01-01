@@ -7,10 +7,12 @@ export function weekOf(thoughts: Thought[], now = new Date()) {
   return Array.from({ length: DAYS }, (_, index) => {
     const day = new Date(now);
     day.setDate(now.getDate() - (DAYS - 1 - index));
-    const authors = thoughts
-      .filter(({ created_at }) => isOn(day, created_at))
-      .map(({ author_id }) => author_id);
-    return { day, authors: [...new Set(authors)] };
+    const authors = new Map(
+      thoughts
+        .filter(({ created_at }) => isOn(day, created_at))
+        .map(({ author_id, author_name }) => [author_id, author_name ?? '']),
+    );
+    return { day, authors: [...authors].map(([id, name]) => ({ id, name })) };
   });
 }
 

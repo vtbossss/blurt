@@ -18,10 +18,9 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
   takeaways: add, list, correct and delete. Recaps with their sound, and the ready recaps of the
   sample book in all 11 languages. The device keeps a copy, so the app opens at once
   and works without internet
-- **Friends are real** since Dec 29, with an invite link ([issue 111](https://github.com/vtbossss/blurt/issues/111)).
-  The example friends go away when the first real one comes
-- **Still a stand-in:** reading together in a circle, and shared thoughts. They work only with the
-  example friends, and stay on the device until the app uses the circles of the backend
+- **Friends are real** since Dec 29, with an invite link ([issue 111](https://github.com/vtbossss/blurt/issues/111)),
+  and **circles** since Dec 30 ([issue 119](https://github.com/vtbossss/blurt/issues/119)). The example friends are only for
+  someone who has nobody yet, and go away when the first real one comes
 - **On `main` since Dec 27:** the whole app
 - **Blocked by:** nothing. Next: a real Android phone, Safari, and a real voice
 
@@ -33,6 +32,11 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [x] Recaps (phase 3 of the contract).
 - [x] **The `voice` setting** in `/v1/me`. The frontend lead said yes on Dec 27: a woman's voice
       first, and a man's voice as a choice. We add it to Settings once it is on `main`.
+- [ ] **The sound of the new sample book,** The Adventures of Sherlock Holmes (#83, #84, #99). The frontend lead chose it on Dec 30.
+      The words of its recap are in `packages/sample-recaps/sherlock/recaps.json` in 11 languages, with `seconds: null`, and its two entries
+      are `sherlock.hairSaid` and `sherlock.kneesSaid` in `apps/client/src/locales`. Correct our words where a voice says them badly. An AI
+      wrote them, and no native speaker has read them. Then list the 11 files in `apps/client/src/lib/api/sampleRecaps.ts`, and new
+      people get this book in place of Gandhi's by themselves.
 - [x] `DELETE /v1/me` (5.7). "Delete my data" uses it.
 - [ ] **The chapter.** The frontend lead chose on Dec 27 that the app does not ask for it. The API
       contract says that the app always asks, because circles need it to hide spoilers. Please
@@ -40,7 +44,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [ ] A place for the reader's name, their line about themselves, the look of their card and their
       pinned phrases. Today they are only on the device, so they are lost with it. Deleting an entry
       must also delete the pins that come from it. Not needed before the submission.
-- [ ] **Circles.** The screens are built, with example friends only. They need:
+- [x] **Circles.** In use since Dec 30. This is what we asked for:
   - A name for the reader, the same one as on You. Others see it only after a clear yes.
   - ~~Friends by an invite link, and a way to stop being friends.~~ In use since Dec 29.
   - What each friend reads now, with the last day they read, and a way to hide a book.
@@ -50,7 +54,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
   - When the reader last opened a circle, so that the app can say what is new.
   - Deleting an entry also deletes its shared thoughts.
   The shapes that the app uses are at the top of `apps/client/src/lib/circles.ts`.
-- [ ] **Shared thoughts in their own words.** Since Dec 28 the app offers the reader's own sentences, and not
+- [x] **Shared thoughts in their own words.** Done in the contract. Since Dec 28 the app offers the reader's own sentences, and not
       the takeaways. The contract says that `text` must be exactly one of the takeaways, so this would
       be `invalid_input`. Please also accept a `text` that is a part of `transcript_shown`. We must agree
       on this before the app uses the circles of the backend.
@@ -357,16 +361,18 @@ Works with one user, with no account. Three samples are on the whiteboard.
 
 **"Ask me first"**
 
-- [ ] 7.3 A small button next to the recap. Playing the recap stays the default
-- [ ] 7.4 Hear a question from your own journal, answer by voice, then hear the recap
-- [ ] 7.5 Keep it kind. No scores, and never "wrong"
+- [x] 7.3 A small button next to the recap. Playing the recap stays the default. "Check my thoughts" is below
+      Play, on every recap but the ready one of the sample book
+- [ ] 7.4 Hear a question from your own journal, answer by voice, then hear the recap. Built (#187): they read the
+      question, and answer by voice or by typing. Nobody hears it yet
+- [x] 7.5 Keep it kind. No scores, and never "wrong"
 
 # Phase 8: Pages
 
 **Photo check**, for technical books
 
 - [ ] 8.1 Take a photo of the chapter summary
-- [ ] 8.2 Show what they got and what they missed, as help and not as a grade
+- [x] 8.2 Show what they got and what they missed, as help and not as a grade. For books whose ideas we know (#187)
 
 Items 8.3 to 8.5 were the PDF reader, which is dropped.
 
@@ -394,16 +400,17 @@ Build in this order, together with the backend.
 **Reading circle**, 2 to 5 friends
 
 - [x] 10.4 The Circle screens: who you read with, a week with the days they shared, and what
-      friends read now. With example friends only
-- [ ] 10.5 Make a circle, invite by link, join, leave. Built on the device, but an invite and
-      joining need the backend
+      friends read now
+- [x] 10.5 Make a circle, invite by link, join, rename, remove someone, leave. Tried with three browsers and
+      the backend on a laptop
 - [x] 10.6 Share a takeaway: a clear choice every time, never automatic. From an entry to a circle,
       or from a circle out of the journal. It can be taken back
-- [x] 10.7 A thought that gives away the story is hidden until a tap. The one who shares it decides,
-      because the app does not know the chapter
+- [x] 10.7 A thought that gives away the story is hidden until a tap. The one who shares it can choose.
+      If they do not, Blurt looks for spoilers, says which ones it hid, and they can show them again
 - [x] 10.18 Real friends in place of the examples: an invite link, the page at `/join`, their books, and
       a way to remove a friend. Tried with two browsers and the backend on a laptop
-- [ ] 10.19 Hide a book from friends, and open the invite link in the Android app
+- [x] 10.20 Hide a book from friends: "What friends see" on Circle
+- [ ] 10.19 Open the invite link in the Android app
 - [ ] 10.8 A friend's thought inside your recap
 
 **1-day status**
@@ -449,6 +456,19 @@ Newest first.
   the mic does not move down. A phone too low for a cover has a small + in the corner.
 - **Jan 1:** A new theme, Black and White: white pages, grey covers and a shiny black voice panel. Its
   reflections are drawn as SVG and stand still, so Android shows them too. Fever Silk stays the default.
+- **Dec 30:** The sample book has a language switch in its session (#85). It changes the entries and the ready recap together, and
+  the app keeps its own language. Sherlock Holmes is ready as the next sample book, with a cover that we drew (#83, #84). Gandhi's
+  book stays until the new one has its sound, because a recap without a voice is a poor first look.
+- **Dec 30:** Keys on the web (#101): Cmd+Enter or Ctrl+Enter saves, `/` opens the search for a book from Home and
+  Journal, and Space also plays and pauses a recap. A small key stands beside each button, on a wide screen with a mouse.
+- **Dec 30:** "Check my thoughts" (#187): a line under a new entry that tells an idea, at most once a day, and a button by the recap.
+  The photo (8.1) waits until the backend lead has checked how long Sarvam keeps it. After a recap, "Didn't sound right?"
+  with three answers (#108).
+- **Dec 30:** First steps, walked through again as someone new: people can type on the step where they talk, and
+  the tour no longer speaks of example friends. Until the first entry, a small line by the mic says that Sarvam AI
+  turns the voice into words and that we never keep the recording. A tap on it tells more.
+- **Dec 30:** Circles use the backend, so two people see each other's thoughts. A link can now also bring someone into
+  a circle. While Circle is open it asks for news every 15 seconds.
 - **Dec 29:** Globe and the Circle pages fill a large screen. Blurts, days, books and friends stand in more
   columns when there is room, so no line gets too long. Phones look the same as before.
 - **Dec 29:** "What are you reading?" has a "Next" button too, which goes on with the sample book

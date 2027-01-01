@@ -6,6 +6,8 @@ to people who are new, or who do not want to speak. They need no internet and no
 - `recaps.json` has one recap for each language: the `text` to show, and its `seconds`. If `seconds` is `null`, there is no sound for it yet.
 - The sound is in a file with the same name, such as `hi-IN.mp3`.
 
+`sherlock/` has the same for the next sample book, The Adventures of Sherlock Holmes. It has no sound yet.
+
 They talk like a real recap, and come from what the reader says about the sample book in the app
 (`sample` in `apps/client/src/locales`). The backend keeps its own copy of those texts, in
 `services/api/scripts/sample_book.json`. Change both together.

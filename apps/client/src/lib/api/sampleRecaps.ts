@@ -1,11 +1,15 @@
-import recaps from '@sample-recaps/recaps.json';
+import gandhi from '@sample-recaps/recaps.json';
+import sherlock from '@sample-recaps/sherlock/recaps.json';
 
-import { currentLanguage, languages } from '@/lib/i18n';
+import { languages, type AppLanguage } from '@/lib/i18n';
 
-type Spoken = keyof typeof recaps;
+import type { SampleName } from './sample';
+
+type Spoken = keyof typeof gandhi;
+type Recaps = Record<Spoken, { text: string; seconds: number | null }>;
 
 /** Only the one that plays is loaded. The Android app has all of them inside */
-const sounds: Record<Spoken, number> = {
+const gandhiSounds: Record<Spoken, number> = {
   'bn-IN': require('@sample-recaps/bn-IN.mp3'),
   'en-IN': require('@sample-recaps/en-IN.mp3'),
   'gu-IN': require('@sample-recaps/gu-IN.mp3'),
@@ -19,6 +23,21 @@ const sounds: Record<Spoken, number> = {
   'te-IN': require('@sample-recaps/te-IN.mp3'),
 };
 
+/** No sounds yet means that nobody gets the book yet */
+const samples: Record<
+  SampleName,
+  { recaps: Recaps; sounds: Record<Spoken, number> | null }
+> = {
+  // To show it: `make` its sounds, and list them here like the others
+  sherlock: { recaps: sherlock, sounds: null },
+  gandhi: { recaps: gandhi, sounds: gandhiSounds },
+};
+
+/** The first one with a sound in every language is the book that new people get */
+export const newestSample = (Object.keys(samples) as SampleName[]).find(
+  (name) => samples[name].sounds !== null,
+)!;
+
 export type SampleRecap = {
   id: string;
   text_shown: string;
@@ -27,9 +46,11 @@ export type SampleRecap = {
   sound: number;
 };
 
-/** The ready recap of the sample book, in the language of the app. It needs no backend */
-export function sampleRecap(): SampleRecap {
-  const { spoken } = languages[currentLanguage()];
+/** The ready recap of a sample book. It needs no backend */
+export function sampleRecap(name: SampleName, language: AppLanguage): SampleRecap {
+  const { spoken } = languages[language];
+  const { recaps, sounds } = samples[name];
   const { text, seconds } = recaps[spoken];
-  return { id: `sample-${spoken}`, text_shown: text, seconds, sound: sounds[spoken] };
+  if (!sounds || seconds === null) throw new Error(`${name} has no sound yet`);
+  return { id: `${name}-${spoken}`, text_shown: text, seconds, sound: sounds[spoken] };
 }

@@ -1,13 +1,14 @@
 /**
- * Real friends, from an invite link. They live in the same place on the device as the example
- * friends, so every screen shows them in the same way. The rules are in docs/api-contract.md.
+ * Real friends, from an invite link, and the circles with them. They live in the same place on
+ * the device as the examples, so every screen shows them in the same way. The rules are in
+ * docs/api-contract.md.
  */
 import { useQuery } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
+import { listCircles } from '@/lib/api/circles';
 import { acceptInvite, listFriends, makeInvite, saveName } from '@/lib/api/friends';
-import { circles, type Friend } from '@/lib/circles';
-import { t } from '@/lib/i18n';
+import { circles } from '@/lib/circles';
 import { queryClient } from '@/lib/queries';
 
 const KEY = ['friends'];
@@ -15,21 +16,21 @@ const KEY = ['friends'];
 const ASK_AGAIN_MS = 15_000;
 const LIVE_SITE = 'https://blurt.vtbossss.com';
 
-/** The examples go as soon as there is a real friend. Until then, they can stay */
+/** The examples go as soon as there is somebody real. Until then, they can stay */
 async function fetchFriends(signal: AbortSignal): Promise<null> {
-  const friends = await listFriends();
+  const [friends, together] = await Promise.all([listFriends(), listCircles()]);
   if (signal.aborted) return null;
-  const { friends: before, example } = circles.get();
-  const nothingNew = friends.length === 0 && (example !== null || before.length === 0);
-  if (!nothingNew) {
-    void circles.set((all) =>
-      all.example ? { friends, circles: [], example: null } : { ...all, friends },
-    );
+  const { example, ...before } = circles.get();
+  const now = { friends, circles: together };
+  if (example && friends.length + together.length === 0) return null;
+  // It is asked again and again, so draw and save only what is new
+  if (example || JSON.stringify(now) !== JSON.stringify(before)) {
+    void circles.set(() => ({ ...now, example: null }));
   }
   return null;
 }
 
-/** Keeps the friends on this device up to date while a screen shows them */
+/** Keeps the friends and circles on this device up to date while a screen shows them */
 export const useFreshFriends = (watching: boolean) =>
   useQuery({
     queryKey: KEY,
@@ -39,9 +40,11 @@ export const useFreshFriends = (watching: boolean) =>
     refetchInterval: ASK_AGAIN_MS,
   });
 
-/** An answer from before the change must not win, so stop it and ask again */
-async function refreshFriends() {
-  await queryClient.cancelQueries({ queryKey: KEY });
+/** An answer from before a change must not win, so call this before the change is shown */
+export const stopAsking = () => queryClient.cancelQueries({ queryKey: KEY });
+
+export async function refreshFriends() {
+  await stopAsking();
   await queryClient.fetchQuery({
     queryKey: KEY,
     queryFn: ({ signal }) => fetchFriends(signal),
@@ -49,24 +52,23 @@ async function refreshFriends() {
   });
 }
 
-/** Someone can take their name away again */
-export const nameOf = ({ name }: Pick<Friend, 'name'>) => name || t('circle.someone');
-
 /** The part after # never goes to a server, so the code is in nobody's logs */
 export const linkOf = (code: string) =>
   `${Platform.OS === 'web' ? window.location.origin : LIVE_SITE}/join#${code}`;
 
 /** Gives the link. The tap that calls this is the yes to showing their name */
-export async function inviteAs(name: string): Promise<string> {
+export async function inviteAs(name: string, circleId?: string): Promise<string> {
   await saveName(name);
-  return linkOf(await makeInvite());
+  return linkOf(await makeInvite(circleId));
 }
 
-export async function joinAs(name: string, code: string): Promise<void> {
+/** Gives the circle that the invite was for, if it was for one */
+export async function joinAs(name: string, code: string): Promise<string | null> {
   await saveName(name);
-  await acceptInvite(code);
+  const circleId = await acceptInvite(code);
   // They are friends now. If only this fails, Circle asks again by itself
   await refreshFriends().catch(() => {});
+  return circles.get().circles.some(({ id }) => id === circleId) ? circleId : null;
 }
 
 /** After the backend has removed them. An answer from before that must not bring them back */

@@ -28,14 +28,22 @@ export const addBook = (book: BookMatch): Promise<Book> =>
   asReader((headers) => answerOf(api.POST('/v1/books', { headers, body: book })));
 
 /** How many pages their own copy has. It counts only for this reader */
-export const setPages = (id: string, pages: number): Promise<Book> =>
+export const setPages = (id: string, pages: number) => changeBook(id, { pages });
+
+/** Works at once. Circles about the book stay */
+export const hideBook = (id: string, hidden: boolean) =>
+  changeBook(id, { hidden_from_friends: hidden });
+
+type BookChange = components['schemas']['BookChange'];
+
+const changeBook = (id: string, change: Partial<BookChange>): Promise<Book> =>
   asReader((headers) =>
     answerOf(
       api.PATCH('/v1/books/{book_id}', {
         headers,
         params: { path: { book_id: id } },
         // The generated type asks for every field, but one that is left out stays as it is
-        body: { pages } as components['schemas']['BookChange'],
+        body: change as BookChange,
       }),
     ),
   );

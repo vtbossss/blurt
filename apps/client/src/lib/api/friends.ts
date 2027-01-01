@@ -27,23 +27,25 @@ export const saveName = async (name: string): Promise<void> => {
 };
 
 /** The code of a new invite. The backend shows it only this once */
-export const makeInvite = async (): Promise<string> => {
+export const makeInvite = async (circleId?: string): Promise<string> => {
   const { code } = await asReader((headers) =>
-    answerOf(api.POST('/v1/invites', { headers, body: {} })),
+    answerOf(api.POST('/v1/invites', { headers, body: { circle_id: circleId } })),
   );
   return code;
 };
 
-/** The name of who it is from. This changes nothing yet */
-export const openInvite = async (code: string): Promise<string> => {
-  const { from_name } = await asReader((headers) =>
+export type Invite = components['schemas']['InviteResponse'];
+
+/** Who it is from, and the circle if it is for one. This changes nothing yet */
+export const openInvite = (code: string): Promise<Invite> =>
+  asReader((headers) =>
     answerOf(api.POST('/v1/invites/open', { headers, body: { code } })),
   );
-  return from_name;
-};
 
-export const acceptInvite = async (code: string): Promise<void> => {
-  await asReader((headers) =>
+/** Gives the circle that they are in now, if the invite was for one */
+export const acceptInvite = async (code: string): Promise<string | null> => {
+  const { circle_id } = await asReader((headers) =>
     answerOf(api.POST('/v1/invites/accept', { headers, body: { code } })),
   );
+  return circle_id;
 };

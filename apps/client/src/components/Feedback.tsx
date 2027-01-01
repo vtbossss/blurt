@@ -62,6 +62,7 @@ export function FeedbackForm() {
       </Text>
       {isError && <Notice>{t('common.failed')}</Notice>}
       <Button
+        saves
         label={isError ? t('common.tryAgain') : t('feedback.send')}
         disabled={isPending || (!feeling && !words)}
         onPress={() => mutate({ feeling, words: words || null })}

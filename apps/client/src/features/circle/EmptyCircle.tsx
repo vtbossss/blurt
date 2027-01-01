@@ -3,13 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import type { Friend, Thought } from '@/lib/circles';
+import type { Thought } from '@/lib/circles';
 import { useTranslation } from '@/lib/i18n';
 import { space, useTheme } from '@/lib/theme';
 
 import { Week } from './Week';
 
-const SOMEBODY: Friend = { id: '?', name: '?', reading: [] };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** A week that they could have, with a friend who has no name yet */
@@ -24,6 +23,7 @@ const couldBe = (): Thought[] =>
   ].map(([days, author_id]) => ({
     id: `${days} ${author_id}`,
     author_id: author_id as string | null,
+    author_name: author_id as string | null,
     text: '',
     hidden: false,
     entry_id: null,
@@ -38,7 +38,7 @@ export function EmptyCircle({ onInvite, onExample }: Props) {
   return (
     <View style={styles.empty}>
       <Card style={styles.week}>
-        <Week circle={{ thoughts: couldBe() }} friends={[SOMEBODY]} />
+        <Week circle={{ thoughts: couldBe() }} />
       </Card>
       <Text role="heading" size="title" weight="medium" style={styles.centred}>
         {t('circle.emptyTitle')}

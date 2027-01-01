@@ -84,7 +84,7 @@ export function EditCard({ hasBooks, onClose }: Props) {
       <Text size="small" color={theme.muted}>
         {t('profile.onlyHere')}
       </Text>
-      <Button label={t('common.save')} onPress={save} />
+      <Button saves label={t('common.save')} onPress={save} />
     </Sheet>
   );
 }

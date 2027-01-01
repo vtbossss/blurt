@@ -118,7 +118,12 @@ export function PostSheet({ draft, onDraft, onClose }: Props) {
         </Text>
         <RulesLink onPress={onClose} />
       </View>
-      <Button label={t('globe.post')} disabled={!text || post.isPending} onPress={send} />
+      <Button
+        saves
+        label={t('globe.post')}
+        disabled={!text || post.isPending}
+        onPress={send}
+      />
     </Sheet>
   );
 }

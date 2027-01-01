@@ -2,7 +2,9 @@
  * A small backend in memory, for tests. Import it before anything else: the client keeps the
  * fetch it finds when it loads. It follows docs/api-contract.md and the backend plan.
  */
+import type { Check } from '@/lib/api/checks';
 import type { Blurt } from '@/lib/api/blurts';
+import type { Circle } from '@/lib/circles';
 import type { Settings } from '@/lib/api/settings';
 import type { Book, BookMatch, Entry, Recap } from '@/lib/api/types';
 
@@ -36,13 +38,35 @@ export const catalogue: BookMatch[] = [
 /** What Sarvam hears next. A sentence is a takeaway */
 const HEARD = { text: 'He lied. I am sure.', takeaways: ['He lied.', 'I am sure.'] };
 let heard = HEARD;
+const NOTHING: Check = {
+  kind: 'nothing',
+  got: [],
+  look_again: null,
+  also: [],
+  question: null,
+  about: null,
+  about_entry_id: null,
+  photos_left: 3,
+};
+/** What the book says, and whether the next entries tell an idea of it */
+let check = NOTHING;
+let telling = false;
 const AUTOMATIC: Settings = { language: null, script: null, voice: null };
 let settings = AUTOMATIC;
 /** Newest first. Null while the window is switched off, like on the live server */
 /** Real friends, the names people gave, and who made each invite, by reader */
 let friends: [string, string][] = [];
 let names: Record<string, string> = {};
-let invites: Record<string, string> = {};
+let invites: Record<string, { from: string; circle: string | null }> = {};
+/** A circle as it is kept. Each person sees it from their own side */
+type Shared = Circle['thoughts'][number] & { owner: string };
+type Kept = Pick<Circle, 'id' | 'name' | 'book'> & {
+  /** Who started it is first */
+  people: string[];
+  seen: Record<string, string>;
+  thoughts: Shared[];
+};
+let together: Kept[] = [];
 let blurts: Blurt[] | null = null;
 let gone: string[] = [];
 /** What people posted or reported */
@@ -53,10 +77,13 @@ export const began: string[] = [];
 export const backend = {
   reset: () => {
     heard = HEARD;
+    check = NOTHING;
+    telling = false;
     settings = AUTOMATIC;
     friends = [];
     names = {};
     invites = {};
+    together = [];
     blurts = null;
     gone = [];
     posted.length = 0;
@@ -76,6 +103,11 @@ export const backend = {
   hear: (text: string, takeaways: string[]) => {
     heard = { text, takeaways };
   },
+  /** From now on, entries tell an idea, and a check gives this */
+  tellIdeas: (next: Partial<Check> = {}) => {
+    telling = true;
+    check = { ...NOTHING, ...next };
+  },
   /** The next call to this address fails. "offline" gives no answer at all */
   failNext: (path: RegExp, code: string) => void failures.push({ path, code }),
   /** The next call to this address does its work, and answers only after `letGo` */
@@ -91,9 +123,25 @@ export const backend = {
   },
   /** Somebody else has a link. Gives their code */
   someoneInvites: (name: string): string => inviteFrom(someone(name)),
-  /** Somebody else opens this link and accepts */
-  someoneAccepts: (code: string, name: string) =>
-    void friends.push([invites[code]!, someone(name)]),
+  /** Somebody else opens this link and accepts. Gives who they are */
+  someoneAccepts: (code: string, name: string): string => {
+    const who = someone(name);
+    accept(code, who);
+    return who;
+  },
+  /** Somebody else has a circle, with a link to it */
+  someoneStarts: (name: string, circleName: string | null): string => {
+    const owner = someone(name);
+    const circle = keep(catalogue[0]!, [owner], circleName);
+    return inviteFrom(owner, circle.id);
+  },
+  /** A friend shares a thought in the newest circle */
+  someoneShares: (name: string, text: string, hidden = false) => {
+    const [circle] = together;
+    const owner = circle!.people.find((id) => names[id] === name)!;
+    circle!.thoughts.unshift(thought(owner, text, null, hidden));
+  },
+  circles: () => together,
   /** What others see */
   names: () => Object.values(names),
   everything: () => books,
@@ -108,10 +156,129 @@ function someone(name: string): string {
   return owner;
 }
 
-function inviteFrom(owner: string): string {
+function inviteFrom(owner: string, circle: string | null = null): string {
   const code = `code-${++made}`;
-  invites[code] = owner;
+  invites[code] = { from: owner, circle };
   return code;
+}
+
+function accept(code: string, who: string) {
+  const { from, circle } = invites[code]!;
+  friends.push([from, who]);
+  const joined = together.find(({ id }) => id === circle);
+  if (joined && !joined.people.includes(who)) {
+    joined.people.push(who);
+    joined.name ??= joined.people.length > 2 ? joined.book.title : null;
+  }
+  return circle;
+}
+
+function keep(book: Circle['book'], people: string[], name: string | null): Kept {
+  const circle = { id: `circle-${++made}`, name, book, people, seen: {}, thoughts: [] };
+  together.unshift(circle);
+  return circle;
+}
+
+const thought = (
+  owner: string,
+  text: string,
+  entry_id: string | null,
+  hidden: boolean,
+): Shared => ({
+  id: `thought-${++made}`,
+  owner,
+  author_id: null,
+  author_name: null,
+  text,
+  hidden,
+  entry_id,
+  // Each one is later than the one before, also within a millisecond
+  created_at: new Date(Date.now() + made).toISOString(),
+});
+
+const seenBy = (
+  who: string,
+  { people, seen, thoughts, id, name, book }: Kept,
+): Circle => ({
+  id,
+  name,
+  book,
+  started_by_me: people[0] === who,
+  members: people
+    .filter((one) => one !== who)
+    .map((one) => ({ id: one, name: names[one] ?? '' })),
+  seen_at: seen[who] ?? new Date(0).toISOString(),
+  thoughts: thoughts.map(({ owner, ...one }) =>
+    owner === who
+      ? one
+      : { ...one, author_id: owner, author_name: names[owner] ?? '', entry_id: null },
+  ),
+});
+
+/** The fake Sarvam finds a spoiler in the same words */
+const spoils = (text: string) => /ending|died/.test(text);
+
+async function answerCircles(request: Request, call: string, owner: string) {
+  const [method, path] = call.split(' ') as [string, string];
+  const [, , , id, part, partId] = path.split('/');
+  if (!id && method === 'GET') {
+    const mine = together.filter(({ people }) => people.includes(owner));
+    return json(
+      200,
+      mine.map((one) => seenBy(owner, one)),
+    );
+  }
+  if (!id) {
+    const wanted = (await request.json()) as {
+      book: Circle['book'];
+      member_ids: string[];
+      name: string | null;
+    };
+    const everyone = [owner, ...wanted.member_ids];
+    const same = together.find(
+      ({ people, book }) =>
+        book.title === wanted.book.title &&
+        people.length === everyone.length &&
+        everyone.every((one) => people.includes(one)),
+    );
+    const circle = same ?? keep(wanted.book, everyone, wanted.name);
+    return json(same ? 200 : 201, seenBy(owner, circle));
+  }
+  const circle = together.find((one) => one.id === id && one.people.includes(owner));
+  if (!circle) return refuse(404, 'not_found');
+  if (part === 'seen') {
+    circle.seen[owner] = new Date(Date.now() + made).toISOString();
+    return json(204, null);
+  }
+  if (part === 'members') {
+    const out = partId === 'me' ? owner : partId!;
+    if (out !== owner && circle.people[0] !== owner) return refuse(404, 'not_found');
+    circle.people = circle.people.filter((one) => one !== out);
+    circle.thoughts = circle.thoughts.filter((one) => one.owner !== out);
+    return json(204, null);
+  }
+  if (part === 'thoughts' && method === 'POST') {
+    const sent = (await request.json()) as {
+      thoughts: { entry_id: string; text: string }[];
+      hidden?: boolean;
+    };
+    for (const { entry_id, text } of sent.thoughts) {
+      circle.thoughts.unshift(
+        thought(owner, text, entry_id, sent.hidden ?? spoils(text)),
+      );
+    }
+  } else if (part === 'thoughts') {
+    const mine = circle.thoughts.find((one) => one.id === partId && one.owner === owner);
+    if (!mine) return refuse(404, 'not_found');
+    if (method === 'DELETE') {
+      circle.thoughts = circle.thoughts.filter((one) => one !== mine);
+      return json(204, null);
+    }
+    Object.assign(mine, await request.json());
+  } else {
+    Object.assign(circle, await request.json());
+  }
+  return json(200, seenBy(owner, circle));
 }
 
 /** Everyone else reads Godan */
@@ -134,19 +301,27 @@ async function answerFriends(request: Request, call: string, owner: string) {
   }
   if (call === 'POST /v1/invites') {
     if (!names[owner]) return refuse(409, 'name_needed');
-    return json(201, { code: inviteFrom(owner), expires_at: new Date().toISOString() });
+    const { circle_id } = (await request.json()) as { circle_id?: string };
+    const code = inviteFrom(owner, circle_id ?? null);
+    return json(201, { code, expires_at: new Date().toISOString() });
   }
   const { code } = (await request.json()) as { code: string };
-  const from = invites[code];
-  if (!from) return refuse(404, 'not_found');
+  const invite = invites[code];
+  if (!invite) return refuse(404, 'not_found');
+  const { from } = invite;
+  const circle = together.find(({ id }) => id === invite.circle);
   if (call === 'POST /v1/invites/open') {
-    const nothing = { circle_name: null, book: null, people: null };
-    return json(200, { from_name: names[from], ...nothing });
+    return json(200, {
+      from_name: names[from],
+      circle_name: circle?.name ?? null,
+      book: circle?.book ?? null,
+      people: circle?.people.length ?? null,
+    });
   }
   if (from === owner) return refuse(422, 'invalid_input');
   if (!names[owner]) return refuse(409, 'name_needed');
-  friends.push([from, owner]);
-  return json(200, { friend_id: from, circle_id: null });
+  if (circle && circle.people.length >= 5) return refuse(409, 'circle_full');
+  return json(200, { friend_id: from, circle_id: accept(code, owner) });
 }
 
 function holdIn(list: Held[], path: RegExp) {
@@ -215,6 +390,7 @@ async function answer(request: Request, call: string): Promise<Response> {
   }
 
   if (/^\/v1\/(friends|invites)/.test(path)) return answerFriends(request, call, owner);
+  if (path.startsWith('/v1/circles')) return answerCircles(request, call, owner);
   if (call === 'PATCH /v1/me/profile') {
     const { name } = (await request.json()) as { name: string };
     names[owner] = name;
@@ -245,8 +421,9 @@ async function answer(request: Request, call: string): Promise<Response> {
   if (changed) {
     const saved = own.find(({ book }) => book.id === changed);
     if (!saved) return refuse(404, 'not_found');
-    Object.assign(saved.book, await request.json());
-    saved.ownPages = true;
+    const change = (await request.json()) as Partial<Book>;
+    Object.assign(saved.book, change);
+    if (change.pages !== undefined) saved.ownPages = true;
     return json(200, withCounts(saved));
   }
   const inBook = /^\/v1\/books\/([^/]+)\/entries$/.exec(path)?.[1];
@@ -276,10 +453,17 @@ async function answer(request: Request, call: string): Promise<Response> {
       takeaways: heard.takeaways,
       created_at: new Date().toISOString(),
       recap_available: true,
+      has_idea: telling,
     };
     saved.entries.unshift(entry);
     if (form.get('new_session') === 'true') began.push(client_id);
     return json(201, entry);
+  }
+  const checked = /^\/v1\/books\/([^/]+)\/checks$/.exec(path)?.[1];
+  if (checked) {
+    return own.some(({ book }) => book.id === checked)
+      ? json(200, check)
+      : refuse(404, 'not_found');
   }
   const recapOf = /^\/v1\/books\/([^/]+)\/recaps$/.exec(path)?.[1];
   if (recapOf) {
@@ -308,6 +492,11 @@ async function answer(request: Request, call: string): Promise<Response> {
   if (heardOf) {
     const found = own.some(({ recaps }) => recaps.some(({ id }) => id === heardOf));
     return found ? new Response('sound') : refuse(404, 'not_found');
+  }
+  const judged = /^\/v1\/recaps\/([^/]+)\/feedback$/.exec(path)?.[1];
+  if (judged) {
+    const found = own.some(({ recaps }) => recaps.some(({ id }) => id === judged));
+    return found ? json(204, null) : refuse(404, 'not_found');
   }
   const id = /^\/v1\/entries\/([^/]+)$/.exec(path)?.[1];
   const home = own.find(({ entries }) => entries.some((entry) => entry.id === id));

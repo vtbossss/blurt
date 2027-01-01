@@ -5,9 +5,11 @@ import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { FADE, FadingScroll } from '@/components/FadingScroll';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
+import { KeyHint } from '@/components/KeyHint';
 import { RoundButton } from '@/components/RoundButton';
 import { SkeletonLines } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
+import { CheckSheet } from '@/features/check';
 import { ApiError } from '@/lib/api/client';
 import type { Book, Recap } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
@@ -15,7 +17,9 @@ import { useRecap, useRecapSound, type PlayableRecap } from '@/lib/queries';
 import { space, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
+import { useShortcut } from '@/lib/useShortcut';
 
+import { NotRight } from './NotRight';
 import { canPlayLater, messageForRecap } from './problems';
 import { splitForReading } from '@/lib/splitForReading';
 import { usePlayback, type Playback } from './usePlayback';
@@ -56,7 +60,9 @@ export function RecapPanel({ book, onClose, onTalk }: Props) {
           onRetry={() => void recap.refetch()}
         />
       )}
-      {recap.data && <Spoken key={recap.data.id} recap={recap.data} onTalk={onTalk} />}
+      {recap.data && (
+        <Spoken key={recap.data.id} recap={recap.data} book={book} onTalk={onTalk} />
+      )}
     </View>
   );
 }
@@ -135,17 +141,23 @@ function Message({ children, action, other }: MessageProps): ReactNode {
 }
 
 /** Without `onTalk` there is no mic beside Play */
-type SpokenProps = { recap: PlayableRecap; onTalk?: () => void };
+type SpokenProps = {
+  recap: PlayableRecap;
+  /** With it, they can check what they said. Only on the page of the recap itself */
+  book?: Book;
+  onTalk?: () => void;
+};
 
 /** The words are there first. Their sound can take a moment more on a weak connection */
-export function Spoken({ recap, onTalk }: SpokenProps) {
+export function Spoken({ recap, book, onTalk }: SpokenProps) {
   const sound = useRecapSound(recap);
   if (sound.data !== undefined) {
-    return <Player sound={sound.data} recap={recap} onTalk={onTalk} />;
+    return <Player sound={sound.data} recap={recap} book={book} onTalk={onTalk} />;
   }
   return (
     <Words
       recap={recap}
+      book={book}
       onTalk={onTalk}
       playback={{
         position: 0,
@@ -169,11 +181,14 @@ const LINES_BEFORE = 96;
 
 type WordsProps = SpokenProps & { playback: Playback; loading?: boolean };
 
-function Words({ recap, onTalk, playback, loading = false }: WordsProps) {
+function Words({ recap, book, onTalk, playback, loading = false }: WordsProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
   const { position, playing, ended, broken, toggle, replay } = playback;
+  const [checking, setChecking] = useState(false);
+  useShortcut('Space', loading ? null : toggle);
+  const real = !('sound' in recap);
   const progress = ended ? 1 : Math.min(1, position / recap.seconds);
   const started = position > 0;
   const parts = splitForReading(recap.text_shown);
@@ -239,6 +254,7 @@ function Words({ recap, onTalk, playback, loading = false }: WordsProps) {
           {clock(recap.seconds)}
         </Text>
       </View>
+      {ended && onTalk && real && <NotRight recapId={recap.id} />}
       <View style={styles.controls}>
         <GlassButton
           icon="replay"
@@ -247,29 +263,48 @@ function Words({ recap, onTalk, playback, loading = false }: WordsProps) {
           disabled={loading}
           onPress={replay}
         />
-        <RoundButton
-          label={playing ? t('recap.pause') : t('recap.play')}
-          size={80}
-          disabled={loading}
-          aria-busy={loading}
-          onPress={toggle}
-        >
-          <Icon
-            name={playing ? 'pause' : 'play'}
-            size={34}
-            strokeWidth={playing ? 4 : 2.6}
-            color={theme.silk[3]}
-          />
-        </RoundButton>
+        <View style={styles.play}>
+          <RoundButton
+            label={playing ? t('recap.pause') : t('recap.play')}
+            size={80}
+            disabled={loading}
+            aria-busy={loading}
+            onPress={toggle}
+          >
+            <Icon
+              name={playing ? 'pause' : 'play'}
+              size={34}
+              strokeWidth={playing ? 4 : 2.6}
+              color={theme.silk[3]}
+            />
+          </RoundButton>
+          <KeyHint keys="Space" color="#FFFFFF" />
+        </View>
         {onTalk && (
           <GlassButton icon="mic" label={t('recap.talkNow')} iconOnly onPress={onTalk} />
         )}
       </View>
+      {book && onTalk && real && (
+        <View style={styles.actions}>
+          <GlassButton
+            label={t('check.title')}
+            onPress={() => {
+              // Nobody can read an answer and listen at the same time
+              if (playing) toggle();
+              setChecking(true);
+            }}
+          />
+          {checking && (
+            <CheckSheet book={book} onTalk={onTalk} onClose={() => setChecking(false)} />
+          )}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  play: { alignItems: 'center', gap: space.xs },
   panel: { flex: 1 },
   top: {
     flexDirection: 'row',

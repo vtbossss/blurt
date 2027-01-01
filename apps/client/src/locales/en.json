@@ -89,7 +89,18 @@
     "remove": "Remove {{name}}",
     "leave": "Leave this circle",
     "leaveTitle": "Leave this circle?",
-    "leaveText": "What you shared here goes away too. Your journal stays as it is."
+    "leaveText": "What you shared here goes away too. Your journal stays as it is.",
+    "alone": "Only you are here now",
+    "full": "This circle already has {{count}} people.",
+    "tooMany": "One of you is already in 20 circles. Leave one first.",
+    "inviteHere": "Invite someone to this circle",
+    "linkDays": "The link works for 7 days.",
+    "joinsLater": "Who joins later sees only what is shared from then on.",
+    "fromNowOn": "You see what is shared from now on. You can start.",
+    "people_one": "{{count}} person in this circle",
+    "people_other": "{{count}} people in this circle",
+    "theySee": "What friends see",
+    "theySeeText": "Friends see the books with a tick, and the day you last read them. They never see your journal."
   },
   "journal": {
     "noBooks": "Your books live here. Add the one you are reading now.",
@@ -129,7 +140,8 @@
     "broken": "The microphone did not start. Check that it is connected, then try again.",
     "openSettings": "Open Settings",
     "example": "For Example: This really resonated with me...",
-    "typeInstead": "Type instead"
+    "typeInstead": "Type instead",
+    "voice": "Sarvam AI turns your voice into words. We never keep the recording."
   },
   "entry": {
     "count_one": "{{count}} entry",
@@ -209,7 +221,11 @@
     "again": "Play again",
     "play": "Play",
     "pause": "Pause",
-    "talkNow": "Talk now"
+    "talkNow": "Talk now",
+    "wrong": "Didn’t sound right?",
+    "tooFormal": "Too formal",
+    "oddVoice": "Voice sounds odd",
+    "notSaid": "Not what I said"
   },
   "share": {
     "title": "Blurt card",
@@ -237,7 +253,11 @@
     "sharedWith": "Shared with {{names}}",
     "nobody": "Nobody reads this book with you yet.",
     "anything": "Type anything you want to share",
-    "noBook": "No book"
+    "noBook": "No book",
+    "spoiler": "This looks like a spoiler, so we hid it",
+    "keepHidden": "Keep it hidden",
+    "showIt": "Show it at once",
+    "shown": "They see it at once"
   },
   "profile": {
     "addName": "Add your name",
@@ -325,6 +345,20 @@
     "confessionKept2": "His father cried, and tore up the letter.",
     "confessionKept3": "You cried too."
   },
+  "sherlock": {
+    "title": "The Adventures of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "hairSaid": "Okay, this is mad. A man gets four pounds a week, only because his hair is red! All he does is sit in an office and copy out the encyclopaedia. Who pays for that? I laughed so much. But I am sure it is a trick.",
+    "hairKept1": "A man is paid four pounds a week, only because his hair is red.",
+    "hairKept2": "You laughed, and you are sure it is a trick.",
+    "kneesSaid": "One morning he gets there, and the office is shut. There is only a note on the door. And what does Holmes do? He goes and looks at the shop assistant’s knees. His knees! What can knees tell you? I could not stop thinking about it.",
+    "kneesKept1": "One morning the office was shut, with only a note on the door.",
+    "kneesKept2": "Holmes went and looked at the shop assistant’s knees.",
+    "kneesKept3": "You could not stop thinking about why.",
+    "friendKnees": "I looked at everyone’s knees on the bus today.",
+    "friendMoney": "Nobody pays that much for nothing. I kept waiting for the bad news.",
+    "friendHair": "My hair is black. There go my four pounds a week."
+  },
   "example": {
     "asha": "Asha",
     "kabir": "Kabir",
@@ -366,7 +400,7 @@
     "journal": "Find everything you said",
     "journalText": "Your thoughts are here, book by book. You can correct or delete them.",
     "circle": "Read together",
-    "circleText": "Read the same book with friends, and share only the thoughts you choose. For now, you can try it with example friends.",
+    "circleText": "Read the same book with friends, and share only the thoughts you choose.",
     "you": "This page is about you",
     "youText": "Keep the phrases you love here. The language and the colours are in Settings."
   },
@@ -404,5 +438,19 @@
     "r4": "People see a made-up name and picture. Your own name and your journal stay private.",
     "r5": "Sarvam AI helps Blurt check each thought before anyone sees it. If it may give away the story, people see it only after a tap.",
     "r6": "If something is wrong, tap the three dots and report it. We look at every report. You can delete your own thoughts at any time."
+  },
+  "check": {
+    "offer": "Want to check this with the book?",
+    "title": "Check my thoughts",
+    "looking": "Looking at what you said",
+    "got": "You got",
+    "again": "One thing to look at again",
+    "also": "The book also says",
+    "nothing": "Nothing to check here yet.",
+    "youSaid": "You said",
+    "now": "And now",
+    "byVoice": "Answer by voice",
+    "skip": "Skip",
+    "thanks": "Thank you. It is in your journal."
   }
 }

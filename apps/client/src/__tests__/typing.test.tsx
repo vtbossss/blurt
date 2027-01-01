@@ -7,11 +7,12 @@ import { sessionsOf, SessionView, TalkPanel, TypeInstead } from '@/features/jour
 import { TourStage } from '@/components/Tour';
 import type { Book } from '@/lib/api/types';
 import { drafts, setDraft } from '@/lib/drafts';
-import { addToShelf, openJournal } from '@/lib/journal';
+import { addToShelf, fetchBooks, openJournal } from '@/lib/journal';
 import { say, useUnsent } from '@/lib/outbox';
 import { emptyPersisted } from '@/lib/persisted';
 import { queryClient, useEntries } from '@/lib/queries';
 import { ThemeProvider } from '@/lib/theme';
+import en from '@/locales/en.json';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -122,7 +123,7 @@ test('words that could not be sent stay on the screen, and can go again', async 
   expect(backend.entries()).toHaveLength(1);
 });
 
-test.each(['refused', 'broken'])(
+test.each(['idle', 'refused', 'broken'])(
   'typing is there when the microphone is %s, also in the first steps',
   async (phase) => {
     mockPhase = phase;
@@ -130,3 +131,17 @@ test.each(['refused', 'broken'])(
     expect(screen.getByRole('button', { name: 'Type instead' })).toBeTruthy();
   },
 );
+
+test('what happens to a voice is said until they have an entry', async () => {
+  await show(<TalkPanel book={book} onSaid={() => {}} />);
+  await fireEvent.press(screen.getByRole('button', { name: /never keep the recording/ }));
+  expect(screen.getByText(en.settings.dataText)).toBeTruthy();
+});
+
+test('someone who has an entry does not read it again', async () => {
+  await act(() => say({ text: 'Emma is wrong.', book_id: book.id }));
+  await waitFor(() => expect(backend.entries()).toHaveLength(1));
+  await act(() => fetchBooks(new AbortController().signal));
+  await show(<TalkPanel book={book} onSaid={() => {}} />);
+  expect(screen.queryByRole('button', { name: /never keep the recording/ })).toBeNull();
+});

@@ -12,7 +12,7 @@ import { TypeFields } from './TypeFields';
 type Props = {
   book: Book;
   onClose: () => void;
-  onSaid: () => void;
+  onSaid: (text: string) => void;
   newSession?: boolean;
 };
 
@@ -37,9 +37,9 @@ export function TypeSheet({ book, onClose, onSaid, newSession }: Props) {
         book={book}
         newSession={newSession}
         height={low ? 92 : 148}
-        onSaid={() => {
+        onSaid={(text) => {
           onClose();
-          onSaid();
+          onSaid(text);
         }}
       />
     </Sheet>

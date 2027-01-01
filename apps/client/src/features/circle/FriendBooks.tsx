@@ -5,7 +5,7 @@ import { BookCover } from '@/components/BookCover';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import { circles, sameBook, titleOf, type Friend } from '@/lib/circles';
+import { circles, isIn, sameBook, titleOf, type Friend } from '@/lib/circles';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { useBooks } from '@/lib/queries';
@@ -21,7 +21,7 @@ export function FriendBooks({ friend }: { friend: Friend }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
-  const { circles: all, friends, example } = usePersisted(circles);
+  const { circles: all, example } = usePersisted(circles);
   const shelf = useBooks().data ?? [];
 
   return (
@@ -35,10 +35,10 @@ export function FriendBooks({ friend }: { friend: Friend }) {
       <View style={styles.books}>
         {friend.reading.map(({ book, last_read_at }) => {
           const circle = all.find(
-            (one) => one.member_ids.includes(friend.id) && sameBook(one.book, book),
+            (one) => isIn(friend.id, one) && sameBook(one.book, book),
           );
           const detail = circle
-            ? titleOf(circle, friends)
+            ? titleOf(circle)
             : shelf.some((mine) => sameBook(mine, book))
               ? t('circle.sameBook')
               : book.author;
@@ -59,7 +59,7 @@ export function FriendBooks({ friend }: { friend: Friend }) {
                   aria-label={`${t('circle.open')}: ${detail}`}
                   onPress={() => goToCircle(circle.id, wide)}
                 />
-              ) : example ? (
+              ) : (
                 <Button
                   kind="soft"
                   label={t('circle.start')}
@@ -71,7 +71,7 @@ export function FriendBooks({ friend }: { friend: Friend }) {
                     })
                   }
                 />
-              ) : null}
+              )}
             </Card>
           );
         })}

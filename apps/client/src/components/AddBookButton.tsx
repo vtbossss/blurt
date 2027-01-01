@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/lib/i18n';
-import { squareCorner, tapTarget, useTheme } from '@/lib/theme';
+import { space, squareCorner, tapTarget, useTheme } from '@/lib/theme';
+import { useShortcut } from '@/lib/useShortcut';
 
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
+import { KeyHint } from './KeyHint';
 
 const BADGE = 36;
 
@@ -20,13 +22,20 @@ type Props = {
   kind?: 'icon' | 'words' | 'badge';
 };
 
-/** Opens the search for a book. For places that already show one, so it says "another" */
+/** Opens the search for a book. For places that already show one, so it says "another". So does `/` */
 export function AddBookButton({ kind = 'icon' }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  useShortcut('/', search);
   const look = { icon: 'plus', label: t('book.addAnother'), onPress: search } as const;
-  if (kind === 'icon') return <IconButton {...look} />;
-  if (kind === 'words') return <Button kind="soft" {...look} />;
+  if (kind !== 'badge') {
+    return (
+      <View style={styles.beside}>
+        {kind === 'icon' ? <IconButton {...look} /> : <Button kind="soft" {...look} />}
+        <KeyHint keys="/" color={theme.muted} />
+      </View>
+    );
+  }
   return (
     <Pressable
       role="button"
@@ -47,6 +56,7 @@ export function AddBookButton({ kind = 'icon' }: Props) {
 }
 
 const styles = StyleSheet.create({
+  beside: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
   tap: {
     width: tapTarget,
     height: tapTarget,

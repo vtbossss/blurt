@@ -1,4 +1,6 @@
-import { answerOf, api } from './client';
+import type { components } from '@blurt/api-client';
+
+import { answerOf, api, doneOf } from './client';
 import { asReader } from './reader';
 import type { Recap } from './types';
 
@@ -13,6 +15,20 @@ export const openRecap = (bookId: string, scope: Recap['scope']): Promise<Recap>
         headers,
         params: { path: { book_id: bookId } },
         body: { scope },
+      }),
+    ),
+  );
+
+export type RecapFault = components['schemas']['RecapFeedbackRequest']['reason'];
+
+/** We save only the reason. Never who said it, or what the recap said */
+export const sendRecapFeedback = (recapId: string, reason: RecapFault): Promise<void> =>
+  asReader((headers) =>
+    doneOf(
+      api.POST('/v1/recaps/{recap_id}/feedback', {
+        headers,
+        params: { path: { recap_id: recapId } },
+        body: { reason },
       }),
     ),
   );

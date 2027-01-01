@@ -77,7 +77,7 @@ export function PlaceSheet({ book, entry, onClose }: Props) {
       </View>
       {ask && <Text role="status">{t('place.ask')}</Text>}
       {save.isError && <Text role="alert">{t('common.failed')}</Text>}
-      <Button label={t('common.save')} disabled={!ready} onPress={submit} />
+      <Button saves label={t('common.save')} disabled={!ready} onPress={submit} />
       {(entry.page ?? entry.percent) != null && !ask && (
         <Button
           kind="plain"

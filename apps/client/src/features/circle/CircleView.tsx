@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,22 +10,22 @@ import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import {
   circles,
-  leaveCircle,
-  membersOf,
+  isFull,
+  nameOf,
   newIn,
   sameBook,
-  seeCircle,
-  takeBack,
   titleOf,
   type Circle,
 } from '@/lib/circles';
 import { columnsIn, scrollBar } from '@/lib/columns';
+import { useFreshFriends } from '@/lib/friends';
 import { goBack } from '@/lib/goBack';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { useAddBook, useBooks } from '@/lib/queries';
 import { menuWidth, space, useTheme } from '@/lib/theme';
 import { dayOf } from '@/lib/time';
+import { see } from '@/lib/together';
 import { useIsWide } from '@/lib/useIsWide';
 
 import { InviteSheet } from './InviteSheet';
@@ -52,23 +52,25 @@ export function CircleView({ circle }: { circle: Circle }) {
   const room = width - menuWidth - side - 2 * space.xl - scrollBar;
   const column = columnsIn(room, DAY.least, space.xxl, days.length);
   const dayWidth = wide ? Math.min(DAY.most, column.width) : '100%';
-  const { friends } = usePersisted(circles);
-  const members = membersOf(circle, friends);
+  const { example } = usePersisted(circles);
+  const names = circle.members.map(nameOf);
+  useFreshFriends(useIsFocused());
   const books = useBooks();
   const mine = books.data?.find((book) => sameBook(book, circle.book));
   const addBook = useAddBook();
   const [sheet, setSheet] = useState<'pick' | 'manage' | 'invite' | null>(null);
   const close = () => setSheet(null);
   // They stay marked as new until this screen closes
-  const [fresh] = useState(() => new Set(newIn(circle).map(({ id }) => id)));
+  const [seenBefore] = useState(circle.seen_at);
+  const fresh = new Set(newIn({ ...circle, seen_at: seenBefore }).map(({ id }) => id));
   const { id } = circle;
-  useEffect(() => void seeCircle(id), [id]);
+  // More can arrive while they look
+  const unseen = newIn(circle).length > 0;
+  useEffect(() => {
+    if (unseen) see(id);
+  }, [id, unseen]);
 
   const back = () => (wide ? router.setParams({ open: '' }) : goBack());
-  const leave = () => {
-    back();
-    void leaveCircle(id);
-  };
 
   const buttons = (
     <View style={styles.buttons}>
@@ -90,21 +92,25 @@ export function CircleView({ circle }: { circle: Circle }) {
         />
         <View style={!wide && styles.fill}>
           <Text role="heading" size={wide ? 'display' : 'title'} weight="medium">
-            {titleOf(circle, friends)}
+            {titleOf(circle)}
           </Text>
-          <Text color={theme.muted}>{circle.book.title}</Text>
+          {titleOf(circle) !== circle.book.title && (
+            <Text color={theme.muted}>{circle.book.title}</Text>
+          )}
         </View>
       </View>
       <View style={styles.people}>
-        <Faces names={members.map(({ name }) => name)} size={44} />
+        <Faces names={names} size={44} />
         <Text size="small" color={theme.muted} style={styles.fill}>
-          {[t('menu.you'), ...members.map(({ name }) => name)].join(', ')}
+          {[t('menu.you'), ...names].join(', ')}
         </Text>
-        <IconButton
-          icon="plus"
-          label={t('circle.addFriend')}
-          onPress={() => setSheet('invite')}
-        />
+        {!isFull(circle) && (
+          <IconButton
+            icon="plus"
+            label={t(example ? 'circle.addFriend' : 'circle.inviteHere')}
+            onPress={() => setSheet('invite')}
+          />
+        )}
       </View>
       {mine ? (
         <Button
@@ -123,12 +129,15 @@ export function CircleView({ circle }: { circle: Circle }) {
         )
       )}
       {addBook.isError && <Text role="alert">{t('common.failed')}</Text>}
-      <Week circle={circle} friends={friends} />
+      <Week circle={circle} />
     </>
   );
   const thoughts =
     circle.thoughts.length === 0 ? (
-      <Text color={theme.muted}>{t('circle.beFirst')}</Text>
+      <Text color={theme.muted}>
+        {/* Who joined later does not see what was shared before */}
+        {t(circle.started_by_me ? 'circle.beFirst' : 'circle.fromNowOn')}
+      </Text>
     ) : (
       days.map((day) => (
         <View key={day[0].id} style={[styles.day, { width: dayWidth }]}>
@@ -142,11 +151,10 @@ export function CircleView({ circle }: { circle: Circle }) {
               author={
                 thought.author_id === null
                   ? undefined
-                  : (friends.find((friend) => friend.id === thought.author_id)?.name ??
-                    '')
+                  : nameOf({ name: thought.author_name ?? '' })
               }
               fresh={fresh.has(thought.id)}
-              onTakeBack={() => void takeBack(id, thought.id)}
+              circleId={id}
             />
           ))}
         </View>
@@ -190,9 +198,11 @@ export function CircleView({ circle }: { circle: Circle }) {
         <PickSheet circle={circle} book={mine} onClose={close} />
       )}
       {sheet === 'manage' && (
-        <ManageSheet circle={circle} members={members} onLeave={leave} onClose={close} />
+        <ManageSheet circle={circle} onLeft={back} onClose={close} />
       )}
-      {sheet === 'invite' && <InviteSheet onClose={close} />}
+      {sheet === 'invite' && (
+        <InviteSheet circle={example ? undefined : circle} onClose={close} />
+      )}
     </View>
   );
 }

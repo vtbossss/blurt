@@ -6,8 +6,8 @@ import { Button } from '@/components/Button';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { removeFriend } from '@/lib/api/friends';
-import type { Friend } from '@/lib/circles';
-import { forgetFriend, nameOf } from '@/lib/friends';
+import { nameOf, type Friend } from '@/lib/circles';
+import { forgetFriend } from '@/lib/friends';
 import { useTranslation } from '@/lib/i18n';
 
 /** The way to stop, with a check first */
