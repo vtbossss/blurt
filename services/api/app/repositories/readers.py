@@ -17,6 +17,7 @@ from app.repositories.tables import (
     Reader,
     RecapUse,
     SpeechUse,
+    Token,
 )
 
 
@@ -24,12 +25,20 @@ async def add(sessions: Sessions, token_hash: str) -> Reader:
     reader = Reader(token_hash=token_hash)
     async with sessions.begin() as session:
         session.add(reader)
+        # Gives them their ID
+        await session.flush()
+        session.add(Token(token_hash=token_hash, reader_id=reader.id))
     return reader
 
 
 async def find_by_token_hash(sessions: Sessions, token_hash: str) -> Reader | None:
+    """Whose journal this token opens."""
+    device = select(Token.reader_id).where(Token.token_hash == token_hash).scalar_subquery()
+    # Someone who started while we updated the live server, or after we went back a version, is only
+    # in the old column. Copy those before login opens, and then look only in `tokens`
+    query = select(Reader).where(or_(Reader.id == device, Reader.token_hash == token_hash))
     async with sessions() as session:
-        return await session.scalar(select(Reader).where(Reader.token_hash == token_hash))
+        return await session.scalar(query)
 
 
 async def update(sessions: Sessions, reader_id: UUID, changes: dict[str, str | None]) -> Reader:

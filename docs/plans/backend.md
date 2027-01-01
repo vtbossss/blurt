@@ -8,14 +8,15 @@
 
 ## Where we are
 
-- **Updated:** Dec 31, 2026
+- **Updated:** Jan 2, 2027
 - **Phase 0:** local setup is ready, the API is agreed, errors have one format,
   guests can start, and the web app can call us. A fake Sarvam keeps daily work free, and
   logs leave out private words. Left, with the frontend lead: a fresh setup (0.20)
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: look at the reports of Blurts once a day (10.23). After that, the sound of the new sample books, in the new voices
+  Next: log in with an email and a code (10.18). It opens in a later deploy than the table for tokens (10.14).
+  Also the reports of Blurts once a day (10.23), and the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
   10.21, 10.22, 10.23, 10.24, 10.25, 2.14, 2.15, 2.16
 - **Tried with the real Sarvam so far:** takeaways, recaps and English letters, on made-up texts in 11
@@ -492,6 +493,7 @@ rest: numbers we do not record now are lost, but charts can come any time.
 | Table | Columns |
 |---|---|
 | `readers` | `id`, `token_hash`, `language`, `script`, `voice`, `created_at` |
+| `tokens` | `token_hash`, `reader_id`. One for each device. `readers` keeps the first one too, until login opens |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `pages` (only if they said it), `last_read_at`, `created_at` |
 | `catalogue` | `catalogue_id`, `title`, `other_titles`, `author`, `cover_url`, `readers`, `editions`, `pages`, and the words we search in. Nothing about our readers |
 | `refreshes` | When we last got the popular books |
@@ -936,38 +938,39 @@ Build in this order. Each step needs the one before it.
 
 **Accounts**
 
-- [ ] 10.1 Sign in, after the hackathon. The steps are 10.14 to 10.18
+- [ ] 10.1 Log in. The steps are 10.14 to 10.18
 - [ ] 10.2 Anonymous profiles: a made-up name, never the email or phone number
 
-Our idea for signing in is a passkey: a fingerprint, a face or the screen lock, so there is no password
-and it tells us no name or email. It can bring the journal back after an uninstall, after clearing the
-browser, or on a new phone. The frontend lead has not agreed to these steps yet.
+Login is an email and a 6-digit code, as Hanzalah proposed in [issue 215](https://github.com/vtbossss/blurt/issues/215). No
+password, and no passkeys: one works only on the address where it was made, and is hard to use on both an
+Apple and a Google device. The endpoints are in [pull request 214](https://github.com/vtbossss/blurt/pull/214), with the
+six changes that we asked for there.
 
-- **Guests keep every feature.** Nobody has to sign in. The app only asks, once, after the first own
-  recap: "Keep this journal if you lose your phone?"
-- **Several devices.** The journal is on the server, so a device only has to show who it is. Passkeys
-  usually sync inside one Google or one Apple account. Between the two, people scan a QR code with
-  their phone, or use their email.
-- **A passkey only works on the address where it was made.** So choose the long-term address first.
-- **A recovery code** is a quiet choice in Settings, for people who do not want to give an email.
-- **We cannot help everyone.** Someone with no email who loses their passkey loses the journal, and the
-  app must say so.
+- **Guests keep every feature.** Nobody has to log in. The app says why to register: to get the journal back after
+  losing a phone, and to open it on any device. Where it says so is in [issue 216](https://github.com/vtbossss/blurt/issues/216).
+- **Several devices.** Each device has its own token, and several tokens can open one journal. The email is only how a new
+  device finds it.
+- **We cannot help everyone.** A guest without an email who clears the browser still loses the journal, and the app must
+  say so.
+- **Two deploys.** First the tokens move to their own table, and nobody should notice. Login opens a few days later.
 
-- [ ] 10.14 Database: passkeys and tokens each get their own table, so one reader can have several
-      passkeys and several devices. Everyone's token keeps working. A guest is a reader without a
-      passkey
-- [ ] 10.15 Make a passkey for a guest, who keeps their journal, and sign in with one on another device.
-      We save only its public key, never a fingerprint or a face. For the Android app, also a small
-      file on the web address that says the two belong together. First agree on the endpoints in the
-      [API contract](../api-contract.md)
-- [ ] 10.16 If the new device already has a guest journal, move its books into the one they sign in to,
-      and join the books that are the same. Nothing is lost
-- [ ] 10.17 Sign out: only this device's token stops working. `DELETE /v1/me` (5.7) also deletes passkeys
-      and the email
-- [ ] 10.18 An optional email to get the journal back. We send a 6-digit code to check the address first,
-      because a typo could give the journal to a stranger. A code lasts 10 minutes, with few tries
-      and a daily limit. It needs a mail service, and a few DNS records on our domain. How we save the
-      address is under "Still to decide"
+- [x] 10.14 Database: tokens get their own table, so one journal can open on several devices. Everyone's token keeps
+      working, and the old column stays until login opens
+- 10.15 is gone. It was about passkeys
+- [ ] 10.16 If both journals have something, the app asks first, because nobody can undo it. After a yes, everything of the guest
+      moves, or nothing does: books, entries, pins, friends, circles and blurts. The same book becomes one. Settings and the profile take only
+      what is empty. After a no, they stay a guest there
+- [ ] 10.17 Log out on this device, and on all others, for a lost phone. First copy the tokens that are only in the old
+      column, look only in `tokens`, and drop that column. Otherwise a token would still work after logging out.
+      `DELETE /v1/me` (5.7) also deletes the email
+- [ ] 10.18 The email and the code. It works for 10 minutes, one time, with 5 tries, and only on the device that asked for it
+  - [Resend](https://resend.com/pricing) sends it. Its free plan stops at 100 a day and 3,000 a month, and does not charge for more. It needs a few DNS
+    records for our address, and its key in `make server-setup`
+  - Limits, each one a setting: 1 minute between two codes, and each day 5 for one email, 5 from one device, 10 from one internet address and
+    90 for everyone
+  - One inbox, one journal. Capitals never matter. For Gmail, dots and anything after a `+` do not matter either. In other addresses they can, so we leave them
+  - The same answer for every email, so nobody can find out who uses Blurt. The email is never in a log, and the app gets only a short
+    form of it. We save it as it is, and use it only for login, never for news
 
 **Reading circle**, 2 to 5 friends reading the same book
 
@@ -1051,7 +1054,7 @@ for each. After we submit, and it uses no Sarvam credits.
 | Sarvam is slow or down during judging | Saved recaps, ready-made sample audio, one retry |
 | Credits run out | Daily limits, reused recaps, fake Sarvam in tests |
 | The AI invents things | Strict prompts, sample checks, and the reader can correct entries |
-| A reader clears their browser and loses the journal | Accepted until we submit. We ask the app to say so. Signing in fixes it in phase 10 |
+| A reader clears their browser and loses the journal | Login with an email fixes it (10.18). A guest without one still can, and the app says so |
 
 ## Still to decide
 
@@ -1061,14 +1064,15 @@ for each. After we submit, and it uses no Sarvam credits.
   only with our own numbers. Clarity records screens, and ours show private journals.
 
 - Which 2 or 3 languages do we show in the demo?
-- After the hackathon: what is an email for? Only to get the journal back, then we save it scrambled and
-  cannot read it. For news and feedback too, then we must be able to read it. We suggest asking for each
-  one separately, with the news box not ticked, because people like guest mode for their privacy.
 
 ## Log
 
 Newest first.
 
+- **Jan 2:** Tokens have their own table (10.14), so one journal can later open on several devices. Everyone's token is copied, and
+  the one on their phone stays the same. The old column stays too, and we look in both: someone can start while we update the live server,
+  and if we go back a version, nobody loses their journal.
+  We also decided how login works: an email and a code, as the frontend proposed, and no passkeys. The details are in phase 10.
 - **Jan 1:** After each deploy, the live server deletes our old versions and keeps the last three of the backend and of the web app (5.4).
   Before, every deploy left one there for good. The disk is far from full, with 165 of 193 GB free, but nobody has to think of it now.
   What is left from building them can still grow, and we have not measured it.

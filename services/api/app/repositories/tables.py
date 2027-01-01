@@ -40,7 +40,7 @@ class Reader(Base):
     __tablename__ = "readers"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    # The token itself is never saved
+    # Of the token they started with. It is in `tokens` too, and this copy goes when login opens
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     # Empty means automatic: follow the language the reader speaks
     language: Mapped[str | None]
@@ -48,6 +48,18 @@ class Reader(Base):
     # "woman" or "man". Empty until they choose, which plays a woman's voice
     voice: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Token(Base):
+    """What one device shows to open a journal. Several can open the same one."""
+
+    __tablename__ = "tokens"
+
+    # The token itself is never saved
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    reader_id: Mapped[UUID] = mapped_column(
+        ForeignKey("readers.id", ondelete="CASCADE"), index=True
+    )
 
 
 class Book(Base):
