@@ -153,7 +153,7 @@ test('after a login, pins join, and the card of the email wins', async () => {
   await typed('from the laptop');
   await changeCard({ name: 'Guest', line: 'Slow' }, cardLook.get());
   await syncYou();
-  await openWithCode(EMAIL, CODE);
+  await openWithCode(EMAIL, CODE, true);
   await syncYou();
   expect(about.get()).toEqual({ name: 'Asha', line: 'Slow' });
   expect(here()).toEqual(['from the laptop']);
@@ -161,7 +161,7 @@ test('after a login, pins join, and the card of the email wins', async () => {
 
 test('log out first saves what is only here', async () => {
   backend.login();
-  await openWithCode(EMAIL, CODE);
+  await openWithCode(EMAIL, CODE, true);
   await syncYou();
   await typed('one');
   backend.failNext(/pins/, 'offline');

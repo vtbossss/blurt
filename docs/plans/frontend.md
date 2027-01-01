@@ -31,7 +31,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 
 - [ ] **Login with an email and a 6-digit code** ([issue 215](https://github.com/vtbossss/blurt/issues/215)). The frontend lead chose on Jan 1 that everyone starts as a guest,
       and can add an email later to open the same journal on another device. Agreed on Jan 1, and in the
-      [API contract](../api-contract.md#login). Open on our side: do we ask before two journals join?
+      [API contract](../api-contract.md#login). The app asks before two journals join, so it needs `needs_yes`.
 - [ ] **`new_session` in each entry that we get back.** The app sends it, but another device cannot know where
       someone began a new session, so it shows two sessions within 3 hours as one.
 - [x] The API agreed and moved into the [API contract](../api-contract.md).
@@ -455,7 +455,7 @@ Build in this order, together with the backend.
 Newest first.
 
 - **Jan 1:** Login with an email and a code, for people who start as guests. No password and no sign-up. Two
-  journals with the same email become one. Logging out waits until everything they said is saved.
+  journals with the same email become one, after a question. Logging out waits until everything they said is saved.
   Pinned phrases and the card are now saved with the backend too (10.20). The phone app now also
   asks for news when someone comes back to it, so an entry from a laptop shows up.
 - **Jan 1:** Home says "+ Add another book" in words (#200). On a laptop it stands under the book, and the other books

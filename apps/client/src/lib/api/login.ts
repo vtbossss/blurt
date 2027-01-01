@@ -10,6 +10,8 @@ export type LoggedIn = {
   joined: boolean;
   /** Books that were in both journals. The one from here is gone, so use the other ID */
   moved_books: { from: string; to: string }[];
+  /** Nothing happened yet: the same call with `join` adds this many books from here to the journal */
+  needs_yes: { books: number } | null;
 };
 
 type Path = '/v1/me/login' | '/v1/me/login/code' | '/v1/me/login/others';
@@ -49,14 +51,12 @@ export const sendCode = (email: string, language: string): Promise<void> =>
   );
 
 /**
- * The token of this device stays the same. From now on it opens the journal of this email. With
- * `join`, what was said here moves there too, and the backend does not ask first
+ * The token of this device stays the same. From now on it opens the journal of this email. What was
+ * said here moves there too, but only with `join`: nobody can undo that, so the app asks first
  */
-export const logIn = (email: string, code: string): Promise<LoggedIn> =>
+export const logIn = (email: string, code: string, join: boolean): Promise<LoggedIn> =>
   asReader((headers) =>
-    answerOf(
-      request<LoggedIn>('POST', '/v1/me/login', headers, { email, code, join: true }),
-    ),
+    answerOf(request<LoggedIn>('POST', '/v1/me/login', headers, { email, code, join })),
   );
 
 /** Only the token of this device stops working. The journal stays, also on other devices */

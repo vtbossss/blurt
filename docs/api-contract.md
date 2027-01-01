@@ -397,8 +397,7 @@ It is not a stream. While the window is on the screen, the app asks what is new.
 
 ## Login
 
-**Agreed on Jan 1, 2027, and not on `main` yet.** One thing is open: if the app asks before two journals join. The app
-is built on these shapes. Until `GET /v1/me/login` exists, it gets `not_found`, and then the app shows no login anywhere.
+**Agreed on Jan 1, 2027. The backend does not have it yet.** The app is built on these shapes. Until `GET /v1/me/login` exists, it gets `not_found`, and then the app shows no login anywhere.
 
 Everyone starts as a guest and keeps every feature. An email is a way back to the same journal, also on another
 device. There is no password, and no separate sign-up: the same two calls do both. No passkeys.
@@ -421,8 +420,7 @@ device. There is no password, and no separate sign-up: the same two calls do bot
 - **A join needs a yes.** If the email has a journal, and this device has something too, a call without `"join": true`
   joins nothing. It answers with `joined: false` and `"needs_yes": { "books": 2 }`. After a yes, the app sends the same
   email and code again with `"join": true`. After a no, they stay a guest here. A join cannot be undone.
-  Open for the frontend lead: today the app sends `join: true` at once, and only says before the login that the
-  journals join.
+  `books` can be 0, for example with only a pinned phrase here. A guest with nothing at all joins without the question.
 - **When two journals join, nothing is lost.** Everything of the guest moves: books, entries, pins, friends, circles
   and blurts. Settings and the profile stay as they are in the journal of the email, and take only what is empty
   there. IDs stay the same. Only a book that is in both keeps one ID, and `moved_books` says which.

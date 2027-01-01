@@ -16,6 +16,7 @@ import { addPin, pins } from '@/lib/pins';
 import { queryClient } from '@/lib/queries';
 import { SAMPLE_ID } from '@/lib/api/sample';
 import { ThemeProvider } from '@/lib/theme';
+import { syncYou } from '@/lib/you';
 
 const mockPush = jest.fn();
 const mockDismissTo = jest.fn();
@@ -85,6 +86,7 @@ const typeEmail = async () => {
 };
 const typeCode = async (code = CODE) =>
   fireEvent.changeText(await screen.findByLabelText('6-digit code'), code);
+const sayYes = async () => fireEvent.press(await screen.findByText('Yes, add to my journal'));
 
 beforeEach(async () => {
   mockParams = {};
@@ -142,6 +144,7 @@ test('two journals become one, and a recording that waited goes to the right boo
   await show(<LoginScreen />);
   await typeEmail();
   await typeCode();
+  await sayYes();
   await waitFor(() => expect(mockDismissTo).toHaveBeenCalled());
   await waitFor(() => expect(hasUnsent()).toBe(false));
   const all = backend.everything();
@@ -158,6 +161,7 @@ test('a recording on its way while the journals join is not lost', async () => {
   const letGo = backend.stopNext(/entries$/);
   await talk(mine.id);
   await typeCode();
+  await sayYes();
   await waitFor(() => expect(mockDismissTo).toHaveBeenCalled());
   letGo();
   await waitFor(() => expect(backend.entries()).toHaveLength(1));
@@ -172,9 +176,57 @@ test('what they said about the sample book does not hide the same book in the ot
   await show(<LoginScreen />);
   await typeEmail();
   await typeCode();
+  await sayYes();
   await waitFor(() => expect(mockDismissTo).toHaveBeenCalled());
   expect(sample.get()).toMatchObject({ adopted: true });
   expect(known.get().books?.some((book) => book.title === title)).toBe(true);
+});
+
+test('two journals join only after a yes', async () => {
+  backend.login(EMAIL, 'Nirmala');
+  await add();
+  await add(emma);
+  await show(<LoginScreen />);
+  await typeEmail();
+  await typeCode();
+  await screen.findByText('Add the 2 books from this device to your journal?');
+  const owners = () => new Set(backend.everything().map(({ owner }) => owner)).size;
+  expect(owners()).toBe(2);
+  await fireEvent.press(screen.getByText('No'));
+  // Still a guest, with everything as it was
+  expect(await screen.findByLabelText('Your email')).toBeTruthy();
+  expect(owners()).toBe(2);
+  expect(known.get().books).toHaveLength(2);
+  expect(mockDismissTo).not.toHaveBeenCalled();
+});
+
+test('a phrase without a book is also worth the question', async () => {
+  backend.login(EMAIL, 'Nirmala');
+  await act(async () => {
+    await addPin({ text: 'A cow is a wish.', book: null, entryId: null });
+    await syncYou();
+  });
+  await show(<LoginScreen />);
+  await typeEmail();
+  await typeCode();
+  await screen.findByText('Add what is on this device to your journal?');
+});
+
+test('a yes that fails goes back to the code, and nothing is lost', async () => {
+  backend.login(EMAIL, 'Nirmala');
+  await add();
+  await show(<LoginScreen />);
+  await typeEmail();
+  await typeCode();
+  await screen.findByText('Add the book from this device to your journal?');
+  backend.failNext(/login$/, 'offline');
+  await sayYes();
+  expect(await screen.findByLabelText('6-digit code')).toBeTruthy();
+  expect(screen.getByRole('alert')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Log in'));
+  await sayYes();
+  await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith('/'));
+  expect(known.get().books).toHaveLength(2);
 });
 
 test('a wrong code says so, and the next one works', async () => {

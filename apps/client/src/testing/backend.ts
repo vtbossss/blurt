@@ -203,18 +203,31 @@ async function answerLogin(request: Request, call: string, owner: string, token:
     readers = readers.filter((one) => one === token || (opens[one] ?? one) !== owner);
     return json(204, null);
   }
-  const { email, code } = (await request.json()) as { email: string; code: string };
+  const { email, code, join } = (await request.json()) as {
+    email: string;
+    code: string;
+    join?: boolean;
+  };
   if (call === 'POST /v1/me/login/code') {
     emailed.push(email);
     return json(204, null);
   }
   if (code !== CODE) return refuse(422, 'code_wrong');
   const other = logins[email];
-  const answer = { email: shorten(email), joined: false, moved_books: [] as object[] };
+  const answer = {
+    email: shorten(email),
+    joined: false,
+    moved_books: [] as object[],
+    needs_yes: null as object | null,
+  };
   if (!other || other === owner) {
     logins[email] = owner;
     return json(200, answer);
   }
+  const here = books.filter((saved) => saved.owner === owner).length;
+  const hasPins = pinned.some((pin) => pin.owner === owner);
+  if (!join && (here > 0 || hasPins))
+    return json(200, { ...answer, needs_yes: { books: here } });
   const theirs = books.filter((saved) => saved.owner === other);
   for (const saved of books.filter((one) => one.owner === owner)) {
     const same = theirs.find(({ book }) => book.title === saved.book.title);

@@ -10,6 +10,7 @@ import { codeSentTo, forgetCode, openWithCode, useWaitForCode } from '@/lib/logi
 import { useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 
+import { JoinStep } from './JoinStep';
 import { problemOf } from './problems';
 
 const DIGITS = 6;
@@ -20,9 +21,17 @@ export function CodeStep({ email, onJoined }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [code, setCode] = useState('');
+  /** How many books would move to the journal of this email. Null while there is nothing to ask */
+  const [toJoin, setToJoin] = useState<number | null>(null);
   const open = useMutation({
-    mutationFn: (typed: string) => openWithCode(email, typed),
-    onSuccess: (joined) => joined && onJoined(),
+    mutationFn: ({ typed, join }: { typed: string; join: boolean }) =>
+      openWithCode(email, typed, join),
+    onSuccess: ({ joined, needs_yes }) => {
+      setToJoin(needs_yes && needs_yes.books);
+      if (joined) onJoined();
+    },
+    // Back to the code, which says what went wrong. It can be too old by now
+    onError: () => setToJoin(null),
   });
   const again = useMutation({
     mutationFn: () => sendCode(email, currentLanguage()),
@@ -41,8 +50,19 @@ export function CodeStep({ email, onJoined }: Props) {
     // People paste "123 456" too
     const digits = text.replace(/\D/g, '').slice(0, DIGITS);
     setCode(digits);
-    if (digits.length === DIGITS && digits !== code && !busy) open.mutate(digits);
+    if (digits.length === DIGITS && digits !== code && !busy)
+      open.mutate({ typed: digits, join: false });
   };
+
+  if (toJoin !== null)
+    return (
+      <JoinStep
+        books={toJoin}
+        busy={busy}
+        onYes={() => open.mutate({ typed: code, join: true })}
+        onNo={() => void forgetCode()}
+      />
+    );
 
   return (
     <>
@@ -61,7 +81,7 @@ export function CodeStep({ email, onJoined }: Props) {
       <Button
         label={open.isPending ? t('settings.loading') : t('login.open')}
         disabled={code.length < DIGITS || busy}
-        onPress={() => open.mutate(code)}
+        onPress={() => open.mutate({ typed: code, join: false })}
       />
       <Text size="small" color={theme.muted}>
         {t('login.spam')}

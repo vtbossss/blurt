@@ -84,17 +84,25 @@ export function useLogin() {
   return { data, isFetching, refetch: () => void refetch() };
 }
 
-/** Gives true if this email had a journal already, and that one is open now */
-export async function openWithCode(email: string, code: string): Promise<boolean> {
+/**
+ * With `joined`, this email had a journal already, and that one is open now. With `needs_yes`,
+ * nothing happened yet: ask, and call it again with `join`
+ */
+export async function openWithCode(
+  email: string,
+  code: string,
+  join: boolean,
+): Promise<LoggedIn> {
   await youSettled();
-  const answer = await logIn(email, code);
+  const answer = await logIn(email, code, join);
+  if (answer.needs_yes) return answer;
   // An answer from before this must not bring the guest back
   await queryClient.cancelQueries();
   if (answer.joined) await openOtherJournal(answer.moved_books);
   await login.set(() => ({ email: answer.email }));
   await forgetCode();
   syncYou().catch(() => {});
-  return answer.joined;
+  return answer;
 }
 
 /** What was said here is in the other journal now. So what this device remembers follows it */
