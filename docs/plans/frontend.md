@@ -11,7 +11,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 
 ## Where we are
 
-- **Updated:** Dec 30, 2026
+- **Updated:** Jan 1, 2027
 - **Working on:** phases 1 to 6 are built, recaps with sound too. They work in Chrome with the
   real backend and the fake Sarvam. Nobody has tried them on an Android phone or in Safari
 - **Real today:** the reader's token and settings, book search, books, and entries with
@@ -451,6 +451,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Jan 1:** Home says "+ Add a book" in words (#200). On a laptop it stands under the book, and the other books
+  are below it. On a phone it is a quiet line under the title, so the mic stays the largest thing. On Android the
+  tour is a layer in the app and not a popup, so its light is no longer too low by the status bar (#201). Back ends it,
+  like before. Not tried yet on a real phone.
 - **Dec 30:** The sample book has a language switch in its session (#85). It changes the entries and the ready recap together, and
   the app keeps its own language. Sherlock Holmes is ready as the next sample book, with a cover that we drew (#83, #84). Gandhi's
   book stays until the new one has its sound, because a recap without a voice is a poor first look.

@@ -8,9 +8,10 @@ import {
   type TourProgressProps,
   type TourStep,
 } from '@wrack/react-native-tour-guide';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
+  BackHandler,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -49,8 +50,26 @@ export const TourStage = ({ children }: { children: ReactNode }) => (
   <TourGuideProvider>
     {children}
     <TourGuideOverlay />
+    <BackSkips />
   </TourGuideProvider>
 );
+
+/**
+ * The tour is a layer in the app, not a popup, so Android's back button would go back in the
+ * page under it. Like the popup before, back ends the tour instead
+ */
+function BackSkips() {
+  const { isActive, skipTour } = useTourGuide();
+  useEffect(() => {
+    if (!isActive) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      skipTour();
+      return true;
+    });
+    return () => back.remove();
+  }, [isActive, skipTour]);
+  return null;
+}
 
 /** Small, because it stands beside the title */
 function Skip({ label, onPress }: TourButtonProps) {
@@ -118,6 +137,11 @@ function useTourLook(): TourGuideConfig {
   const { fontSize, lineHeight } = textSizes.body;
   return {
     insets,
+    // A layer in the app, not a popup. Then the library measures where its own layer is. As a
+    // popup it adds the status bar to every place a second time, because our app already draws
+    // under the status bar, so the light was too low on Android (#201). Taps outside the light
+    // still stop at the dark layer
+    overlayMode: 'inline',
     tooltipWidth: Math.min(WIDEST, width - 2 * space.lg),
     // Its own labels for screen readers are in English only
     enableAccessibility: false,

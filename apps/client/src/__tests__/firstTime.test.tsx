@@ -8,7 +8,8 @@ import {
   renderHook,
   screen,
 } from '@testing-library/react-native';
-import type { TourStep } from '@wrack/react-native-tour-guide';
+import type { TourGuideConfig, TourStep } from '@wrack/react-native-tour-guide';
+import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import Home from '@/app/(tabs)/index';
@@ -48,7 +49,7 @@ jest.mock('@/lib/sounds', () => ({
 }));
 let mockCalm = true;
 jest.mock('@/lib/useCalm', () => ({ useCalm: () => mockCalm }));
-const mockStartTour = jest.fn((_: TourStep[]) => {});
+const mockStartTour = jest.fn((_: TourStep[], __?: TourGuideConfig) => {});
 jest.mock('@wrack/react-native-tour-guide', () => {
   const real = jest.requireActual('@wrack/react-native-tour-guide');
   return {
@@ -166,7 +167,7 @@ test.each([
   await act(() => showTourAgain());
   await settle();
   expect(mockStartTour).toHaveBeenCalledTimes(1);
-  const [steps] = mockStartTour.mock.calls[0]!;
+  const [steps, config] = mockStartTour.mock.calls[0]!;
   expect(steps.map(({ id }) => id)).toEqual([
     'bigMic',
     'journal',
@@ -174,6 +175,33 @@ test.each([
     'globe',
     'you',
   ]);
+  // A layer in the app measures its own place. A popup put the light too low on Android (#201)
+  expect(config?.overlayMode).toBe('inline');
+});
+
+test.each([
+  ['a phone', false],
+  ['a laptop', true],
+])('Home says in words how to add another book on %s', async (_, wide) => {
+  mockWide = wide;
+  await tourSeen.set(() => true);
+  await addToShelf(emma);
+  await openHome();
+  await screen.findAllByText('Emma');
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a book' }));
+  expect(router.push).toHaveBeenCalledWith('/add-book');
+});
+
+test('with more books, a laptop still says "Add a book" and shows the others', async () => {
+  mockWide = true;
+  await tourSeen.set(() => true);
+  await addToShelf({ ...emma, title: 'Ikigai', author: 'Héctor García' });
+  await addToShelf(emma);
+  await openHome();
+  await screen.findAllByText('Emma');
+  expect(screen.getByText('Also reading')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Ikigai' })).toBeTruthy();
+  expect(screen.getByText('Add a book')).toBeTruthy();
 });
 
 test('a mic that led here does not start to record by itself later', async () => {

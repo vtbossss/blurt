@@ -86,25 +86,28 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             </Text>
             {book.author !== '' && <Text color={theme.muted}>{book.author}</Text>}
           </View>
+          {/* On its own line under the book, because the side is too narrow beside three covers */}
+          <AddBookButton kind="soft" />
         </View>
-        <View style={styles.also}>
-          <Text size="small" weight="medium" color={theme.muted}>
-            {others.length > 0 ? t('home.alsoReading') : t('home.readingMore')}
-          </Text>
-          <View style={styles.others}>
-            {others.map((other) => (
-              <Pressable
-                key={other.id}
-                role="button"
-                aria-label={other.title}
-                onPress={() => currentBookId.set(() => other.id)}
-              >
-                <BookCover title={other.title} url={other.cover_url} width={54} />
-              </Pressable>
-            ))}
-            <AddBookButton />
+        {others.length > 0 && (
+          <View style={styles.also}>
+            <Text size="small" weight="medium" color={theme.muted}>
+              {t('home.alsoReading')}
+            </Text>
+            <View style={styles.others}>
+              {others.map((other) => (
+                <Pressable
+                  key={other.id}
+                  role="button"
+                  aria-label={other.title}
+                  onPress={() => currentBookId.set(() => other.id)}
+                >
+                  <BookCover title={other.title} url={other.cover_url} width={54} />
+                </Pressable>
+              ))}
+            </View>
           </View>
-        </View>
+        )}
       </ScrollView>
       <SilkStage
         style={[styles.stage, styles.rounded]}
@@ -200,6 +203,10 @@ function PhoneHome({ book }: { book: Book }) {
             </Text>
           </View>
         </Pressable>
+        {/* Quiet, so that the mic stays the largest thing */}
+        <View style={styles.phoneAdd}>
+          <AddBookButton kind="plain" />
+        </View>
         {said && (
           <TourSpot spot="recap" style={styles.recapSilk}>
             <Pressable
@@ -275,6 +282,8 @@ const styles = StyleSheet.create({
   phoneMiddle: { flexGrow: 1, justifyContent: 'center', gap: space.xl },
   phoneAsk: { gap: space.md },
   phoneBook: { alignItems: 'center', gap: space.lg },
+  // Close to the title it belongs to
+  phoneAdd: { alignItems: 'center', marginTop: -space.lg },
   recap: {
     minHeight: 84,
     padding: space.lg,
