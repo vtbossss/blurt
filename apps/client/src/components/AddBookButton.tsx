@@ -22,11 +22,11 @@ type Props = {
   kind?: 'icon' | 'words' | 'cover';
 };
 
-/** Opens the search for a book */
+/** Opens the search for a book. For places that already show one, so it says "another" */
 export function AddBookButton({ kind = 'icon' }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const look = { icon: 'plus', label: t('book.add'), onPress: search } as const;
+  const look = { icon: 'plus', label: t('book.addAnother'), onPress: search } as const;
   if (kind === 'icon') return <IconButton {...look} />;
   if (kind === 'words') return <Button kind="soft" {...look} />;
   return (
@@ -38,7 +38,14 @@ export function AddBookButton({ kind = 'icon' }: Props) {
       <View style={[styles.cover, { borderColor: theme.muted }]}>
         <Icon name="plus" color={theme.accent} size={20} />
       </View>
-      <Text size="small" weight="semibold" color={theme.muted} style={styles.centred}>
+      <Text
+        size="small"
+        weight="semibold"
+        color={theme.muted}
+        // A third line would cover the title of the book
+        numberOfLines={2}
+        style={styles.centred}
+      >
         {look.label}
       </Text>
     </Pressable>

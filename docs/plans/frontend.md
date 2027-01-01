@@ -444,7 +444,7 @@ Build in this order, together with the backend.
 
 Newest first.
 
-- **Jan 1:** Home says "+ Add a book" in words (#200). On a laptop it stands under the book, and the other books
+- **Jan 1:** Home says "+ Add another book" in words (#200). On a laptop it stands under the book, and the other books
   are below it. On a phone an empty place for a book stands beside the cover, so the mic does
   not move down. A phone too low for a cover has a small + in the corner.
 - **Jan 1:** A new theme, Black and White: white pages, grey covers and a shiny black voice panel. Its
