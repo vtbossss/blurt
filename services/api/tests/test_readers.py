@@ -10,6 +10,7 @@ from app.api.reader import CurrentReader
 from app.core.errors import add_error_handlers
 from app.core.settings import load_settings
 from app.main import app, lifespan
+from app.services.readers import hash_secret
 
 pytestmark = pytest.mark.usefixtures("tables")
 
@@ -63,13 +64,37 @@ def test_the_token_itself_is_not_saved(client: TestClient) -> None:
     engine = create_engine(load_settings().sqlalchemy_url)
     with engine.connect() as connection:
         row = connection.execute(
-            text("SELECT readers::text, token_hash FROM readers WHERE id = :id"),
+            text(
+                "SELECT readers::text, tokens::text, tokens.token_hash"
+                " FROM readers JOIN tokens ON reader_id = id WHERE id = :id"
+            ),
             {"id": new["reader_id"]},
         ).one()
     engine.dispose()
 
-    assert new["token"] not in row[0]
+    assert new["token"] not in row[0] + row[1]
     assert len(row.token_hash) == 64
+
+
+def test_several_tokens_open_the_same_journal(client: TestClient) -> None:
+    """Later, each device that logs in has its own."""
+    phone = client.post("/v1/readers").json()
+    engine = create_engine(load_settings().sqlalchemy_url)
+    with engine.begin() as connection:
+        connection.execute(
+            text("INSERT INTO tokens (token_hash, reader_id) VALUES (:token_hash, :id)"),
+            {"token_hash": hash_secret("laptop " + phone["token"]), "id": phone["reader_id"]},
+        )
+    engine.dispose()
+
+    for token in (phone["token"], "laptop " + phone["token"]):
+        response = client.get("/v1/whoami", headers=bearer(token))
+        assert response.json() == phone["reader_id"]
+
+    client.delete("/v1/me", headers=bearer(phone["token"]))
+
+    for token in (phone["token"], "laptop " + phone["token"]):
+        assert client.get("/v1/whoami", headers=bearer(token)).status_code == 401
 
 
 @pytest.mark.parametrize(
