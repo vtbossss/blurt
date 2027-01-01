@@ -8,10 +8,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddBookButton } from '@/components/AddBookButton';
 import { BookCover } from '@/components/BookCover';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
-import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
 import { Notice } from '@/components/Notice';
 import { ProgressLine } from '@/components/ProgressLine';
@@ -86,29 +86,27 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
             </Text>
             {book.author !== '' && <Text color={theme.muted}>{book.author}</Text>}
           </View>
+          <AddBookButton kind="words" />
         </View>
-        <View style={styles.also}>
-          <Text size="small" weight="medium" color={theme.muted}>
-            {others.length > 0 ? t('home.alsoReading') : t('home.readingMore')}
-          </Text>
-          <View style={styles.others}>
-            {others.map((other) => (
-              <Pressable
-                key={other.id}
-                role="button"
-                aria-label={other.title}
-                onPress={() => currentBookId.set(() => other.id)}
-              >
-                <BookCover title={other.title} url={other.cover_url} width={54} />
-              </Pressable>
-            ))}
-            <IconButton
-              icon="plus"
-              label={t('book.add')}
-              onPress={() => router.push('/add-book')}
-            />
+        {others.length > 0 && (
+          <View style={styles.also}>
+            <Text size="small" weight="medium" color={theme.muted}>
+              {t('home.alsoReading')}
+            </Text>
+            <View style={styles.others}>
+              {others.map((other) => (
+                <Pressable
+                  key={other.id}
+                  role="button"
+                  aria-label={other.title}
+                  onPress={() => currentBookId.set(() => other.id)}
+                >
+                  <BookCover title={other.title} url={other.cover_url} width={54} />
+                </Pressable>
+              ))}
+            </View>
           </View>
-        </View>
+        )}
       </ScrollView>
       <SilkStage
         style={[styles.stage, styles.rounded]}
@@ -163,6 +161,7 @@ function PhoneHome({ book }: { book: Book }) {
   const { height } = useWindowDimensions();
   const entries = useEntries(book.id);
   const cover = Math.round(Math.min(150, Math.max(72, height * 0.2 - 62)));
+  const hasCover = height >= ROOM_FOR_COVER;
   const said = Boolean(entries.data?.length);
   useHomeTour({ hasRecap: said, loading: entries.isPending });
 
@@ -172,38 +171,50 @@ function PhoneHome({ book }: { book: Book }) {
       contentContainerStyle={[styles.phone, { paddingTop: insets.top + space.xl }]}
     >
       <View style={styles.phoneMiddle}>
-        <Pressable
-          role="button"
-          aria-label={`${book.title}. ${t('menu.journal')}`}
-          onPress={() => router.navigate('/journal')}
-          style={({ pressed }) => [styles.phoneBook, pressed && styles.pressed]}
-        >
-          <View style={styles.cover}>
-            {height >= ROOM_FOR_COVER && (
-              <BookCover title={book.title} url={book.cover_url} width={cover} />
-            )}
-            <ProgressLine book={book} width={cover} />
-          </View>
-          <View>
-            <Text
-              size="small"
-              weight="semibold"
-              color={theme.accent}
-              style={styles.centred}
-            >
-              {t('home.currentlyReading')}
-            </Text>
-            <Text
-              role="heading"
-              size="heading"
-              weight="medium"
-              numberOfLines={2}
-              style={styles.centred}
-            >
-              {book.title}
-            </Text>
-          </View>
-        </Pressable>
+        <View>
+          <Pressable
+            role="button"
+            aria-label={`${book.title}. ${t('menu.journal')}`}
+            onPress={() => router.navigate('/journal')}
+            style={({ pressed }) => [styles.phoneBook, pressed && styles.pressed]}
+          >
+            <View style={styles.cover}>
+              {hasCover && (
+                <BookCover title={book.title} url={book.cover_url} width={cover} />
+              )}
+              <ProgressLine book={book} width={cover} />
+            </View>
+            <View>
+              <Text
+                size="small"
+                weight="semibold"
+                color={theme.accent}
+                style={styles.centred}
+              >
+                {t('home.currentlyReading')}
+              </Text>
+              <Text
+                role="heading"
+                size="heading"
+                weight="medium"
+                numberOfLines={2}
+                style={styles.centred}
+              >
+                {book.title}
+              </Text>
+            </View>
+          </Pressable>
+          {/* In the empty space beside the book, so that it never pushes the mic down */}
+          {hasCover ? (
+            <View style={[styles.beside, { paddingLeft: cover / 2 + space.lg }]}>
+              <AddBookButton kind="cover" />
+            </View>
+          ) : (
+            <View style={styles.corner}>
+              <AddBookButton />
+            </View>
+          )}
+        </View>
         {said && (
           <TourSpot spot="recap" style={styles.recapSilk}>
             <Pressable
@@ -278,6 +289,9 @@ const styles = StyleSheet.create({
   phoneMiddle: { flexGrow: 1, justifyContent: 'center', gap: space.xl },
   phoneAsk: { gap: space.md },
   phoneBook: { alignItems: 'center', gap: space.lg },
+  // The right half of the page, from the edge of the cover. Taps beside the button go to the book
+  beside: { position: 'absolute', left: '50%', right: 0, pointerEvents: 'box-none' },
+  corner: { position: 'absolute', top: -space.lg, right: -space.sm },
   recap: {
     minHeight: 84,
     padding: space.lg,

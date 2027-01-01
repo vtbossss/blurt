@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddBookButton } from '@/components/AddBookButton';
 import { Button } from '@/components/Button';
-import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
@@ -88,7 +88,7 @@ export default function Journal() {
         <Text role="heading" size={wide ? 'display' : 'title'} weight="medium">
           {t('menu.journal')}
         </Text>
-        <IconButton icon="plus" label={t('book.add')} onPress={addBook} />
+        <AddBookButton />
       </View>
       <BookShelf books={books} current={book} />
       {sessions.length > 0 && (

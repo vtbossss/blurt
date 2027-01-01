@@ -11,7 +11,7 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 
 ## Where we are
 
-- **Updated:** Dec 27, 2026
+- **Updated:** Jan 1, 2027
 - **Working on:** phases 1 to 6 are built, recaps with sound too. They work in Chrome with the
   real backend and the fake Sarvam. Nobody has tried them on an Android phone or in Safari
 - **Real today:** the reader's token and settings, book search, books, and entries with
@@ -444,6 +444,9 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Jan 1:** Home says "+ Add a book" in words (#200). On a laptop it stands under the book, and the other books
+  are below it. On a phone an empty place for a book stands beside the cover, so the mic does
+  not move down. A phone too low for a cover has a small + in the corner.
 - **Jan 1:** A new theme, Black and White: white pages, grey covers and a shiny black voice panel. Its
   reflections are drawn as SVG and stand still, so Android shows them too. Fever Silk stays the default.
 - **Dec 29:** Globe and the Circle pages fill a large screen. Blurts, days, books and friends stand in more

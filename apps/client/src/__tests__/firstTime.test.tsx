@@ -9,6 +9,7 @@ import {
   screen,
 } from '@testing-library/react-native';
 import type { TourStep } from '@wrack/react-native-tour-guide';
+import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import Home from '@/app/(tabs)/index';
@@ -174,6 +175,31 @@ test.each([
     'globe',
     'you',
   ]);
+});
+
+test.each([
+  ['a phone', false],
+  ['a laptop', true],
+])('Home says in words how to add another book on %s', async (_, wide) => {
+  mockWide = wide;
+  await tourSeen.set(() => true);
+  await addToShelf(emma);
+  await openHome();
+  await screen.findAllByText('Emma');
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a book' }));
+  expect(router.push).toHaveBeenCalledWith('/add-book');
+});
+
+test('with more books, a laptop still says "Add a book" and shows the others', async () => {
+  mockWide = true;
+  await tourSeen.set(() => true);
+  await addToShelf({ ...emma, title: 'Ikigai', author: 'Héctor García' });
+  await addToShelf(emma);
+  await openHome();
+  await screen.findAllByText('Emma');
+  expect(screen.getByText('Also reading')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Ikigai' })).toBeTruthy();
+  expect(screen.getByText('Add a book')).toBeTruthy();
 });
 
 test('a mic that led here does not start to record by itself later', async () => {
