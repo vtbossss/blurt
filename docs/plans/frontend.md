@@ -445,8 +445,8 @@ Build in this order, together with the backend.
 Newest first.
 
 - **Jan 1:** Home says "+ Add another book" in words (#200). On a laptop it stands under the book, and the other books
-  are below it. On a phone an empty place for a book stands beside the cover, so the mic does
-  not move down. A phone too low for a cover has a small + in the corner.
+  are below it. On a phone a small + is on the corner of the cover, so
+  the mic does not move down. A phone too low for a cover has a small + in the corner.
 - **Jan 1:** A new theme, Black and White: white pages, grey covers and a shiny black voice panel. Its
   reflections are drawn as SVG and stand still, so Android shows them too. Fever Silk stays the default.
 - **Dec 29:** Globe and the Circle pages fill a large screen. Blurts, days, books and friends stand in more

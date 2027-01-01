@@ -9,7 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddBookButton } from '@/components/AddBookButton';
-import { BookCover } from '@/components/BookCover';
+import { BookCover, coverHeight } from '@/components/BookCover';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { Loading } from '@/components/Loading';
@@ -149,6 +149,8 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
 
 /** On a lower phone the cover makes room for the mic */
 const ROOM_FOR_COVER = 600;
+/** How much of the + is on the cover. The rest hangs over its corner, above the progress line */
+const ON_COVER = { across: 28, down: 38 };
 
 /**
  * One book, and two things to do: hear what they said last time, and talk. The mic is the largest
@@ -204,10 +206,18 @@ function PhoneHome({ book }: { book: Book }) {
               </Text>
             </View>
           </Pressable>
-          {/* In the empty space beside the book, so that it never pushes the mic down */}
+          {/* Takes no room of its own, so that it never pushes the mic down */}
           {hasCover ? (
-            <View style={[styles.beside, { paddingLeft: cover / 2 + space.lg }]}>
-              <AddBookButton kind="cover" />
+            <View
+              style={[
+                styles.onCover,
+                {
+                  top: coverHeight(cover) - ON_COVER.down,
+                  marginLeft: cover / 2 - ON_COVER.across,
+                },
+              ]}
+            >
+              <AddBookButton kind="badge" />
             </View>
           ) : (
             <View style={styles.corner}>
@@ -289,8 +299,7 @@ const styles = StyleSheet.create({
   phoneMiddle: { flexGrow: 1, justifyContent: 'center', gap: space.xl },
   phoneAsk: { gap: space.md },
   phoneBook: { alignItems: 'center', gap: space.lg },
-  // The right half of the page, from the edge of the cover. Taps beside the button go to the book
-  beside: { position: 'absolute', left: '50%', right: 0, pointerEvents: 'box-none' },
+  onCover: { position: 'absolute', left: '50%' },
   corner: { position: 'absolute', top: -space.lg, right: -space.sm },
   recap: {
     minHeight: 84,

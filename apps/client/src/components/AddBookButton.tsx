@@ -2,24 +2,22 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/lib/i18n';
-import { radius, space, useTheme } from '@/lib/theme';
+import { squareCorner, tapTarget, useTheme } from '@/lib/theme';
 
-import { coverHeight } from './BookCover';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
-import { Text } from './Text';
 
-const COVER = 44;
+const BADGE = 36;
 
 const search = () => router.push('/add-book');
 
 type Props = {
   /**
-   * `icon` is a small +, for a place with no room for words. `words` is a soft button. `cover` is
-   * an empty place for the next book, with the words below it, to stand beside a real cover
+   * `icon` is a small +, for a place with no room for words. `words` is a soft button. `badge` is
+   * a small solid + that stands on the corner of a cover
    */
-  kind?: 'icon' | 'words' | 'cover';
+  kind?: 'icon' | 'words' | 'badge';
 };
 
 /** Opens the search for a book. For places that already show one, so it says "another" */
@@ -32,37 +30,36 @@ export function AddBookButton({ kind = 'icon' }: Props) {
   return (
     <Pressable
       role="button"
+      aria-label={look.label}
       onPress={search}
-      style={({ pressed }) => [styles.place, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tap, pressed && styles.pressed]}
     >
-      <View style={[styles.cover, { borderColor: theme.muted }]}>
-        <Icon name="plus" color={theme.accent} size={20} />
-      </View>
-      <Text
-        size="small"
-        weight="semibold"
-        color={theme.muted}
-        // A third line would cover the title of the book
-        numberOfLines={2}
-        style={styles.centred}
+      <View
+        style={[
+          styles.badge,
+          { backgroundColor: theme.accent, borderColor: theme.background },
+        ]}
       >
-        {look.label}
-      </Text>
+        <Icon name="plus" color={theme.onAccent} size={18} strokeWidth={2.8} />
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  place: { alignItems: 'center', gap: space.xs },
-  cover: {
-    width: COVER,
-    height: coverHeight(COVER),
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderRadius: radius.sm,
+  tap: {
+    width: tapTarget,
+    height: tapTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  centred: { textAlign: 'center' },
+  badge: {
+    width: BADGE,
+    height: BADGE,
+    borderWidth: 3,
+    borderRadius: squareCorner(BADGE),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pressed: { opacity: 0.7 },
 });
