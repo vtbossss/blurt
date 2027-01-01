@@ -8,7 +8,7 @@ import {
   renderHook,
   screen,
 } from '@testing-library/react-native';
-import type { TourStep } from '@wrack/react-native-tour-guide';
+import type { TourGuideConfig, TourStep } from '@wrack/react-native-tour-guide';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -49,7 +49,7 @@ jest.mock('@/lib/sounds', () => ({
 }));
 let mockCalm = true;
 jest.mock('@/lib/useCalm', () => ({ useCalm: () => mockCalm }));
-const mockStartTour = jest.fn((_: TourStep[]) => {});
+const mockStartTour = jest.fn((_: TourStep[], __?: TourGuideConfig) => {});
 jest.mock('@wrack/react-native-tour-guide', () => {
   const real = jest.requireActual('@wrack/react-native-tour-guide');
   return {
@@ -167,7 +167,7 @@ test.each([
   await act(() => showTourAgain());
   await settle();
   expect(mockStartTour).toHaveBeenCalledTimes(1);
-  const [steps] = mockStartTour.mock.calls[0]!;
+  const [steps, config] = mockStartTour.mock.calls[0]!;
   expect(steps.map(({ id }) => id)).toEqual([
     'bigMic',
     'journal',
@@ -175,6 +175,8 @@ test.each([
     'globe',
     'you',
   ]);
+  // A layer in the app measures its own place. A popup put the light too low on Android (#201)
+  expect(config?.overlayMode).toBe('inline');
 });
 
 test.each([
