@@ -33,7 +33,6 @@
     "trySample": "Try it with a sample book",
     "currentlyReading": "Currently reading",
     "alsoReading": "Also reading",
-    "readingMore": "Reading something else too?",
     "lastTime": "Where you left off",
     "fromYourWords": "Made from what you said last time"
   },
@@ -183,6 +182,7 @@
     "find": "Find",
     "clear": "Clear",
     "add": "Add a book",
+    "addAnother": "Add another book",
     "byHand": "Add it myself",
     "addThis": "Add this book",
     "adding": "Adding your book",
