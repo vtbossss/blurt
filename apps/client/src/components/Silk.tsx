@@ -4,13 +4,16 @@ import { Platform, StyleSheet, View, type ViewProps, type ViewStyle } from 'reac
 import { useTheme } from '@/lib/theme';
 import { useCalm } from '@/lib/useCalm';
 
+import { Gloss } from './Gloss';
+
 /** The gradient surface. It always means voice, so use it only where someone can talk */
 export function Silk(props: ViewProps) {
-  const { silk } = useTheme().theme;
+  const { silk, glossy } = useTheme().theme;
   return (
     <LinearGradient
       {...props}
-      colors={[silk[1], silk[3], silk[3], silk[4]]}
+      // White words on a light grey corner are hard to read
+      colors={[silk[glossy ? 2 : 1], silk[3], silk[3], silk[4]]}
       locations={[0, 0.3, 0.62, 1]}
       start={{ x: 1, y: 0 }}
       end={{ x: 0.1, y: 1 }}
@@ -55,8 +58,16 @@ const sways = FOLDS.map((fold) => StyleSheet.create({ fold: swaying(fold) }).fol
 
 /** The large voice surface behind Talk and the recap. Words on it are always white */
 export function SilkStage({ style, children, ...rest }: ViewProps) {
-  const { silk } = useTheme().theme;
+  const { silk, glossy } = useTheme().theme;
   const calm = useCalm();
+  if (glossy) {
+    return (
+      <View {...rest} style={[styles.stage, { backgroundColor: silk[4] }, style]}>
+        <Gloss silk={silk} />
+        {children}
+      </View>
+    );
+  }
   if (Platform.OS !== 'web') {
     return (
       <View {...rest} style={[styles.stage, style]}>
