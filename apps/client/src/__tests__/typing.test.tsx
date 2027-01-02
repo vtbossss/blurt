@@ -108,9 +108,7 @@ test('a draft belongs to its own book', async () => {
 
 function Session() {
   const [session] = sessionsOf(useEntries(book.id).data ?? [], useUnsent(book.id));
-  return session ? (
-    <SessionView book={book} session={session} onTalk={() => {}} onRecap={() => {}} />
-  ) : null;
+  return session ? <SessionView book={book} session={session} onTalk={() => {}} /> : null;
 }
 
 test('words that could not be sent stay on the screen, and can go again', async () => {

@@ -32,9 +32,7 @@ function Both() {
   return (
     <>
       <ProgressLine book={book} width={100} />
-      {session && (
-        <SessionView book={book} session={session} onTalk={() => {}} onRecap={() => {}} />
-      )}
+      {session && <SessionView book={book} session={session} onTalk={() => {}} />}
     </>
   );
 }

@@ -19,6 +19,7 @@ import {
 } from '@/features/journal';
 import { BookShelf } from '@/features/reading-session';
 import { RecapPanel } from '@/features/recap';
+import type { Recap } from '@/lib/api/types';
 import { APP_NAME } from '@/lib/appName';
 import { useTranslation } from '@/lib/i18n';
 import { startTalking } from '@/lib/stage';
@@ -36,15 +37,15 @@ export default function Journal() {
   const navigation = useNavigation<{ setParams: (params: { at: string }) => void }>();
   const [typing, setTyping] = useState(false);
   /** The recap plays in place of the session, on a wide screen */
-  const [listening, setListening] = useState(false);
-  const { book, books, sessions, open, starting, title, loading, failed, retry } =
-    useSessions(at);
+  const [listening, setListening] = useState<Recap['scope'] | null>(null);
+  const shelf = useSessions(at);
+  const { book, books, sessions, open, starting, recent, title } = shelf;
 
-  if (loading) return <Loading>{t('loading.journal')}</Loading>;
-  if (failed) {
+  if (shelf.loading) return <Loading>{t('loading.journal')}</Loading>;
+  if (shelf.failed) {
     return (
       <Screen title={t('menu.journal')}>
-        <Notice action={{ label: t('common.tryAgain'), onPress: retry }}>
+        <Notice action={{ label: t('common.tryAgain'), onPress: shelf.retry }}>
           {t('problem.journalFailed')}
         </Notice>
       </Screen>
@@ -61,10 +62,14 @@ export default function Journal() {
   }
 
   const openSession = (key: string) => {
-    setListening(false);
+    setListening(null);
     if (wide) router.setParams({ at: key });
     else router.push({ pathname: '/session', params: { at: key } });
   };
+  const playWholeBook = () =>
+    wide
+      ? setListening('whole_book')
+      : router.push({ pathname: '/recap', params: { scope: 'whole_book' } });
   // New words go to the newest session, so show that one. Not with `router`, because they may
   // have opened another page to stop, and then that page would get it
   const showNewest = () => navigation.setParams({ at: '' });
@@ -104,6 +109,14 @@ export default function Journal() {
             label={t('journal.new')}
             onPress={() => openSession(NEW_SESSION)}
           />
+          {shelf.hasWholeBook && (
+            <Button
+              kind="soft"
+              icon="play"
+              label={t('recap.whole')}
+              onPress={playWholeBook}
+            />
+          )}
           <Text role="heading" size="heading" weight="medium">
             {t('journal.sessions')}
           </Text>
@@ -140,6 +153,7 @@ export default function Journal() {
         book={book}
         sessions={sessions}
         open={starting ? undefined : open}
+        recent={recent}
         title={title}
         place={`${book.id} ${at ?? ''}`}
         listening={listening}
@@ -148,7 +162,9 @@ export default function Journal() {
           <RecapPanel
             key={book.id}
             book={book}
-            onClose={() => setListening(false)}
+            scope={listening ?? undefined}
+            onScope={setListening}
+            onClose={() => setListening(null)}
             onTalk={onTalk}
           />
         )}

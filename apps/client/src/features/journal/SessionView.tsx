@@ -12,7 +12,6 @@ import { circles, peopleOf } from '@/lib/circles';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { pins } from '@/lib/pins';
-import { useEntries } from '@/lib/queries';
 import { space } from '@/lib/theme';
 
 import { EditEntrySheet } from './EditEntrySheet';
@@ -24,7 +23,6 @@ type Props = {
   book: Book;
   session: Session;
   onTalk: (options: { newSession: boolean }) => void;
-  onRecap: () => void;
   /** They are talking, so nothing may come on top */
   talking?: boolean;
 };
@@ -34,7 +32,7 @@ type Props = {
  * small recorder below it draws the voice many times a second
  */
 export const SessionView = memo(function SessionView(props: Props) {
-  const { book, session, onTalk, onRecap, talking = false } = props;
+  const { book, session, onTalk, talking = false } = props;
   const { t } = useTranslation();
   const scroll = useRef<ScrollViewInstance>(null);
   // Go to the newest words when they arrive, but stay put when someone opens a long text
@@ -47,15 +45,6 @@ export const SessionView = memo(function SessionView(props: Props) {
   const [editing, setEditing] = useState<Entry | null>(null);
   const [pinning, setPinning] = useState<Entry | null>(null);
   const [sharing, setSharing] = useState<Entry | null>(null);
-  // The recap is about the whole book, up to the last thing they said. So Play is only there
-  const entries = useEntries(book.id).data ?? [];
-  const latest = entries.reduce<Entry | null>(
-    (newest, entry) =>
-      newest && Date.parse(newest.created_at) >= Date.parse(entry.created_at)
-        ? newest
-        : entry,
-    null,
-  );
   const pinned = usePersisted(pins);
   const pinOf = (entry: Entry) => pinned.find(({ entryId }) => entryId === entry.id);
   const { circles: all, friends } = usePersisted(circles);
@@ -88,9 +77,6 @@ export const SessionView = memo(function SessionView(props: Props) {
               onPin={() => setPinning(item)}
               sharedWith={sharedWith(item)}
               onShare={() => setSharing(item)}
-              onPlay={
-                item.id === latest?.id && item.recap_available ? onRecap : undefined
-              }
               onEdit={() => setEditing(item)}
             />
           ) : (
@@ -104,8 +90,7 @@ export const SessionView = memo(function SessionView(props: Props) {
         )}
         {triedTheSample && (
           <Notice
-            action={{ label: t('journal.playMine'), onPress: onRecap }}
-            other={{
+            action={{
               label: t('journal.addMyBook'),
               onPress: () => router.push('/add-book'),
             }}
