@@ -40,11 +40,17 @@ async function createReader(): Promise<string> {
  * Deletes this reader and everything of theirs from the backend, for good. Not with `asReader`:
  * `unauthorized` means that it is done already, and that must not make somebody new.
  */
-export async function deleteReader(): Promise<void> {
+export const deleteReader = (): Promise<void> =>
+  endReader((headers) => doneOf(api.DELETE('/v1/me', { headers })));
+
+/** Runs a call after which the token no longer works. If it stopped already, that is fine too */
+export async function endReader(
+  call: (headers: { Authorization: string }) => Promise<void>,
+): Promise<void> {
   const token = await savedToken();
   if (token === null) return;
   try {
-    await doneOf(api.DELETE('/v1/me', { headers: { Authorization: `Bearer ${token}` } }));
+    await call({ Authorization: `Bearer ${token}` });
   } catch (error) {
     if (!(error instanceof ApiError) || error.code !== 'unauthorized') throw error;
   }

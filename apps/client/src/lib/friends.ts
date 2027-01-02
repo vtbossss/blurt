@@ -3,17 +3,16 @@
  * friends, so every screen shows them in the same way. The rules are in docs/api-contract.md.
  */
 import { useQuery } from '@tanstack/react-query';
-import { Platform } from 'react-native';
 
 import { acceptInvite, listFriends, makeInvite, saveName } from '@/lib/api/friends';
 import { circles, type Friend } from '@/lib/circles';
 import { t } from '@/lib/i18n';
 import { queryClient } from '@/lib/queries';
+import { siteUrl } from '@/lib/site';
 
 const KEY = ['friends'];
 /** While someone waits for a friend to accept, the friend shows up by themselves */
 const ASK_AGAIN_MS = 15_000;
-const LIVE_SITE = 'https://blurt.vtbossss.com';
 
 /** The examples go as soon as there is a real friend. Until then, they can stay */
 async function fetchFriends(signal: AbortSignal): Promise<null> {
@@ -53,8 +52,7 @@ async function refreshFriends() {
 export const nameOf = ({ name }: Pick<Friend, 'name'>) => name || t('circle.someone');
 
 /** The part after # never goes to a server, so the code is in nobody's logs */
-export const linkOf = (code: string) =>
-  `${Platform.OS === 'web' ? window.location.origin : LIVE_SITE}/join#${code}`;
+export const linkOf = (code: string) => `${siteUrl()}/join#${code}`;
 
 /** Gives the link. The tap that calls this is the yes to showing their name */
 export async function inviteAs(name: string): Promise<string> {

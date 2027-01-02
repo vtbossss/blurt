@@ -11,7 +11,7 @@ import { currentLanguage, languages, loadLanguage } from '@/lib/i18n';
 import { openJournal } from '@/lib/journal';
 import { openOutbox, sendWhenOnline } from '@/lib/outbox';
 import { loadPersisted } from '@/lib/persisted';
-import { queryClient } from '@/lib/queries';
+import { queryClient, refreshOnReturn } from '@/lib/queries';
 import {
   loadMainFont,
   loadSavedTheme,
@@ -21,6 +21,7 @@ import {
 } from '@/lib/theme';
 import { loadFontsFor } from '@/lib/theme/fonts';
 import { splitByScript } from '@/lib/theme/scripts';
+import { hasUnsavedYou, syncYou } from '@/lib/you';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -48,6 +49,8 @@ export default function RootLayout() {
       setSavedTheme(themeId);
       SplashScreen.hideAsync();
       void openOutbox().then(sendWhenOnline);
+      refreshOnReturn();
+      if (hasUnsavedYou()) syncYou().catch(() => {});
     });
     // Get it early, so the first recording does not wait. If it fails, the next call tries
     getReaderToken().catch(() => {});

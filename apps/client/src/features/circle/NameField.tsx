@@ -1,6 +1,6 @@
 import { Field } from '@/components/Field';
 import { Text } from '@/components/Text';
-import { LONGEST_NAME } from '@/features/profile/about';
+import { LONGEST_NAME } from '@/lib/about';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 

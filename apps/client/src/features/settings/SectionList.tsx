@@ -23,10 +23,11 @@ export function SectionList({ open, onOpen, onTour }: Props) {
   const { theme } = useTheme();
   const wide = useIsWide();
   const sections = useSections();
+  const shown = sectionIds.filter((id) => !sections[id].hidden);
   const card = { backgroundColor: theme.card, borderColor: theme.line };
   return (
     <View role="navigation" style={wide ? styles.side : [styles.card, card]}>
-      {sectionIds.map((id, index) => (
+      {shown.map((id, index) => (
         <Fragment key={id}>
           {!wide && index > 0 && (
             <View style={[styles.line, { backgroundColor: theme.line }]} />

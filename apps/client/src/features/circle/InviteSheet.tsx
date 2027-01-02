@@ -6,7 +6,7 @@ import { Platform, Share, StyleSheet } from 'react-native';
 import { Button } from '@/components/Button';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { about } from '@/features/profile/about';
+import { about } from '@/lib/about';
 import { inviteAs } from '@/lib/friends';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';

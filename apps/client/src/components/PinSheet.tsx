@@ -4,6 +4,7 @@ import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { addPin, changePin, LONGEST_PIN, removePin, type Pin } from '@/lib/pins';
 import { useTheme } from '@/lib/theme';
+import { syncYou } from '@/lib/you';
 
 import { BookCover } from './BookCover';
 import { Button } from './Button';
@@ -11,6 +12,9 @@ import { Field } from './Field';
 import { Option, OptionGroup } from './Option';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
+
+/** Without internet, it goes the next time */
+const send = () => void syncYou().catch(() => {});
 
 type Props = {
   /** The pin to change. Without it, this makes a new one */
@@ -35,6 +39,7 @@ export function PinSheet({ pin, books = [], entryId, ideas = [], onClose }: Prop
   const save = () => {
     if (pin) void changePin(pin.id, words);
     else void addPin({ text: words, book, entryId: entryId ?? null });
+    send();
     onClose();
   };
 
@@ -96,6 +101,7 @@ export function PinSheet({ pin, books = [], entryId, ideas = [], onClose }: Prop
           label={t('profile.unpin')}
           onPress={() => {
             void removePin(pin.id);
+            send();
             onClose();
           }}
         />

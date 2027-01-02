@@ -45,7 +45,7 @@ describe.each(others)('%s', (id) => {
 
   test('is written in its own letters', () => {
     // Names, and the key on the keyboard
-    const allowed = /\{\{\w+\}\}|Blurt|Sarvam AI|Space/g;
+    const allowed = /\{\{\w+\}\}|Blurt|Sarvam AI|Resend|Space/g;
     for (const [key, text] of own) {
       const letters = new Set<Script>(
         splitByScript(text.replace(allowed, ' ').trim())

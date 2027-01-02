@@ -9,8 +9,9 @@ import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { useTranslation } from '@/lib/i18n';
 import { radius, space, themes, useTheme, type Theme, type ThemeId } from '@/lib/theme';
+import { syncYou } from '@/lib/you';
 
-import { about, cardLook, LONGEST_LINE, LONGEST_NAME } from './about';
+import { about, cardLook, changeCard, LONGEST_LINE, LONGEST_NAME } from '@/lib/about';
 
 /** Fever Night is left out: as a card, it looks the same as Fever Silk */
 const COLOURS: ThemeId[] = ['fever', 'monsoon', 'marigold', 'dream'];
@@ -26,8 +27,9 @@ export function EditCard({ hasBooks, onClose }: Props) {
   // The theme of the app is there already, as the first choice
   const colours = COLOURS.filter((id) => id !== themeId || id === look.colours);
   const save = () => {
-    void about.set(() => ({ name: words.name.trim(), line: words.line.trim() }));
-    void cardLook.set(() => look);
+    void changeCard({ name: words.name.trim(), line: words.line.trim() }, look);
+    // Without internet, it goes the next time
+    syncYou().catch(() => {});
     onClose();
   };
   const colour = (id: ThemeId | null, label: string, { silk }: Pick<Theme, 'silk'>) => (
@@ -81,9 +83,6 @@ export function EditCard({ hasBooks, onClose }: Props) {
           </OptionGroup>
         </>
       )}
-      <Text size="small" color={theme.muted}>
-        {t('profile.onlyHere')}
-      </Text>
       <Button label={t('common.save')} onPress={save} />
     </Sheet>
   );

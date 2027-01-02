@@ -21,6 +21,7 @@ import { TalkButton } from '@/components/TalkButton';
 import { Text } from '@/components/Text';
 import { TourSpot } from '@/components/Tour';
 import { TalkPanel, TypeInstead } from '@/features/journal';
+import { AskToLogIn } from '@/features/login';
 import { FirstSteps, useFirstSteps, useHomeTour } from '@/features/onboarding';
 import { RecapPanel } from '@/features/recap';
 import type { Book } from '@/lib/api/types';
@@ -88,6 +89,7 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
           </View>
           <AddBookButton kind="words" />
         </View>
+        <AskToLogIn />
         {others.length > 0 && (
           <View style={styles.also}>
             <Text size="small" weight="medium" color={theme.muted}>
@@ -149,6 +151,8 @@ function WideHome({ book, books }: { book: Book; books: Book[] }) {
 
 /** On a lower phone the cover makes room for the mic */
 const ROOM_FOR_COVER = 600;
+/** Below this the question to log in would push the mic off the page. It is in Settings too */
+const ROOM_FOR_QUESTION = 740;
 /** How much of the + is on the cover. The rest hangs over its corner, above the progress line */
 const ON_COVER = { across: 28, down: 38 };
 
@@ -172,6 +176,7 @@ function PhoneHome({ book }: { book: Book }) {
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={[styles.phone, { paddingTop: insets.top + space.xl }]}
     >
+      {height >= ROOM_FOR_QUESTION && <AskToLogIn />}
       <View style={styles.phoneMiddle}>
         <View>
           <Pressable

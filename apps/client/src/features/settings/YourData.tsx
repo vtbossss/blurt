@@ -7,11 +7,14 @@ import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { deleteMyData } from '@/lib/deleteMyData';
 import { useTranslation } from '@/lib/i18n';
+import { useLogin } from '@/lib/login';
 import { space, useTheme } from '@/lib/theme';
 
 export function YourData({ onDeleted }: { onDeleted: () => void }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const login = useLogin().data;
+  const loggedIn = Boolean(login?.email);
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -33,7 +36,8 @@ export function YourData({ onDeleted }: { onDeleted: () => void }) {
   return (
     <>
       <Text color={theme.muted}>{t('settings.dataText')}</Text>
-      <Text color={theme.muted}>{t('settings.onlyThisDevice')}</Text>
+      {!loggedIn && <Text color={theme.muted}>{t('settings.onlyThisDevice')}</Text>}
+      {login && <Text color={theme.muted}>{t('login.mail')}</Text>}
       <View style={styles.start}>
         <Button
           kind="soft"
@@ -47,6 +51,7 @@ export function YourData({ onDeleted }: { onDeleted: () => void }) {
         onClose={() => setAsking(false)}
       >
         <Text>{t('settings.deleteText')}</Text>
+        {loggedIn && <Text>{t('login.deleteToo')}</Text>}
         {failed && <Notice>{t('common.failed')}</Notice>}
         <Button
           label={deleting ? t('settings.loading') : t('settings.deleteAll')}

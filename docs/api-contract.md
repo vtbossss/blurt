@@ -56,6 +56,11 @@ we agree on them.
 | 8 | `POST /v1/books/{id}/checks` | Optional `entry_id` | [Check](#check-with-the-book) |
 | 8 | `POST /v1/books/{id}/checks/photo` | `photo`, optional `language` | [Check](#check-with-the-book) |
 | 5 | `DELETE /v1/me` | Nothing | Nothing |
+| 10 | `GET /v1/me/login` | Nothing | `email`, shortened, or `null` for a guest |
+| 10 | `POST /v1/me/login/code` | `email`, `language` of the app, such as `hi` | Nothing. Sends the email |
+| 10 | `POST /v1/me/login` | `email`, `code`, optional `join` | `email`, `joined`, `moved_books`, `needs_yes` |
+| 10 | `DELETE /v1/me/login` | Nothing | Nothing. This device is logged out |
+| 10 | `DELETE /v1/me/login/others` | Nothing | Nothing. Every other device is logged out |
 | 5 | `POST /v1/feedback` | `feeling`, `words`, or both | Nothing |
 | 9 | `GET /v1/me/profile` | Nothing | Profile |
 | 9 | `PATCH /v1/me/profile` | Any of `name`, `line`, `card_colours`, `card_picture` | Profile |
@@ -216,6 +221,8 @@ we agree on them.
 | `blurt_off_topic` | It is clearly not about a book, such as an advert | Say so, and keep the text |
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
 | `search_unavailable` | We do not have this book, and Open Library is slow or down | Say so, and offer to add the book by hand |
+| `code_wrong` | The login code is wrong, used or older than 10 minutes | Say so, and offer a new code |
+| `email_unavailable` | The mail service failed | Say so, and keep them as a guest |
 | `server_error` | The backend itself broke | Offer to try again |
 
 ## You
@@ -387,6 +394,46 @@ It is not a stream. While the window is on the screen, the app asks what is new.
   knows. `gone` has the ones to take off the screen at once.
 - People cannot report or hide their own: that gives `invalid_input`. Offer to delete it.
 - A blurt that is no longer there gives `not_found`. Then take it off the screen.
+
+## Login
+
+Agreed on Jan 1, 2027. While login is closed on a server, `GET /v1/me/login` gives `not_found`, and then the app
+shows no login anywhere.
+
+Everyone starts as a guest and keeps every feature. An email is a way back to the same journal, also on another
+device. There is no password, and no separate sign-up: the same two calls do both. No passkeys.
+
+```json
+{ "email": "as…@example.com", "joined": true, "moved_books": [ { "from": "b7", "to": "b1" } ], "needs_yes": null }
+```
+
+- **The code** has 6 digits and works for 10 minutes, one time, only for that email and only on the device that asked for it. So a
+  stranger cannot cancel someone's code. The newest one counts. After 5 wrong tries it stops working.
+- **One minute between two codes.** Sooner gives status 429 with `Retry-After`. The app counts down by itself. Each
+  day: 5 codes for one email, 5 from one device, 10 from one internet address and 90 for everyone. Over that,
+  `daily_limit`.
+- **The email is tidied.** Capitals never matter. For Gmail, dots and anything after a `+` do not matter either. An email
+  that cannot receive anything gives `invalid_input`.
+- **`POST /v1/me/login/code` gives the same answer for every email,** so nobody can find out who uses Blurt.
+- **The token of the device does not change.** A new email is added to this guest, with `joined: false`. If the
+  email has a journal already, this token opens that journal from now on, with `joined: true`. So one journal has
+  many tokens, and a lost answer cannot lock anyone out.
+- **A join needs a yes.** If the email has a journal, and this device has something too, a call without `"join": true`
+  joins nothing. It answers with `joined: false` and `"needs_yes": { "books": 2 }`. After a yes, the app sends the same
+  email and code again with `"join": true`. After a no, they stay a guest here. A join cannot be undone.
+  `books` can be 0, for example with only a pinned phrase here. A guest with nothing at all joins without the question.
+- **When two journals join, nothing is lost.** Everything of the guest moves: books, entries, pins, friends, circles
+  and blurts. Settings and the profile stay as they are in the journal of the email, and take only what is empty
+  there. IDs stay the same. Only a book that is in both keeps one ID, and `moved_books` says which.
+  All of it happens, or none of it.
+- **The same call again,** with the same token and code within the 10 minutes, gives the same answer. The first one can get lost.
+- An entry with the old ID of a moved book gives `not_found`. The app then sends it again with the new one.
+- A device that is logged in cannot add another email: `invalid_input`. It logs out first.
+- `DELETE /v1/me/login` stops only this token. `DELETE /v1/me` also deletes the email and every token.
+- `DELETE /v1/me/login/others` is for a lost phone. Every other token of this journal stops. Those devices start again as
+  guests.
+- The app tells people that we use the email only to log them in. So no news or feedback to it. It also says that our mail
+  service, Resend, keeps each email for 30 days, also after someone deletes their journal.
 
 ## Deleting everything
 

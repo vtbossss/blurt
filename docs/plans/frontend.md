@@ -12,6 +12,8 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 ## Where we are
 
 - **Updated:** Jan 2, 2027
+- **Waits for a yes on the server:** login with an email and a code. The screens are built, and stay hidden until
+  login is open there
 - **Working on:** phases 1 to 6 are built, recaps with sound too. They work in Chrome with the
   real backend and the fake Sarvam. Nobody has tried them on an Android phone or in Safari
 - **Real today:** the reader's token and settings, book search, books, and entries with
@@ -27,6 +29,11 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 
 ## Need from the other side
 
+- [x] **Login with an email and a 6-digit code** ([issue 215](https://github.com/vtbossss/blurt/issues/215)). The frontend lead chose on Jan 1 that everyone starts as a guest,
+      and can add an email later to open the same journal on another device. On `main` since Jan 2, and in the
+      [API contract](../api-contract.md#login). Left: open it on the live server, after the app with login is online.
+- [ ] **`new_session` in each entry that we get back.** The app sends it, but another device cannot know where
+      someone began a new session, so it shows two sessions within 3 hours as one.
 - [x] The API agreed and moved into the [API contract](../api-contract.md).
 - [x] CORS (0.14), `POST /v1/readers` (0.12), `POST /v1/transcripts` (1.8) and Node 22.
 - [x] Books and entries, with `client_id` in each entry.
@@ -37,9 +44,8 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
 - [ ] **The chapter.** The frontend lead chose on Dec 27 that the app does not ask for it. The API
       contract says that the app always asks, because circles need it to hide spoilers. Please
       change that line. Circles then need another way to hide spoilers.
-- [ ] A place for the reader's name, their line about themselves, the look of their card and their
-      pinned phrases. Today they are only on the device, so they are lost with it. Deleting an entry
-      must also delete the pins that come from it. Not needed before the submission.
+- [x] A place for the reader's name, their line about themselves, the look of their card and their
+      pinned phrases. In use since Jan 1.
 - [ ] **Circles.** The screens are built, with example friends only. They need:
   - A name for the reader, the same one as on You. Others see it only after a clear yes.
   - ~~Friends by an invite link, and a way to stop being friends.~~ In use since Dec 29.
@@ -387,8 +393,12 @@ Build in this order, together with the backend.
 
 **Accounts**
 
-- [ ] 10.1 Sign in, only when someone wants a circle. Everything else works without it
-- [ ] 10.2 Bring the journal on this phone into the account
+- [ ] 10.1 Login with an email and a code, never on the first screens. In Settings, at `/login`, and once as a small
+      question on Home: after 3 entries, and not on the first day. Built, and tried with the real backend and its fake mail
+- [ ] 10.2 Bring the journal on this phone into the one of the email, also recordings that still wait. Built, tried in
+      the same way
+- [x] 10.20 Save the pinned phrases, the name, the line and the card with the backend, so that You is the same on every
+      device. What people made before goes there by itself. Without internet, a change goes the next time
 - [ ] 10.3 Anonymous profile: a made-up name and picture
 
 **Reading circle**, 2 to 5 friends
@@ -444,6 +454,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Jan 2:** Login with an email and a code, for people who start as guests. No password and no sign-up. Two
+  journals with the same email become one, after a question. Logging out waits until everything they said is saved.
+  Pinned phrases and the card are now saved with the backend too (10.20). The phone app now also
+  asks for news when someone comes back to it, so an entry from a laptop shows up.
 - **Jan 2:** A recap says what it is about: "Today's session", "Session of 31 December" or "The whole book so
   far" (#223, part 1). "The whole book so far" has its own button in Journal. "Where you left off" is only on
   the session that it plays. Play on one entry and "Play my recap" are gone. Next: "Play this session" on

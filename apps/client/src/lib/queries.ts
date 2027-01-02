@@ -1,5 +1,12 @@
-import { QueryClient, useMutation, useQueries, useQuery } from '@tanstack/react-query';
+import {
+  focusManager,
+  QueryClient,
+  useMutation,
+  useQueries,
+  useQuery,
+} from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import type { EntryChange } from '@/lib/api/entries';
 import { openRecap } from '@/lib/api/recaps';
@@ -25,6 +32,7 @@ import {
 } from '@/lib/journal';
 import { usePersisted } from '@/lib/persisted';
 import { forgetSounds, loadSound } from '@/lib/sounds';
+import { syncYou } from '@/lib/you';
 
 /** A real recap, or the ready one of the sample book */
 export type PlayableRecap = Recap | SampleRecap;
@@ -36,6 +44,15 @@ export const queryClient = new QueryClient({
     mutations: { networkMode: 'always' },
   },
 });
+
+/**
+ * Someone who talked on their laptop sees it when they come back to the phone. A browser tells us
+ * by itself when they return.
+ */
+export function refreshOnReturn(): void {
+  if (Platform.OS === 'web') return;
+  AppState.addEventListener('change', (now) => focusManager.setFocused(now === 'active'));
+}
 
 /** Call after anything in a journal changes. Books hold counts */
 export const refreshJournal = () =>
@@ -192,6 +209,10 @@ export const useRecapSound = (recap: PlayableRecap) =>
     // Play is the button to try again
     retry: false,
   });
+
+/** Keeps the You page up to date while it is open. It shows the copy on the device meanwhile */
+export const useFreshYou = () =>
+  useQuery({ queryKey: ['you'], queryFn: () => syncYou().then(nothing), retry: false });
 
 export const useSettings = () =>
   useQuery({ queryKey: ['settings'], queryFn: getSettings });

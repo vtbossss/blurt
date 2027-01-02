@@ -43,6 +43,25 @@ export async function say(said: Said, { newSession = false } = {}): Promise<void
   await sayIt({ ...said, id });
 }
 
+export const hasUnsent = () => list.get().length > 0;
+
+/**
+ * After two journals became one, some books have another ID. Sends what waited for them. Something
+ * already on its way can still fail with the old ID, so that one goes again.
+ */
+export function moveUnsent(newIdOf: (bookId: string) => string): void {
+  const moved = list.get().filter(({ book_id }) => newIdOf(book_id) !== book_id);
+  void list.set((all) =>
+    all.map((item) => ({ ...item, book_id: newIdOf(item.book_id) })),
+  );
+  for (const { id } of moved) {
+    void send(id).then(() => {
+      const left = list.get().find((item) => item.id === id);
+      if (left?.problem === 'not_found') void send(id);
+    });
+  }
+}
+
 /** When the internet is back, sends what waited for it. Nobody has to tap "Try again" */
 export function sendWhenOnline(): void {
   const sendAll = () => {

@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import You from '@/app/(tabs)/you';
-import { cardLook } from '@/features/profile/about';
+import { cardLook } from '@/lib/about';
 import { feelingsIn, languagesIn } from '@/features/profile/moods';
 import type { Entry, Mood } from '@/lib/api/types';
 import { addSample, addToShelf, known, removeEntry, saveEntry } from '@/lib/journal';

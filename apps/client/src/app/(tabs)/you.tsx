@@ -10,7 +10,7 @@ import { Feelings, Pins, ProfileCard } from '@/features/profile';
 import { BookShelf } from '@/features/reading-session';
 import { isSampleEntry, SAMPLE_ID } from '@/lib/api/sample';
 import { useTranslation } from '@/lib/i18n';
-import { useBooks, useEveryEntry } from '@/lib/queries';
+import { useBooks, useEveryEntry, useFreshYou } from '@/lib/queries';
 import { space } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
@@ -28,6 +28,7 @@ export default function You() {
   const wide = useIsWide();
   const { width, height } = useWindowDimensions();
   const side = Math.min(WIDEST, Math.max(NARROWEST, Math.round(width * 0.3)));
+  useFreshYou();
   const shelf = useBooks().data ?? [];
   // The sample says nothing about this reader, only what they said about it does
   const books = shelf.filter(({ id }) => id !== SAMPLE_ID);

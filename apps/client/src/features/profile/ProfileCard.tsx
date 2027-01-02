@@ -11,7 +11,7 @@ import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { radius, space, themes, useTheme } from '@/lib/theme';
 
-import { about, cardLook } from './about';
+import { about, cardLook } from '@/lib/about';
 import { EditCard } from './EditCard';
 import { languagesIn } from './moods';
 
