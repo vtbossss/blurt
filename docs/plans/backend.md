@@ -113,6 +113,10 @@ edited entry; and another default colour, because Settings has other themes.
 **Backend agent:** a line here is easy to miss. So whatever the app has to do also gets a GitHub issue, assigned to
 the frontend lead, on the same day. Link it here.
 
+- [ ] **Play each session on its own, and say what a recap is about** ([issue 223](https://github.com/vtbossss/blurt/issues/223)). Our half is
+      the new `session` recap (3.15). Please say if its API is fine for you.
+- [ ] On a laptop, record ([issue 218](https://github.com/vtbossss/blurt/issues/218), please first) and play the recap
+      ([issue 219](https://github.com/vtbossss/blurt/issues/219)) right in the Journal, and do not go to Home.
 - [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
 - [x] Recordings of up to 3 minutes in the app again, instead of 1. On `main` since Dec 28. On a phone, 1 minute was too short,
       because people stop and think while they talk. The backend and the
@@ -762,6 +766,10 @@ says nothing the reader did not say.
       `recent` then, which has room for only the newest notes, so the start of the book could be missing. After only one
       entry the two still say the same, and the second is free. Tried with the real Sarvam on 6 made-up journals in 4 languages,
       and on one long sitting in all 11
+- [ ] 3.15 `session` recap: one session of their choice, from its first thought to its last, for "Play this session" in the
+      Journal. Built, with one saved recap for each session, and it works with the fake Sarvam. It is written like the one of
+      the whole book, and begins with "That time". Left: listen to it with the real Sarvam, and a native speaker for those
+      two words in the other languages (3.10)
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
 - [ ] 3.12 Before a recap is spoken, Sarvam Prism checks that it never says "you" for what someone in the book
       did. In a first try it was right in 10 of 11 languages
@@ -1090,6 +1098,11 @@ Newest first.
   that is in both is there once. Only the recaps of a book that got entries from both are made again. An entry that is being saved at that moment comes
   too, and one that comes later is refused with `not_found`, so that the app sends it with the new ID. A recap that was being made meanwhile is not
   saved, because it would miss entries. Closed on the live server, like the rest of login.
+- **Jan 2:** A recap of one session (3.15). On a laptop, "Where you left off" is on every session in the Journal, but it always played the
+  newest one. The backend lead wants an old session to play itself. The app sends any entry of the session, and not a date, so both
+  sides always mean the same one. It tells the session from the start, because the recap of the last time keeps only the newest
+  notes. To save credits, a session that another recap tells already does not get its own. Changing one entry still deletes all
+  recaps of that book. That is simple and safe, but old sessions are then paid for again when someone plays them.
 - **Jan 2:** Login with an email and a code works on a laptop (10.18), and is closed on the live server. A new email is added to the guest's
   journal. If it has a journal already, an empty guest opens that one, with the same token. If the guest has something too, we only
   say so, because joining them is the next step. We tried it with a fake that sends nothing. Left: a Resend account, its DNS records, and

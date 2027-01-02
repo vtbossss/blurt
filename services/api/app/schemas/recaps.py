@@ -1,16 +1,25 @@
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 from app.schemas.readers import Language
 
-Scope = Literal["recent", "whole_book"]
+Scope = Literal["recent", "whole_book", "session"]
 FeedbackReason = Literal["too_formal", "odd_voice", "not_what_i_said"]
 
 
 class RecapRequest(BaseModel):
     scope: Scope = "recent"
+    entry_id: UUID | None = Field(
+        default=None, description="Any entry of the session to hear. Only with `session`"
+    )
+
+    @model_validator(mode="after")
+    def says_which_session(self) -> Self:
+        if (self.scope == "session") != (self.entry_id is not None):
+            raise ValueError("entry_id goes with the scope session, and only with that one")
+        return self
 
 
 class RecapFeedbackRequest(BaseModel):
@@ -18,7 +27,7 @@ class RecapFeedbackRequest(BaseModel):
 
 
 class RecapResponse(BaseModel):
-    """What the reader said last time, or in the whole book so far, to hear before they read on."""
+    """What the reader said last time, in one session, or in the whole book so far."""
 
     model_config = ConfigDict(from_attributes=True)
 
