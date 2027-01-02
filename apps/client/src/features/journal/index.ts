@@ -1,6 +1,7 @@
 export { AddBlurt } from './AddBlurt';
 export { NEW_SESSION, sessionKey, sessionsOf } from './journalItems';
 export { NewSession } from './NewSession';
+export { OpenSession } from './OpenSession';
 export { SessionList } from './SessionList';
 export { SessionView } from './SessionView';
 export { TalkPanel } from './TalkPanel';

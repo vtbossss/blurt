@@ -1,5 +1,5 @@
-import { useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { GlassButton } from '@/components/GlassButton';
@@ -16,12 +16,12 @@ import { radius, space, squareCorner, useTheme } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { useIsWide } from '@/lib/useIsWide';
 
+import { Levels } from './Levels';
 import { TypeInstead } from './TypeInstead';
-import { LEVELS_SHOWN, useRecorder, type Recorded } from './useRecorder';
+import type { Recorded } from './useRecorder';
 import { useSpaceKey } from './useSpaceKey';
+import { useMicMessage, useTalking } from './useTalking';
 
-/** A tap by mistake is not worth sending */
-const SHORTEST_SECONDS = 1;
 /** Below this height, a wide window needs smaller things to fit typing under the mic */
 const LOW = 760;
 
@@ -45,7 +45,6 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
   const { theme } = useTheme();
   const wide = useIsWide();
   const low = useWindowDimensions().height < LOW;
-  const [tooShort, setTooShort] = useState(false);
   const [typing, setTyping] = useState(false);
 
   const onRecorded = useCallback(
@@ -57,22 +56,8 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
     },
     [book, onSaid],
   );
-  const recorder = useRecorder(onRecorded);
-  const { phase, start, stop, cancel } = recorder;
-
-  const begin = useCallback(() => {
-    setTooShort(false);
-    void start();
-  }, [start]);
-
-  const finish = useCallback(() => {
-    if (recorder.seconds < SHORTEST_SECONDS) {
-      cancel();
-      setTooShort(true);
-    } else {
-      void stop();
-    }
-  }, [recorder.seconds, cancel, stop]);
+  const recorder = useTalking(onRecorded, forgetNewSession);
+  const { phase, tooShort, begin, finish, cancel } = recorder;
 
   const { start: asked } = useStage();
   useEffect(() => {
@@ -84,21 +69,6 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
     return () => clearTimeout(timer);
   }, [asked, begin]);
 
-  // Opening another tab while talking keeps what was said. Either way the microphone goes
-  // off, also when it was only about to start
-  const leave = useRef(cancel);
-  useEffect(() => {
-    leave.current = () => {
-      if (phase === 'recording') finish();
-      else cancel();
-      const kept =
-        phase === 'saving' ||
-        (phase === 'recording' && recorder.seconds >= SHORTEST_SECONDS);
-      if (!kept) forgetNewSession();
-    };
-  });
-  useFocusEffect(useCallback(() => () => leave.current(), []));
-
   const focused = useIsFocused();
   useSpaceKey(
     !focused || typing
@@ -109,6 +79,8 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
           ? begin
           : null,
   );
+
+  const problem = useMicMessage(phase);
 
   const stopTalking = () => {
     cancel();
@@ -172,16 +144,8 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
 
   // With more on the page, a small phone needs smaller things
   const size = wide ? (low ? 104 : 148) : hint ? 108 : 132;
-  const message = {
-    idle: tooShort
-      ? t('talk.tooShort')
-      : wide && Platform.OS === 'web'
-        ? t('talk.pressSpace')
-        : t('talk.idle'),
-    asking: t('talk.asking'),
-    refused: Platform.OS === 'web' ? t('talk.refusedWeb') : t('talk.refusedPhone'),
-    broken: t('talk.broken'),
-  }[phase];
+  const idle = wide && Platform.OS === 'web' ? t('talk.pressSpace') : t('talk.idle');
+  const message = problem ?? (tooShort ? t('talk.tooShort') : idle);
 
   // A page with a hint stays plain, until the microphone does not work
   const canType = !hint || phase === 'refused' || phase === 'broken';
@@ -253,18 +217,6 @@ export function TalkPanel({ book, onSaid, onCancel, top, hint, bottom }: Props) 
   );
 }
 
-/** Moves with the voice, so people can see that Blurt hears them */
-function Levels({ levels }: { levels: number[] }) {
-  const quiet = Array<number>(Math.max(0, LEVELS_SHOWN - levels.length)).fill(0);
-  return (
-    <View style={styles.levels} aria-hidden>
-      {[...quiet, ...levels].map((level, index) => (
-        <View key={index} style={[styles.level, { height: 6 + level * 82 }]} />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   panel: { flex: 1 },
   top: {
@@ -296,6 +248,4 @@ const styles = StyleSheet.create({
   message: { textAlign: 'center', maxWidth: 380 },
   time: { fontVariant: ['tabular-nums'] },
   stop: { width: 36, height: 36, borderRadius: radius.sm },
-  levels: { height: 88, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  level: { width: 4, borderRadius: 4, backgroundColor: '#FFFFFF' },
 });

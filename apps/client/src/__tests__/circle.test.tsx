@@ -127,11 +127,14 @@ test('in a session, they pin and share their own words, and play what Blurt kept
   await saveEntry({ bookId: book.id, clientId: 'two' });
   const newer = known.get().entries[book.id]!.find(({ id }) => id !== older.id)!;
   const session = [older, newer].map((entry) => ({ kind: 'entry' as const, ...entry }));
-  await show(<SessionView book={book} session={session} onTalk={() => {}} />);
+  const onRecap = jest.fn();
+  await show(
+    <SessionView book={book} session={session} onTalk={() => {}} onRecap={onRecap} />,
+  );
 
   // Only one Play, because there is only one recap
   await fireEvent.press(screen.getByLabelText('Play'));
-  expect(mockGoTo).toHaveBeenLastCalledWith('/recap');
+  expect(onRecap).toHaveBeenCalled();
 
   await fireEvent.press(screen.getAllByLabelText('Pin a phrase')[0]!);
   expect(screen.getByDisplayValue('I never trusted him.')).toBeTruthy();
