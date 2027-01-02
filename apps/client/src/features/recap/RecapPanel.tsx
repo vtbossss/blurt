@@ -9,7 +9,8 @@ import { RoundButton } from '@/components/RoundButton';
 import { SkeletonLines } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { ApiError } from '@/lib/api/client';
-import type { Book, Recap } from '@/lib/api/types';
+import type { RecapAsk } from '@/lib/api/recaps';
+import type { Book } from '@/lib/api/types';
 import { useTranslation } from '@/lib/i18n';
 import { useRecap, useRecapSound, type PlayableRecap } from '@/lib/queries';
 import { space, useTheme } from '@/lib/theme';
@@ -19,28 +20,30 @@ import { useIsWide } from '@/lib/useIsWide';
 import { canPlayLater, messageForRecap } from './problems';
 import { splitForReading } from '@/lib/splitForReading';
 import { usePlayback, type Playback } from './usePlayback';
-import { useRecentTitle } from './useRecentTitle';
+import { useAbout } from './useAbout';
+
+const LAST_TIME: RecapAsk = { scope: 'recent' };
+const WHOLE_BOOK: RecapAsk = { scope: 'whole_book' };
 
 type Props = {
   book: Book;
-  /** What plays first. With `onScope`, always what plays */
-  scope?: Recap['scope'];
-  onScope?: (scope: Recap['scope']) => void;
+  /** What plays first. With `onAsk`, always what plays */
+  ask?: RecapAsk;
+  onAsk?: (ask: RecapAsk) => void;
   onClose: () => void;
   onTalk: () => void;
 };
 
 /** "Previously in your book", in their own words and out loud. Put it on a SilkStage */
 export function RecapPanel(props: Props) {
-  const { book, scope: asked = 'recent', onScope, onClose, onTalk } = props;
+  const { book, ask: given = LAST_TIME, onAsk, onClose, onTalk } = props;
   const { t } = useTranslation();
   const wide = useIsWide();
-  const [chosen, setChosen] = useState(asked);
-  const scope = onScope ? asked : chosen;
-  const setScope = onScope ?? setChosen;
-  const recent = useRecentTitle(book);
-  const recap = useRecap(book, scope);
-  const other = scope === 'recent' ? 'whole_book' : 'recent';
+  const [chosen, setChosen] = useState(given);
+  const ask = onAsk ? given : chosen;
+  const about = useAbout(book, ask);
+  const recap = useRecap(book, ask);
+  const whole = ask.scope === 'whole_book';
   // The sample book has one ready recap, so there is nothing to choose
   const choice = !recap.data || !('sound' in recap.data);
 
@@ -55,8 +58,8 @@ export function RecapPanel(props: Props) {
         />
         {choice && (
           <GlassButton
-            label={other === 'whole_book' ? t('recap.whole') : t('recap.recent')}
-            onPress={() => setScope(other)}
+            label={whole ? t('recap.recent') : t('recap.whole')}
+            onPress={() => (onAsk ?? setChosen)(whole ? LAST_TIME : WHOLE_BOOK)}
           />
         )}
       </View>
@@ -70,9 +73,10 @@ export function RecapPanel(props: Props) {
       )}
       {recap.data && (
         <Spoken
-          key={recap.data.id}
+          // Two of them can get the same answer, and still need their own title
+          key={`${ask.scope} ${recap.data.id}`}
           recap={recap.data}
-          about={scope === 'recent' ? recent : t('recap.whole')}
+          about={about}
           onTalk={onTalk}
         />
       )}

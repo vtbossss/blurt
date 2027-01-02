@@ -287,8 +287,13 @@ async function answer(request: Request, call: string): Promise<Response> {
     const newest = saved?.entries[0];
     if (!saved) return refuse(404, 'not_found');
     if (!newest) return refuse(422, 'nothing_to_recap');
-    const { scope } = (await request.json()) as Pick<Recap, 'scope'>;
-    const text_shown = `${scope}: ${newest.takeaways.join(' ')}`;
+    const { scope, entry_id } = (await request.json()) as {
+      scope: Recap['scope'];
+      entry_id?: string;
+    };
+    const told = entry_id ? saved.entries.find((one) => one.id === entry_id) : newest;
+    if (!told) return refuse(404, 'not_found');
+    const text_shown = `${scope}: ${told.takeaways.join(' ')}`;
     const same = saved.recaps.find((recap) => recap.text_shown === text_shown);
     if (same) return json(200, same);
     const id = `recap-${++made}`;

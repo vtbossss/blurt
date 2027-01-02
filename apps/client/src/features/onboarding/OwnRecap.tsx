@@ -72,7 +72,7 @@ function OnItsWay({ unsent, done }: { unsent: Unsent; done: Done }) {
 
 function Written({ book, words, done }: { book: Book; words: string; done: Done }) {
   const { t } = useTranslation();
-  const recap = useRecap(book, 'recent');
+  const recap = useRecap(book, { scope: 'recent' });
   if (recap.data) return <Ready recap={recap.data} words={words} done={done} />;
   if (recap.isError && !recap.isFetching) {
     const code = recap.error instanceof ApiError ? recap.error.code : null;

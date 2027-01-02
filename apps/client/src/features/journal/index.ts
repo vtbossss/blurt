@@ -1,5 +1,5 @@
 export { AddBlurt } from './AddBlurt';
-export { NEW_SESSION, sessionKey, sessionsOf } from './journalItems';
+export { NEW_SESSION, sessionKey, sessionsOf, tellableIn } from './journalItems';
 export { NewSession } from './NewSession';
 export { OpenSession } from './OpenSession';
 export { SessionList } from './SessionList';

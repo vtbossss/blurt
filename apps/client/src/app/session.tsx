@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { Loading } from '@/components/Loading';
 import { Text } from '@/components/Text';
@@ -11,6 +12,7 @@ import {
   NewSession,
   sessionKey,
   SessionView,
+  tellableIn,
   useSessions,
 } from '@/features/journal';
 import { goBack } from '@/lib/goBack';
@@ -31,6 +33,7 @@ export default function SessionScreen() {
   if (wide) return <Redirect href={{ pathname: '/journal', params: { at: at ?? '' } }} />;
   if (loading) return <Loading>{t('loading.journal')}</Loading>;
   if (!book || !(open || starting)) return <Redirect href="/journal" />;
+  const tellable = open && !starting ? tellableIn(open) : undefined;
   // New words go to the newest session, so show that one
   const showNewest = () => router.setParams({ at: '' });
   return (
@@ -61,6 +64,16 @@ export default function SessionScreen() {
             />
           )}
         </View>
+        {tellable && (
+          <Button
+            kind="soft"
+            icon="play"
+            label={t('recap.session')}
+            onPress={() =>
+              router.push({ pathname: '/recap', params: { entry: tellable } })
+            }
+          />
+        )}
       </View>
       {starting || !open ? (
         <NewSession book={book} onSaid={showNewest} />

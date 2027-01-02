@@ -6,13 +6,14 @@ import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import { SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
-import type { Book, Recap } from '@/lib/api/types';
+import type { RecapAsk } from '@/lib/api/recaps';
+import type { Book } from '@/lib/api/types';
 import { APP_NAME } from '@/lib/appName';
 import { useTranslation } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
 
 import { AddBlurt } from './AddBlurt';
-import { sessionKey, type Session } from './journalItems';
+import { sessionKey, tellableIn, type Session } from './journalItems';
 import { NewSession } from './NewSession';
 import { SessionView } from './SessionView';
 import { TalkStrip, TooShort } from './TalkStrip';
@@ -24,14 +25,12 @@ type Props = {
   sessions: Session[];
   /** Left out for a new session, and for a book with nothing in it */
   open?: Session;
-  /** The one that "Where you left off" plays. Only that one has the button */
-  recent?: Session;
   title: string;
   /** Changes when they open another book or session */
   place: string;
   /** The recap plays in place of the session */
-  listening: Recap['scope'] | null;
-  onListen: (scope: Recap['scope'] | null) => void;
+  listening: RecapAsk | null;
+  onListen: (scope: RecapAsk | null) => void;
   /** The recap itself. Its mic records here too */
   recap: (onTalk: () => void) => ReactNode;
   /** Their words are in the newest session */
@@ -40,18 +39,8 @@ type Props = {
 
 /** Beside the list, on a wide screen: one session, its mic, and the recap. Nothing here leaves the journal */
 export function OpenSession(props: Props) {
-  const {
-    book,
-    sessions,
-    open,
-    recent,
-    title,
-    place,
-    listening,
-    onListen,
-    recap,
-    onSaid,
-  } = props;
+  const { book, sessions, open, title, place, listening, onListen, recap, onSaid } =
+    props;
   const { t } = useTranslation();
   const { theme } = useTheme();
   const talk = useTalkingHere(book, place, onSaid);
@@ -61,6 +50,7 @@ export function OpenSession(props: Props) {
   useEffect(() => () => onListen(null), [place, onListen]);
 
   const { leave } = talk;
+  const tellable = open && tellableIn(open);
   // Opening the recap while they talk keeps what they said
   useEffect(() => {
     if (listening) leave();
@@ -97,12 +87,12 @@ export function OpenSession(props: Props) {
                 {book.title}
               </Text>
             </View>
-            {open && open === recent && (
+            {tellable && (
               <Button
                 kind="soft"
                 icon="play"
-                label={t('home.lastTime')}
-                onPress={() => onListen('recent')}
+                label={t('recap.session')}
+                onPress={() => onListen({ scope: 'session', entry_id: tellable })}
               />
             )}
           </View>
