@@ -65,6 +65,11 @@ api/
 - We keep a copy of each cover that people look at, in `COVERS_FOLDER`, and `COVERS_URL` is where phones reach them. Both
   are empty on a laptop, so covers come from Open Library there. Never collect covers in advance, because
   [Open Library](https://openlibrary.org/dev/docs/api/covers) does not allow it. The database always holds Open Library's address.
+- `LOGIN_OPEN` switches on login with an email and a code. It is on for a laptop, and off on the live server until
+  we have a Resend account and have tried real emails. On a laptop, `MAIL_MODE` is `fake`: nothing is sent, and the code is always 123456. The live
+  server sends with Resend, whose key is `RESEND_API_KEY`. `DAILY_CODES` is 90, because Resend's free plan stops at 100 a day, and
+  `DAILY_CODES_PER_EMAIL`, `DAILY_CODES_PER_DEVICE`, `DAILY_CODES_PER_ADDRESS` and `SECONDS_BETWEEN_CODES` are 5, 5, 10 and 60. Codes and these
+  counts are only in memory. Never log an email or a code.
 - `BLURTS_OPEN` switches on the window with everyone's blurts. It is on for a laptop, and on the live server since
   Dec 29. To close it there, put `BLURTS_OPEN=false` in the settings file on the server and deploy again. The newest 200 are
   also in memory, with the limits for each day, so run only one backend process. `make server-reports` shows what

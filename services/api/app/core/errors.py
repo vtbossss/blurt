@@ -19,18 +19,32 @@ class ApiError(Exception):
     """Raise this when a request cannot be done. The app may show `message` to the reader."""
 
     def __init__(
-        self, status_code: int, code: ErrorCode, message: str, *, retry: bool = False
+        self,
+        status_code: int,
+        code: ErrorCode,
+        message: str,
+        *,
+        retry: bool = False,
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(code)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.retry = retry
+        self.headers = headers
 
 
 def not_found() -> ApiError:
     """Also for something that exists but belongs to someone else, so nobody can tell."""
     return ApiError(404, "not_found", "We couldn't find that.")
+
+
+def too_soon(seconds: int) -> ApiError:
+    """The same answer as `too_fast`, for one thing that needs a short wait."""
+    message = "Wait a moment, then try again."
+    headers = {"Retry-After": str(seconds)}
+    return ApiError(429, "server_error", message, retry=True, headers=headers)
 
 
 def add_error_handlers(app: FastAPI) -> None:
@@ -73,7 +87,9 @@ class _AnswerCrashes:
 
 
 async def _on_api_error(_: Request, error: ApiError) -> Response:
-    return _answer(error.status_code, error.code, error.message, retry=error.retry)
+    return _answer(
+        error.status_code, error.code, error.message, retry=error.retry, headers=error.headers
+    )
 
 
 async def _on_http_error(_: Request, error: HTTPException) -> Response:

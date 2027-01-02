@@ -144,10 +144,23 @@ test('the recap plays as soon as its sound is here, and stops when they leave', 
   await talk(book.id);
   await open(book);
   expect(screen.getByText('He lied.', { exact: false })).toBeTruthy();
+  expect(screen.getByText('Today’s session')).toBeTruthy();
   expect(mockPlayed).toEqual([expect.stringMatching(/^file:recap-/)]);
   expect(screen.getByLabelText('Pause')).toBeTruthy();
   await act(async () => mockLeave());
   expect(screen.getByLabelText('Play')).toBeTruthy();
+});
+
+test('it says which entries it is about', async () => {
+  const book = await newBook();
+  await talk(book.id);
+  await open(book);
+  await fireEvent.press(screen.getByText('The whole book so far'));
+  await settle();
+  // Now it is the title, and the button offers the other one
+  expect(screen.getByText('The whole book so far')).toBeTruthy();
+  expect(screen.getByText('Only last time')).toBeTruthy();
+  expect(screen.queryByText('Today’s session')).toBeNull();
 });
 
 test('it never starts on a screen that nobody looks at', async () => {
@@ -225,6 +238,7 @@ describe('the sample book', () => {
     const view = await open(book());
     expect(screen.getByText(/tore up the letter/)).toBeTruthy();
     expect(screen.queryByText('The whole book so far')).toBeNull();
+    expect(screen.getByText('Yesterday’s session')).toBeTruthy();
     expect(mockPlayed).toHaveLength(1);
     expect(calls).toEqual([]);
     await view.unmount();

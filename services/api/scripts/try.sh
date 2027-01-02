@@ -58,8 +58,8 @@ fi
 
 echo "Trying $address"
 if [ "$free" = yes ]; then
-  # Never on the live server, where real people would read the blurts
-  tries+=(blurts.hurl speech.hurl)
+  # Never on the live server, where real people would read the blurts, and the emails would be real
+  tries+=(blurts.hurl login.hurl speech.hurl)
 elif [ -n "$FILE" ]; then
   tries+=(speech.hurl)
   echo "This sends your recording to the real Sarvam, which uses credits."

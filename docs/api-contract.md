@@ -50,17 +50,17 @@ we agree on them.
 | 2 | `GET /v1/books/{id}/entries` | Nothing | Entries, newest first |
 | 2 | `PATCH /v1/entries/{id}` | Any of `takeaways`, `chapter`, `page`, `percent` | Entry |
 | 2 | `DELETE /v1/entries/{id}` | Nothing | Nothing |
-| 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent` or `whole_book` | Recap |
+| 3 | `POST /v1/books/{id}/recaps` | `scope`: `recent`, `whole_book`, or `session` with an `entry_id` | Recap |
 | 3 | `GET /v1/recaps/{id}/audio` | Nothing | The audio file |
 | 3 | `POST /v1/recaps/{id}/feedback` | `reason`: `too_formal`, `odd_voice` or `not_what_i_said` | Nothing |
 | 8 | `POST /v1/books/{id}/checks` | Optional `entry_id` | [Check](#check-with-the-book) |
 | 8 | `POST /v1/books/{id}/checks/photo` | `photo`, optional `language` | [Check](#check-with-the-book) |
 | 5 | `DELETE /v1/me` | Nothing | Nothing |
-| 10, proposed | `GET /v1/me/login` | Nothing | `email`, shortened, or `null` for a guest |
-| 10, proposed | `POST /v1/me/login/code` | `email`, `language` of the app, such as `hi` | Nothing. Sends the email |
-| 10, proposed | `POST /v1/me/login` | `email`, `code`, optional `join` | `email`, `joined`, `moved_books`, `needs_yes` |
-| 10, proposed | `DELETE /v1/me/login` | Nothing | Nothing. This device is logged out |
-| 10, proposed | `DELETE /v1/me/login/others` | Nothing | Nothing. Every other device is logged out |
+| 10 | `GET /v1/me/login` | Nothing | `email`, shortened, or `null` for a guest |
+| 10 | `POST /v1/me/login/code` | `email`, `language` of the app, such as `hi` | Nothing. Sends the email |
+| 10 | `POST /v1/me/login` | `email`, `code`, optional `join` | `email`, `joined`, `moved_books`, `needs_yes` |
+| 10 | `DELETE /v1/me/login` | Nothing | Nothing. This device is logged out |
+| 10 | `DELETE /v1/me/login/others` | Nothing | Nothing. Every other device is logged out |
 | 5 | `POST /v1/feedback` | `feeling`, `words`, or both | Nothing |
 | 9 | `GET /v1/me/profile` | Nothing | Profile |
 | 9 | `PATCH /v1/me/profile` | Any of `name`, `line`, `card_colours`, `card_picture` | Profile |
@@ -221,8 +221,8 @@ we agree on them.
 | `blurt_off_topic` | It is clearly not about a book, such as an advert | Say so, and keep the text |
 | `sarvam_unavailable` | Sarvam failed, was busy or was too slow. The backend tries once more by itself only if Sarvam was busy or could not be reached | Offer to try again |
 | `search_unavailable` | We do not have this book, and Open Library is slow or down | Say so, and offer to add the book by hand |
-| `code_wrong` (proposed) | The login code is wrong, used or older than 10 minutes | Say so, and offer a new code |
-| `email_unavailable` (proposed) | The mail service failed | Say so, and keep them as a guest |
+| `code_wrong` | The login code is wrong, used or older than 10 minutes | Say so, and offer a new code |
+| `email_unavailable` | The mail service failed | Say so, and keep them as a guest |
 | `server_error` | The backend itself broke | Offer to try again |
 
 ## You
@@ -397,7 +397,8 @@ It is not a stream. While the window is on the screen, the app asks what is new.
 
 ## Login
 
-**Agreed on Jan 1, 2027. The backend does not have it yet.** The app is built on these shapes. Until `GET /v1/me/login` exists, it gets `not_found`, and then the app shows no login anywhere.
+Agreed on Jan 1, 2027. While login is closed on a server, `GET /v1/me/login` gives `not_found`, and then the app
+shows no login anywhere.
 
 Everyone starts as a guest and keeps every feature. An email is a way back to the same journal, also on another
 device. There is no password, and no separate sign-up: the same two calls do both. No passkeys.
@@ -574,9 +575,18 @@ needs a new one. Status 201 is a new one, which takes a few seconds. Status 200 
 |---|---|---|
 | `recent` | Only the last time they read. In a long session, only the newest thoughts | 35 seconds |
 | `whole_book` | Everything so far, from the first thing they said to the last, as one story. It never says "last time" in the middle. A long journal is told in about 10 sentences | 55 seconds |
+| `session` | One session, old or new, from its first thought to its last. It begins with "That time", and not with "Last time" | 55 seconds |
 
+- For `session`, also send `entry_id`, the ID of any entry in the session that is open:
+  `{ "scope": "session", "entry_id": "e1" }`. The backend finds the rest of that session. Without it, or with it for
+  another `scope`, the answer is `invalid_input`. An entry that is not in this book gives `not_found`.
+- If another recap tells the same, `session` gives that one, so nobody pays twice. This happens if the book has only one
+  session, and if they said only one thing in the newest one. Its `scope` is then `whole_book` or `recent`, so for a title use
+  what you asked for.
+- We save one recap for each session, so an old one plays at once and for free the second time. It never plays another
+  session. If nothing in it is about the book, the answer is `nothing_to_recap`.
 - What they say within 3 hours of each other is one session, unless an entry came with `new_session`.
-- After only one entry, both say the same, and the second is free. From two entries on they are two recaps, also
+- After only one entry, `recent` and `whole_book` say the same, and the second is free. From two entries on they are two recaps, also
   when both are from the same session.
 - Each new one counts for the daily limit. Over it, or if Sarvam is down, the last one plays. Only if there is none,
   the answer is `daily_limit` or `sarvam_unavailable`.

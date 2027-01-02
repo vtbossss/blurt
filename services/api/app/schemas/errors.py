@@ -20,6 +20,8 @@ ErrorCode = Literal[
     "blurt_rude",
     "blurt_private",
     "blurt_off_topic",
+    "code_wrong",
+    "email_unavailable",
     "sarvam_unavailable",
     "search_unavailable",
     "server_error",

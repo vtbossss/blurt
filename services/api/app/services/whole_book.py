@@ -1,7 +1,7 @@
 """Writing the recap of a whole book so far: the reader's journey, from the start to now."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 
 from app.clients.sarvam import Sarvam
@@ -55,21 +55,45 @@ async def write(
     if len(steps) == 1:
         # Then each time they spoke is a step of the journey, or most of it would be lost
         steps = [[entry] for entry in reversed(steps[0])]
+    return await _tell(sarvam, steps, language, script, OPENINGS[language])
+
+
+async def write_session(
+    sarvam: Sarvam, entries: Sequence[Entry], language: str, script: str | None, gap: timedelta
+) -> Recap | None:
+    """A recap of one session, from its entries, newest first. Nothing if there are no takeaways.
+
+    From its start to its end, like a small book. The recap of the last time keeps only the newest
+    notes, and begins with "last time".
+    """
+    steps = [[entry] for entry in reversed(entries)]
+    opening = OPENINGS[language]
+    return await _tell(sarvam, steps, language, script, replace(opening, start=opening.that_time))
+
+
+async def _tell(
+    sarvam: Sarvam,
+    steps: Sequence[Sequence[Entry]],
+    language: str,
+    script: str | None,
+    opening: Openings,
+) -> Recap | None:
+    """The steps of a journey as one story, the oldest first."""
     journey = [notes for step in steps if (notes := _notes(step)).said]
     if not journey:
         return None
-    spoken = await _write(sarvam, journey, language)
+    spoken = await _write(sarvam, journey, language, opening)
     [shown] = await show(sarvam, [spoken], script)
     return Recap(spoken, shown, mood=journey[-1].mood)
 
 
-async def _write(sarvam: Sarvam, journey: list[Notes], language: str) -> str:
+async def _write(sarvam: Sarvam, journey: list[Notes], language: str, opening: Openings) -> str:
     """One sentence for each note, with the same rules as for the last time.
 
     Asked to choose from the notes of each session itself, Sarvam lost who "he" was, and wrote "you
     thought" before facts.
     """
-    spoken, opening = LANGUAGES[language], OPENINGS[language]
+    spoken = LANGUAGES[language]
     newest = journey[-1]
     said, question = open_question(newest.said)
     journey = [*journey[:-1], Notes(said, newest.chapter, newest.mood, newest.words)]

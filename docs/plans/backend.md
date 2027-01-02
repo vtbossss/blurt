@@ -15,7 +15,7 @@
 - **Working on:** the last things before we submit. Speaking, typing, takeaways, recaps, books and the live server
   work. People can save who they are, pin phrases (9.6), add friends (10.19)
   and read with them in circles (10.3).
-  Next: log in with an email and a code (10.18). It opens in a later deploy than the table for tokens (10.14).
+  Next: open login (10.28), with a Resend account, its DNS records and real emails to try it.
   Also the reports of Blurts once a day (10.23), and the sound of the new sample books, in the new voices
 - **Before we submit:** phases 0 to 5, 7.1, 7.2, 9.6, 10.3, 10.4, 10.5, 10.19, 10.20,
   10.21, 10.22, 10.23, 10.24, 10.25, 2.14, 2.15, 2.16
@@ -113,6 +113,10 @@ edited entry; and another default colour, because Settings has other themes.
 **Backend agent:** a line here is easy to miss. So whatever the app has to do also gets a GitHub issue, assigned to
 the frontend lead, on the same day. Link it here.
 
+- [ ] **Play each session on its own, and say what a recap is about** ([issue 223](https://github.com/vtbossss/blurt/issues/223)). Our half is
+      the new `session` recap (3.15). Please say if its API is fine for you.
+- [ ] On a laptop, record ([issue 218](https://github.com/vtbossss/blurt/issues/218), please first) and play the recap
+      ([issue 219](https://github.com/vtbossss/blurt/issues/219)) right in the Journal, and do not go to Home.
 - [x] Agree on the API. Done on Dec 26, see the [API contract](../api-contract.md).
 - [x] Recordings of up to 3 minutes in the app again, instead of 1. On `main` since Dec 28. On a phone, 1 minute was too short,
       because people stop and think while they talk. The backend and the
@@ -347,6 +351,14 @@ Three new ideas for the empty space at the bottom of Circle. Please say what you
   - After others have left, `members` can be empty, and `name` can still be `null`.
   - The fake Sarvam hides a thought with "ending", "died" or "मर", so you can try both.
   - The rules are in the [API contract](../api-contract.md#circles).
+- **Login with an email,** on `main` and on your laptop, but closed on the live server: `GET /v1/me/login`, `POST /v1/me/login/code` and
+  `POST /v1/me/login`, in the shapes of [pull request 214](https://github.com/vtbossss/blurt/pull/214).
+  - On a laptop, no email is sent, and the code is always `123456`. `000000` shows you `code_wrong`.
+  - A second code within a minute gives status 429 with `Retry-After`. The language is the app's own code, such as `hi`.
+  - If both journals have something, the answer is `needs_yes`, and nothing changes. Send the same email and code again with
+    `"join": true` after their yes. `moved_books` then says which books were in both. An entry with an old ID gives `not_found`.
+  - `DELETE /v1/me/login` logs out this device, and `DELETE /v1/me/login/others` every other one. Their tokens then give `unauthorized`.
+    So the second answer to the first call can be `unauthorized` too, which means that it is done. A guest gets `invalid_input`.
 - `DELETE /v1/me` deletes the reader and everything of theirs, with the token. It gives status 204 with no
   body, and the token stops working at once. If the first answer is lost, the second gives
   `unauthorized`, which means it is done.
@@ -492,8 +504,9 @@ rest: numbers we do not record now are lost, but charts can come any time.
 
 | Table | Columns |
 |---|---|
-| `readers` | `id`, `token_hash`, `language`, `script`, `voice`, `created_at` |
-| `tokens` | `token_hash`, `reader_id`. One for each device. `readers` keeps the first one too, until login opens |
+| `readers` | `id`, `language`, `script`, `voice`, `created_at`. Also `token_hash`, which is always empty and goes in a later update |
+| `tokens` | `token_hash`, `reader_id`. One for each device |
+| `emails` | `reader_id`, `address` (as they typed it), `inbox` (the same for every way to write it), `created_at`. Guests have no row |
 | `books` | `id`, `reader_id`, `title`, `author`, `cover_url`, `catalogue_id`, `same_book` (equal for the same book, so it is saved once), `hidden_from_friends`, `pages` (only if they said it), `last_read_at`, `created_at` |
 | `catalogue` | `catalogue_id`, `title`, `other_titles`, `author`, `cover_url`, `readers`, `editions`, `pages`, and the words we search in. Nothing about our readers |
 | `refreshes` | When we last got the popular books |
@@ -753,6 +766,10 @@ says nothing the reader did not say.
       `recent` then, which has room for only the newest notes, so the start of the book could be missing. After only one
       entry the two still say the same, and the second is free. Tried with the real Sarvam on 6 made-up journals in 4 languages,
       and on one long sitting in all 11
+- [ ] 3.15 `session` recap: one session of their choice, from its first thought to its last, for "Play this session" in the
+      Journal. Built, with one saved recap for each session, and it works with the fake Sarvam. It is written like the one of
+      the whole book, and begins with "That time". Left: listen to it with the real Sarvam, and a native speaker for those
+      two words in the other languages (3.10)
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
 - [ ] 3.12 Before a recap is spoken, Sarvam Prism checks that it never says "you" for what someone in the book
       did. In a first try it was right in 10 of 11 languages
@@ -957,18 +974,23 @@ six changes that we asked for there.
 - [x] 10.14 Database: tokens get their own table, so one journal can open on several devices. Everyone's token keeps
       working, and the old column stays until login opens
 - 10.15 is gone. It was about passkeys
-- [ ] 10.16 If both journals have something, the app asks first, because nobody can undo it. After a yes, everything of the guest
-      moves, or nothing does: books, entries, pins, friends, circles and blurts. The same book becomes one. Settings and the profile take only
-      what is empty. After a no, they stay a guest there
-- [ ] 10.17 Log out on this device, and on all others, for a lost phone. First copy the tokens that are only in the old
-      column, look only in `tokens`, and drop that column. Otherwise a token would still work after logging out.
-      `DELETE /v1/me` (5.7) also deletes the email
-- [ ] 10.18 The email and the code. It works for 10 minutes, one time, with 5 tries, and only on the device that asked for it
+- [x] 10.16 If both journals have something, the app asks first, because nobody can undo it. After a yes, everything of the guest
+      moves, or nothing does: books, entries, pins, friends, circles and blurts. The same book becomes one. Settings and the
+      profile take only what is empty, also from a guest who has nothing else. After a no, they stay a guest there.
+      A limit, such as 50 friends, never takes anything away: they only cannot add more
+- [x] 10.17 Log out on this device, and on all others, for a lost phone. The tokens that were only in the old
+      column are copied, and we look only in `tokens`. Otherwise a token would still work after logging out. A guest without an email
+      cannot log out, because they could never open their journal again. `DELETE /v1/me` (5.7) also deletes the email
+- [ ] 10.28 Open login: a Resend account and its DNS records, real emails to Gmail and Outlook, the app side (#214), and then
+      `LOGIN_OPEN`. A later update drops the empty column `token_hash` of `readers`
+- [x] 10.18 The email and the code. It works for 10 minutes, one time, with 5 tries, and only on the device that asked for it.
+      Closed on the live server until 10.28
   - [Resend](https://resend.com/pricing) sends it. Its free plan stops at 100 a day and 3,000 a month, and does not charge for more. It needs a few DNS
     records for our address, and its key in `make server-setup`
   - Limits, each one a setting: 1 minute between two codes, and each day 5 for one email, 5 from one device, 10 from one internet address and
     90 for everyone
   - One inbox, one journal. Capitals never matter. For Gmail, dots and anything after a `+` do not matter either. In other addresses they can, so we leave them
+  - We only keep a code in memory, so the email of someone who does not finish is never saved. After a deploy, they ask for a new one
   - The same answer for every email, so nobody can find out who uses Blurt. The email is never in a log, and the app gets only a short
     form of it. We save it as it is, and use it only for login, never for news
 
@@ -1069,6 +1091,24 @@ for each. After we submit, and it uses no Sarvam credits.
 
 Newest first.
 
+- **Jan 2:** People can log out on one device, or on all others when they lose a phone (10.17). From now on only the table `tokens` says who can
+  come in, and the old column is empty. We practised the deploy with the version that is live now: everyone kept their journal, also after going back.
+  Our side of login is complete, and still closed on the live server.
+- **Jan 2:** Two journals become one after a yes (10.16). Everything of the guest moves in one step, or nothing. A book, a circle or a friend
+  that is in both is there once. Only the recaps of a book that got entries from both are made again. An entry that is being saved at that moment comes
+  too, and one that comes later is refused with `not_found`, so that the app sends it with the new ID. A recap that was being made meanwhile is not
+  saved, because it would miss entries. Closed on the live server, like the rest of login.
+- **Jan 2:** A recap of one session (3.15). On a laptop, "Where you left off" is on every session in the Journal, but it always played the
+  newest one. The backend lead wants an old session to play itself. The app sends any entry of the session, and not a date, so both
+  sides always mean the same one. It tells the session from the start, because the recap of the last time keeps only the newest
+  notes. To save credits, a session that another recap tells already does not get its own. Changing one entry still deletes all
+  recaps of that book. That is simple and safe, but old sessions are then paid for again when someone plays them.
+- **Jan 2:** Login with an email and a code works on a laptop (10.18), and is closed on the live server. A new email is added to the guest's
+  journal. If it has a journal already, an empty guest opens that one, with the same token. If the guest has something too, we only
+  say so, because joining them is the next step. We tried it with a fake that sends nothing. Left: a Resend account, its DNS records, and
+  a real email to Gmail and Outlook. No native speaker has read the emails in the 10 Indian languages.
+- **Jan 2:** The table for tokens is on the live server (10.14). It had 221 readers and 221 tokens, and a guest from before still had its
+  book.
 - **Jan 2:** Tokens have their own table (10.14), so one journal can later open on several devices. Everyone's token is copied, and
   the one on their phone stays the same. The old column stays too, and we look in both: someone can start while we update the live server,
   and if we go back a version, nobody loses their journal.

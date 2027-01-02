@@ -174,6 +174,171 @@
         ]
       }
     },
+    "/v1/me/login": {
+      "get": {
+        "summary": "Get Login",
+        "description": "Which email this journal has. `null` for a guest.",
+        "operationId": "get_login_v1_me_login_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Log In",
+        "description": "Check the code. A new email is added to this journal. If the email has a journal already,\nthis device opens that one from now on, with the same token.\n\nIf both have something, the answer is `needs_yes`, and nothing changes. After the reader's yes,\nsend the same again with `join`. Everything here then moves to the journal of the email, for\ngood.\n\nThe same call again gives the same answer, for as long as the code works.",
+        "operationId": "log_in_v1_me_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedInResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Log Out",
+        "description": "Log out on this device. Its token stops working at once, and the app starts as a new guest.\n\nThe journal stays, and opens again with the same email. If the first answer gets lost, the\nsecond gives `unauthorized`, which means that it is done.",
+        "operationId": "log_out_v1_me_login_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/me/login/code": {
+      "post": {
+        "summary": "Send Code",
+        "description": "Email a code that works for 10 minutes, once, and only on this device.\n\nThe answer is the same for every email, whether it has a journal or not.",
+        "operationId": "send_code_v1_me_login_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
+    "/v1/me/login/others": {
+      "delete": {
+        "summary": "Log Out Others",
+        "description": "Log out everywhere else, such as on a lost phone. This device stays logged in.",
+        "operationId": "log_out_others_v1_me_login_others_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Reader token": []
+          }
+        ]
+      }
+    },
     "/v1/me/profile": {
       "get": {
         "summary": "Get Profile",
@@ -695,7 +860,7 @@
     "/v1/books/{book_id}/recaps": {
       "post": {
         "summary": "Open Recap",
-        "description": "Get the recap to play when someone opens their book.\n\nA new one, with status 201, only if they said something new since the last. That takes a few\nseconds. Otherwise the saved one, with status 200, straight away and for free.\n\n`recent` is about the last time they read, up to about 35 seconds. `whole_book` tells their\njourney so far, up to about 55 seconds.\n\nIf we cannot make a new one now, such as after the daily limit, this gives the last one.",
+        "description": "Get the recap to play when someone opens their book.\n\nA new one, with status 201, only if they said something new since the last. That takes a few\nseconds. Otherwise the saved one, with status 200, straight away and for free.\n\n`recent` is about the last time they read, up to about 35 seconds. `whole_book` tells their\njourney so far, up to about 55 seconds. `session` tells the one session that `entry_id` is in,\nup to about 55 seconds too. If another recap tells the same already, you get that one, with its\nown `scope`.\n\nIf we cannot make a new one now, such as after the daily limit, this gives the last one.",
         "operationId": "open_recap_v1_books__book_id__recaps_post",
         "security": [
           {
@@ -2246,6 +2411,22 @@
         ],
         "title": "AcceptedResponse"
       },
+      "AppLanguage": {
+        "type": "string",
+        "enum": [
+          "bn",
+          "en",
+          "gu",
+          "hi",
+          "kn",
+          "ml",
+          "mr",
+          "or",
+          "pa",
+          "ta",
+          "te"
+        ]
+      },
       "BlurtResponse": {
         "properties": {
           "id": {
@@ -2765,6 +2946,25 @@
         "title": "CircleResponse",
         "description": "`members` leaves out the reader who asks. `name` is `null` for a circle of two."
       },
+      "CodeRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "language": {
+            "$ref": "#/components/schemas/AppLanguage",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "CodeRequest"
+      },
       "EntryChange": {
         "properties": {
           "takeaways": {
@@ -2981,6 +3181,8 @@
               "blurt_rude",
               "blurt_private",
               "blurt_off_topic",
+              "code_wrong",
+              "email_unavailable",
               "sarvam_unavailable",
               "search_unavailable",
               "server_error"
@@ -3185,6 +3387,98 @@
         "title": "InviteResponse",
         "description": "Who the invite is from. The rest is `null` if it is not to a circle. `circle_name` is also\n`null` for a circle of two."
       },
+      "LoggedInResponse": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "joined": {
+            "type": "boolean",
+            "title": "Joined"
+          },
+          "moved_books": {
+            "items": {
+              "$ref": "#/components/schemas/MovedBook"
+            },
+            "type": "array",
+            "title": "Moved Books"
+          },
+          "needs_yes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NeedsYes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "joined",
+          "moved_books",
+          "needs_yes"
+        ],
+        "title": "LoggedInResponse",
+        "description": "`joined` if this device now opens a journal that the email had already.\n\nWith `needs_yes`, nothing has changed: both journals have something, so ask the reader first."
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Code"
+          },
+          "join": {
+            "type": "boolean",
+            "title": "Join",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "LoginRequest"
+      },
+      "LoginResponse": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "LoginResponse",
+        "description": "`email` is shortened, such as `as…@example.com`. `null` for a guest."
+      },
       "MemberResponse": {
         "properties": {
           "id": {
@@ -3203,6 +3497,41 @@
           "name"
         ],
         "title": "MemberResponse"
+      },
+      "MovedBook": {
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "uuid",
+            "title": "From"
+          },
+          "to": {
+            "type": "string",
+            "format": "uuid",
+            "title": "To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "MovedBook",
+        "description": "A book that was in both journals. Its entries now have the ID in `to`."
+      },
+      "NeedsYes": {
+        "properties": {
+          "books": {
+            "type": "integer",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "books"
+        ],
+        "title": "NeedsYes",
+        "description": "How many books would join the journal of the email."
       },
       "NewBlurt": {
         "properties": {
@@ -3733,10 +4062,24 @@
             "type": "string",
             "enum": [
               "recent",
-              "whole_book"
+              "whole_book",
+              "session"
             ],
             "title": "Scope",
             "default": "recent"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id",
+            "description": "Any entry of the session to hear. Only with `session`"
           }
         },
         "type": "object",
@@ -3758,7 +4101,8 @@
             "type": "string",
             "enum": [
               "recent",
-              "whole_book"
+              "whole_book",
+              "session"
             ],
             "title": "Scope"
           },
@@ -3806,7 +4150,7 @@
           "audio_url"
         ],
         "title": "RecapResponse",
-        "description": "What the reader said last time, or in the whole book so far, to hear before they read on."
+        "description": "What the reader said last time, in one session, or in the whole book so far."
       },
       "SettingsChange": {
         "properties": {

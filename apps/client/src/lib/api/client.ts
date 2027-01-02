@@ -5,11 +5,8 @@ export const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000'
 
 export const api = createBlurtClient(apiUrl);
 
-/** Agreed for login, but not in the generated client yet */
-type LoginCode = 'code_wrong' | 'email_unavailable';
 /** `offline` is ours: the backend did not answer at all */
-export type ErrorCode =
-  components['schemas']['ErrorDetail']['code'] | LoginCode | 'offline';
+export type ErrorCode = components['schemas']['ErrorDetail']['code'] | 'offline';
 
 export class ApiError extends Error {
   constructor(

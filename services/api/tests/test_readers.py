@@ -129,7 +129,7 @@ def test_the_saved_hash_does_not_work_as_a_token(client: TestClient) -> None:
     client.post("/v1/readers")
     engine = create_engine(load_settings().sqlalchemy_url)
     with engine.connect() as connection:
-        token_hash = connection.scalar(text("SELECT token_hash FROM readers LIMIT 1"))
+        token_hash = connection.scalar(text("SELECT token_hash FROM tokens LIMIT 1"))
     engine.dispose()
 
     assert client.get("/v1/whoami", headers=bearer(str(token_hash))).status_code == 401

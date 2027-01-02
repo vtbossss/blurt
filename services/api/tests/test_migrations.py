@@ -6,6 +6,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.settings import load_settings
@@ -134,11 +135,14 @@ def test_everyone_keeps_their_journal_when_tokens_move(alembic_config: Config) -
     for token in people:
         start(token)
 
+    command.upgrade(alembic_config, "c7d31f0a8e54")
+    # The old version still runs for a few seconds. It knows nothing about the new table
+    start("late")
     command.upgrade(alembic_config, "head")
 
     assert count("tokens") == count("readers")
-    # The old version still runs for a few seconds. It knows nothing about the new table
-    start("late")
+    # Only one place says who can come in, or someone could not log out
+    assert count("readers WHERE token_hash IS NOT NULL") == 0
     with TestClient(app) as client:
         for token in [*people, "late"]:
             me = {"Authorization": f"Bearer {token}"}
@@ -146,9 +150,14 @@ def test_everyone_keeps_their_journal_when_tokens_move(alembic_config: Config) -
             assert book["title"] == f"The book of {token}"
             assert client.delete("/v1/me", headers=me).status_code == 204
 
-    # Going back a version loses nobody
+    # Going back loses nobody, and lets nobody in who logged out everywhere
     with TestClient(app) as client:
         new = client.post("/v1/readers").json()
+        gone = client.post("/v1/readers").json()
+    with engine.begin() as connection:
+        connection.execute(
+            text("DELETE FROM tokens WHERE reader_id = :id"), {"id": gone["reader_id"]}
+        )
     command.downgrade(alembic_config, "e4a17c60d92b")
     with engine.connect() as connection:
         saved = connection.scalar(
@@ -156,4 +165,44 @@ def test_everyone_keeps_their_journal_when_tokens_move(alembic_config: Config) -
         )
     assert saved == hash_secret(new["token"])
     command.upgrade(alembic_config, "head")
+    with TestClient(app) as client:
+        for person, status in ((new, 200), (gone, 401)):
+            me = {"Authorization": f"Bearer {person['token']}"}
+            assert client.get("/v1/me", headers=me).status_code == status
+    engine.dispose()
+
+
+def test_recaps_stay_when_sessions_get_their_own(alembic_config: Config) -> None:
+    command.downgrade(alembic_config, "5d9e2b71c4f6")
+    engine = create_engine(load_settings().sqlalchemy_url)
+    reader, book = uuid4(), uuid4()
+    add = text(
+        "INSERT INTO recaps (id, book_id, scope, language, text_spoken, text_shown, audio,"
+        " seconds, newest_entry_id) VALUES (:id, :book, :scope, 'en-IN', '', '', '', 1, :id)"
+    )
+    with engine.begin() as connection:
+        connection.execute(
+            text("INSERT INTO readers (id, token_hash) VALUES (:id, :hash)"),
+            {"id": reader, "hash": reader.hex},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO books (id, reader_id, title, author, same_book)"
+                " VALUES (:id, :reader, 'Emma', '', 'emma')"
+            ),
+            {"id": book, "reader": reader},
+        )
+        for scope in ("recent", "whole_book"):
+            connection.execute(add, {"id": uuid4(), "book": book, "scope": scope})
+
+    command.upgrade(alembic_config, "head")
+
+    with engine.begin() as connection:
+        kept = "SELECT scope FROM recaps WHERE book_id = :book ORDER BY scope"
+        assert connection.scalars(text(kept), {"book": book}).all() == ["recent", "whole_book"]
+    # Still only one of each, also for a version of the backend that does not know the new column
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(add, {"id": uuid4(), "book": book, "scope": "recent"})
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM readers WHERE id = :id"), {"id": reader})
     engine.dispose()

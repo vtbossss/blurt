@@ -76,6 +76,86 @@ export interface paths {
         patch: operations["change_settings_v1_me_patch"];
         trace?: never;
     };
+    "/v1/me/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Login
+         * @description Which email this journal has. `null` for a guest.
+         */
+        get: operations["get_login_v1_me_login_get"];
+        put?: never;
+        /**
+         * Log In
+         * @description Check the code. A new email is added to this journal. If the email has a journal already,
+         *     this device opens that one from now on, with the same token.
+         *
+         *     If both have something, the answer is `needs_yes`, and nothing changes. After the reader's yes,
+         *     send the same again with `join`. Everything here then moves to the journal of the email, for
+         *     good.
+         *
+         *     The same call again gives the same answer, for as long as the code works.
+         */
+        post: operations["log_in_v1_me_login_post"];
+        /**
+         * Log Out
+         * @description Log out on this device. Its token stops working at once, and the app starts as a new guest.
+         *
+         *     The journal stays, and opens again with the same email. If the first answer gets lost, the
+         *     second gives `unauthorized`, which means that it is done.
+         */
+        delete: operations["log_out_v1_me_login_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Code
+         * @description Email a code that works for 10 minutes, once, and only on this device.
+         *
+         *     The answer is the same for every email, whether it has a journal or not.
+         */
+        post: operations["send_code_v1_me_login_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/login/others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Log Out Others
+         * @description Log out everywhere else, such as on a lost phone. This device stays logged in.
+         */
+        delete: operations["log_out_others_v1_me_login_others_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/profile": {
         parameters: {
             query?: never;
@@ -267,7 +347,9 @@ export interface paths {
          *     seconds. Otherwise the saved one, with status 200, straight away and for free.
          *
          *     `recent` is about the last time they read, up to about 35 seconds. `whole_book` tells their
-         *     journey so far, up to about 55 seconds.
+         *     journey so far, up to about 55 seconds. `session` tells the one session that `entry_id` is in,
+         *     up to about 55 seconds too. If another recap tells the same already, you get that one, with its
+         *     own `scope`.
          *
          *     If we cannot make a new one now, such as after the daily limit, this gives the last one.
          */
@@ -838,6 +920,8 @@ export interface components {
             /** Circle Id */
             circle_id: string | null;
         };
+        /** @enum {string} */
+        AppLanguage: "bn" | "en" | "gu" | "hi" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
         /**
          * BlurtResponse
          * @description One thought about a book. `name` and `picture` are made up, and `mine` is all it says about
@@ -1038,6 +1122,13 @@ export interface components {
             /** Thoughts */
             thoughts: components["schemas"]["ThoughtResponse"][];
         };
+        /** CodeRequest */
+        CodeRequest: {
+            /** Email */
+            email: string;
+            /** @default en */
+            language: components["schemas"]["AppLanguage"];
+        };
         /**
          * EntryChange
          * @description Leave one out to keep it. `takeaways` replaces the whole list, so it can also be empty.
@@ -1113,7 +1204,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "photo_too_large" | "photo_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "blurt_rude" | "blurt_private" | "blurt_off_topic" | "sarvam_unavailable" | "search_unavailable" | "server_error";
+            code: "unauthorized" | "not_found" | "invalid_input" | "audio_too_long" | "audio_unreadable" | "photo_too_large" | "photo_unreadable" | "no_speech" | "language_not_supported" | "nothing_to_recap" | "daily_limit" | "name_needed" | "circle_full" | "blurt_rude" | "blurt_private" | "blurt_off_topic" | "code_wrong" | "email_unavailable" | "sarvam_unavailable" | "search_unavailable" | "server_error";
             /** Message */
             message: string;
             /** Retry */
@@ -1188,6 +1279,41 @@ export interface components {
             /** People */
             people: number | null;
         };
+        /**
+         * LoggedInResponse
+         * @description `joined` if this device now opens a journal that the email had already.
+         *
+         *     With `needs_yes`, nothing has changed: both journals have something, so ask the reader first.
+         */
+        LoggedInResponse: {
+            /** Email */
+            email: string | null;
+            /** Joined */
+            joined: boolean;
+            /** Moved Books */
+            moved_books: components["schemas"]["MovedBook"][];
+            needs_yes: components["schemas"]["NeedsYes"] | null;
+        };
+        /** LoginRequest */
+        LoginRequest: {
+            /** Email */
+            email: string;
+            /** Code */
+            code: string;
+            /**
+             * Join
+             * @default false
+             */
+            join: boolean;
+        };
+        /**
+         * LoginResponse
+         * @description `email` is shortened, such as `as…@example.com`. `null` for a guest.
+         */
+        LoginResponse: {
+            /** Email */
+            email: string | null;
+        };
         /** MemberResponse */
         MemberResponse: {
             /**
@@ -1197,6 +1323,30 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * MovedBook
+         * @description A book that was in both journals. Its entries now have the ID in `to`.
+         */
+        MovedBook: {
+            /**
+             * From
+             * Format: uuid
+             */
+            from: string;
+            /**
+             * To
+             * Format: uuid
+             */
+            to: string;
+        };
+        /**
+         * NeedsYes
+         * @description How many books would join the journal of the email.
+         */
+        NeedsYes: {
+            /** Books */
+            books: number;
         };
         /**
          * NewBlurt
@@ -1421,11 +1571,16 @@ export interface components {
              * @default recent
              * @enum {string}
              */
-            scope: "recent" | "whole_book";
+            scope: "recent" | "whole_book" | "session";
+            /**
+             * Entry Id
+             * @description Any entry of the session to hear. Only with `session`
+             */
+            entry_id?: string | null;
         };
         /**
          * RecapResponse
-         * @description What the reader said last time, or in the whole book so far, to hear before they read on.
+         * @description What the reader said last time, in one session, or in the whole book so far.
          */
         RecapResponse: {
             /**
@@ -1442,7 +1597,7 @@ export interface components {
              * Scope
              * @enum {string}
              */
-            scope: "recent" | "whole_book";
+            scope: "recent" | "whole_book" | "session";
             /**
              * Language
              * @enum {string}
@@ -1718,6 +1873,153 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SettingsResponse"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_login_v1_me_login_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    log_in_v1_me_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoggedInResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    log_out_v1_me_login_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_code_v1_me_login_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    log_out_others_v1_me_login_others_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

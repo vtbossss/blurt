@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,20 +10,20 @@ import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import {
-  AddBlurt,
   NEW_SESSION,
-  NewSession,
+  OpenSession,
   SessionList,
   sessionKey,
-  SessionView,
   TypeSheet,
   useSessions,
 } from '@/features/journal';
 import { BookShelf } from '@/features/reading-session';
+import { RecapPanel } from '@/features/recap';
+import type { Recap } from '@/lib/api/types';
 import { APP_NAME } from '@/lib/appName';
 import { useTranslation } from '@/lib/i18n';
-import { openRecap, startTalking } from '@/lib/stage';
-import { radius, space, useTheme } from '@/lib/theme';
+import { startTalking } from '@/lib/stage';
+import { space, useTheme } from '@/lib/theme';
 import { useIsWide } from '@/lib/useIsWide';
 
 const addBook = () => router.push('/add-book');
@@ -34,15 +34,18 @@ export default function Journal() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const navigation = useNavigation<{ setParams: (params: { at: string }) => void }>();
   const [typing, setTyping] = useState(false);
-  const { book, books, sessions, open, starting, title, loading, failed, retry } =
-    useSessions(at);
+  /** The recap plays in place of the session, on a wide screen */
+  const [listening, setListening] = useState<Recap['scope'] | null>(null);
+  const shelf = useSessions(at);
+  const { book, books, sessions, open, starting, recent, title } = shelf;
 
-  if (loading) return <Loading>{t('loading.journal')}</Loading>;
-  if (failed) {
+  if (shelf.loading) return <Loading>{t('loading.journal')}</Loading>;
+  if (shelf.failed) {
     return (
       <Screen title={t('menu.journal')}>
-        <Notice action={{ label: t('common.tryAgain'), onPress: retry }}>
+        <Notice action={{ label: t('common.tryAgain'), onPress: shelf.retry }}>
           {t('problem.journalFailed')}
         </Notice>
       </Screen>
@@ -58,17 +61,23 @@ export default function Journal() {
     );
   }
 
-  const openSession = (key: string) =>
+  const openSession = (key: string) => {
+    setListening(null);
+    if (wide) router.setParams({ at: key });
+    else router.push({ pathname: '/session', params: { at: key } });
+  };
+  const playWholeBook = () =>
     wide
-      ? router.setParams({ at: key })
-      : router.push({ pathname: '/session', params: { at: key } });
-  // New words go to the newest session, so show that one
-  const showNewest = () => router.setParams({ at: '' });
+      ? setListening('whole_book')
+      : router.push({ pathname: '/recap', params: { scope: 'whole_book' } });
+  // New words go to the newest session, so show that one. Not with `router`, because they may
+  // have opened another page to stop, and then that page would get it
+  const showNewest = () => navigation.setParams({ at: '' });
 
   const empty = (
     <>
       <Notice
-        action={{ label: APP_NAME, onPress: () => startTalking(wide) }}
+        action={{ label: APP_NAME, onPress: () => startTalking(false) }}
         other={{ label: t('talk.typeInstead'), onPress: () => setTyping(true) }}
       >
         {t('journal.nothing')}
@@ -77,7 +86,7 @@ export default function Journal() {
         <TypeSheet
           book={book}
           onClose={() => setTyping(false)}
-          onSaid={() => !wide && router.push('/session')}
+          onSaid={() => router.push('/session')}
         />
       )}
     </>
@@ -100,6 +109,14 @@ export default function Journal() {
             label={t('journal.new')}
             onPress={() => openSession(NEW_SESSION)}
           />
+          {shelf.hasWholeBook && (
+            <Button
+              kind="soft"
+              icon="play"
+              label={t('recap.whole')}
+              onPress={playWholeBook}
+            />
+          )}
           <Text role="heading" size="heading" weight="medium">
             {t('journal.sessions')}
           </Text>
@@ -132,55 +149,27 @@ export default function Journal() {
       <ScrollView style={styles.side} contentContainerStyle={styles.sideContent}>
         {list}
       </ScrollView>
-      <View
-        style={[styles.open, { backgroundColor: theme.card, borderColor: theme.line }]}
-      >
-        {starting || open ? (
-          <>
-            <View style={styles.openHeader}>
-              <View style={styles.openTitle}>
-                <Text role="heading" size="title" weight="medium">
-                  {title}
-                </Text>
-                <Text color={theme.muted} numberOfLines={1}>
-                  {book.title}
-                </Text>
-              </View>
-              {!starting && (
-                <Button
-                  kind="soft"
-                  icon="play"
-                  label={t('home.lastTime')}
-                  onPress={() => openRecap(true)}
-                />
-              )}
-            </View>
-            {starting || !open ? (
-              <NewSession book={book} onSaid={showNewest} />
-            ) : (
-              <>
-                <SessionView
-                  key={sessionKey(open)}
-                  book={book}
-                  session={open}
-                  onTalk={(options) => startTalking(true, options)}
-                />
-                <View style={[styles.add, { borderColor: theme.line }]}>
-                  <AddBlurt
-                    key={sessionKey(open)}
-                    book={book}
-                    session={open}
-                    newest={open === sessions[0]}
-                    onSaid={showNewest}
-                  />
-                </View>
-              </>
-            )}
-          </>
-        ) : (
-          <View style={styles.empty}>{empty}</View>
+      <OpenSession
+        book={book}
+        sessions={sessions}
+        open={starting ? undefined : open}
+        recent={recent}
+        title={title}
+        place={`${book.id} ${at ?? ''}`}
+        listening={listening}
+        onListen={setListening}
+        recap={(onTalk) => (
+          <RecapPanel
+            key={book.id}
+            book={book}
+            scope={listening ?? undefined}
+            onScope={setListening}
+            onClose={() => setListening(null)}
+            onTalk={onTalk}
+          />
         )}
-      </View>
+        onSaid={showNewest}
+      />
     </View>
   );
 }
@@ -191,21 +180,4 @@ const styles = StyleSheet.create({
   wide: { flex: 1, flexDirection: 'row', gap: space.xl, padding: space.xl },
   side: { flexGrow: 0, width: 344 },
   sideContent: { gap: space.lg, paddingTop: space.md },
-  open: { flex: 1, minWidth: 0, borderWidth: 2, borderRadius: radius.stage },
-  openHeader: {
-    paddingTop: space.xl,
-    paddingHorizontal: space.xl,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: space.md,
-  },
-  openTitle: { flexGrow: 1, flexShrink: 1, minWidth: 200 },
-  add: {
-    paddingTop: space.lg,
-    paddingBottom: space.md,
-    paddingHorizontal: space.xl,
-    borderTopWidth: 2,
-  },
-  empty: { padding: space.xl },
 });

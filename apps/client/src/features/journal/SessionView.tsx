@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 
 import { FeedbackPopup } from '@/components/Feedback';
@@ -12,10 +12,7 @@ import { circles, peopleOf } from '@/lib/circles';
 import { useTranslation } from '@/lib/i18n';
 import { usePersisted } from '@/lib/persisted';
 import { pins } from '@/lib/pins';
-import { useEntries } from '@/lib/queries';
-import { openRecap } from '@/lib/stage';
 import { space } from '@/lib/theme';
-import { useIsWide } from '@/lib/useIsWide';
 
 import { EditEntrySheet } from './EditEntrySheet';
 import { EntryView } from './EntryView';
@@ -26,12 +23,17 @@ type Props = {
   book: Book;
   session: Session;
   onTalk: (options: { newSession: boolean }) => void;
+  /** They are talking, so nothing may come on top */
+  talking?: boolean;
 };
 
-/** One reading session as a chat: what they said, and what Blurt kept */
-export function SessionView({ book, session, onTalk }: Props) {
+/**
+ * One reading session as a chat: what they said, and what Blurt kept. It is in a `memo`, because the
+ * small recorder below it draws the voice many times a second
+ */
+export const SessionView = memo(function SessionView(props: Props) {
+  const { book, session, onTalk, talking = false } = props;
   const { t } = useTranslation();
-  const wide = useIsWide();
   const scroll = useRef<ScrollViewInstance>(null);
   // Go to the newest words when they arrive, but stay put when someone opens a long text
   const shown = useRef('');
@@ -43,15 +45,6 @@ export function SessionView({ book, session, onTalk }: Props) {
   const [editing, setEditing] = useState<Entry | null>(null);
   const [pinning, setPinning] = useState<Entry | null>(null);
   const [sharing, setSharing] = useState<Entry | null>(null);
-  // The recap is about the whole book, up to the last thing they said. So Play is only there
-  const entries = useEntries(book.id).data ?? [];
-  const latest = entries.reduce<Entry | null>(
-    (newest, entry) =>
-      newest && Date.parse(newest.created_at) >= Date.parse(entry.created_at)
-        ? newest
-        : entry,
-    null,
-  );
   const pinned = usePersisted(pins);
   const pinOf = (entry: Entry) => pinned.find(({ entryId }) => entryId === entry.id);
   const { circles: all, friends } = usePersisted(circles);
@@ -84,11 +77,6 @@ export function SessionView({ book, session, onTalk }: Props) {
               onPin={() => setPinning(item)}
               sharedWith={sharedWith(item)}
               onShare={() => setSharing(item)}
-              onPlay={
-                item.id === latest?.id && item.recap_available
-                  ? () => openRecap(wide)
-                  : undefined
-              }
               onEdit={() => setEditing(item)}
             />
           ) : (
@@ -102,8 +90,7 @@ export function SessionView({ book, session, onTalk }: Props) {
         )}
         {triedTheSample && (
           <Notice
-            action={{ label: t('journal.playMine'), onPress: () => openRecap(wide) }}
-            other={{
+            action={{
               label: t('journal.addMyBook'),
               onPress: () => router.push('/add-book'),
             }}
@@ -112,7 +99,9 @@ export function SessionView({ book, session, onTalk }: Props) {
           </Notice>
         )}
       </ScrollView>
-      <FeedbackPopup busy={writing || Boolean(editing ?? sharing ?? pinning)} />
+      <FeedbackPopup
+        busy={writing || talking || Boolean(editing ?? sharing ?? pinning)}
+      />
       {editing && (
         <EditEntrySheet
           key={editing.id}
@@ -140,7 +129,7 @@ export function SessionView({ book, session, onTalk }: Props) {
       )}
     </>
   );
-}
+});
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },

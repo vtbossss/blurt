@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 
 import { Loading } from '@/components/Loading';
 import { SilkScreen } from '@/components/SilkScreen';
@@ -10,6 +10,7 @@ import { askToTalk } from '@/lib/stage';
 
 export default function Recap() {
   const { t } = useTranslation();
+  const { scope } = useLocalSearchParams();
   const { book, books } = useCurrentBook();
   if (books.isPending) return <Loading>{t('loading.books')}</Loading>;
   if (!book) return <Redirect href="/add-book" />;
@@ -19,7 +20,12 @@ export default function Recap() {
   };
   return (
     <SilkScreen>
-      <RecapPanel book={book} onClose={goBack} onTalk={talk} />
+      <RecapPanel
+        book={book}
+        scope={scope === 'whole_book' ? scope : 'recent'}
+        onClose={goBack}
+        onTalk={talk}
+      />
     </SilkScreen>
   );
 }

@@ -151,7 +151,7 @@ def feedback(voices: list[SarvamCallRow]) -> list[RecapFeedback]:
 def visits(start: datetime, hours: float, guests: int, readers: list[Reader]) -> list[Row]:
     rows: list[Row] = []
     for _ in range(guests):
-        reader = Reader(id=uuid4(), token_hash=uuid4().hex)
+        reader = Reader(id=uuid4())
         readers.append(reader)
         rows.append(request(reader.id, start, "POST /v1/readers", 201, None, 15))
     for reader in pick.sample(readers, k=max(1, len(readers) // 3)):

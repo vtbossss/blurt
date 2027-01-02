@@ -19,14 +19,26 @@ import { useIsWide } from '@/lib/useIsWide';
 import { canPlayLater, messageForRecap } from './problems';
 import { splitForReading } from '@/lib/splitForReading';
 import { usePlayback, type Playback } from './usePlayback';
+import { useRecentTitle } from './useRecentTitle';
 
-type Props = { book: Book; onClose: () => void; onTalk: () => void };
+type Props = {
+  book: Book;
+  /** What plays first. With `onScope`, always what plays */
+  scope?: Recap['scope'];
+  onScope?: (scope: Recap['scope']) => void;
+  onClose: () => void;
+  onTalk: () => void;
+};
 
 /** "Previously in your book", in their own words and out loud. Put it on a SilkStage */
-export function RecapPanel({ book, onClose, onTalk }: Props) {
+export function RecapPanel(props: Props) {
+  const { book, scope: asked = 'recent', onScope, onClose, onTalk } = props;
   const { t } = useTranslation();
   const wide = useIsWide();
-  const [scope, setScope] = useState<Recap['scope']>('recent');
+  const [chosen, setChosen] = useState(asked);
+  const scope = onScope ? asked : chosen;
+  const setScope = onScope ?? setChosen;
+  const recent = useRecentTitle(book);
   const recap = useRecap(book, scope);
   const other = scope === 'recent' ? 'whole_book' : 'recent';
   // The sample book has one ready recap, so there is nothing to choose
@@ -56,7 +68,14 @@ export function RecapPanel({ book, onClose, onTalk }: Props) {
           onRetry={() => void recap.refetch()}
         />
       )}
-      {recap.data && <Spoken key={recap.data.id} recap={recap.data} onTalk={onTalk} />}
+      {recap.data && (
+        <Spoken
+          key={recap.data.id}
+          recap={recap.data}
+          about={scope === 'recent' ? recent : t('recap.whole')}
+          onTalk={onTalk}
+        />
+      )}
     </View>
   );
 }
@@ -134,18 +153,26 @@ function Message({ children, action, other }: MessageProps): ReactNode {
   );
 }
 
-/** Without `onTalk` there is no mic beside Play */
-type SpokenProps = { recap: PlayableRecap; onTalk?: () => void };
+type SpokenProps = {
+  recap: PlayableRecap;
+  /** Which words it tells, such as "Today's session" */
+  about?: string;
+  /** Without it there is no mic beside Play */
+  onTalk?: () => void;
+};
 
 /** The words are there first. Their sound can take a moment more on a weak connection */
-export function Spoken({ recap, onTalk }: SpokenProps) {
+export function Spoken({ recap, about: aboutNow, onTalk }: SpokenProps) {
+  // A new entry does not change a recap that is open, so its title stays too
+  const [about] = useState(aboutNow);
   const sound = useRecapSound(recap);
   if (sound.data !== undefined) {
-    return <Player sound={sound.data} recap={recap} onTalk={onTalk} />;
+    return <Player sound={sound.data} recap={recap} about={about} onTalk={onTalk} />;
   }
   return (
     <Words
       recap={recap}
+      about={about}
       onTalk={onTalk}
       playback={{
         position: 0,
@@ -169,7 +196,7 @@ const LINES_BEFORE = 96;
 
 type WordsProps = SpokenProps & { playback: Playback; loading?: boolean };
 
-function Words({ recap, onTalk, playback, loading = false }: WordsProps) {
+function Words({ recap, about, onTalk, playback, loading = false }: WordsProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const wide = useIsWide();
@@ -196,7 +223,7 @@ function Words({ recap, onTalk, playback, loading = false }: WordsProps) {
         contentContainerStyle={styles.words}
       >
         <Text role="heading" weight="semibold" color="#FFFFFF">
-          {t('recap.heading')}
+          {about ?? t('recap.heading')}
         </Text>
         {parts.map(({ text }, index) => (
           <View
