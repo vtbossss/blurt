@@ -768,8 +768,8 @@ says nothing the reader did not say.
       and on one long sitting in all 11
 - [ ] 3.15 `session` recap: one session of their choice, from its first thought to its last, for "Play this session" in the
       Journal. Built, with one saved recap for each session, and it works with the fake Sarvam. It is written like the one of
-      the whole book, and begins with "That time". Left: listen to it with the real Sarvam, and a native speaker for those
-      two words in the other languages (3.10)
+      the whole book, and begins with "That time". It tells an old session as past: "the next day", and not "tomorrow".
+      Left: a native speaker for "That time" in the other languages (3.10)
 - [ ] 3.10 Test with a native speaker for each language we show in the demo
 - [ ] 3.12 Before a recap is spoken, Sarvam Prism checks that it never says "you" for what someone in the book
       did. In a first try it was right in 10 of 11 languages
@@ -1098,6 +1098,12 @@ Newest first.
   that is in both is there once. Only the recaps of a book that got entries from both are made again. An entry that is being saved at that moment comes
   too, and one that comes later is refused with `not_found`, so that the app sends it with the new ID. A recap that was being made meanwhile is not
   saved, because it would miss entries. Closed on the live server, like the rest of login.
+- **Jan 2:** An old session no longer sounds like today (3.15). We tried two with the real Sarvam, in English and Hindi. They told
+  the right session in the right order, but one said "you want to try it tomorrow" about a day long gone. We often use the reader's own
+  words, because they are always true and cost nothing. Now a note that fits only its own day goes to Sarvam, with a rule to tell it as
+  past. If "tomorrow" is still there in English, or "आज" in Hindi, we change that word ourselves. The other recaps stay as they are.
+  Tried with the real Sarvam on 12 made-up sessions in six languages: all of them came out as past. Short Hindi notes first kept "है", so the
+  rule now names "था".
 - **Jan 2:** A recap of one session (3.15). On a laptop, "Where you left off" is on every session in the Journal, but it always played the
   newest one. The backend lead wants an old session to play itself. The app sends any entry of the session, and not a date, so both
   sides always mean the same one. It tells the session from the start, because the recap of the last time keeps only the newest

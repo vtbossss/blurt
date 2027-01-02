@@ -32,6 +32,7 @@ from app.services.recaps import (
     tell_each_once,
 )
 from app.services.script import show
+from app.services.some_time_ago import as_seen_today, fits_only_that_day, rule
 from app.services.takeaways import LANGUAGES
 from app.services.voices import letters_in
 
@@ -64,11 +65,11 @@ async def write_session(
     """A recap of one session, from its entries, newest first. Nothing if there are no takeaways.
 
     From its start to its end, like a small book. The recap of the last time keeps only the newest
-    notes, and begins with "last time".
+    notes, and begins with "last time". It can be weeks old, so it never says "tomorrow".
     """
     steps = [[entry] for entry in reversed(entries)]
-    opening = OPENINGS[language]
-    return await _tell(sarvam, steps, language, script, replace(opening, start=opening.that_time))
+    opening = replace(OPENINGS[language], start=OPENINGS[language].that_time)
+    return await _tell(sarvam, steps, language, script, opening, some_time_ago=True)
 
 
 async def _tell(
@@ -77,17 +78,21 @@ async def _tell(
     language: str,
     script: str | None,
     opening: Openings,
+    *,
+    some_time_ago: bool = False,
 ) -> Recap | None:
     """The steps of a journey as one story, the oldest first."""
     journey = [notes for step in steps if (notes := _notes(step)).said]
     if not journey:
         return None
-    spoken = await _write(sarvam, journey, language, opening)
+    spoken = await _write(sarvam, journey, language, opening, some_time_ago)
     [shown] = await show(sarvam, [spoken], script)
     return Recap(spoken, shown, mood=journey[-1].mood)
 
 
-async def _write(sarvam: Sarvam, journey: list[Notes], language: str, opening: Openings) -> str:
+async def _write(
+    sarvam: Sarvam, journey: list[Notes], language: str, opening: Openings, some_time_ago: bool
+) -> str:
     """One sentence for each note, with the same rules as for the last time.
 
     Asked to choose from the notes of each session itself, Sarvam lost who "he" was, and wrote "you
@@ -107,8 +112,11 @@ async def _write(sarvam: Sarvam, journey: list[Notes], language: str, opening: O
             told.append(question)
             openings.append(opening.question)
         others = {place for place, note in enumerate(told) if mixes_languages(note, language)}
+        # A question stays as they asked it. We say that it was theirs
+        old = range(len(parts)) if some_time_ago else range(0)
+        changes = others | {place for place in old if fits_only_that_day(told[place], language)}
         ready = [
-            None if place in others else told_to_you(note, language)
+            None if place in changes else told_to_you(note, language)
             for place, note in enumerate(told)
         ]
         # Often their own notes need nothing more. Then there is nothing to ask, or to get wrong
@@ -119,6 +127,8 @@ async def _write(sarvam: Sarvam, journey: list[Notes], language: str, opening: O
             for place, words in zip(left, answer, strict=True):
                 ready[place] = words
         written = tell_each_once(told, [words or "" for words in ready], language, others)
+        for place in old:
+            written[place] = as_seen_today(written[place], language)
         return " ".join(
             after(start, words) if start else _going_on(words, opening)
             for start, words in zip(openings, written, strict=True)
@@ -144,6 +154,8 @@ async def _write(sarvam: Sarvam, journey: list[Notes], language: str, opening: O
             text += f"\nNote for question:\n{lines(notes[-1:])}\n"
         if everything:
             text += f"\nEverything they said, so you know who is who:\n{everything}\n"
+        if some_time_ago:
+            text += rule(language)
         text += '\nTalk to the reader as "you". Never say "I" or "my".'
         starts = [
             f"{name}: {openings[at]}," for name, at in zip(names, left, strict=True) if openings[at]
