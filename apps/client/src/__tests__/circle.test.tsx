@@ -120,21 +120,17 @@ test('share one thought from the journal, hidden, and take it back', async () =>
   expect(mine()).toEqual([]);
 });
 
-test('in a session, they pin and share their own words, and play what Blurt kept', async () => {
+test('in a session, they pin and share their own words', async () => {
   backend.hear('I never trusted him. Now I do.', ['Trust comes late.']);
   const book = await talkAbout();
   const older = entryOf(book);
   await saveEntry({ bookId: book.id, clientId: 'two' });
   const newer = known.get().entries[book.id]!.find(({ id }) => id !== older.id)!;
   const session = [older, newer].map((entry) => ({ kind: 'entry' as const, ...entry }));
-  const onRecap = jest.fn();
-  await show(
-    <SessionView book={book} session={session} onTalk={() => {}} onRecap={onRecap} />,
-  );
+  await show(<SessionView book={book} session={session} onTalk={() => {}} />);
 
-  // Only one Play, because there is only one recap
-  await fireEvent.press(screen.getByLabelText('Play'));
-  expect(onRecap).toHaveBeenCalled();
+  // A recap is about a whole session, so no entry has Play
+  expect(screen.queryByLabelText('Play')).toBeNull();
 
   await fireEvent.press(screen.getAllByLabelText('Pin a phrase')[0]!);
   expect(screen.getByDisplayValue('I never trusted him.')).toBeTruthy();

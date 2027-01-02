@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import { SilkStage } from '@/components/Silk';
 import { Text } from '@/components/Text';
-import type { Book } from '@/lib/api/types';
+import type { Book, Recap } from '@/lib/api/types';
 import { APP_NAME } from '@/lib/appName';
 import { useTranslation } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
@@ -24,12 +24,14 @@ type Props = {
   sessions: Session[];
   /** Left out for a new session, and for a book with nothing in it */
   open?: Session;
+  /** The one that "Where you left off" plays. Only that one has the button */
+  recent?: Session;
   title: string;
   /** Changes when they open another book or session */
   place: string;
   /** The recap plays in place of the session */
-  listening: boolean;
-  onListen: (listening: boolean) => void;
+  listening: Recap['scope'] | null;
+  onListen: (scope: Recap['scope'] | null) => void;
   /** The recap itself. Its mic records here too */
   recap: (onTalk: () => void) => ReactNode;
   /** Their words are in the newest session */
@@ -38,27 +40,37 @@ type Props = {
 
 /** Beside the list, on a wide screen: one session, its mic, and the recap. Nothing here leaves the journal */
 export function OpenSession(props: Props) {
-  const { book, sessions, open, title, place, listening, onListen, recap, onSaid } =
-    props;
+  const {
+    book,
+    sessions,
+    open,
+    recent,
+    title,
+    place,
+    listening,
+    onListen,
+    recap,
+    onSaid,
+  } = props;
   const { t } = useTranslation();
   const { theme } = useTheme();
   const talk = useTalkingHere(book, place, onSaid);
 
   // Leaving stops the sound. The session is there when they come back
-  useFocusEffect(useCallback(() => () => onListen(false), [onListen]));
-  useEffect(() => () => onListen(false), [place, onListen]);
+  useFocusEffect(useCallback(() => () => onListen(null), [onListen]));
+  useEffect(() => () => onListen(null), [place, onListen]);
 
   const { leave } = talk;
-  const listen = useCallback(() => {
-    leave();
-    onListen(true);
-  }, [leave, onListen]);
+  // Opening the recap while they talk keeps what they said
+  useEffect(() => {
+    if (listening) leave();
+  }, [listening, leave]);
 
   if (listening) {
     return (
       <SilkStage style={[styles.fill, styles.recap]} aria-label={APP_NAME} role="region">
         {recap(() => {
-          onListen(false);
+          onListen(null);
           talk.begin();
         })}
       </SilkStage>
@@ -85,12 +97,12 @@ export function OpenSession(props: Props) {
                 {book.title}
               </Text>
             </View>
-            {open && (
+            {open && open === recent && (
               <Button
                 kind="soft"
                 icon="play"
                 label={t('home.lastTime')}
-                onPress={listen}
+                onPress={() => onListen('recent')}
               />
             )}
           </View>
@@ -102,7 +114,6 @@ export function OpenSession(props: Props) {
                 session={open}
                 talking={talk.on}
                 onTalk={talk.begin}
-                onRecap={listen}
               />
               <View style={[styles.add, { borderColor: theme.line }]}>
                 <AddBlurt

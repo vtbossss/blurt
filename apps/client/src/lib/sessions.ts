@@ -1,4 +1,6 @@
+import { t } from '@/lib/i18n';
 import { persisted } from '@/lib/persisted';
+import { dayOf, nearDay } from '@/lib/time';
 
 /** A new reading session starts by itself after this long without an entry */
 export const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
@@ -47,6 +49,25 @@ export function groupIntoSessions<T extends { created_at: string }>(
   }
   return sessions.reverse();
 }
+
+/** Names a session by its day */
+export const sessionTitle = (startedAt: string) =>
+  ({
+    today: t('journal.sessionToday'),
+    yesterday: t('journal.sessionYesterday'),
+    earlier: t('journal.sessionOf', { day: dayOf(startedAt) }),
+  })[nearDay(startedAt)];
+
+/**
+ * The session that the recap of the last time is about, out of these, newest first. The backend
+ * goes back one session if they only talked about other things
+ */
+export const lastTold = <T extends object>(sessions: T[][]): T[] | undefined =>
+  sessions.find((session) =>
+    session.some(
+      (item) => 'takeaways' in item && (item.takeaways as string[]).length > 0,
+    ),
+  ) ?? sessions[0];
 
 const gapBetween = (earlier: string, later: string) =>
   Date.parse(later) - Date.parse(earlier);

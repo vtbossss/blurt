@@ -444,6 +444,10 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Jan 2:** A recap says what it is about: "Today's session", "Session of 31 December" or "The whole book so
+  far" (#223, part 1). "The whole book so far" has its own button in Journal. "Where you left off" is only on
+  the session that it plays. Play on one entry and "Play my recap" are gone. Next: "Play this session" on
+  every session, once its API is on `main`.
 - **Jan 2:** On a laptop, nothing in Journal leads to Home any more (#218, #219). Every mic there turns into a
   small recorder in its own place. The recap plays in place of the open session, and Close brings that
   session back. Opening another page, session or book while talking keeps what was said, and stops the

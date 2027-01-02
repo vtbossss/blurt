@@ -24,14 +24,12 @@ type Props = {
   /** Who can read a thought from it, such as "Asha, Sunday readers" */
   sharedWith: string;
   onShare: () => void;
-  /** Opens the recap, which speaks what Blurt kept. Only the newest entry has it */
-  onPlay?: () => void;
   onEdit: () => void;
 };
 
 /** What someone said on the right, and what Blurt kept from it on the left */
 export function EntryView(props: Props) {
-  const { book, entry, pinned, onPin, sharedWith, onShare, onPlay, onEdit } = props;
+  const { book, entry, pinned, onPin, sharedWith, onShare, onEdit } = props;
   const { t } = useTranslation();
   const { theme } = useTheme();
   const long = entry.transcript_shown.length > LONG_TRANSCRIPT;
@@ -89,14 +87,6 @@ export function EntryView(props: Props) {
           <Text size="small" weight="semibold" color={theme.accent} style={styles.fill}>
             {t('entry.kept')}
           </Text>
-          {onPlay && (
-            <SmallButton
-              icon="play"
-              label={t('recap.play')}
-              color={theme.accent}
-              onPress={onPlay}
-            />
-          )}
           <SmallButton
             icon="edit"
             label={t('entry.edit')}
