@@ -61,10 +61,8 @@ Kindle or in another app. They come to Blurt to say what stuck, and to hear it a
       real voice speaks only one language, so the choice must be a kind of voice that exists in all 11, for example
       `woman_lively` next to `woman`. A change from one woman to another must also speak the saved recaps
       again. A short ready clip for each voice lets people hear it first. Settings > Recap has a place for it.
-- [ ] **A session that begins on request.** Since Dec 29 people can start a new one with "New journal". Only
-      the device knows it, by the `client_id` of its first entry. For the backend, everything within 3 hours
-      is still one session, so the recap of the last time covers both. If you agree, an entry could carry
-      `new_session: true`. Not needed before the submission.
+- [x] **A session that begins on request.** "New journal" sends `new_session: true` with its first entry, and the recaps
+      follow it.
 - [ ] The web app's address in `WEB_ORIGINS`, unless the app and the API share one address.
 - [x] The backend's public HTTPS address, needed to test on a real phone.
 - [x] Ready-made audio for the sample book, in all 11 languages of the app.
@@ -444,6 +442,8 @@ Build in this order, together with the backend.
 
 Newest first.
 
+- **Jan 2:** Each session in Journal has "Play this session", on a laptop and on a phone (#223, part 2). It plays
+  only what was said in that session, old or new. "Where you left off" is only on Home now.
 - **Jan 2:** A recap says what it is about: "Today's session", "Session of 31 December" or "The whole book so
   far" (#223, part 1). "The whole book so far" has its own button in Journal. "Where you left off" is only on
   the session that it plays. Play on one entry and "Play my recap" are gone. Next: "Play this session" on

@@ -6,6 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Pressable } from 'react-native';
 
 import { RecapPanel } from '@/features/recap';
+import type { RecapAsk } from '@/lib/api/recaps';
 import { forgetReader } from '@/lib/api/reader';
 import { SAMPLE_ID } from '@/lib/api/sample';
 import type { Book } from '@/lib/api/types';
@@ -108,11 +109,11 @@ function CorrectNewest({ book }: { book: Book }) {
   };
   return <Pressable aria-label="Correct" role="button" onPress={correct} />;
 }
-async function open(book: Book) {
+async function open(book: Book, ask?: RecapAsk) {
   const view = await render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider initial="fever">
-        <RecapPanel book={book} onClose={() => {}} onTalk={onTalk} />
+        <RecapPanel book={book} ask={ask} onClose={() => {}} onTalk={onTalk} />
         <CorrectNewest book={book} />
       </ThemeProvider>
     </QueryClientProvider>,
@@ -161,6 +162,20 @@ test('it says which entries it is about', async () => {
   expect(screen.getByText('The whole book so far')).toBeTruthy();
   expect(screen.getByText('Only last time')).toBeTruthy();
   expect(screen.queryByText('Today’s session')).toBeNull();
+});
+
+test('each session plays its own words', async () => {
+  const book = await newBook();
+  await talk(book.id);
+  const [first] = entriesOf(known.get(), sample.get(), book.id)!;
+  backend.hear('She knew.', ['She knew.']);
+  await talk(book.id);
+  const view = await open(book, { scope: 'session', entry_id: first!.id });
+  expect(screen.getByText('He lied.', { exact: false })).toBeTruthy();
+  expect(screen.getByText('Today’s session')).toBeTruthy();
+  await view.unmount();
+  await open(book);
+  expect(screen.getByText('recent: She knew.')).toBeTruthy();
 });
 
 test('it never starts on a screen that nobody looks at', async () => {
@@ -247,6 +262,16 @@ describe('the sample book', () => {
     await open(book());
     expect(screen.getByText('He lied.', { exact: false })).toBeTruthy();
     expect(screen.getByText('The whole book so far')).toBeTruthy();
+  });
+
+  test('its ready session still plays after they talk about it', async () => {
+    await addSample();
+    await talk(SAMPLE_ID);
+    calls.length = 0;
+    await open(book(), { scope: 'session', entry_id: `${SAMPLE_ID}-1` });
+    expect(screen.getByText(/tore up the letter/)).toBeTruthy();
+    expect(screen.getByText('Yesterday’s session')).toBeTruthy();
+    expect(recapCalls()).toBe(0);
   });
 
   test('a corrected ready entry keeps the ready recap', async () => {

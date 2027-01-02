@@ -5,7 +5,7 @@ import { onlySample } from '@/lib/journal';
 import { useUnsent } from '@/lib/outbox';
 import { usePersisted } from '@/lib/persisted';
 import { useCurrentBook, useEntries } from '@/lib/queries';
-import { lastTold, sessionStarts, sessionTitle } from '@/lib/sessions';
+import { sessionStarts, sessionTitle } from '@/lib/sessions';
 
 import { NEW_SESSION, sessionKey, sessionsOf } from './journalItems';
 
@@ -28,8 +28,6 @@ export function useSessions(at?: string) {
     sessions,
     open,
     starting,
-    /** The one that "Where you left off" plays */
-    recent: lastTold(sessions),
     /** The sample has one ready recap, and a book without takeaways has nothing to tell */
     hasWholeBook:
       book !== undefined &&

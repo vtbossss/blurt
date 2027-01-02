@@ -67,10 +67,10 @@ jest.mock('@/features/journal/useRecorder', () => {
 jest.mock('@/features/recap', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    RecapPanel: ({ scope, onClose, onTalk }: MockPanel) => (
+    RecapPanel: ({ ask, onClose, onTalk }: MockPanel) => (
       <>
         <Text>The recap</Text>
-        <Text>{scope}</Text>
+        <Text>{JSON.stringify(ask)}</Text>
         <Text onPress={onClose}>Close it</Text>
         <Text onPress={onTalk}>Talk</Text>
       </>
@@ -78,7 +78,7 @@ jest.mock('@/features/recap', () => {
   };
 });
 
-type MockPanel = { scope: string; onClose: () => void; onTalk: () => void };
+type MockPanel = { ask: object; onClose: () => void; onTalk: () => void };
 
 let mockAt = '';
 let mockShow = () => {};
@@ -263,11 +263,14 @@ test('the recap plays in place of the session, and Close brings the same one bac
   mockAt = sessionAt(1);
   await open();
   const shown = mockAt;
-  // That one plays the newest session, so it is not on an older one
-  expect(screen.queryByText('Where you left off')).toBeNull();
-  await press('The whole book so far');
+  await press('Play this session');
   expect(screen.getByText('The recap')).toBeTruthy();
-  expect(screen.getByText('whole_book')).toBeTruthy();
+  const first = entries().find((entry) => entry.created_at === shown)!;
+  expect(
+    screen.getByText(JSON.stringify({ scope: 'session', entry_id: first.id })),
+  ).toBeTruthy();
+  await press('The whole book so far');
+  expect(screen.getByText('{"scope":"whole_book"}')).toBeTruthy();
   expect(screen.getByText('Reading sessions')).toBeTruthy();
   await fireEvent.press(screen.getByText('Close it'));
   expect(screen.queryByText('The recap')).toBeNull();
@@ -275,11 +278,20 @@ test('the recap plays in place of the session, and Close brings the same one bac
   expect(mockAt).toBe(shown);
 });
 
+test('a session with nothing to tell has no button', async () => {
+  backend.hear('Hm.', []);
+  await write('Hm.');
+  await open();
+  expect(screen.getByText('Hm.')).toBeTruthy();
+  expect(screen.queryByText('Play this session')).toBeNull();
+  expect(screen.queryByText('The whole book so far')).toBeNull();
+});
+
 test('the recap stops when they open another session or another page', async () => {
   await write('One.');
   await write('Two.', true);
   await open();
-  await press('Where you left off');
+  await press('Play this session');
   await act(async () => mockSetParams({ at: sessionAt(1) }));
   expect(screen.queryByText('The recap')).toBeNull();
   await press('The whole book so far');
@@ -290,7 +302,7 @@ test('the recap stops when they open another session or another page', async () 
 test('the mic in the recap records in the journal', async () => {
   await write('One.');
   await open();
-  await press('Where you left off');
+  await press('Play this session');
   await fireEvent.press(screen.getByText('Talk'));
   await settle();
   expect(mockOn).toBe(true);

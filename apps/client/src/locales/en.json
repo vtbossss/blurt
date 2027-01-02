@@ -194,6 +194,7 @@
   "recap": {
     "whole": "The whole book so far",
     "recent": "Only last time",
+    "session": "Play this session",
     "preparing": "Getting your recap ready",
     "slow": "This is taking longer than usual. You can wait, or talk about your book.",
     "empty": "There is nothing to recap yet. Say what stuck with you first.",
