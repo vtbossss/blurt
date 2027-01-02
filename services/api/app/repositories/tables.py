@@ -417,10 +417,15 @@ class InviteUse(Base):
 
 
 class Recap(Base):
-    """The newest recap of a book, with its sound. Changing or deleting an entry deletes it."""
+    """The newest recap of a book or of one session, with its sound. Changing or deleting an entry
+    deletes all of its book.
+    """
 
     __tablename__ = "recaps"
-    __table_args__ = (UniqueConstraint("book_id", "scope"),)
+    # A book has one of each scope, and one for each session
+    __table_args__ = (
+        UniqueConstraint("book_id", "scope", "first_entry_id", postgresql_nulls_not_distinct=True),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     book_id: Mapped[UUID] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"))
@@ -437,6 +442,8 @@ class Recap(Base):
     mood: Mapped[str | None]
     # If the book has a newer entry than this, the recap is out of date
     newest_entry_id: Mapped[UUID]
+    # Where the session begins. Only for the recap of one session
+    first_entry_id: Mapped[UUID | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

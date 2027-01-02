@@ -92,6 +92,8 @@ class Openings:
     start: str
     then: str
     after_that: str
+    # Only for one session from before. "Last time" would be wrong there
+    that_time: str
 
 
 OPENINGS = {
@@ -102,6 +104,7 @@ OPENINGS = {
         "শুরুতে",
         "তারপর",
         "এরপর",
+        "সেবার",
     ),
     "en-IN": Openings(
         "Last time",
@@ -110,6 +113,7 @@ OPENINGS = {
         "At first",
         "Then",
         "After that",
+        "That time",
     ),
     "gu-IN": Openings(
         "ગયા વખતે",
@@ -118,6 +122,7 @@ OPENINGS = {
         "શરૂઆતમાં",
         "પછી",
         "એ પછી",
+        "તે વખતે",
     ),
     "hi-IN": Openings(
         "पिछली बार",
@@ -126,6 +131,7 @@ OPENINGS = {
         "शुरुआत में",
         "फिर",
         "उसके बाद",
+        "उस बार",
     ),
     "kn-IN": Openings(
         "ಕಳೆದ ಸಲ",
@@ -134,6 +140,7 @@ OPENINGS = {
         "ಮೊದಮೊದಲು",
         "ಆಮೇಲೆ",
         "ಅದಾದ ಮೇಲೆ",
+        "ಆ ಸಲ",
     ),
     "ml-IN": Openings(
         "കഴിഞ്ഞ തവണ",
@@ -142,6 +149,7 @@ OPENINGS = {
         "തുടക്കത്തിൽ",
         "പിന്നെ",
         "അതിനു ശേഷം",
+        "ആ തവണ",
     ),
     "mr-IN": Openings(
         "मागच्या वेळी",
@@ -150,6 +158,7 @@ OPENINGS = {
         "सुरुवातीला",
         "नंतर",
         "त्यानंतर",
+        "त्या वेळी",
     ),
     "od-IN": Openings(
         "ଗତଥର",
@@ -158,6 +167,7 @@ OPENINGS = {
         "ଆରମ୍ଭରେ",
         "ତାପରେ",
         "ଏହା ପରେ",
+        "ସେଥର",
     ),
     "pa-IN": Openings(
         "ਪਿਛਲੀ ਵਾਰ",
@@ -166,6 +176,7 @@ OPENINGS = {
         "ਸ਼ੁਰੂ ਵਿੱਚ",
         "ਫਿਰ",
         "ਉਸ ਤੋਂ ਬਾਅਦ",
+        "ਉਸ ਵਾਰ",
     ),
     "ta-IN": Openings(
         "போன தடவை",
@@ -174,6 +185,7 @@ OPENINGS = {
         "ஆரம்பத்துல",
         "அப்புறம்",
         "அதுக்கு அப்புறம்",
+        "அந்த தடவை",
     ),
     "te-IN": Openings(
         "పోయినసారి",
@@ -182,6 +194,7 @@ OPENINGS = {
         "మొదట్లో",
         "తర్వాత",
         "ఆ తర్వాత",
+        "ఆసారి",
     ),
 }
 # How the recap should sound. Sarvam does not see the mood itself, or it says "you felt sad"

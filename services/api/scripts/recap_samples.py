@@ -47,6 +47,8 @@ class Journal:
     # What a good recap does
     look_for: str
     whole_book: bool = False
+    # One session from before. All entries are then in it
+    session: bool = False
 
 
 # Someone who mixes Hindi and English, and then goes on in English
@@ -282,6 +284,25 @@ JOURNALS = [
             (True, 'The maths, then the runner, then the guitar. No "last time"'),
         )
     ),
+    Journal(
+        "en-IN",
+        [
+            entry("I want to try it tomorrow.", "Will I keep it up?", hours_ago=50),
+            entry("They meet their friends every day.", chapter="3", hours_ago=50.5),
+            entry("They stop eating when they are 80 percent full.", chapter="2", hours_ago=51),
+        ],
+        'An old session, in order, and ends on the question. "That time", and no "last time"',
+        session=True,
+    ),
+    Journal(
+        "hi-IN",
+        [
+            entry("मुझे पड़ोसी पे शक है।", mood="tense", hours_ago=50),
+            entry("कहानी अब तेज़ हो गई है।", chapter="4", hours_ago=51),
+        ],
+        "The same in Hindi: the story got faster, then the neighbour",
+        session=True,
+    ),
     # From messy speech to a recap, as in the app
     Journal(
         "en-IN",
@@ -310,14 +331,19 @@ JOURNALS = [
 ]
 
 
-async def main(only_whole_books: bool = False) -> None:
+async def main(only: str = "") -> None:
     gap = timedelta(hours=load_settings().session_gap_hours)
     used = usage.start()
     sarvam = create_sarvam()
     for number, journal in enumerate(JOURNALS, 1):
-        if only_whole_books and not journal.whole_book:
+        wanted = {"whole": journal.whole_book, "session": journal.session}
+        if not wanted.get(only, True):
             continue
-        write = whole_book.write if journal.whole_book else recaps.write
+        write = recaps.write
+        if journal.whole_book:
+            write = whole_book.write
+        elif journal.session:
+            write = whole_book.write_session
         recap = await write(sarvam, journal.entries, journal.language, "latin", gap)
         print(f"\n{number}. {journal.language}  Good if: {journal.look_for}")
         print(f"   {recap.spoken if recap else 'No recap'}")
@@ -332,4 +358,4 @@ async def main(only_whole_books: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main(only_whole_books="whole" in sys.argv[1:]))
+    asyncio.run(main(only=" ".join(sys.argv[1:])))
